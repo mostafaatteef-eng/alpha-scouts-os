@@ -42,7 +42,12 @@ function limited(key: string, max: number): boolean {
   return recent.length > max;
 }
 
+// Stage timing, for answering the one question a stopwatch outside the function cannot: which stage
+// the difference lives in. Off unless the environment says otherwise, so production writes no lines.
+const TIMING = Deno.env.get('ACTIVATION_TIMING') === '1';
+
 Deno.serve(async (req: Request) => {
+  const tStart = performance.now();
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return json({ ok: false, error: 'method' }, 405);
 
@@ -79,11 +84,13 @@ Deno.serve(async (req: Request) => {
   // always runs against a placeholder hash.
   const NO_MEMBER = '00000000-0000-0000-0000-000000000000';
 
+  const tBeforeMember = performance.now();
   const { data: member } = await admin
     .from('members')
     .select('id, scout_code, first_name_ar, last_name_ar, first_name_en, last_name_en, status')
     .ilike('scout_code', number)
     .maybeSingle();
+  const tAfterMember = performance.now();
 
   const { data: live } = await admin
     .from('activation_codes')
@@ -91,12 +98,25 @@ Deno.serve(async (req: Request) => {
     .eq('member_id', member?.id ?? NO_MEMBER)
     .eq('state', 'issued')
     .maybeSingle();
+  const tAfterCode = performance.now();
 
   // No early return and no swallowed error: a request for a member with no live code still pays for one
   // full derivation against a value that cannot match, so the two paths cost the same.
   const hashToTest = (live?.code_hash as string | undefined) ?? (await placeholderHash());
   const codeMatches = await verifyCode(code, hashToTest);
   const numberMatches = member ? constantTimeEqual(String(member.scout_code), number) : false;
+  const tAfterVerify = performance.now();
+
+  if (TIMING) {
+    // One line, fixed shape, no membership number and no code: the stage costs, nothing about the caller.
+    console.log(
+      `timing path=${member ? 'exists' : 'absent'} pre_ms=${Math.round(tBeforeMember - tStart)}` +
+        ` member_ms=${Math.round(tAfterMember - tBeforeMember)}` +
+        ` code_ms=${Math.round(tAfterCode - tAfterMember)}` +
+        ` verify_ms=${Math.round(tAfterVerify - tAfterCode)}` +
+        ` total_ms=${Math.round(tAfterVerify - tStart)}`,
+    );
+  }
 
   if (!member || !live || !numberMatches || !codeMatches) {
     return json({ ok: false, error: 'invalid' }, 400);
