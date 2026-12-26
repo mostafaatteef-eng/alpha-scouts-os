@@ -3,7 +3,9 @@ name: Deploy to GitHub Pages
 # What it does: installs, verifies and builds the app, then publishes dist to GitHub Pages.
 # When it fires: every push to main, and manually from the Actions tab.
 # What it needs:
-#   secrets  VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY  (repository secrets, both currently set)
+#   secrets  VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, VITE_SUPABASE_PUBLISHABLE_KEY  (repository
+#            secrets, all three currently set). The publishable key is the apikey for edge functions
+#            that run with verify_jwt enabled, where the legacy anon JWT is refused at the gateway.
 #   runner   ubuntu-latest, Node from .nvmrc (22)
 #   perms    contents: read, pages: write, id-token: write
 #   settings Pages source must be "GitHub Actions", not a branch
@@ -49,10 +51,12 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
         run: |
           if [ -z "$VITE_SUPABASE_URL" ]; then echo "::error::VITE_SUPABASE_URL is not set"; exit 1; fi
           if [ -z "$VITE_SUPABASE_ANON_KEY" ]; then echo "::error::VITE_SUPABASE_ANON_KEY is not set"; exit 1; fi
-          echo "both build secrets are present"
+          if [ -z "$VITE_SUPABASE_PUBLISHABLE_KEY" ]; then echo "::error::VITE_SUPABASE_PUBLISHABLE_KEY is not set"; exit 1; fi
+          echo "all three build secrets are present"
 
       - name: Verify
         run: npm run verify
@@ -62,6 +66,7 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
           VITE_BASE_PATH: /alpha-scouts-os/
 
       - name: Upload Pages artifact
