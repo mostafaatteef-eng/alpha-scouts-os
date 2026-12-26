@@ -15,8 +15,7 @@
 // Secrets: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (platform-provided).
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import * as bcrypt from 'https://deno.land/x/bcrypt@v0.4.1/mod.ts';
-import { generateCode, normaliseCode } from '../_shared/activation.ts';
+import { generateCode, hashCode } from '../_shared/activation.ts';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -39,6 +38,14 @@ Deno.serve(async (req: Request) => {
   const { data: caller, error: callerError } = await admin.auth.getUser(token);
   if (callerError || !caller.user) return json({ ok: false, error: 'unauthorized' }, 401);
 
+  // The service-role client above is used for exactly one thing: resolving the caller's identity. Every
+  // database call below runs as the caller, because `issue_activation_code` decides with
+  // `app.current_user_id()` and the service role has no `sub` — it would be refused, correctly.
+  const asCaller = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
+    auth: { persistSession: false },
+    global: { headers: { Authorization: `Bearer ${token}` } },
+  });
+
   let payload: Record<string, unknown>;
   try {
     payload = await req.json();
@@ -56,8 +63,8 @@ Deno.serve(async (req: Request) => {
   const codes: { member_id: string; code: string; expires_at: string }[] = [];
   for (const memberId of members) {
     const code = generateCode();
-    const hash = await bcrypt.hash(normaliseCode(code));
-    const { data, error } = await admin.rpc('issue_activation_code', {
+    const hash = await hashCode(code);
+    const { data, error } = await asCaller.rpc('issue_activation_code', {
       p_member: memberId,
       p_code_hash: hash,
       p_delivery: delivery,

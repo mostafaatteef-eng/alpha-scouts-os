@@ -155,3 +155,15 @@ Not built yet: the permission management interface, role templates, effective-pe
 | Grants: `authenticated` only; PUBLIC, `anon` and `service_role` revoked | Built and verified |
 | The five administrative screens calling them from the interface | Wired; needs one live run against the deployed project after `db push` |
 | Dashboard, reports and the remaining 19 modules | NOT IMPLEMENTED |
+
+---
+
+## Open decisions recorded by the implementation (not decided by it)
+
+| # | Decision needed | What is true today | Where |
+|---|---|---|---|
+| OD-1 | **Who may archive a part of the organisation** (`organization.archive`) | Only the administrator holds it. Archiving is a separate permission from editing, and the database refuses a role that can edit but cannot archive — proven by a check in `db/scripts/verify-schema.mjs`. | `0031_org_structure_writes.sql` |
+| OD-2 | **Who may move a unit between sections** (`organization.assign`) | Only the administrator. A move changes who can see which members, so it is not an ordinary edit; every move is audited with its reason and the number of members affected. | `0031_org_structure_writes.sql` |
+
+Both are organisational questions, not technical ones: the mechanism is built and tested, and widening
+either permission is a single grant once the owner decides who should have it.

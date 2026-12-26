@@ -16,6 +16,16 @@
 
 alter table organizational_sections add column if not exists is_active boolean not null default true;
 
+-- Archiving and moving are separate acts from editing, so they get separate permissions:
+--   organization.archive — take a part of the organisation out of operation, keeping its record
+--   organization.assign  — change where a unit sits, which changes who can see whom
+-- Both exist in the catalogue; only the administrator holds them today. Widening that is an
+-- organisational decision recorded in IMPLEMENTATION_STATUS.md, not something a migration decides.
+insert into role_permissions (role_code, permission_code) values
+  ('admin', 'organization.archive'),
+  ('admin', 'organization.assign')
+on conflict do nothing;
+
 -- ---------------------------------------------------------------- creating
 
 create or replace function app.create_unit(
@@ -80,9 +90,7 @@ declare
   v_members int;
   v_subunits int;
 begin
-  -- The role templates grant view/create/update; `archive` is deliberately not granted by template,
-  -- so archiving asks for the update permission and records the act as an archive in the audit trail.
-  if not app.has_permission('organization.update') then
+  if not app.has_permission('organization.archive') then
     raise exception 'not allowed to archive a unit' using errcode = '42501';
   end if;
   if nullif(btrim(coalesce(p_reason, '')), '') is null then
@@ -135,7 +143,7 @@ as $$
 declare
   v_units int;
 begin
-  if not app.has_permission('organization.update') then
+  if not app.has_permission('organization.archive') then
     raise exception 'not allowed to archive a section' using errcode = '42501';
   end if;
   if nullif(btrim(coalesce(p_reason, '')), '') is null then
@@ -177,7 +185,7 @@ declare
   v_to_org uuid;
   v_members int;
 begin
-  if not app.has_permission('organization.update') then
+  if not app.has_permission('organization.assign') then
     raise exception 'not allowed to move a unit' using errcode = '42501';
   end if;
   if nullif(btrim(coalesce(p_reason, '')), '') is null then

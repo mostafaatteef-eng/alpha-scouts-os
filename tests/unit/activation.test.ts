@@ -2,10 +2,14 @@ import { describe, expect, it } from 'vitest';
 import {
   ALPHABET,
   CODE_LENGTH,
+  PBKDF2_ITERATIONS,
   constantTimeEqual,
   generateCode,
+  hashCode,
   isWellFormed,
   normaliseCode,
+  placeholderHash,
+  verifyCode,
 } from '../../supabase/functions/_shared/activation';
 
 /**
@@ -79,5 +83,47 @@ describe('activation codes', () => {
     // first few characters would still pass a uniqueness check while shrinking the space.
     const seen = new Set(generateCode(2000).split(''));
     for (const ch of ALPHABET) expect(seen.has(ch)).toBe(true);
+  });
+});
+
+describe('hashing a code (PBKDF2, no native dependency)', () => {
+  it('stores its parameters and never the code itself', async () => {
+    const stored = await hashCode('K7M2Q9XF');
+    const [algorithm, iterations, salt, derived] = stored.split('$');
+    expect(algorithm).toBe('pbkdf2-sha256');
+    expect(Number(iterations)).toBe(PBKDF2_ITERATIONS);
+    expect(Number(iterations)).toBeGreaterThanOrEqual(100_000);
+    expect(salt.length).toBeGreaterThan(0);
+    expect(derived.length).toBeGreaterThan(0);
+    expect(stored).not.toContain('K7M2Q9XF');
+  });
+
+  it('verifies the right code and refuses the wrong one', async () => {
+    const stored = await hashCode('K7M2Q9XF');
+    expect(await verifyCode('K7M2Q9XF', stored)).toBe(true);
+    // the same value a person types with a dash and in lower case still verifies
+    expect(await verifyCode('k7m2-q9xf', stored)).toBe(true);
+    expect(await verifyCode('K7M2Q9XG', stored)).toBe(false);
+  });
+
+  it('gives two codes with the same value different stored hashes', async () => {
+    const a = await hashCode('K7M2Q9XF');
+    const b = await hashCode('K7M2Q9XF');
+    expect(a).not.toBe(b);
+    expect(await verifyCode('K7M2Q9XF', a)).toBe(true);
+    expect(await verifyCode('K7M2Q9XF', b)).toBe(true);
+  });
+
+  it('refuses a stored value it cannot parse, instead of throwing', async () => {
+    expect(await verifyCode('K7M2Q9XF', '')).toBe(false);
+    expect(await verifyCode('K7M2Q9XF', 'plain-text')).toBe(false);
+    expect(await verifyCode('K7M2Q9XF', 'pbkdf2-sha256$1000$aaaa$bbbb')).toBe(false); // below the floor
+    expect(await verifyCode('K7M2Q9XF', 'md5$210000$aaaa$bbbb')).toBe(false);
+  });
+
+  it('has a placeholder that can never match, so the missing-member path still pays the cost', async () => {
+    const placeholder = await placeholderHash();
+    expect(await verifyCode('K7M2Q9XF', placeholder)).toBe(false);
+    expect(await placeholderHash()).toBe(placeholder); // built once
   });
 });

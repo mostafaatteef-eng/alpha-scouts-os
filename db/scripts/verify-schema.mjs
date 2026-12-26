@@ -1206,6 +1206,34 @@ check('structure: the chart reads sections, units and their counts from one call
   Array.isArray(chartRows) && chartRows.every((r) => r.section_id && r.unit_id && typeof r.active_members === 'number'),
   String(chartRows?.length));
 
+// The separation is only real if a role with `update` and without `archive` is refused. The leader
+// role is granted organization.update here, in the disposable harness, to prove exactly that.
+await q(`insert into role_permissions (role_code, permission_code) values ('leader','organization.update'), ('leader','organization.create') on conflict do nothing`);
+let editorArchive = 'archived';
+try { await asRpc(leaderA, `select app.archive_unit($1, 'محاولة')`, [emptyUnit]); }
+catch { editorArchive = 'refused'; }
+check('structure: a role that may edit the organisation still cannot archive it', editorArchive === 'refused', editorArchive);
+// A section that belongs to the same organisation as the stage, so the cross-organisation guard is not
+// what this check is measuring.
+// A section and a stage that genuinely belong to the same organisation: the harness's own fixtures mix
+// the two organisations on purpose elsewhere, and the guard is right to refuse that.
+const ownStage = (await q(`insert into scout_stages (organization_id, gender, code, name_ar, name_en, min_age, max_age, sort_order)
+  values ($1, 'male', 'act-own', 'مرحلة اختبار', 'Test stage', 11, 15, 90) returning id`, [org]))[0].id;
+const sameOrgSection = (await q(`select section_id from units where id = $1`, [emptyUnit]))[0].section_id;
+let editorCreate = 'created';
+try { await asRpc(leaderA, `select app.create_unit($1, $2, 'ACT-L', 'فرقة اختبار', 'Leader unit')`, [sameOrgSection, ownStage]); }
+catch (e) { editorCreate = `refused: ${e.message}`; }
+check('structure: the same role may create, which it holds', editorCreate === 'created', editorCreate);
+check('structure: a unit cannot be created with a stage from another organisation',
+  (await (async () => { try { await asRpc(admin, `select app.create_unit($1, $2, 'ACT-X', 'غريب', 'Foreign')`, [sameOrgSection, youngStage]); return false; } catch { return true; } })()));
+let editorMove = 'moved';
+try { await asRpc(leaderA, `select app.move_unit($1, $2, 'محاولة')`, [emptyUnit, baseUnit]); }
+catch { editorMove = 'refused'; }
+check('structure: a role that may edit still cannot move a unit between sections', editorMove === 'refused', editorMove);
+check('structure: the administrator holds archive and assign',
+  (await asUserBool(admin, `select app.has_permission('organization.archive') as r`)) === true
+  && (await asUserBool(admin, `select app.has_permission('organization.assign') as r`)) === true);
+
 // ---------------------------------------------------------------- grants the client actually needs
 // The harness runs as the owner for most queries, so a missing GRANT hides here and only shows up on a
 // real database as a 403. These checks ask the catalogue directly, the way the deployed roles see it.
@@ -1243,6 +1271,17 @@ const chartAsUser = await asRpc(admin, `select count(*)::int as n from public.or
 check('grants: the organisation chart is callable by a signed-in role', typeof chartAsUser[0]?.n === 'number', JSON.stringify(chartAsUser[0]));
 const candidatesAsUser = await asRpc(admin, `select count(*)::int as n from public.activation_candidates($1)`, [org]);
 check('grants: the activation candidate list is callable by a signed-in role', typeof candidatesAsUser[0]?.n === 'number', JSON.stringify(candidatesAsUser[0]));
+
+// 0032: the deployed roles and the audit columns it was asked to fill.
+check('grants: service_role may read activation_codes',
+  (await q(`select has_table_privilege('service_role', 'activation_codes', 'select') as ok`))[0].ok === true);
+const audited = (await q(`select actor_role, actor_scope, reason from audit_events
+  where event_type = 'organization.unit_archived' order by occurred_at desc limit 1`))[0];
+check('audit: the actor role and the reason are recorded, not left empty',
+  audited?.actor_role !== null && audited?.reason !== null && audited.reason.length > 0,
+  JSON.stringify(audited));
+const auditedScope = (await q(`select count(*)::int as n from audit_events where actor_scope is not null`))[0].n;
+check('audit: at least one row carries the scope the actor was acting in', auditedScope >= 1, String(auditedScope));
 
 // ---------------------------------------------------------------- summary
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);

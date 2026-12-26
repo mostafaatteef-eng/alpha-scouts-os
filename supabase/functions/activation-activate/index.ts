@@ -18,8 +18,7 @@
 // Secrets: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (platform-provided).
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import * as bcrypt from 'https://deno.land/x/bcrypt@v0.4.1/mod.ts';
-import { constantTimeEqual, isWellFormed, normaliseCode } from '../_shared/activation.ts';
+import { constantTimeEqual, isWellFormed, normaliseCode, placeholderHash, verifyCode } from '../_shared/activation.ts';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -33,12 +32,6 @@ const WINDOW_MS = 10 * 60 * 1000;
 const MAX_PER_IDENTIFIER = 5;   // the limit that protects an account
 const MAX_PER_ADDRESS = 200;    // a flood ceiling, not a per-person limit: a whole group shares one address
 const hits = new Map<string, number[]>();
-
-let placeholder: string | null = null;
-async function placeholderHash(): Promise<string> {
-  placeholder ??= await bcrypt.hash('00000000', 10);
-  return placeholder;
-}
 
 function limited(key: string, max: number): boolean {
   const now = Date.now();
@@ -82,7 +75,7 @@ Deno.serve(async (req: Request) => {
   // Every refusal takes the same time as a success up to this point. A response that is merely worded
   // the same is not enough: if "no such number" returns in 33ms and a real number in 41ms, anyone with a
   // stopwatch can tell which membership numbers exist. So the work is done either way — the member
-  // lookup always runs, the code lookup always runs against a placeholder id, and a real bcrypt compare
+  // lookup always runs, the code lookup always runs against a placeholder id, and a real PBKDF2 derivation
   // always runs against a placeholder hash.
   const NO_MEMBER = '00000000-0000-0000-0000-000000000000';
 
@@ -99,8 +92,10 @@ Deno.serve(async (req: Request) => {
     .eq('state', 'issued')
     .maybeSingle();
 
+  // No early return and no swallowed error: a request for a member with no live code still pays for one
+  // full derivation against a value that cannot match, so the two paths cost the same.
   const hashToTest = (live?.code_hash as string | undefined) ?? (await placeholderHash());
-  const codeMatches = await bcrypt.compare(code, hashToTest);
+  const codeMatches = await verifyCode(code, hashToTest);
   const numberMatches = member ? constantTimeEqual(String(member.scout_code), number) : false;
 
   if (!member || !live || !numberMatches || !codeMatches) {

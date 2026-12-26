@@ -57,3 +57,85 @@ export function constantTimeEqual(a: string, b: string): boolean {
   }
   return diff === 0;
 }
+
+/**
+ * Hashing a code, without a native dependency.
+ *
+ * bcrypt is not usable on the Supabase Edge Runtime: `deno.land/x/bcrypt` calls `new Worker`, and the
+ * runtime does not provide Workers, so every call threw `ReferenceError: Worker is not defined`. The
+ * replacement is PBKDF2-HMAC-SHA256 from Web Crypto, which is part of the runtime: no dependency, no
+ * Workers, and the parameters are ours to state. See docs/adr/0001-activation-code-hashing.md.
+ *
+ * The stored value carries its own parameters, so a future increase in iterations does not invalidate
+ * codes already printed: an old code verifies with the iterations recorded beside it.
+ */
+export const PBKDF2_ITERATIONS = 210_000;
+export const PBKDF2_SALT_BYTES = 16;
+export const PBKDF2_PREFIX = 'pbkdf2-sha256';
+
+const encoder = new TextEncoder();
+
+function toBase64(bytes: Uint8Array): string {
+  let binary = '';
+  for (const b of bytes) binary += String.fromCharCode(b);
+  return btoa(binary);
+}
+
+function fromBase64(value: string): Uint8Array {
+  const binary = atob(value);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+
+async function derive(code: string, salt: Uint8Array, iterations: number): Promise<Uint8Array> {
+  const key = await crypto.subtle.importKey('raw', encoder.encode(code), 'PBKDF2', false, ['deriveBits']);
+  // A fresh ArrayBuffer-backed copy: `deriveBits` takes a BufferSource, and a Uint8Array view over a
+  // possibly-shared buffer is not one under strict typing.
+  const saltBytes = new Uint8Array(new ArrayBuffer(salt.byteLength));
+  saltBytes.set(salt);
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt: saltBytes, iterations, hash: 'SHA-256' },
+    key,
+    256,
+  );
+  return new Uint8Array(bits);
+}
+
+/** `pbkdf2-sha256$<iterations>$<salt>$<derived>`, all base64 except the iteration count. */
+export async function hashCode(code: string): Promise<string> {
+  const salt = crypto.getRandomValues(new Uint8Array(PBKDF2_SALT_BYTES));
+  const derived = await derive(normaliseCode(code), salt, PBKDF2_ITERATIONS);
+  return `${PBKDF2_PREFIX}$${PBKDF2_ITERATIONS}$${toBase64(salt)}$${toBase64(derived)}`;
+}
+
+/**
+ * Verifying is the same work for a code that exists and a code that does not: the caller passes the
+ * stored value, or a placeholder produced by `placeholderHash`, and the comparison is constant time.
+ * There is no early return and no swallowed error — a failure here must surface, not be hidden.
+ */
+export async function verifyCode(code: string, stored: string): Promise<boolean> {
+  const parts = stored.split('$');
+  if (parts.length !== 4 || parts[0] !== PBKDF2_PREFIX) return false;
+  const iterations = Number(parts[1]);
+  if (!Number.isInteger(iterations) || iterations < 100_000) return false;
+  const salt = fromBase64(parts[2]);
+  const expected = fromBase64(parts[3]);
+  const actual = await derive(normaliseCode(code), salt, iterations);
+  return constantTimeEqual(toBase64(actual), toBase64(expected));
+}
+
+let placeholder: string | null = null;
+
+/**
+ * A stored value that will never match, used so a request for a member with no live code still pays for
+ * one full derivation. Built once per instance from a fixed salt: the point is the cost, not the value.
+ */
+export async function placeholderHash(): Promise<string> {
+  if (placeholder === null) {
+    const salt = new Uint8Array(PBKDF2_SALT_BYTES).fill(7);
+    const derived = await derive('00000000', salt, PBKDF2_ITERATIONS);
+    placeholder = `${PBKDF2_PREFIX}$${PBKDF2_ITERATIONS}$${toBase64(salt)}$${toBase64(derived)}`;
+  }
+  return placeholder;
+}

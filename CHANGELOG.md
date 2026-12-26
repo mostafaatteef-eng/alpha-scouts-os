@@ -1,3 +1,36 @@
+## 2026-12-26 — the edge functions are type-checked from now on
+
+- **`supabase/functions` was never type-checked.** `tsconfig.json` includes `src` only, so a missing import
+  in an edge function survived every `npm run verify` and shipped: `activation-generate` called
+  `hashCode` without importing it, which would have thrown on the first generation request. Fixed, and the
+  gate that would have caught it is now part of verify: `tsconfig.functions.json` (with a narrow Deno
+  declaration and a remote-module stub) runs `tsc` over `supabase/functions/**/*.ts` before the tests.
+  Proved by removing the import again: the check fails with `TS2304: Cannot find name 'hashCode'`.
+- `derive()` copies the salt into an ArrayBuffer-backed view, because `crypto.subtle.deriveBits` takes a
+  `BufferSource` and a `Uint8Array` over a possibly-shared buffer is not one under strict typing.
+
+## 2026-12-26 — activation hashing without a native dependency, and the audit columns that were empty
+
+- **PBKDF2-HMAC-SHA256 replaces bcrypt in both activation functions.** `deno.land/x/bcrypt` calls
+  `new Worker`, which the Supabase Edge Runtime does not provide, so every call threw
+  `ReferenceError: Worker is not defined` and activation could not work at all. Web Crypto is part of the
+  runtime: no dependency, no Workers. 210,000 iterations, 16-byte random salt, constant-time comparison,
+  and the parameters stored with the hash so raising them later does not invalidate printed codes.
+  Recorded in `docs/adr/0001-activation-code-hashing.md`.
+- **`activation-generate` calls the database as the caller, not as the service role.** The service role
+  has no `sub`, so `is_admin()` is false and the permission check inside `issue_activation_code` refused
+  it — correctly. The service client now only resolves the caller's identity; every write runs on the
+  caller's own token.
+- **No swallowed errors in the comparison path.** The placeholder path derives against a value that
+  cannot match, so a member with no live code costs the same as a wrong code, and a real failure
+  surfaces instead of being caught and turned into a refusal.
+- **`0032`:** `service_role` may read `activation_codes` (it was granted by hand on the remote), and
+  `app.audit_write` now fills `actor_role`, `actor_scope` and `reason` — three columns the specification
+  asks for that were empty on every row. The reason falls back to `summary->>'reason'` so a caller does
+  not have to pass it twice.
+- Unit tests cover the stored format, the round trip, a wrong code, two salts for the same value, a
+  malformed stored value, and the placeholder that can never match. (71 unit tests, 292 DB checks.)
+
 ## 2026-12-26 — activation codes: issued from a screen, printed once, activated from one public path
 
 - **The activation functions are two, not one.** `activation-generate` runs with `verify_jwt` enabled:
