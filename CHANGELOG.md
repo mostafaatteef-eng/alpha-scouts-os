@@ -1,5 +1,11 @@
 # CHANGELOG.md — ALPHA SCOUTS OS (ASOS)
 
+## 2026-12-26 — owner-approved TEMS strategy
+
+- Recorded ASOS-STR-001 and its seven binding strategic decisions, adoption classifications, grouped capabilities and phase gates.
+- Linked the policy from the constitution and decisions; documented successful CI run 52008240702 without claiming full Phase 00 acceptance.
+- Documentation only: no application, database, authorization or infrastructure changes.
+
 ## 2026-12-26 — a cached page recovers itself when a deploy removed the bundle it asks for
 
 - **What happened:** after a deploy, a browser holding the previous `index.html` requested bundle files the new

@@ -193,3 +193,7 @@ The following are never acceptable, in any stage, for any reason:
 ## 13. Current stage statement
 
 **Stage 0 is documentation only.** This repository contains nine project documents and nothing else. There is no application, no database, no deployment, no repository remote, and no user. Any reader of this repository at this commit should treat every module in `IMPLEMENTATION_STATUS.md` as not started. The honest capability report is in `BLOCKERS.md`.
+
+## 14. Owner-approved strategic adoption policy
+
+Read [ASOS-STR-001](docs/TEMS_ADOPTION_STRATEGY.md) after this constitution. The seven owner-approved decisions SD-001–SD-007 apply to future work: centralized configuration, annual planning, RACI separate from authorization, no traditional academic grading model, competency assessment, extend existing engines first, and stability before expansion. The policy does not replace the 24 modules or relax the eighteen permanent execution rules. No new feature implementation is authorized until Phase 00 is independently verified and accepted.

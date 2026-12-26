@@ -779,3 +779,7 @@ Run: `npx playwright test e2e/asset-guard.spec.ts` against `dist`, 4 passing (de
 The guard is an inline script in `index.html` and not in the bundle, because the HTML is the file that is cached. It
 listens in the capture phase — resource errors do not bubble — and only a failed `<script>` or a module-load
 rejection triggers it, so an ordinary runtime error in the application never causes a reload.
+
+## CI run 52008240702 — 2026-12-26
+
+Commit `0431c34daf2ca2a1ddd9d8fd41f47ab05967acb1`. [Actions evidence](https://github.com/mostafaatteef-eng/alpha-scouts-os/actions/runs/52008240702): Verify passed; 16 Vitest files passed; schema verification 417/417; seed checks passed; isolated Playwright 32/32 in 12.0 seconds; Pages build and deployment succeeded. These are actual CI results for that commit, not tests run on the strategy documentation. Live authentication, production role isolation, backup restoration, performance measurements and full BUG-001–074 verification are not established by this run.
