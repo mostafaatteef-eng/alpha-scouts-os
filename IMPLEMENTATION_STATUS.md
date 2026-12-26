@@ -18,8 +18,8 @@ and 97 checks against a tree holding 45 and 396).
 
 | Fact | Value | Where it comes from |
 |---|---|---|
-| Migrations | **53** (`0001` … `0053`) | `ls supabase/migrations` |
-| Database checks | **493 passed, 0 failed** | `node db/scripts/verify-schema.mjs` |
+| Migrations | **54** (`0001` … `0054`) | `ls supabase/migrations` |
+| Database checks | **503 passed, 0 failed** | `node db/scripts/verify-schema.mjs` |
 | Unit tests (Vitest) | **154 passed, 0 failed**, 20 files | `npx vitest run` |
 | Type check | **0 errors**, application and functions | `tsc -p tsconfig.json --noEmit`, `tsc -p tsconfig.functions.json` |
 | Production build | clean; bundle credential guard clean | `npm run verify` |

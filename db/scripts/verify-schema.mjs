@@ -2396,6 +2396,98 @@ check('permissions: the wrapper takes no user parameter, so it cannot be asked a
   !/p_user/.test(wrapper.def));
 
 
+
+// ---------------------------------------------------------------- 0054: the attendance centre
+
+// One mechanism: `attendance.update` on the unit's scope. A leader holds it because their appointment carries the role
+// in that scope, not because the code knows what a leader is. The rules checked here are the ones a register gets
+// wrong quietly: recorded before the meeting, recorded for another unit's member, and a correction with no name on it.
+
+const attUnit = (await q(`select id from units order by name_ar limit 1`))[0].id;
+const attMember = (await q(`select id from members where unit_id = $1 and status = 'active' limit 1`, [attUnit]))[0].id;
+
+// A meeting in the past, so recording is open.
+const pastMeeting = await asUser(admin, async () =>
+  (await q(`select public.create_meeting($1::uuid, $2::jsonb) as id`,
+    [attUnit, JSON.stringify({ title_ar: 'اجتماع سابق', starts_at: '2026-12-01T16:00:00Z', place: 'المقر' })])).at(0).id);
+check('attendance: a meeting is created with a title and a start', typeof pastMeeting === 'string' && pastMeeting.length > 10);
+
+const futureMeeting = await asUser(admin, async () =>
+  (await q(`select public.create_meeting($1::uuid, $2::jsonb) as id`,
+    [attUnit, JSON.stringify({ title_ar: 'اجتماع جاي', starts_at: '2027-09-01T16:00:00Z' })])).at(0).id);
+
+let beforeStart = 'accepted';
+try {
+  await asUser(admin, async () => {
+    await q(`select public.record_attendance($1::uuid, $2::jsonb)`,
+      [futureMeeting, JSON.stringify([{ member_id: attMember, state: 'present' }])]);
+  });
+} catch (e) { beforeStart = e.code; }
+check('attendance: a register cannot be recorded before the meeting starts (22023)', beforeStart === '22023', String(beforeStart));
+
+const attRecorded = await asUser(admin, async () =>
+  (await q(`select public.record_attendance($1::uuid, $2::jsonb) as r`,
+    [pastMeeting, JSON.stringify([{ member_id: attMember, state: 'present' }])])).at(0).r);
+check('attendance: a register is recorded after the meeting starts', attRecorded?.written === 1, JSON.stringify(attRecorded));
+
+const attFirstRow = (await q(`select recorded_by, corrected_by, corrected_from from attendance
+  where meeting_id = $1 and member_id = $2`, [pastMeeting, attMember]))[0];
+check('attendance: the row says who recorded it, and nothing says it was corrected yet',
+  attFirstRow.recorded_by === admin && attFirstRow.corrected_by === null && attFirstRow.corrected_from === null,
+  JSON.stringify(attFirstRow));
+
+// A correction keeps both names: who recorded, and who corrected. The corrector needs the permission on the unit,
+// so it is granted for the length of this check and taken back after it.
+await q(`insert into permission_overrides (user_id, permission_code, effect, scope_type, reason)
+  values ($1, 'attendance.update', 'allow', 'organization', 'اختبار الحضور')`, [configEditor]);
+const corrected = await asUser(configEditor, async () =>
+  (await q(`select public.record_attendance($1::uuid, $2::jsonb) as r`,
+    [pastMeeting, JSON.stringify([{ member_id: attMember, state: 'excused', reason: 'ظرف' }])])).at(0).r);
+const correctedRow = (await q(`select recorded_by, corrected_by, corrected_from, state::text as state from attendance
+  where meeting_id = $1 and member_id = $2`, [pastMeeting, attMember]))[0];
+check('attendance: a correction keeps who recorded and adds who corrected',
+  correctedRow.corrected_by === configEditor && correctedRow.recorded_by === admin && correctedRow.corrected_from === 'present'
+  && correctedRow.state === 'excused',
+  JSON.stringify(correctedRow));
+
+await q(`delete from permission_overrides where reason = 'اختبار الحضور'`);
+
+// A member of another unit cannot be put on this register.
+const otherUnitMember = (await q(`select id from members where unit_id <> $1 and status = 'active' limit 1`, [attUnit]))[0].id;
+let foreignMember = 'accepted';
+try {
+  await asUser(admin, async () => {
+    await q(`select public.record_attendance($1::uuid, $2::jsonb)`,
+      [pastMeeting, JSON.stringify([{ member_id: otherUnitMember, state: 'present' }])]);
+  });
+} catch (e) { foreignMember = e.code; }
+check('attendance: a member from another unit is refused (22023)', foreignMember === '22023', String(foreignMember));
+
+// The permission is asked on the unit, so somebody without it in that scope is refused.
+let outsider = 'accepted';
+try {
+  await asUser(leaderB, async () => {
+    await q(`select public.record_attendance($1::uuid, $2::jsonb)`,
+      [pastMeeting, JSON.stringify([{ member_id: attMember, state: 'present' }])]);
+  });
+} catch (e) { outsider = e.code; }
+check('attendance: somebody without attendance.update on this unit is refused (42501)', outsider === '42501', String(outsider));
+
+const register = await asUser(admin, async () =>
+  q(`select member_id, state, corrected from public.meeting_register($1::uuid)`, [pastMeeting]));
+check('attendance: the register lists the unit members with their recorded state',
+  register.length >= 1 && register.some((row) => row.member_id === attMember && row.state === 'excused'),
+  `${register.length} rows`);
+
+const meetings = await asUser(admin, async () =>
+  q(`select meeting_id, member_count, recorded_count, can_record from public.unit_meetings($1::uuid, 10)`, [attUnit]));
+const attPastRow = meetings.find((row) => row.meeting_id === pastMeeting);
+const attFutureRow = meetings.find((row) => row.meeting_id === futureMeeting);
+check('attendance: the meeting list says what is recorded and whether recording is open',
+  attPastRow?.can_record === true && attFutureRow?.can_record === false && attPastRow.recorded_count >= 1,
+  JSON.stringify({ past: attPastRow, future: attFutureRow }));
+
+
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {
   console.log('\nFailures:');

@@ -1,5 +1,18 @@
 # CHANGELOG.md — ALPHA SCOUTS OS (ASOS)
 
+## 2026-12-27 — recording attendance, one mechanism (0054)
+
+- **The permission is asked on the unit**: `attendance.update` in the unit's scope. A unit leader holds it because
+  their appointment carries the role in that scope — there is no `isUnitLeader` anywhere. An administrator who wants a
+  deputy to record attendance gives them the permission from the roles screen.
+- **A register cannot be filled before the meeting starts** (`22023`): a register filled a week early records
+  intention, and it looks exactly like a register filled afterwards.
+- **Every row says who recorded it; a correction says who corrected it** — `corrected_by` and `corrected_at` are new,
+  `recorded_by` stays the person who first wrote the row.
+- **`app.record_attendance(meeting, entries)`** writes the whole register in one transaction, refuses a member from
+  another unit, and counts what it wrote and what it corrected. `app.create_meeting`, `app.unit_meetings` and
+  `app.meeting_register` are the rest of the centre's server half, each behind the same permission.
+
 ## 2026-12-27 — the permission question the screens were asking a function that was not there (0053)
 
 - **`public.has_permission`**: a thin wrapper over `app.has_permission`, because PostgREST exposes `public` only and

@@ -916,3 +916,25 @@ spends server time and writes without a person).
 
 Totals: **493 DB checks passed, 0 failed**; Vitest **154/154** in 20 files; tsc 0 errors; build clean; bundle guard
 clean; whitespace 236 files.
+
+---
+
+## 38. The attendance centre: the server half (0054) — 2026-12-27
+
+| Check | Result |
+|---|---|
+| A meeting is created with a title and a start | PASS |
+| A register cannot be recorded before the meeting starts (`22023`) | PASS |
+| A register is recorded after the meeting starts | PASS |
+| The row says who recorded it, and nothing says it was corrected yet | PASS |
+| A correction keeps who recorded and adds who corrected | PASS |
+| A member from another unit is refused (`22023`) | PASS |
+| Somebody without `attendance.update` on this unit is refused (`42501`) | PASS |
+| The register lists the unit members with their recorded state | PASS |
+| The meeting list says what is recorded and whether recording is open | PASS |
+
+Totals: **503 DB checks passed, 0 failed**; Vitest 154/154; tsc 0 errors; build clean; bundle guard clean.
+
+**Not done in this round: the leader screen.** The server half is complete and tested; the screen that draws the
+meeting list, the register and the save button is not built, so the leader portal entry stays closed
+(`screen: false`) rather than opening onto a screen that does not exist.
