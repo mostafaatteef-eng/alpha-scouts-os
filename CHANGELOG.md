@@ -4,6 +4,57 @@ Format follows Keep a Changelog. Versions are stages; the project is pre-release
 
 ---
 
+## [Stage 6] — 2026-12-26 — two live-site defects fixed
+
+### Fixed
+- **A protected route opened without a session answered "page not found".** A visitor following
+  a link from outside read that as a broken site, and a real 404 lost its meaning. Added
+  `RequireSession`: a protected route without a session now says "sign-in required" and offers
+  the way in. Short paths (`#/members`, `#/organization`, `#/applications`) redirect to the real
+  route instead of falling through. When no provider is configured at all (a preview build) the
+  gate opens, so each screen reports its own honest state instead of a wall.
+- **The admin dashboard printed permanent status cards** ("backend not connected", "database
+  unverified") whatever the real state was. A card that always says FAIL teaches people to
+  distrust every number beside it. The dashboard now measures at load: connection state, session
+  state, and the counts the signed-in user is allowed to read. No backend means one honest state
+  card and no figures.
+
+### Verified
+- Typecheck 0, unit **40/40**, end-to-end **28/28** (4 new), build and secret guard clean,
+  database 139/139 unchanged.
+
+---
+
+## [Stage 5] — 2026-12-26 — public application window, server side (owner decision on B-28)
+
+The owner chose: keep counter entry **and** open a public form. Built as instructed, database first.
+
+### Added
+- `supabase/migrations/0017_public_application.sql`:
+  - `application_windows`: open and close dates set from administration, **closed by default**.
+  - `app.public_window_state(org)`: open, `window_closed`, or `verification_not_configured`.
+  - `app.request_application_otp` / `app.verify_application_otp`: a six-digit code, stored as a
+    hash (never in clear), ten-minute expiry, five attempts, single use.
+  - `app.submit_public_application(org, payload, network)`: refuses an unverified phone, counts
+    the per-phone and per-network hourly limits, and marks the row `public_form`.
+  - `application_attempts`: every request, verification and submission recorded with its outcome.
+  - RLS: `anon` can call the three public functions and cannot read a single table.
+
+### Decision recorded
+- **The public form is closed until verification delivery is configured.** `otp_delivery` is
+  `none` by default, and while it is, the window reports `verification_not_configured` and refuses
+  to issue a code. The form is never half-verified.
+- No document upload in the public form (per the owner's instruction).
+- A child's application data is readable only with `applications.view` (review permission).
+
+### Verified
+- Database **139/139** (16 new): closed by default, closed while delivery is unconfigured, opens
+  when configured, hashed code, wrong code refused, right code accepted, submission without
+  verification refused, per-phone limit stops the third request, anonymous reads refused,
+  every attempt recorded.
+
+---
+
 ## [Stage 4] — 2026-12-26 — enrolment server side (M03, first half)
 
 ### Added

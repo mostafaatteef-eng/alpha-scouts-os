@@ -504,6 +504,81 @@ check('enrolment: the list shows both applications with their decision and decid
 const pendingDenied = await asUser(childUser, async () => q(`select * from app.pending_applications($1, null)`, [org]));
 check('enrolment: a member cannot read the applications list', pendingDenied.length === 0, `${pendingDenied.length} rows`);
 
+
+// ---------------------------------------------------------------- public application window
+const closedState = await q(`select * from app.public_window_state($1)`, [org]);
+check('public form: closed by default with no window', closedState[0].is_open === false && closedState[0].reason === 'window_closed');
+const otpWhenClosed = await q(`select * from app.request_application_otp($1, '+201000000021', '10.1.0.1'::inet)`, [org]);
+check('public form: a code cannot be requested while the window is closed', otpWhenClosed[0].status === 'window_closed', otpWhenClosed[0].status);
+
+await q(`insert into application_windows (organization_id,label,opens_at,closes_at,is_enabled,max_per_phone_per_hour,max_per_network_per_hour)
+  values ($1,'نافذة تجريبية', now() - interval '1 day', now() + interval '30 days', true, 2, 10)`, [org]);
+const noDelivery = await q(`select * from app.public_window_state($1)`, [org]);
+check('public form: an open window stays closed while verification delivery is not configured',
+  noDelivery[0].is_open === false && noDelivery[0].reason === 'verification_not_configured', noDelivery[0].reason);
+
+await q(`insert into configuration (key, value) values ('otp_delivery', '{"provider":"test"}'::jsonb) on conflict (key) do update set value = excluded.value`);
+const openState = await q(`select * from app.public_window_state($1)`, [org]);
+check('public form: with delivery configured the window opens', openState[0].is_open === true, openState[0].reason);
+
+const phone = '+201000000022';
+const requested = await q(`select * from app.request_application_otp($1, $2, '10.1.0.2'::inet)`, [org, phone]);
+check('public form: a code is issued once delivery is configured', requested[0].status === 'sent', requested[0].status);
+check('public form: the code is stored hashed, never in clear',
+  (await q(`select code_hash from application_otp where phone = $1 order by created_at desc limit 1`, [phone]))[0].code_hash.length === 64);
+
+const wrongCode = await q(`select app.verify_application_otp($1, '000000', '10.1.0.2'::inet) as ok`, [phone]);
+check('public form: a wrong code is refused', wrongCode[0].ok === false);
+await q(`insert into application_otp (phone, code_hash, expires_at, network)
+  values ($1, encode(sha256(convert_to($1 || ':' || '123456' || ':asos', 'UTF8')), 'hex'), now() + interval '10 minutes', '10.1.0.2'::inet)`, [phone]);
+const rightCode = await q(`select app.verify_application_otp($1, '123456', '10.1.0.2'::inet) as ok`, [phone]);
+check('public form: the right code confirms the guardian phone', rightCode[0].ok === true);
+
+const payload = JSON.stringify({
+  first_name_ar: 'مريم', last_name_ar: 'سامي', gender: 'female', birth_date: '2016-06-06',
+  guardian_name: 'سامي فتحي', guardian_phone: phone, guardian_relation: 'father',
+  requested_stage_id: stF, requested_unit_id: uB,
+});
+const submittedPublic = await q(`select * from app.submit_public_application($1, $2::jsonb, '10.1.0.2'::inet)`, [org, payload]);
+check('public form: a verified request is recorded with a reference',
+  submittedPublic[0].status === 'recorded' && /^APP-\d{4}-\d{4}$/.test(submittedPublic[0].reference ?? ''), JSON.stringify(submittedPublic[0]));
+const publicRow = await q(`select source, guardian_phone from applications where reference = $1`, [submittedPublic[0].reference]);
+check('public form: the application is marked as coming from the public form',
+  publicRow[0].source === 'public_form' && publicRow[0].guardian_phone === phone, JSON.stringify(publicRow[0]));
+
+const unverifiedPhone = '+201000000023';
+const unverified = await q(`select * from app.submit_public_application($1, $2::jsonb, '10.1.0.3'::inet)`,
+  [org, payload.replace(phone, unverifiedPhone)]);
+check('public form: a submission without a confirmed phone is refused',
+  unverified[0].status === 'verification_required', unverified[0].status);
+
+await q(`insert into application_otp (phone, code_hash, expires_at, network)
+  values ($1, encode(sha256(convert_to($1 || ':' || '654321' || ':asos', 'UTF8')), 'hex'), now() + interval '10 minutes', '10.1.0.2'::inet)`, [phone]);
+await q(`select app.verify_application_otp($1, '654321', '10.1.0.2'::inet)`, [phone]);
+const second = await q(`select * from app.submit_public_application($1, $2::jsonb, '10.1.0.2'::inet)`, [org, payload]);
+await q(`insert into application_otp (phone, code_hash, expires_at, network)
+  values ($1, encode(sha256(convert_to($1 || ':' || '111111' || ':asos', 'UTF8')), 'hex'), now() + interval '10 minutes', '10.1.0.2'::inet)`, [phone]);
+await q(`select app.verify_application_otp($1, '111111', '10.1.0.2'::inet)`, [phone]);
+const third = await q(`select * from app.submit_public_application($1, $2::jsonb, '10.1.0.2'::inet)`, [org, payload]);
+check('public form: the per-phone hourly limit stops the third request',
+  second[0].status === 'recorded' && third[0].status === 'rate_limited', `${second[0].status} then ${third[0].status}`);
+
+const anonReads = await (async () => {
+  await db.exec(`reset role`);
+  await db.exec(`set role anon`);
+  try { const r = await q(`select count(*)::int n from applications`); return r[0].n; }
+  catch { return 'denied'; } finally { await db.exec(`reset role`); }
+})();
+check('public form: an anonymous visitor cannot read the applications table', anonReads === 'denied', String(anonReads));
+const anonOtp = await (async () => {
+  await db.exec(`set role anon`);
+  try { const r = await q(`select count(*)::int n from application_otp`); return r[0].n; }
+  catch { return 'denied'; } finally { await db.exec(`reset role`); }
+})();
+check('public form: an anonymous visitor cannot read the one-time codes', anonOtp === 'denied', String(anonOtp));
+const publicAttempts = await q(`select count(*)::int n from application_attempts`);
+check('public form: every attempt is recorded for review', publicAttempts[0].n >= 6, `${publicAttempts[0].n} rows`);
+
 // ---------------------------------------------------------------- summary
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {

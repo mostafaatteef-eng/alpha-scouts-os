@@ -1,5 +1,5 @@
 import {
-  Award, CalendarCheck, ClipboardList, LayoutDashboard, Network, Settings,
+  Award, CalendarCheck, ClipboardList, FilePlus2, LayoutDashboard, Network, Settings,
   ShieldCheck, User, Users, Wallet, type LucideIcon,
 } from 'lucide-react';
 
@@ -28,6 +28,7 @@ export const PORTALS: Record<PortalId, Portal> = {
     nav: [
       { key: 'dashboard', path: '/admin', labelKey: 'nav.dashboard', icon: LayoutDashboard },
       { key: 'organization', path: '/admin/organization', labelKey: 'nav.organization', icon: Network },
+      { key: 'applications', path: '/admin/applications', labelKey: 'nav.applications', icon: FilePlus2 },
       { key: 'members', path: '/admin/members', labelKey: 'nav.members', icon: Users },
       { key: 'activities', path: '/admin/activities', labelKey: 'nav.activities', icon: CalendarCheck },
       { key: 'finance', path: '/admin/finance', labelKey: 'nav.finance', icon: Wallet },

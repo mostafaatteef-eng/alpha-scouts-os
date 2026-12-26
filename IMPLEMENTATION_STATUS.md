@@ -32,7 +32,7 @@ Rule 6 applies here more than anywhere else in the project: a module is marked d
 |---|---|---|---|---|---|---|---|---|
 | M01 | Organization & Units Structure | **Structure done; UI read-only** | `0014` | `app.org_tree`, `app.import_units`, capacity/gender/hierarchy triggers | `organization.*` + RLS | ar/en | 24 DB checks, 6 unit, 2 e2e | Official chart missing (B-18); 15 position codes opaque (B-23); import has no file picker yet |
 | M02 | Members Registry | **Read side done; create/edit pending** | `0015` (+`0004`) | `app.search_members`, `app.member_card`, `app.next_membership_number` | `members.*` + RLS | ar/en | 11 DB checks, 4 unit, 1 e2e | Creating a member needs the enrolment module (M03); no import UI yet |
-| M03 | Enrollment & Applications | **Server side done; screen pending** | `0016` | `app.submit_application`, `app.decide_application`, `app.import_member`, `app.pending_applications` | `applications.*` + RLS | — | 15 DB checks | Decision record is append-only; no public form (B-28); consent text still needed (B-10) |
+| M03 | Enrollment & Applications | **Server side done; counter screen done; public window blocked on SMS delivery (B-30)** | `0016`, `0017` | `app.submit_application`, `app.decide_application`, `app.import_member`, `app.pending_applications` | `applications.*` + RLS | ar/en | 31 DB checks, 5 unit, 1 e2e | Decision record is append-only; no public form (B-28); consent text still needed (B-10) |
 | M04 | Guardians & Family Links | Not started | — | — | — | — | — | |
 | M05 | Stages & Advancement Path | Not started | — | — | — | — | — | Needs real stage rules (B-07) |
 | M06 | Badges & Awards | Not started | — | — | — | — | — | |

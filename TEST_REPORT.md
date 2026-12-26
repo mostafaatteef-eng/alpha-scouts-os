@@ -494,3 +494,40 @@ rendered with the red error styling on both the registry and the organisation sc
 
 The two rules set for this module are therefore enforced in the database: creation runs through a
 function, and approval is its own record.
+
+
+---
+
+## 20. Public application window (migration 0017) — executed 2026-12-26
+
+**Database: 139 passed, 0 failed** (123 carried, 16 new).
+
+| Check | Result |
+|---|---|
+| The window is closed by default with no row | `window_closed` |
+| A code cannot be requested while the window is closed | `window_closed` |
+| An open window stays closed while delivery is not configured | `verification_not_configured` |
+| With delivery configured the window opens | `open` |
+| A code is issued and stored as a 64-character hash | pass |
+| A wrong code is refused | `false` |
+| The right code confirms the guardian phone | `true` |
+| A verified request is recorded with a reference and marked `public_form` | pass |
+| A submission without a confirmed phone is refused | `verification_required` |
+| The per-phone hourly limit stops the third request | recorded, then `rate_limited` |
+| An anonymous visitor cannot read the applications table | refused |
+| An anonymous visitor cannot read the one-time codes | refused |
+| Every attempt is recorded for review | 6+ rows |
+
+**Application: unit 40/40** (5 new for the applications screen), **end-to-end 24/24**.
+
+
+---
+
+## 21. Live-site defects (2026-12-26, reported from the deployed URL)
+
+| Defect | Cause | Fix | Check |
+|---|---|---|---|
+| `#/members` showed the not-found page | the short path matched nothing, and there was no session gate, so a protected route could only fall through to 404 | `RequireSession` answers "sign-in required" with a link; short paths redirect to the real route | e2e: the short path shows no not-found page |
+| The dashboard showed a permanent "database unverified" FAIL card | the cards were hard-coded strings | the dashboard measures connection, session and the readable counts at load; no backend means one honest state card | e2e: the FAIL card is gone; unit: the measured state is shown |
+
+**Result: unit 40/40, end-to-end 28/28, typecheck 0, build and secret guard clean.**

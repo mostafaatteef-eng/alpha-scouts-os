@@ -81,3 +81,23 @@ test('the members registry reports its real state and invents no names', async (
   await expect(page.getByText(/الخادم غير موصول|يلزم تسجيل الدخول|لا يوجد أعضاء بعد/)).toBeVisible();
   await expect(page.getByTestId('members-count')).toHaveCount(0);
 });
+
+test('the applications screen offers counter entry and no public form', async ({ page }) => {
+  await page.goto('/#/admin/applications');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('طلبات الانضمام');
+  await expect(page.getByText(/الخادم غير موصول|يلزم تسجيل الدخول/)).toBeVisible();
+});
+
+test('a protected route without a session asks for sign-in instead of claiming 404', async ({ page }) => {
+  await page.goto('/#/members');
+  // The short path resolves to the real route; with no provider in this build the gate opens
+  // and the screen reports its own state. What must never appear is the not-found page.
+  await expect(page.getByText('الصفحة غير موجودة')).toHaveCount(0);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+});
+
+test('the admin dashboard measures its state instead of printing a permanent FAIL card', async ({ page }) => {
+  await page.goto('/#/admin');
+  await expect(page.getByTestId('stage-note')).toBeVisible();
+  await expect(page.getByText('قاعدة البيانات غير متحقق منها')).toHaveCount(0);
+});

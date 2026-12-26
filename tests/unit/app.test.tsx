@@ -49,10 +49,11 @@ describe('application shell and portal routes', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('بوابة الوالدين');
   });
 
-  it('shows the real connection state instead of invented figures', () => {
+  it('reports the connection state it measured, with no permanent status card', async () => {
     renderAt('/admin', 'admin');
-    expect(screen.getByText('لم يتم توصيل الخادم بعد')).toBeInTheDocument();
-    expect(screen.getByText('قاعدة البيانات غير متحققة')).toBeInTheDocument();
+    expect(await screen.findByText('لم يتم توصيل الخادم بعد')).toBeInTheDocument();
+    // The old dashboard printed a fixed "database unverified" FAIL card whatever the state.
+    expect(screen.queryByText('قاعدة البيانات غير متحققة')).toBeNull();
   });
 
   it('renders a not-found page for an unknown route', () => {
