@@ -10,6 +10,14 @@ export interface PortalNavItem {
   path: string;
   labelKey: string;
   icon: LucideIcon;
+  /**
+   * Whether a screen actually exists at this path.
+   *
+   * A menu entry that leads to a placeholder promises something the product cannot do, and the person
+   * clicking it learns the product is unfinished rather than what it can do. Entries stay here with
+   * `screen: false` until their screen exists; the navigation renders only the true ones.
+   */
+  screen: boolean;
 }
 
 export interface Portal {
@@ -26,15 +34,15 @@ export const PORTALS: Record<PortalId, Portal> = {
     labelKey: 'portal.admin',
     home: '/admin',
     nav: [
-      { key: 'dashboard', path: '/admin', labelKey: 'nav.dashboard', icon: LayoutDashboard },
-      { key: 'organization', path: '/admin/organization', labelKey: 'nav.organization', icon: Network },
-      { key: 'applications', path: '/admin/applications', labelKey: 'nav.applications', icon: FilePlus2 },
-      { key: 'members', path: '/admin/members', labelKey: 'nav.members', icon: Users },
-      { key: 'activation', path: '/admin/activation', labelKey: 'nav.activation', icon: KeyRound },
-      { key: 'activities', path: '/admin/activities', labelKey: 'nav.activities', icon: CalendarCheck },
-      { key: 'finance', path: '/admin/finance', labelKey: 'nav.finance', icon: Wallet },
-      { key: 'permissions', path: '/admin/permissions', labelKey: 'nav.permissions', icon: ShieldCheck },
-      { key: 'settings', path: '/admin/settings', labelKey: 'nav.settings', icon: Settings },
+      { key: 'dashboard', path: '/admin', labelKey: 'nav.dashboard', icon: LayoutDashboard, screen: true },
+      { key: 'organization', path: '/admin/organization', labelKey: 'nav.organization', icon: Network, screen: true },
+      { key: 'applications', path: '/admin/applications', labelKey: 'nav.applications', icon: FilePlus2, screen: true },
+      { key: 'members', path: '/admin/members', labelKey: 'nav.members', icon: Users, screen: true },
+      { key: 'activation', path: '/admin/activation', labelKey: 'nav.activation', icon: KeyRound, screen: true },
+      { key: 'activities', path: '/admin/activities', labelKey: 'nav.activities', icon: CalendarCheck, screen: true },
+      { key: 'finance', path: '/admin/finance', labelKey: 'nav.finance', icon: Wallet, screen: false },
+      { key: 'permissions', path: '/admin/permissions', labelKey: 'nav.permissions', icon: ShieldCheck, screen: false },
+      { key: 'settings', path: '/admin/settings', labelKey: 'nav.settings', icon: Settings, screen: false },
     ],
   },
   leader: {
@@ -42,10 +50,10 @@ export const PORTALS: Record<PortalId, Portal> = {
     labelKey: 'portal.leader',
     home: '/leader',
     nav: [
-      { key: 'dashboard', path: '/leader', labelKey: 'nav.myUnit', icon: LayoutDashboard },
-      { key: 'attendance', path: '/leader/attendance', labelKey: 'nav.attendance', icon: ClipboardList },
-      { key: 'members', path: '/leader/members', labelKey: 'nav.unitMembers', icon: Users },
-      { key: 'awards', path: '/leader/awards', labelKey: 'nav.progression', icon: Award },
+      { key: 'dashboard', path: '/leader', labelKey: 'nav.myUnit', icon: LayoutDashboard, screen: false },
+      { key: 'attendance', path: '/leader/attendance', labelKey: 'nav.attendance', icon: ClipboardList, screen: false },
+      { key: 'members', path: '/leader/members', labelKey: 'nav.unitMembers', icon: Users, screen: false },
+      { key: 'awards', path: '/leader/awards', labelKey: 'nav.progression', icon: Award, screen: false },
     ],
   },
   member: {
@@ -53,9 +61,9 @@ export const PORTALS: Record<PortalId, Portal> = {
     labelKey: 'portal.member',
     home: '/member',
     nav: [
-      { key: 'dashboard', path: '/member', labelKey: 'nav.myProgress', icon: LayoutDashboard },
-      { key: 'activities', path: '/member/activities', labelKey: 'nav.activities', icon: CalendarCheck },
-      { key: 'profile', path: '/member/profile', labelKey: 'nav.profile', icon: User },
+      { key: 'dashboard', path: '/member', labelKey: 'nav.myProgress', icon: LayoutDashboard, screen: false },
+      { key: 'activities', path: '/member/activities', labelKey: 'nav.activities', icon: CalendarCheck, screen: false },
+      { key: 'profile', path: '/member/profile', labelKey: 'nav.profile', icon: User, screen: false },
     ],
   },
   parent: {
@@ -63,9 +71,9 @@ export const PORTALS: Record<PortalId, Portal> = {
     labelKey: 'portal.parent',
     home: '/parent',
     nav: [
-      { key: 'dashboard', path: '/parent', labelKey: 'nav.myChildren', icon: LayoutDashboard },
-      { key: 'consents', path: '/parent/consents', labelKey: 'nav.consents', icon: ShieldCheck },
-      { key: 'fees', path: '/parent/fees', labelKey: 'nav.fees', icon: Wallet },
+      { key: 'dashboard', path: '/parent', labelKey: 'nav.myChildren', icon: LayoutDashboard, screen: false },
+      { key: 'consents', path: '/parent/consents', labelKey: 'nav.consents', icon: ShieldCheck, screen: false },
+      { key: 'fees', path: '/parent/fees', labelKey: 'nav.fees', icon: Wallet, screen: false },
     ],
   },
 };

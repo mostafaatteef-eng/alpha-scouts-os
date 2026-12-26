@@ -80,7 +80,7 @@ export function Layout() {
           </div>
         </div>
         <nav className="as-nav" aria-label={t(portal.labelKey)}>
-          {portal.nav.map((item) => {
+          {portal.nav.filter((item) => item.screen).map((item) => {
             const Icon = item.icon;
             return (
               <NavLink key={item.key} to={item.path} end className="as-nav__item">
@@ -129,7 +129,7 @@ export function Layout() {
         <nav className="as-mobilebar" aria-label={t(portal.labelKey)}>
           {/* Every item of the portal, not the first four: on a phone the bar scrolls
               horizontally, so nothing becomes unreachable. */}
-          {portal.nav.map((item) => {
+          {portal.nav.filter((item) => item.screen).map((item) => {
             const Icon = item.icon;
             return (
               <NavLink key={item.key} to={item.path} end>

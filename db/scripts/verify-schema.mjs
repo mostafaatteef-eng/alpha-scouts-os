@@ -1146,6 +1146,104 @@ try { await asRpc(childUser, `select * from public.issue_activation_code($1, rep
 catch { memberIssue = 'refused'; }
 check('activation: a member cannot issue a code', memberIssue === 'refused', memberIssue);
 
+// ---------------------------------------------------------------- organisation structure writes (0031)
+// Archiving is the delete. These checks prove the rules live in the database, not in a screen: the
+// refusal happens on a direct call, with no UI in the way.
+const emptyUnit = (await q(`insert into units (section_id, stage_id, code, name_ar, name_en) values ($1, $2, 'ACT-E', 'فرقة فاضية', 'Empty unit') returning id`, [baseUnit, olderStage]))[0].id;
+
+let archiveBusy = 'archived';
+try { await asRpc(admin, `select app.archive_unit($1, 'اختبار')`, [olderUnit]); }
+catch { archiveBusy = 'refused'; }
+check('structure: a unit holding active members cannot be archived', archiveBusy === 'refused', archiveBusy);
+
+let archiveNoReason = 'archived';
+try { await asRpc(admin, `select app.archive_unit($1, '   ')`, [emptyUnit]); }
+catch { archiveNoReason = 'refused'; }
+check('structure: archiving without a reason is refused', archiveNoReason === 'refused', archiveNoReason);
+
+await asRpc(admin, `select app.archive_unit($1, 'لم يعد لها أعضاء')`, [emptyUnit]);
+check('structure: an empty unit archives and leaves the active tree',
+  (await q(`select is_active from units where id = $1`, [emptyUnit]))[0].is_active === false);
+check('structure: the archived unit keeps its row', (await q(`select count(*)::int as n from units where id = $1`, [emptyUnit]))[0].n === 1);
+check('structure: archiving is audited with its reason',
+  (await q(`select count(*)::int as n from audit_events where resource_id = $1 and event_type = 'organization.unit_archived'`, [emptyUnit]))[0].n === 1);
+
+await asRpc(admin, `select app.restore_unit($1)`, [emptyUnit]);
+check('structure: a unit can be restored', (await q(`select is_active from units where id = $1`, [emptyUnit]))[0].is_active === true);
+
+let deleteWithMembers = 'deleted';
+try { await q(`delete from units where id = $1`, [olderUnit]); }
+catch { deleteWithMembers = 'refused'; }
+check('structure: a unit holding members cannot be deleted', deleteWithMembers === 'refused', deleteWithMembers);
+
+let moveNoReason = 'moved';
+try { await asRpc(admin, `select app.move_unit($1, $2, '')`, [emptyUnit, baseUnit]); }
+catch { moveNoReason = 'refused'; }
+check('structure: moving a unit without a reason is refused', moveNoReason === 'refused', moveNoReason);
+
+const otherSection = (await q(`insert into organizational_sections (organization_id, code, name_ar, name_en) values ($1, 'SEC-T', 'قسم اختبار', 'Test section') returning id`, [org]))[0].id;
+const membersBeforeMove = (await q(`select count(*)::int as n from members where unit_id = $1`, [olderUnit]))[0].n;
+await asRpc(admin, `select app.move_unit($1, $2, 'إعادة توزيع')`, [olderUnit, otherSection]);
+check('structure: a move changes the section and not the members',
+  (await q(`select section_id from units where id = $1`, [olderUnit]))[0].section_id === otherSection
+  && (await q(`select count(*)::int as n from members where unit_id = $1`, [olderUnit]))[0].n === membersBeforeMove);
+const moveAudit = (await q(`select redacted_change_summary as summary from audit_events where resource_id = $1 and event_type = 'organization.unit_moved'`, [olderUnit]))[0];
+check('structure: a move is audited with the reason and the blast radius',
+  moveAudit?.summary?.reason === 'إعادة توزيع' && moveAudit?.summary?.members_affected === membersBeforeMove, JSON.stringify(moveAudit));
+
+let archiveSectionBusy = 'archived';
+try { await asRpc(admin, `select app.archive_section($1, 'اختبار')`, [baseUnit]); }
+catch { archiveSectionBusy = 'refused'; }
+check('structure: a section holding active units cannot be archived', archiveSectionBusy === 'refused', archiveSectionBusy);
+
+let duplicateCode = 'created';
+try { await asRpc(admin, `select app.create_unit($1, $2, 'ACT-O', 'مكرر', 'Duplicate')`, [baseUnit, olderStage]); }
+catch { duplicateCode = 'refused'; }
+check('structure: a duplicate unit code inside a section is refused', duplicateCode === 'refused', duplicateCode);
+
+const chartRows = await asRpc(admin, `select * from public.org_chart($1)`, [org]);
+check('structure: the chart reads sections, units and their counts from one call',
+  Array.isArray(chartRows) && chartRows.every((r) => r.section_id && r.unit_id && typeof r.active_members === 'number'),
+  String(chartRows?.length));
+
+// ---------------------------------------------------------------- grants the client actually needs
+// The harness runs as the owner for most queries, so a missing GRANT hides here and only shows up on a
+// real database as a 403. These checks ask the catalogue directly, the way the deployed roles see it.
+const publicFns = await q(`select p.proname,
+    has_function_privilege('authenticated', p.oid, 'execute') as ok
+  from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+  where n.nspname = 'public' and p.prokind = 'f'
+  order by 1`);
+// These three are called by an edge function holding the service role, never by a browser: activation
+// consumes a code and the sign-in path resolves a membership number. They are the deliberate exceptions,
+// and the check below proves each one is service-role only rather than forgotten.
+const SERVICE_ONLY = ['consume_activation_code', 'record_login_attempt', 'resolve_membership_login'];
+const missingExecute = publicFns.filter((f) => !f.ok && !SERVICE_ONLY.includes(f.proname)).map((f) => f.proname);
+check('grants: every public function is executable by the signed-in role, except the documented service-only three',
+  missingExecute.length === 0, JSON.stringify(missingExecute));
+const serviceOnlyOk = await q(`select p.proname,
+    has_function_privilege('service_role', p.oid, 'execute') as svc,
+    has_function_privilege('authenticated', p.oid, 'execute') as auth
+  from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+  where n.nspname = 'public' and p.proname = any($1) order by 1`, [SERVICE_ONLY]);
+check('grants: the service-only functions are reachable by service_role and not by a signed-in user',
+  serviceOnlyOk.length === SERVICE_ONLY.length && serviceOnlyOk.every((f) => f.svc && !f.auth),
+  JSON.stringify(serviceOnlyOk));
+
+// Tables the browser reads directly. A row level security policy decides which rows; it does not
+// decide whether the role may touch the table at all, and a policy without a grant is a dead policy.
+for (const table of ['organizations', 'position_definitions', 'activation_codes']) {
+  const ok = (await q(`select has_table_privilege('authenticated', $1, 'select') as ok`, [table]))[0].ok;
+  check(`grants: authenticated may read ${table}`, ok === true, String(ok));
+}
+
+// The two screens that call a wrapper which is itself invoker: the caller needs execute on the inner
+// function as well, and this is the failure the live database showed first.
+const chartAsUser = await asRpc(admin, `select count(*)::int as n from public.org_chart($1)`, [org]);
+check('grants: the organisation chart is callable by a signed-in role', typeof chartAsUser[0]?.n === 'number', JSON.stringify(chartAsUser[0]));
+const candidatesAsUser = await asRpc(admin, `select count(*)::int as n from public.activation_candidates($1)`, [org]);
+check('grants: the activation candidate list is callable by a signed-in role', typeof candidatesAsUser[0]?.n === 'number', JSON.stringify(candidatesAsUser[0]));
+
 // ---------------------------------------------------------------- summary
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {

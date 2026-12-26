@@ -33,12 +33,24 @@ describe('application shell and portal routes', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('الإدارة والتنفيذيون');
   });
 
-  it('renders the leader portal with its own navigation', () => {
+  it('renders the leader portal, and lists only the sections that exist', () => {
     renderAt('/leader', 'leader');
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('بوابة القائد');
-    // The link appears twice by design: the desktop sidebar and the mobile bar are
-    // both in the DOM and CSS shows one of them.
-    expect(screen.getAllByRole('link', { name: /تحضير الاجتماع/ }).length).toBeGreaterThan(0);
+    // Attendance is not built yet, so no menu entry may promise it. The entry returns to the
+    // navigation the moment the screen is real, not before.
+    expect(screen.queryAllByRole('link', { name: /تحضير الاجتماع/ })).toHaveLength(0);
+  });
+
+  it('lists exactly the admin screens that exist, and nothing else', () => {
+    renderAt('/admin', 'admin');
+    const labels = screen.getAllByRole('link').map((link) => link.textContent?.trim());
+    for (const built of ['الهيكل التنظيمي', 'الأعضاء', 'أكواد التفعيل', 'الأنشطة', 'طلبات الانضمام']) {
+      expect(labels).toContain(built);
+    }
+    // A path with no screen behind it is not a link in the menu.
+    for (const missing of ['المالية', 'الصلاحيات', 'الإعدادات']) {
+      expect(labels).not.toContain(missing);
+    }
   });
 
   it('renders the member and parent portals', () => {
@@ -61,10 +73,12 @@ describe('application shell and portal routes', () => {
     expect(screen.queryByText('قاعدة البيانات غير متحقة')).toBeNull();
   });
 
-  it('keeps every portal destination in the mobile bar', () => {
+  it('keeps every existing screen reachable from the mobile bar too', () => {
     renderAt('/admin', 'admin');
-    for (const label of ['لوحة المتابعة', 'الهيكل التنظيمي', 'طلبات الانضمام', 'الأعضاء', 'الأنشطة', 'المالية', 'الصلاحيات', 'الإعدادات']) {
-      expect(screen.getAllByRole('link', { name: label }).length).toBeGreaterThan(0);
+    // The sidebar and the mobile bar are both in the DOM and CSS shows one of them. Every screen that
+    // exists must appear in both, otherwise a phone user loses a destination a desktop user has.
+    for (const label of ['لوحة المتابعة', 'الهيكل التنظيمي', 'طلبات الانضمام', 'الأعضاء', 'أكواد التفعيل', 'الأنشطة']) {
+      expect(screen.getAllByRole('link', { name: label }).length).toBeGreaterThanOrEqual(2);
     }
   });
 

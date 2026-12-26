@@ -85,6 +85,10 @@ as $$
 $$;
 
 revoke all on function app.activation_candidates(uuid, uuid, uuid, text, int, int) from public;
+-- The public wrapper below is `security invoker`, so the caller needs execute on this inner function
+-- as well. Without this grant the screen works in the harness (which runs as the owner) and fails on a
+-- real database with 403 — which is exactly what happened on the remote.
+grant execute on function app.activation_candidates(uuid, uuid, uuid, text, int, int) to authenticated;
 
 -- The screen's read. Authenticated only: an anonymous caller has no organization to list.
 create or replace function public.activation_candidates(
@@ -122,6 +126,11 @@ as $$
          c.eligible, c.reason, c.live_code_expires_at, c.total_count
   from app.activation_candidates(p_organization, p_stage, p_unit, p_query, p_limit, p_offset) c
 $$;
+
+-- The function reads `activation_codes` to report a live code, and the table had a policy but no
+-- SELECT grant: a policy decides which rows, a grant decides whether the role may touch the table at
+-- all. Both are needed, and the missing grant is the second 403 found on the remote.
+grant select on public.activation_codes to authenticated;
 
 revoke all on function public.activation_candidates(uuid, uuid, uuid, text, int, int) from public;
 revoke all on function public.activation_candidates(uuid, uuid, uuid, text, int, int) from anon, service_role;
