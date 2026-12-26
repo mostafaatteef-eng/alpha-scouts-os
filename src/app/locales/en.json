@@ -195,6 +195,11 @@
     }
   },
   "members": {
+    "retry": "Retry",
+    "pagination": "Member registry pages",
+    "previous": "Previous",
+    "next": "Next",
+    "page": "Page {{page}} of {{pages}}",
     "title": "Members",
     "subtitle": "What you see is limited by your permissions: a leader sees their unit, a guardian sees their own children",
     "searchPlaceholder": "Search by name or membership number",
@@ -511,6 +516,7 @@
     "registeredOfWord": "of"
   },
   "dashboard": {
+    "retry": "Retry",
     "title": "Dashboard",
     "subtitle": "The group at a glance, from the numbers in the database",
     "updatedAt": "Read from the server at {{time}}",

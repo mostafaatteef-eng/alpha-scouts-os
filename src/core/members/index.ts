@@ -83,6 +83,7 @@ export class SupabaseMembersRepository implements MembersRepository {
   constructor(private readonly env: AuthEnv) {}
 
   async search(query: MembersQuery): Promise<MembersResult> {
+    try {
     const db = getSupabaseClient(this.env);
     const { data: sessionData } = await db.auth.getSession();
     if (!sessionData.session) return failure('no_session', 'members.states.noSession');
@@ -118,7 +119,16 @@ export class SupabaseMembersRepository implements MembersRepository {
       unitNameEn: r.unit_name_en,
       synthetic: r.is_synthetic,
     }));
-    return { ok: true, page: { rows, total: rows.length > 0 ? (data as SearchRow[])[0].total_count : 0 } };
+    let total = rows.length > 0 ? (data as SearchRow[])[0].total_count : 0;
+    if (rows.length === 0 && (query.offset ?? 0) > 0) {
+      const result = await db.rpc('count_members', { p_organization: org.id, p_query: query.search?.trim() || null, p_status: query.status ?? null });
+      if (result.error || typeof result.data !== 'number') return failure('error', 'members.states.error');
+      total = result.data;
+    }
+    return { ok: true, page: { rows, total } };
+    } catch {
+      return failure('error', 'members.states.error');
+    }
   }
 }
 

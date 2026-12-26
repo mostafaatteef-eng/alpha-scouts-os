@@ -36,19 +36,26 @@ export function Members() {
   const [search, setSearch] = useState('');
   const [applied, setApplied] = useState('');
   const [status, setStatus] = useState<MemberStatus | null>(null);
+  const [offset, setOffset] = useState(0);
+  const [attempt, setAttempt] = useState(0);
+  const pageSize = 50;
   const repo = getMembersRepository();
 
   useEffect(() => {
     let alive = true;
     setState({ kind: 'loading' });
-    void repo.search({ search: applied, status }).then((result) => {
+    void repo.search({ search: applied, status, limit: pageSize, offset }).then((result) => {
       if (!alive) return;
+      if (result.ok && offset > 0 && offset >= result.page.total) {
+        setOffset(Math.max(0, Math.floor((result.page.total - 1) / pageSize) * pageSize));
+        return;
+      }
       setState(result.ok ? { kind: 'ready', page: result.page } : { kind: 'failed', reason: result.reason });
-    });
+    }).catch(() => { if (alive) setState({ kind: 'failed', reason: 'error' }); });
     return () => {
       alive = false;
     };
-  }, [repo, applied, status]);
+  }, [repo, applied, status, offset, attempt]);
 
   const arabic = i18n.language !== 'en';
   const name = (ar: string, en: string | null) => (arabic ? ar : (en ?? ar));
@@ -94,6 +101,7 @@ export function Members() {
               {t('members.states.goToSignIn')}
             </Link>
           ) : null}
+          {state.reason === 'error' ? <button className="as-btn" type="button" onClick={() => setAttempt(n => n + 1)}>{t('members.retry')}</button> : null}
         </div>
       </>
     );
@@ -108,6 +116,7 @@ export function Members() {
           className="mb-search"
           onSubmit={(event) => {
             event.preventDefault();
+            setOffset(0);
             setApplied(search);
           }}
         >
@@ -130,7 +139,7 @@ export function Members() {
               type="button"
               className={`mb-chip${status === filter.status ? ' is-active' : ''}`}
               aria-pressed={status === filter.status}
-              onClick={() => setStatus(filter.status)}
+              onClick={() => { setOffset(0); setStatus(filter.status); }}
             >
               {t(`members.filters.${filter.key}`)}
             </button>
@@ -157,7 +166,7 @@ export function Members() {
             ) : (
               <span>
                 {t('members.showingShort', {
-                  shown: formatNumber(state.page.rows.length),
+                  shown: formatNumber(offset + state.page.rows.length),
                   total: formatNumber(state.page.total),
                 })}
               </span>
@@ -210,6 +219,11 @@ export function Members() {
               </tbody>
             </table>
           </div>
+          {state.page.total > pageSize ? <div className="as-toolbar" aria-label={t('members.pagination')}>
+            <button className="as-btn" type="button" disabled={offset === 0} onClick={() => setOffset(n => Math.max(0, n - pageSize))}>{t('members.previous')}</button>
+            <span>{t('members.page', { page: formatNumber(Math.floor(offset / pageSize) + 1), pages: formatNumber(Math.ceil(state.page.total / pageSize)) })}</span>
+            <button className="as-btn" type="button" disabled={offset + pageSize >= state.page.total} onClick={() => setOffset(n => n + pageSize)}>{t('members.next')}</button>
+          </div> : null}
         </>
       )}
     </>
