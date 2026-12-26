@@ -15,7 +15,7 @@ returns table (
   unit_id uuid, unit_code text, unit_name_ar text, unit_name_en text,
   is_synthetic boolean, total_count int
 )
-language sql stable security invoker set search_path = public, app as $
+language sql stable security invoker set search_path = public, app as $registry$
   with matched as (
     select m.*,
            st.code as st_code, st.name_ar as st_ar, st.name_en as st_en,
@@ -47,7 +47,7 @@ language sql stable security invoker set search_path = public, app as $
     order by m.first_name_ar, m.last_name_ar, m.scout_code
     limit greatest(1, least(coalesce(p_limit, 50), 200)) offset greatest(coalesce(p_offset, 0), 0)
   ) page
-$$;
+$registry$;
 
 
 -- Separate count supports an empty out-of-range page without inventing zero.
