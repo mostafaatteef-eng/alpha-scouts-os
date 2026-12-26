@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { render as rtlRender, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import userEvent from '@testing-library/user-event';
@@ -99,5 +99,39 @@ describe('membership-number sign-in form', () => {
     expect(screen.getByRole('button', { name: 'الدخول بحساب Google' })).toBeEnabled();
     expect(screen.queryByText(/غير مفعّل في هذه النسخة/)).not.toBeInTheDocument();
     setAuthProvider(null);
+  });
+});
+
+describe('sign-in failure recovery', () => {
+  beforeAll(async () => { await initI18n('ar'); });
+  afterEach(() => { sessionStorage.clear(); vi.restoreAllMocks(); });
+
+  it('re-enables membership sign-in after a rejected provider request', async () => {
+    const provider = new UnconfiguredAuthProvider();
+    vi.spyOn(provider, 'signInWithMembershipNumber').mockRejectedValue(new Error('network'));
+    setAuthProvider(provider);
+    const user = userEvent.setup();
+    render(<Login />);
+    await user.type(screen.getByLabelText('رقم العضوية'), 'S-001');
+    await user.type(screen.getByLabelText('كلمة المرور'), 'a-long-password');
+    await user.click(screen.getByRole('button', { name: 'تسجيل الدخول' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('بيانات الدخول غير صحيحة');
+    expect(screen.getByRole('button', { name: 'تسجيل الدخول' })).toBeEnabled();
+  });
+
+  it('keeps the original return route and reports Google provider failure', async () => {
+    const provider = new SupabaseAuthProvider({
+      VITE_SUPABASE_URL: 'https://example.supabase.co',
+      VITE_SUPABASE_ANON_KEY: 'anon-key-placeholder-value-123456',
+    });
+    vi.spyOn(provider, 'signInWithGoogle').mockRejectedValue(new Error('network'));
+    setAuthProvider(provider);
+    sessionStorage.setItem('asos.returnTo', '#/admin/members');
+    const user = userEvent.setup();
+    render(<Login />);
+    await user.click(screen.getByRole('button', { name: 'الدخول بحساب Google' }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(sessionStorage.getItem('asos.returnTo')).toBe('#/admin/members');
+    expect(screen.getByRole('button', { name: 'الدخول بحساب Google' })).toBeEnabled();
   });
 });
