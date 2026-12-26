@@ -23,7 +23,8 @@
     "organization": "Organisation",
     "applications": "Applications",
     "activation": "Activation codes",
-    "appointments": "Appointments"
+    "appointments": "Appointments",
+    "media": "Media"
   },
   "page": {
     "title": "Dashboard",
@@ -753,14 +754,100 @@
     "news": {
       "title": "News and activities",
       "subtitle": "What is published here is what guardians agreed to have published.",
-      "bazaar": {
-        "date": "Next Thursday",
-        "title": "The Alpha bazaar",
-        "body": "A charity bazaar run by members and parents; the proceeds go to the group activities.",
-        "meta": "5:00 PM — the bazaar outlet",
-        "alt": "Alpha bazaar poster: a large Arabic title on a paper background with blue and gold bunting."
-      }
+      "featured": "Featured"
     },
-    "footer": "Alpha Scouts and Guides — a public page. Sign in for the system."
+    "footer": "Alpha Scouts and Guides — a public page. Sign in for the system.",
+    "enterSystem": "Open the system"
+  },
+  "media": {
+    "eyebrow": "Public content",
+    "title": "Published media",
+    "subtitle": "Every picture on the public site has a record here: who approved it and when. Nothing is visible to visitors until it is published with a recorded consent.",
+    "upload": "Upload a picture",
+    "counts": "{{published}} published of {{total}}",
+    "readOnly": "Read only: publishing media needs the media.approve permission.",
+    "empty": "No pictures are recorded yet. Start by uploading one with its consent.",
+    "states": {
+      "loading": "Loading media…",
+      "noSession": "This page is for signed-in members.",
+      "goToSignIn": "Sign in",
+      "notConfigured": "The database connection is not configured.",
+      "forbidden": "You do not have permission to read the media list.",
+      "error": "The media list could not be loaded."
+    },
+    "kinds": {
+      "image": "Picture",
+      "poster": "Poster"
+    },
+    "status": {
+      "draft": "Draft",
+      "published": "Published",
+      "unpublished": "Withdrawn"
+    },
+    "table": {
+      "image": "Picture",
+      "title": "Title",
+      "kind": "Kind",
+      "order": "Order",
+      "status": "Status",
+      "consent": "Consent",
+      "actions": "Action"
+    },
+    "consent": {
+      "organization_owner": "Organisation decision (owner)",
+      "guardian_written": "Written guardian consent",
+      "staff_release": "Staff release",
+      "missing": "No consent recorded"
+    },
+    "actions": {
+      "publish": "Publish",
+      "unpublish": "Unpublish"
+    },
+    "form": {
+      "title": "New picture",
+      "file": "File",
+      "titleAr": "Arabic title",
+      "titleEn": "English title",
+      "descriptionAr": "Arabic description",
+      "descriptionEn": "English description",
+      "altAr": "Screen reader description",
+      "kind": "Kind",
+      "order": "Display order",
+      "consentBasis": "Consent basis",
+      "consentGivenBy": "Consent given by",
+      "consentRecordedOn": "Consent date",
+      "stripHint": "The picture is decoded and re-encoded in the browser before upload, so camera metadata (place, time) never leaves the machine.",
+      "save": "Upload and save as draft",
+      "saving": "Uploading…",
+      "cancel": "Cancel"
+    },
+    "errors": {
+      "file": "Choose a picture first.",
+      "title": "The Arabic title is required.",
+      "image": "That file is not a readable image."
+    },
+    "notices": {
+      "saved": "Saved as a draft. Publish it when it is ready."
+    },
+    "writes": {
+      "forbidden": "You do not have permission for that action.",
+      "error": "The action did not complete."
+    },
+    "unpublish": {
+      "title": "Unpublish this picture",
+      "body": "“{{title}}” will be removed from the public site. The reason is written to the audit log.",
+      "reason": "Reason",
+      "cancel": "Back",
+      "confirm": "Unpublish"
+    }
+  },
+  "authReturn": {
+    "title": "Signing you in…",
+    "body": "Exchanging the sign-in code for a session. One moment.",
+    "failedTitle": "Sign-in did not complete",
+    "failedHint": "If it keeps happening, try again. If the code expired, signing in again issues a new one.",
+    "action": "Go to sign in",
+    "timeout": "The session did not arrive in time. The code may have expired.",
+    "notConfigured": "The identity provider is not configured in this build."
   }
 }

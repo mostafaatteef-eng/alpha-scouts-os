@@ -1375,6 +1375,82 @@ check('appointments: ending a post that has not begun cancels it instead of leav
 check('appointments: the cancellation is audited as a cancellation',
   (await q(`select count(*)::int as n from audit_events where resource_id = $1 and event_type = 'organization.appointment_cancelled'`, [futureId]))[0].n === 1);
 
+
+// ---------------------------------------------------------------- 0036: media publications
+const mediaPublished = await q(`select count(*)::int n from media_publications where status='published'`);
+check('media: the seeded publications are published', mediaPublished[0].n === 5, JSON.stringify(mediaPublished[0]));
+
+const anonMedia = await (async () => {
+  await db.exec(`reset role`);
+  await db.exec(`set role anon`);
+  try {
+    const visible = (await q(`select id, title_ar, storage_path from media_publications order by display_order`)).length;
+    let approver = 'hidden';
+    try { await q(`select approved_by from media_publications limit 1`); approver = 'visible'; } catch { /* expected */ }
+    return { visible, approver };
+  } finally { await db.exec(`reset role`); }
+})();
+check('media: an anonymous visitor reads published rows only', anonMedia.visible === 5, `saw ${anonMedia.visible}`);
+check('media: an anonymous visitor cannot read who approved a publication', anonMedia.approver === 'hidden', anonMedia.approver);
+
+const anonMediaWrite = await (async () => {
+  await db.exec(`reset role`);
+  await db.exec(`set role anon`);
+  try {
+    await q(`update media_publications set status='unpublished', unpublished_reason='x' where status='published'`);
+    return 'wrote';
+  } catch { return 'denied'; } finally { await db.exec(`reset role`); }
+})();
+check('media: an anonymous visitor cannot change a publication', anonMediaWrite === 'denied', anonMediaWrite);
+
+// a draft with no consent can be stored, and cannot be published: the constraint is the gate
+const draftMedia = (await q(`insert into media_publications (storage_path, kind, title_ar, alt_ar, status, display_order)
+  values ('draft-no-consent.jpg','image','مسودة بلا موافقة','صورة','draft',900) returning id`))[0].id;
+let publishRefused = 'published';
+try { await asUser(admin, async () => { await q(`select public.publish_media($1)`, [draftMedia]); }); }
+catch { publishRefused = 'refused'; }
+check('media: publishing without a recorded consent is refused by the database', publishRefused === 'refused', publishRefused);
+
+const leaderPublish = await (async () => {
+  try {
+    await asUser(leaderA, async () => { await q(`select public.publish_media($1)`, [draftMedia]); });
+    return 'published';
+  } catch { return 'refused'; }
+})();
+check('media: a leader without media.approve cannot publish', leaderPublish === 'refused', leaderPublish);
+
+const leaderMediaList = await (async () => {
+  try { await asUser(leaderA, async () => { await q(`select * from public.list_media_publications()`); }); return 'read'; }
+  catch { return 'refused'; }
+})();
+check('media: the media list needs media.view', leaderMediaList === 'refused', leaderMediaList);
+
+const adminMediaList = await asUser(admin, async () => (await q(`select count(*)::int n from public.list_media_publications()`))[0].n);
+check('media: an administrator reads the whole list, drafts included', adminMediaList === 6, `saw ${adminMediaList}`);
+
+// withdraw one, with a reason, and the reason survives in the row and in the audit log
+const firstPublished = (await q(`select id, storage_path from media_publications where status='published' order by display_order limit 1`))[0];
+let unpublishNoReason = 'accepted';
+try { await asUser(admin, async () => { await q(`select public.unpublish_media($1, '')`, [firstPublished.id]); }); }
+catch { unpublishNoReason = 'refused'; }
+check('media: unpublishing without a reason is refused', unpublishNoReason === 'refused', unpublishNoReason);
+
+await asUser(admin, async () => { await q(`select public.unpublish_media($1, 'طلب ولي أمر')`, [firstPublished.id]); });
+const withdrawn = (await q(`select status, unpublished_reason from media_publications where id=$1`, [firstPublished.id]))[0];
+check('media: withdrawing keeps the row and its reason',
+  withdrawn.status === 'unpublished' && withdrawn.unpublished_reason === 'طلب ولي أمر', JSON.stringify(withdrawn));
+check('media: publishing and withdrawing are audited',
+  (await q(`select count(*)::int n from audit_events where event_type in ('media.published','media.unpublished') and resource_id=$1`, [firstPublished.id]))[0].n >= 1);
+
+const anonAfterWithdraw = await (async () => {
+  await db.exec(`reset role`); await db.exec(`set role anon`);
+  try { return (await q(`select count(*)::int n from media_publications`))[0].n; } finally { await db.exec(`reset role`); }
+})();
+check('media: a withdrawn publication disappears from the public list', anonAfterWithdraw === 4, `saw ${anonAfterWithdraw}`);
+
+// put it back so the count the page reads is the five it shipped with
+await asUser(admin, async () => { await q(`select public.publish_media($1)`, [firstPublished.id]); });
+
 // ---------------------------------------------------------------- summary
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {

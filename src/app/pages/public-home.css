@@ -46,3 +46,17 @@
   .ph-values { margin-block-start: 28px; }
   .ph-news { margin-block-start: 32px; }
 }
+
+/* The gallery: photographs that carry their own logo, shown as they were taken. */
+.ph-gallery { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.ph-gallery__figure { margin: 0; background: var(--as-surface); border: 1px solid var(--as-hairline); border-radius: 14px; overflow: hidden; box-shadow: var(--as-elev-1); display: flex; flex-direction: column; height: 100%; }
+.ph-gallery__image { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.ph-gallery__caption { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px 12px; }
+.ph-gallery__title { font-size: 14px; font-weight: 600; color: var(--as-ink); }
+.ph-gallery__text { font-size: 12px; line-height: 18px; color: var(--as-ink-3); }
+
+@media (max-width: 720px) {
+  .ph-gallery { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .ph-gallery__title { font-size: 13px; }
+  .ph-gallery__text { display: none; }
+}

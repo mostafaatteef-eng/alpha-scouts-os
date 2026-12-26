@@ -1,6 +1,9 @@
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { Compass, HeartHandshake, Mountain, Users } from 'lucide-react';
+import { getAuthProvider } from '../../core/auth';
+import { getMediaRepository, type MediaItem } from '../../core/media';
 import './public-home.css';
 
 /**
@@ -10,19 +13,62 @@ import './public-home.css';
  * to publish. No member data, no counts from the database, no organisation internals — a public page
  * that leaks the structure is a safeguarding problem, not a design choice.
  *
- * Only material with publication consent goes here. The bazaar poster is the first item; anything with
- * a child's face needs that child's guardian to agree first.
+ * The pictures are rows, not files: each one is a publication with a consent recorded against it, read
+ * from the database by an anonymous visitor. Nothing here names an image path, and nothing renders a
+ * publication the database has not marked published. Where a photograph already carries the group's logo,
+ * the page adds no second badge over it.
  */
 export function PublicHome() {
   const { t, i18n } = useTranslation();
   const arabic = i18n.language !== 'en';
+  const [media, setMedia] = useState<MediaItem[]>([]);
+  const [signedIn, setSignedIn] = useState(false);
+
+  // A visitor who is already signed in should not be invited to sign in again: the button says so and
+  // goes straight to the system.
+  useEffect(() => {
+    const provider = getAuthProvider();
+    if (!provider.isConfigured) return;
+    let alive = true;
+    void provider.getSession().then((session) => {
+      if (alive) setSignedIn(Boolean(session));
+    });
+    const unsubscribe = provider.onSessionChange((session) => {
+      if (alive) setSignedIn(Boolean(session));
+    });
+    return () => {
+      alive = false;
+      unsubscribe();
+    };
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
+    void getMediaRepository()
+      .loadPublic()
+      .then((result) => {
+        if (alive && result.ok) setMedia(result.items);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const pick = (item: MediaItem) => ({
+    title: (arabic ? item.titleAr : item.titleEn) || item.titleAr,
+    description: (arabic ? item.descriptionAr : item.descriptionEn) ?? item.descriptionAr,
+    alt: (arabic ? item.altAr : item.altEn) || item.altAr,
+  });
+
+  const feature = media.find((item) => item.kind === 'poster');
+  const gallery = media.filter((item) => item.id !== feature?.id);
 
   return (
     <main className="ph-page" dir={arabic ? 'rtl' : 'ltr'}>
       <header className="ph-top">
         <img className="ph-logo" src={`${import.meta.env.BASE_URL}branding/logo-horizontal-teal.png`} alt={t('public.orgName')} />
-        <Link className="ph-signin" to="/login">
-          {t('public.signIn')}
+        <Link className="ph-signin" to={signedIn ? '/admin' : '/login'}>
+          {signedIn ? t('public.enterSystem') : t('public.signIn')}
         </Link>
       </header>
 
@@ -55,31 +101,43 @@ export function PublicHome() {
         ))}
       </section>
 
-      <section className="ph-news" aria-labelledby="ph-news-title">
-        <div className="ph-news__head">
-          <h2 id="ph-news-title" className="ph-news__title">
-            {t('public.news.title')}
-          </h2>
-          <p className="ph-news__sub">{t('public.news.subtitle')}</p>
-        </div>
-
-        <article className="ph-card">
-          <img
-            className="ph-card__image"
-            src={`${import.meta.env.BASE_URL}media/bazaar-alpha.jpg`}
-            alt={t('public.news.bazaar.alt')}
-            width={1080}
-            height={1080}
-            loading="lazy"
-          />
-          <div className="ph-card__body">
-            <p className="ph-card__date">{t('public.news.bazaar.date')}</p>
-            <h3 className="ph-card__title">{t('public.news.bazaar.title')}</h3>
-            <p className="ph-card__meta">{t('public.news.bazaar.meta')}</p>
-            <p className="ph-card__text">{t('public.news.bazaar.body')}</p>
+      {media.length > 0 && (
+        <section className="ph-news" aria-labelledby="ph-news-title">
+          <div className="ph-news__head">
+            <h2 id="ph-news-title" className="ph-news__title">
+              {t('public.news.title')}
+            </h2>
+            <p className="ph-news__sub">{t('public.news.subtitle')}</p>
           </div>
-        </article>
-      </section>
+
+          {feature && (
+            <article className="ph-card">
+              <img className="ph-card__image" src={feature.publicUrl} alt={pick(feature).alt} width={1080} height={1080} loading="lazy" />
+              <div className="ph-card__body">
+                <p className="ph-card__date">{t('public.news.featured')}</p>
+                <h3 className="ph-card__title">{pick(feature).title}</h3>
+                {pick(feature).description && <p className="ph-card__text">{pick(feature).description}</p>}
+              </div>
+            </article>
+          )}
+
+          {gallery.length > 0 && (
+            <ul className="ph-gallery">
+              {gallery.map((item) => (
+                <li className="ph-gallery__item" key={item.id}>
+                  <figure className="ph-gallery__figure">
+                    <img className="ph-gallery__image" src={item.publicUrl} alt={pick(item).alt} loading="lazy" />
+                    <figcaption className="ph-gallery__caption">
+                      <span className="ph-gallery__title">{pick(item).title}</span>
+                      {pick(item).description && <span className="ph-gallery__text">{pick(item).description}</span>}
+                    </figcaption>
+                  </figure>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
 
       <footer className="ph-foot">
         <p>{t('public.footer')}</p>

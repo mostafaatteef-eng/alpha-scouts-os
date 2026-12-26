@@ -1,3 +1,31 @@
+## 2026-12-26 — media publications, and the provider return
+
+- **Media is a record, not a file.** `0036_media_publications.sql` adds `media_publications`: storage path,
+  kind, bilingual title and description, alt text, display order, status, and the consent that allows
+  publishing (basis, who gave it, when). Publishing is refused by a check constraint until a consent is
+  recorded; withdrawing keeps the row and requires a reason. Row level security gives an anonymous visitor
+  published rows only, through a column-by-column grant that never exposes the approver.
+- `app.publish_media` / `app.unpublish_media` / `app.create_media_publication` / `app.list_media_publications`
+  with public wrappers, revoke-then-grant, and audit events (`media.created`, `media.published`,
+  `media.unpublished`). `media.approve` is granted to the admin template, because making a picture public
+  is an administrative act.
+- The public bucket `media-public` is created where a storage schema exists; the four storage policies bind
+  writes to `media.create`.
+- `db/scripts/seed-media.mjs` uploads the five seed images with a service key and verifies each public
+  object's byte size afterwards. `db/seed-media/` holds them stripped of every metadata block.
+- The public page reads published rows: a feature card for the poster and a gallery for the photographs.
+  No image path is written in the code, and `public/media/bazaar-alpha.jpg` is gone.
+- Admin screen `/admin/media`: list with thumbnails, consent and status, upload, publish, unpublish with a
+  reason. Every upload is re-encoded through a canvas in the browser, which drops EXIF and GPS before the
+  bytes leave the machine.
+- **The provider return was broken on the live site.** Google returns to the site root with `?code=…`;
+  the root is the public page, which never asked the auth provider for anything, so the code was never
+  exchanged and a signed-in visitor stayed a stranger. `AuthReturn` now runs on that return: it builds the
+  provider (which exchanges the code), waits for the session through the subscription and a bounded poll,
+  then goes to the remembered route or `/admin`. A provider error or an unexchanged code is shown on the
+  page. `Login` no longer remembers `#/login` as the intended route, and the public page says
+  «الدخول للنظام» when a session already exists.
+
 ## 2026-12-26 — appointments, and permissions that end with them
 
 - **`0034` makes an appointment mean something.** A post is a person, a role, a place and a period, held

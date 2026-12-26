@@ -9,11 +9,16 @@ import { NotFound } from './pages/NotFound';
 import { Login } from './pages/Login';
 import { Activate } from './pages/Activate';
 import { PublicHome } from './pages/PublicHome';
+import { AuthReturn } from './AuthReturn';
+import { isProviderReturn } from '../core/auth/urls';
 import { ActivatePreview } from './pages/ActivatePreview';
 import { Organization } from './pages/Organization';
 import { OrganizationPreview } from './pages/OrganizationPreview';
 import { Appointments } from './pages/Appointments';
 import { AppointmentsPreview } from './pages/AppointmentsPreview';
+import { Media } from './pages/Media';
+import { MediaPreview } from './pages/MediaPreview';
+import { PublicPreview } from './pages/PublicPreview';
 import { Members } from './pages/Members';
 import { ActivationCodes } from './pages/ActivationCodes';
 import { ActivationCodesPreview } from './pages/ActivationCodesPreview';
@@ -36,6 +41,9 @@ import { RequireSession } from './RequireSession';
  */
 function RootShell() {
   const { pathname } = useLocation();
+  // A provider return lands on the site root with a one-time code. The root is the public page, which
+  // never asks the auth provider for anything, so the code would otherwise never be exchanged.
+  if (isProviderReturn()) return <AuthReturn />;
   return pathname === '/' ? <PublicHome /> : <Layout />;
 }
 
@@ -51,6 +59,8 @@ export const router = createHashRouter([
   // Development harness: only exists in a dev build, never in a production bundle.
   ...(import.meta.env.DEV ? [{ path: '/dev/activities', element: <ActivitiesPreview /> }] : []),
   ...(import.meta.env.DEV ? [{ path: '/dev/activate', element: <ActivatePreview /> }] : []),
+  // The public page lives outside the application shell, so its harness does too.
+  ...(import.meta.env.DEV ? [{ path: '/dev/public', element: <PublicPreview /> }] : []),
   {
     path: '/',
     element: <RootShell />,
@@ -74,6 +84,7 @@ export const router = createHashRouter([
       { path: 'admin/members', element: <Members /> },
       { path: 'admin/activation', element: <ActivationCodes /> },
       { path: 'admin/appointments', element: <Appointments /> },
+      { path: 'admin/media', element: <Media /> },
       { path: 'admin/applications', element: <Applications /> },
       { path: 'admin/activities', element: <Activities /> },
       { path: 'admin/activities/new', element: <ActivityForm /> },
@@ -99,6 +110,7 @@ export const router = createHashRouter([
       ...(import.meta.env.DEV ? [{ path: 'dev/activation', element: <ActivationCodesPreview /> }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/organization', element: <OrganizationPreview /> }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/appointments', element: <AppointmentsPreview /> }] : []),
+      ...(import.meta.env.DEV ? [{ path: 'dev/media', element: <MediaPreview /> }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/signed-in', element: <DashboardPreview /> }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/applications', element: <ApplicationsPreview /> }] : []),
       { path: '*', element: <NotFound /> },

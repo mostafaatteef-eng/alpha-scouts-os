@@ -124,8 +124,14 @@ export function Login() {
                 onClick={() => {
                   // The return URL is the deployment base, not the origin: on a sub-path deploy the
                   // origin alone lands on the domain root and 404s. The intended route is remembered
-                  // locally and restored by the session gate.
-                  rememberReturnRoute(location.hash || '#/admin');
+                  // locally and restored when the provider returns.
+                  //
+                  // Where the visitor stands right now is the sign-in screen, and remembering that
+                  // sends them back to it after a successful sign-in. The router path is the truth
+                  // here: this is a hash router, so `location.hash` is a fragment *inside* the route
+                  // and is empty on /login.
+                  const here = `${location.pathname}${location.search}`;
+                  rememberReturnRoute(here.startsWith('/login') || here === '/' ? '#/admin' : `#${here}`);
                   void provider.signInWithGoogle(appBaseUrl());
                 }}
               >
