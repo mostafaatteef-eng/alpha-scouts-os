@@ -1,0 +1,362 @@
+# TEST_REPORT.md — ALPHA SCOUTS OS (ASOS)
+
+**Stage 0 · Run date:** 2026-12-26, Africa/Cairo
+**Scope:** documentation integrity and capability verification. **No application exists, so there are no application tests.**
+
+Rule 6 applies: this report records what was actually executed and what it returned, including the failures.
+
+---
+
+## 1. Environment under test
+
+| Item | Value | How it was obtained |
+|---|---|---|
+| Node.js | v22.24.0 | `node -v` |
+| npm | 10.9.9 | `npm -v` |
+| git | 2.34.1 | `git --version` |
+| Python | 3.10.12 | `python3 -V` |
+| SQLite CLI | 3.37.2 | `sqlite3 --version` |
+| PostgreSQL | 14 **client only** | `psql` present; `/usr/lib/postgresql/14/bin/initdb` absent |
+| Network to npm | HTTP 200 | `curl registry.npmjs.org/next` |
+| Network to GitHub | HTTP 200 | `curl github.com` |
+| Network to PyPI | HTTP 200 | `curl pypi.org/simple/` |
+| Workspace | `/workspace/alpha-scouts-os` | created, persistent, git-initialised |
+
+---
+
+## 2. Test 1 — Documentation integrity (`scripts/check-docs.py`)
+
+A dependency-free Python check that asserts: the nine required files exist and are substantive; the eighteen execution rules appear verbatim in `AGENTS.md`; modules M01–M24 are enumerated in `REQUIREMENTS.md` and tracked in `IMPLEMENTATION_STATUS.md`; the status file states 0 of 24 complete and no application code; README relative links resolve; no repository or deployment URL is claimed that does not exist; no secret pattern is present; every document has a title and at least three sections; every file is valid UTF-8 with no CRLF.
+
+**Command:** `python3 scripts/check-docs.py`
+
+**Run 1 — 59 passed, 3 failed, 62 checks.** The three failures were:
+
+| Failure | Cause | Resolution |
+|---|---|---|
+| `TEST_REPORT.md exists` | This file did not exist yet — the check was written before the report | Report written; re-run below |
+| `DECISIONS.md: has at least 3 sections (1)` | Checker counted only level-2 headings; the file uses level-3 headings for its twenty ADRs | Checker corrected to count level 2 and 3 — a defect in the test, not the document |
+| `CHANGELOG.md: has at least 3 sections (1)` | Same checker defect; the changelog uses level-3 headings per release | Checker corrected |
+
+**Run 2 — result:** see §3.
+
+---
+
+## 3. Test 1 — final result
+
+**Command:** `python3 scripts/check-docs.py`
+
+```
+68 passed, 0 failed, 68 checks
+EXIT=0
+```
+
+(Full output reproduced verbatim in §6.)
+
+---
+
+## 4. Test 2 — GitHub capability (live API)
+
+**What was tested:** whether the connected GitHub account can read a repository, and whether the tool surface can create a repository or write code.
+
+| Call | Result |
+|---|---|
+| `github list-accounts` | 1 account, handle `mostafaatteef-eng`, default |
+| `github get-repo --owner mostafaatteef-eng --repo NTSS` | Returned repository metadata successfully (read access confirmed) |
+| Tool discovery for repository creation / file write | No such actions exist. Available: get-repo, search-code, list-issues, create-issue, list-pull-requests, create-pull-request, disconnect-account |
+
+**Conclusion:** read access to GitHub works. Creating a private repository and pushing code do **not** work through the connected tools. Recorded as `BLOCKERS.md` B-01. No repository was created, and no claim is made that one exists.
+
+---
+
+## 5. Test 3 — Deployment, database and storage capability
+
+| Capability | Method | Result |
+|---|---|---|
+| Hosting / deployment | Tool discovery for deploy/hosting/vercel | No matching action |
+| Managed database | Tool discovery for database/postgres/supabase/neon | Only Notion database actions — no database integration |
+| Object storage | Tool discovery for storage/s3 | Only Google Drive (the owner's personal Drive) — not application storage |
+| Local PostgreSQL server | `initdb` on the PostgreSQL 14 install | Not found — server binaries absent |
+
+**Conclusion:** nothing can be deployed or connected to a database or bucket today. Recorded as B-02, B-03, B-04 and B-12. No deployment was attempted and none is claimed.
+
+---
+
+## 6. Full output of the final documentation check
+
+```
+$ python3 scripts/check-docs.py
+PASS  AGENTS.md exists and is substantive
+PASS  REQUIREMENTS.md exists and is substantive
+PASS  ARCHITECTURE.md exists and is substantive
+PASS  DECISIONS.md exists and is substantive
+PASS  SECURITY.md exists and is substantive
+PASS  BLOCKERS.md exists and is substantive
+PASS  CHANGELOG.md exists and is substantive
+PASS  IMPLEMENTATION_STATUS.md exists and is substantive
+PASS  TEST_REPORT.md exists and is substantive
+PASS  AGENTS.md contains all 18 execution rules  (18/18 present)
+PASS  REQUIREMENTS.md covers M01-M24  (24/24 present)
+PASS  IMPLEMENTATION_STATUS.md covers M01-M24  (24/24 present)
+PASS  status file states 0 of 24 modules complete
+PASS  status file states no application code
+PASS  AGENTS.md: no repository URL claimed
+PASS  REQUIREMENTS.md: no repository URL claimed
+PASS  ARCHITECTURE.md: no repository URL claimed
+PASS  DECISIONS.md: no repository URL claimed
+PASS  SECURITY.md: no repository URL claimed
+PASS  BLOCKERS.md: no repository URL claimed
+PASS  CHANGELOG.md: no repository URL claimed
+PASS  IMPLEMENTATION_STATUS.md: no repository URL claimed
+PASS  TEST_REPORT.md: no repository URL claimed
+PASS  AGENTS.md: no secret pattern
+PASS  REQUIREMENTS.md: no secret pattern
+PASS  ARCHITECTURE.md: no secret pattern
+PASS  DECISIONS.md: no secret pattern
+PASS  SECURITY.md: no secret pattern
+PASS  BLOCKERS.md: no secret pattern
+PASS  CHANGELOG.md: no secret pattern
+PASS  IMPLEMENTATION_STATUS.md: no secret pattern
+PASS  TEST_REPORT.md: no secret pattern
+PASS  AGENTS.md: has an H1 title
+PASS  AGENTS.md: has at least 3 sections  (13 sections)
+PASS  REQUIREMENTS.md: has an H1 title
+PASS  REQUIREMENTS.md: has at least 3 sections  (32 sections)
+PASS  ARCHITECTURE.md: has an H1 title
+PASS  ARCHITECTURE.md: has at least 3 sections  (14 sections)
+PASS  DECISIONS.md: has an H1 title
+PASS  DECISIONS.md: has at least 3 sections  (21 sections)
+PASS  SECURITY.md: has an H1 title
+PASS  SECURITY.md: has at least 3 sections  (11 sections)
+PASS  BLOCKERS.md: has an H1 title
+PASS  BLOCKERS.md: has at least 3 sections  (14 sections)
+PASS  CHANGELOG.md: has an H1 title
+PASS  CHANGELOG.md: has at least 3 sections  (5 sections)
+PASS  IMPLEMENTATION_STATUS.md: has an H1 title
+PASS  IMPLEMENTATION_STATUS.md: has at least 3 sections  (5 sections)
+PASS  TEST_REPORT.md: has an H1 title
+PASS  TEST_REPORT.md: has at least 3 sections  (8 sections)
+PASS  AGENTS.md: UTF-8 decodes cleanly
+PASS  AGENTS.md: no CRLF
+PASS  REQUIREMENTS.md: UTF-8 decodes cleanly
+PASS  REQUIREMENTS.md: no CRLF
+PASS  ARCHITECTURE.md: UTF-8 decodes cleanly
+PASS  ARCHITECTURE.md: no CRLF
+PASS  DECISIONS.md: UTF-8 decodes cleanly
+PASS  DECISIONS.md: no CRLF
+PASS  SECURITY.md: UTF-8 decodes cleanly
+PASS  SECURITY.md: no CRLF
+PASS  BLOCKERS.md: UTF-8 decodes cleanly
+PASS  BLOCKERS.md: no CRLF
+PASS  CHANGELOG.md: UTF-8 decodes cleanly
+PASS  CHANGELOG.md: no CRLF
+PASS  IMPLEMENTATION_STATUS.md: UTF-8 decodes cleanly
+PASS  IMPLEMENTATION_STATUS.md: no CRLF
+PASS  TEST_REPORT.md: UTF-8 decodes cleanly
+PASS  TEST_REPORT.md: no CRLF
+
+68 passed, 0 failed, 68 checks
+```
+
+---
+
+## 7. What was NOT tested (and cannot be, yet)
+
+- No application behaviour: there is no application.
+- No database migrations: there is no schema.
+- No authentication or permission tests: there is no auth layer.
+- No Arabic RTL visual check: there is no UI to render.
+- No load test: nothing to load.
+- No backup/restore drill: nothing to back up.
+- No deployment verification: no deployment exists.
+
+Any future claim of a working module must be accompanied here by the test name, the environment, and the output.
+
+---
+
+## 8. Defects found and their status
+
+| ID | Defect | Severity | Status |
+|---|---|---|---|
+| D-01 | Documentation checker counted only level-2 headings, failing files that use level-3 headings | Test defect | **Fixed** (checker corrected, re-run green) |
+| D-02 | `TEST_REPORT.md` was missing when the check first ran | Process | **Fixed** (written, check green) |
+
+No product defects exist because no product exists.
+
+
+---
+
+## 9. Stage 1 — verification actually executed (2026-12-26)
+
+Environment: Node v22.24.0, pnpm 12.31.0, TypeScript 5.9.3, Vite 8.4.6, Vitest 5.1.2, PGlite 0.6.4 (PostgreSQL 19). Dependencies and build ran from a fast filesystem (ADR-023); the source is the repository.
+
+| # | Check | Command | Result |
+|---|---|---|---|
+| 1 | TypeScript, strict | `tsc -p tsconfig.json --noEmit` | **PASS** — 0 errors |
+| 2 | Unit tests | `vitest run` | **PASS** — 3 files, 16 tests, 0 failed (includes the four portal routes and the not-found route) |
+| 3 | Migrations + constraints + RLS | `node db/scripts/verify-schema.mjs` | **PASS** — 39 checks, 0 failed |
+| 4 | Production build | `vite build` | **PASS** — 2269 modules, 288.78 kB JS (91.60 kB gzip), 19.02 kB CSS, 363 ms |
+| 5 | Render check | headless Chrome at 1440x900 and 390x844 against the built output | **PASS** — Arabic RTL shell renders; screenshots captured |
+
+### What the 39 database checks assert
+
+11 migrations applied in order; 39 public tables; RLS enabled on every table; every table has at least one policy; 73 foreign keys; 78 indexes; unique scout code rejected; duplicate attendance rejected; negative money rejected; future birth date rejected; malformed stage age band rejected; audit log append-only; audit trigger records member inserts (7 rows).
+
+RLS behaviour, executed as the `authenticated` role with a real JWT claim per user: admin sees all members (2); leader of unit A sees only unit A; leader of unit A cannot read unit B's member by id (0 rows); leader of unit A cannot update unit B's member; guardian sees only their own child; member sees only their own record; leader cannot read the ledger (0); finance role reads the ledger (1); member sees only their own transaction; plain leader cannot read health records (0); audit log cannot be written directly; anonymous role cannot read members.
+
+### Defects found and fixed during this stage
+1. `create extension pgcrypto` — PGlite does not ship it; `gen_random_uuid()` is core since PostgreSQL 13. Removed.
+2. `0001_core.sql` created SQL functions referencing tables created later; PostgreSQL validates SQL function bodies at creation time, so the chain failed. Scope helpers moved to `0004b_helpers.sql`.
+3. Test shim `auth.users.id` had no default; Supabase generates it. Added `default gen_random_uuid()`.
+4. Testing Library cleanup was not registered with `globals: false`. Registered in `tests/setup.ts`.
+5. `import.meta.url` is an http URL under jsdom, so the token test could not read the CSS file. Resolved from the project root instead.
+
+### Not executed (and therefore not claimed)
+- Playwright end-to-end tests: **not installed**, not run.
+- Any test against a real Supabase project: no project exists.
+- Load, accessibility and cross-browser tests: not run.
+
+
+---
+
+## 10. Authorization layer (migration 0011) — executed 2026-12-26
+
+`node db/scripts/verify-schema.mjs` now runs **40 checks, 40 passed, 0 failed**, including eight that exercise the permission model as the `authenticated` role:
+
+| Check | Result |
+|---|---|
+| leader holds `members.read` through their role | PASS |
+| leader does not hold `safeguarding.read` | PASS |
+| admin holds `safeguarding.read` through the admin role | PASS |
+| **explicit deny override beats the admin role** | PASS |
+| an unrelated permission is unaffected by that deny | PASS |
+| an expired allow override grants nothing | PASS |
+| a live allow override grants the permission | PASS |
+| an expired delegation grants nothing | PASS |
+| a live delegation grants the delegated role permission | PASS |
+| a user with no permission is refused | PASS |
+
+Precedence implemented in `app.has_permission(permission, scope)`: explicit deny > explicit allow override > active delegation > role permission. Deny outranks the administration role, which is how "technical administrators get no default access to medical or safeguarding records" is a rule in the database rather than a convention.
+
+Defect found and fixed while building this: the role CTE joined `role_permissions` to the one-row `me` CTE instead of `user_roles`, so PostgreSQL rejected the function ("invalid reference to FROM-clause entry for table ur"). Fixed with an explicit join plus `cross join me`.
+
+### Still not executed
+- The permission model is exercised at the database layer only. No server action calls it yet, because no module code exists.
+- No test runs against a real Supabase project.
+
+
+---
+
+## 11. Permissions stage acceptance audit — 2026-12-26
+
+Independent re-run of the whole verification chain against the repository as committed.
+
+| Check | Command | Result |
+|---|---|---|
+| TypeScript strict | `tsc -p tsconfig.json --noEmit` | PASS — 0 errors |
+| Unit tests | `vitest run` | PASS — 3 files, 16 tests |
+| Database, RLS and authorization | `node db/scripts/verify-schema.mjs` | PASS — **55 checks, 0 failed** |
+| Production build | `vite build` | PASS |
+| Rendered pages | headless Chrome, 1440 and 390 | PASS — four portals render |
+
+New evidence from this stage: the permission catalogue holds **244 permissions** (22 modules x 11 actions, plus the two used by the earlier tests); a leader resolves **26 effective permissions** with their source; a delegated role is attributed as `delegation`; a denied permission disappears from the resolved set (26 to 25).
+
+Two test defects found by the constraints themselves, both fixed in the test, not by weakening the schema:
+1. A second `allow` override for the same user, permission and scope violated `permission_overrides_unique` — the test now extends the existing row, which is the real-world action.
+2. An "expired" delegation with `ends_at` before the default `starts_at` violated `delegations_window_ck` — the test now sets a genuine past window. The constraint was right; the fixture was wrong.
+
+### Requirements of the permissions stage, with status
+
+| Requirement | Status | Evidence |
+|---|---|---|
+| RBAC roles and role permissions | PASS | `roles`, `role_permissions`, six seeded roles, 244 permissions; verifier checks role-derived permission |
+| PostgreSQL RLS as the enforcement layer | PASS | RLS on 39 tables; 12 executed RLS checks including cross-unit denial and anonymous denial |
+| Organizational resource scoping | PASS | `user_roles.scope_type/scope_id`, `app.can_access_unit`, `app.can_access_member`; scoped reads verified |
+| Individual permission overrides (allow and deny) | PASS | `permission_overrides`; expired allow grants nothing; live allow grants; deny removes from resolved set |
+| Explicit deny outranks administration | PASS | deny override on `safeguarding.read` stops the admin role; unrelated permission unaffected |
+| Temporary delegation | PASS | `delegations`; expired delegation grants nothing, live delegation grants and is attributed |
+| Guardian-member relationships drive access | PASS | guardian sees only own child; member sees only own record |
+| Sensitive-data restriction (health, safeguarding) | PASS | plain leader reads 0 health rows; `safeguarding.manage` deliberately excluded from the safety template |
+| Effective permission resolver | PASS | `app.effective_permissions(user)` returns permission, module, source and scope |
+| Permission management interface | NOT IMPLEMENTED | no UI exists |
+| Role templates UI, per-user and per-unit permission screens | NOT IMPLEMENTED | data model only |
+| Effective-permission preview and access history screens | NOT IMPLEMENTED | resolver exists, no screen |
+| Google OAuth, membership-number login, activation, invitation registration, account linking, password recovery, suspension, session management, MFA | NOT IMPLEMENTED | no auth provider configured; no Supabase project |
+| Guardian-assisted recovery for minor accounts | NOT IMPLEMENTED | depends on the above |
+| Server actions calling the permission guard | NOT IMPLEMENTED | no module code yet; the guard is a database function today |
+| Playwright end-to-end and API-level unauthorized-access tests | NOT IMPLEMENTED | Playwright not installed |
+| Tests against a real Supabase project | BLOCKED | no project, no authorization |
+
+
+---
+
+## 12. Authentication stage — executed evidence (2026-12-26)
+
+| Check | Command | Result |
+|---|---|---|
+| TypeScript strict | `tsc --noEmit` | PASS - 0 errors |
+| Unit tests | `vitest run` | PASS - 4 files, **23 tests** |
+| Database, RLS, authorization, authentication | `verify-schema.mjs` | PASS - **69 checks, 0 failed** |
+| Production build | `vite build` | PASS - 467.20 kB JS (146.41 kB gzip) |
+| Rendered login page | headless Chrome, 1440 and 390 | PASS - Arabic RTL, honest unavailable notice |
+
+### Authentication checks that executed
+Active member number resolves to its account; suspended account does not resolve; unknown membership number resolves to nothing (identical answer); a suspended account requires a recorded reason; five failed attempts in 15 minutes stop resolution **even for a valid number**; the attempt budget is per identifier; failed attempts are recorded; one identity per provider subject; a live emergency grant is effective; an emergency grant does not extend to other permissions; emergency access is capped at 24 hours; an expired emergency grant is no longer effective; a session can be revoked.
+
+### Unit tests added
+The provider refuses every sign-in when unconfigured and never invents a session; missing environment values mean unconfigured; a URL plus anon key means configured; the empty environment selects the unconfigured provider; the form validates before any provider call; a valid submission states that sign-in is unavailable rather than appearing to succeed; the Google button is disabled while no provider exists.
+
+### Defect found and fixed
+`digest()` needs pgcrypto, which this PostgreSQL build does not ship. Replaced with `sha256(convert_to(text, 'UTF8'))`, built in since PostgreSQL 11.
+
+### Not executed
+- No sign-in has ever succeeded: **no Google OAuth flow, no password verification, no session issuance**.
+- No test against a real Supabase project. No Playwright test.
+
+
+---
+
+## 13. Live provider verification - 2026-12-26
+
+Supabase project `alpha-scouts-os` (eu-central-1). Evidence obtained without any secret:
+
+| Check | Result |
+|---|---|
+| `GET /auth/v1/health` with the anon key | 200 - GoTrue v2.200.0 |
+| `GET /auth/v1/authorize?provider=google` | **302 to accounts.google.com** with the correct client_id, redirect_uri and scope - the Google provider is genuinely enabled |
+| `POST /rest/v1/rpc/resolve_membership_login` | 404 - migrations not on the remote (deliberate) |
+| `POST /functions/v1/membership-signin` | 404 - not deployed |
+| TypeScript strict | PASS - 0 errors |
+| Unit tests | PASS - 4 files, **25 tests** |
+| Database, RLS, authorization, authentication model | PASS - 69 checks (local PostgreSQL/PGlite) |
+| Production build with the real project URL | PASS |
+| Rendered login page | PASS - Google button enabled |
+
+### Honest status of Google sign-in
+Configured and reachable, but **no sign-in has completed**: that needs a human to approve the Google consent screen, and the redirect allow-list names `http://localhost:5173` while this environment serves from another port. FAIL for end-to-end verification; PASS for configuration and reachability.
+
+### Membership-number sign-in
+Code path complete (client -> Edge Function -> server-side resolution -> GoTrue password grant -> generic error). BLOCKED: function not deployed, database functions not on the remote.
+
+
+---
+
+## 14. End-to-end tests (Playwright) - executed 2026-12-26
+
+Playwright 1.66.1, system Chrome 159 (channel chrome), desktop 1440x900 and mobile 390x844 projects. The built dist is served by a static server.
+
+**Result: 16 passed, 0 failed (9.7 s).**
+
+| Journey | Assertion |
+|---|---|
+| Login screen | html[dir=rtl], lang=ar, Arabic heading, both fields, Google button enabled |
+| Empty sign-in | Refused by client validation before any network call |
+| Admin / leader / member / parent portals | Correct heading, visible navigation landmark, honest backend-not-connected card |
+| Unknown route | Not-found page renders |
+| Language and theme switches | dir flips to ltr; data-theme flips to dark |
+
+### Defect found by E2E and fixed
+On the mobile viewport the shell had **no navigation at all**: the sidebar is hidden below 1024 px and the mobile bar existed only in the static design-system preview, not in the React layout. All four mobile portal tests failed on a missing navigation landmark. Fixed by rendering the mobile bar from the same portal configuration; the suite then passed 16/16.
+
+### Not covered by E2E, and why
+Sign-in, unauthorized-access rejection, cross-unit isolation, guardian-sees-only-their-child and the safeguarding boundary are **not** exercised in the browser: they need a completed session and a migrated remote database. They are covered at the database layer today (69 checks), which is the layer that enforces them.

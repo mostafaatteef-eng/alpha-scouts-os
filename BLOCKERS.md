@@ -1,0 +1,184 @@
+# BLOCKERS.md — ALPHA SCOUTS OS (ASOS)
+
+**Stage:** 0 · **Checked:** 2026-12-26, Africa/Cairo
+
+Rule 5 requires an honest inspection of what can actually be executed. This file records that inspection with evidence, and every point where the project needs a decision or an authorization from the owner. Nothing here is a guess: each line states what was checked and what the check returned.
+
+---
+
+## A. Capability inspection — what was actually verified today
+
+| Capability | Status | Evidence (2026-12-26) |
+|---|---|---|
+| Local workspace, persistent | **Available** | Project directory `alpha-scouts-os` created in persistent storage, with a local git repository initialised. It survives between sessions. |
+| Terminal, git, Node, Python | **Available** | Node v22.24.0, npm 10.9.9, git 2.34.1, Python 3.10.12, sqlite3 3.37.2 |
+| Outbound internet from the development environment | **Available** | HTTP 200 from `registry.npmjs.org`, `github.com`, `pypi.org` |
+| Local PostgreSQL server | **Unavailable** | PostgreSQL 14 **client** present (`psql`), but no server binaries: `initdb` not found, so a local database server cannot be started in this environment. Mitigation: ADR-016. |
+| GitHub — read | **Available** | Connected account handle `mostafaatteef-eng`; `get-repo` returned `mostafaatteef-eng/NTSS` successfully |
+| GitHub — create repository | **Unavailable** | The connected GitHub tools expose: get-repo, search-code, list-issues, create-issue, list-pull-requests, create-pull-request, disconnect-account. No repository creation, no file or commit write. |
+| GitHub — push code / commits | **Unavailable** | Same tool surface: no contents API, no push. |
+| GitHub via signed-in browser session | **Plausible, not authorised** | Browser guidance for github.com says repository edits and commits are generally reachable in an authenticated session; a saved sign-in on the default browser profile was last confirmed 2026-12-10. Not tested today, and not authorised by the owner. |
+| Managed database (Postgres) | **Unavailable** | No database integration is connected; search for database/Postgres/Supabase/Neon returned only Notion database actions. |
+| Hosting / deployment | **Unavailable** | No deployment or hosting integration exists in the tool surface (searches for deploy/hosting/vercel returned nothing). |
+| Object storage | **Unavailable** | No storage integration. Google Drive is the owner's personal Drive (connected), which is not application storage. |
+| Domain / DNS | **Unknown** | No domain information for Alpha Scouts was found. |
+| File delivery to the owner | **Available** | Project files can be delivered to the owner as document attachments. |
+| Screenshots / visual verification | **Available** | A headless browser can render local pages and capture screenshots for visual checks. |
+
+---
+
+## B-01 — GitHub repository: needs authorization and a route
+**Blocked:** Source code cannot be saved to a private repository under the organization (rule 4).
+**Checked:** Connected GitHub account is `mostafaatteef-eng` (personal account, not an organization). Tool surface cannot create a repository or push commits. A signed-in browser session is plausible but untested today.
+**Needed from the owner (one message):**
+1. The GitHub **organization or account** that must own the private repository, and its exact name.
+2. Authorization for **one** of these routes:
+   - **A.** The owner creates an empty **private** repository and grants write access to the account `mostafaatteef-eng`; the build pushes over HTTPS with a token held in the vault (never in chat).
+   - **B.** The owner authorizes the build to create the private repository itself through the signed-in GitHub browser session.
+**Impact if unresolved:** Work continues in the local repository; nothing is pushed. Rule 4 stays unfulfilled but nothing is lost — a local repository can be pushed later in one step.
+**Not a blocker for:** Stage 1 (application skeleton, database schema, first modules).
+
+---
+
+## B-02 — Hosting provider: needs a choice and an account
+**Blocked:** Deployment, and therefore the stable production URL (rule 12).
+**Checked:** No hosting or deployment capability exists in the tool surface. Options and cost analysis are in `ARCHITECTURE.md` §10.
+**Needed from the owner:** Which free-tier provider is authorized (the recommendation is a managed Next.js host with a free Postgres tier), and whether the build may sign in to that provider's dashboard through the browser session to create the project.
+**Impact:** No deployment until decided. Local development and testing are unaffected.
+**Note:** No paid tier will be provisioned (rule 10). If the chosen free tier proves unusable at meeting-time load, that comes back as a cost decision, not a silent upgrade.
+
+---
+
+## B-03 — Managed database: needs a provider
+**Blocked:** A production database.
+**Checked:** No database integration connected. Local PostgreSQL server unavailable in the build environment (client only).
+**Needed:** Authorization for a free Postgres provider (or the hosting provider's own database). Until then, development and tests run against an embedded PostgreSQL-compatible engine (ADR-016) so the production dialect is preserved.
+**Impact:** Blocks deployment, not development.
+
+---
+
+## B-04 — Object storage: needs a provider
+**Blocked:** Member documents, photos and generated PDFs in production.
+**Checked:** No storage integration.
+**Needed:** A free-tier S3-compatible bucket (the natural pairing with the chosen host), authorized by the owner.
+**Impact:** Documents module (M19) and certificates (M21) cannot go live. They can be built and tested against a local storage adapter.
+
+---
+
+## B-05 — Domain and stable URL
+**Blocked:** Rule 12 (one stable URL).
+**Checked:** No domain information found for Alpha Scouts. (A separate domain, elwarsha.org, is on record as belonging to another project, with no registrar access — unrelated to this project.)
+**Needed:** Does Alpha Scouts own a domain? If yes, who controls DNS? If no, the stable URL will be the hosting provider's subdomain, chosen once and never changed.
+
+---
+
+## B-06 — Official logo asset
+**Blocked:** Applying rule 18 correctly (never modify the logo) and producing certificates with the organization's identity.
+**Checked:** A Google Drive folder named `scout-posters-source` exists in the owner's Drive with `photos`, `fonts`, `src` subfolders — likely a poster generator, not confirmed to contain the official logo. No logo file has been supplied or confirmed.
+**Needed:** The official, original logo file (highest-resolution original, ideally vector). It will be used exactly as supplied: no recolouring, cropping, re-lettering or regeneration.
+
+---
+
+## B-07 — Organization structure and stage definitions
+**Blocked:** Correct seed data for stages, units and progression rules.
+**Checked:** Not documented anywhere available. The Egyptian scouting stage names and age bands differ by gender and by federation practice.
+**Needed:** The male and female stage names, age bands, and progression requirements used by Alpha Scouts. **No code hardcodes these** — they are configured data, so the build can proceed with clearly-labelled placeholder values (recorded in `DECISIONS.md`) until answered.
+
+---
+
+## B-08 — Outbound messaging (email / SMS / WhatsApp)
+**Blocked:** Nothing in v1 — this is a scope decision.
+**Checked:** No messaging provider is connected; every channel costs money or requires a third-party account (rule 10).
+**Needed:** At launch, must announcements reach parents outside the application (email/SMS/WhatsApp), or is in-app notification enough? Default in ADR-019 is in-app only.
+**Impact:** If outbound is required, it is a cost decision and a new module surface.
+
+---
+
+## B-09 — Existing data: the Scout Data spreadsheets
+**Blocked:** A real data migration, if one is wanted at launch.
+**Checked:** The owner's Drive contains `Scout Data` (Google Sheet), `Scout Data.xlsx`, and `Attendence Scout` (Google Sheet). Their contents were **not opened** — they may contain real children's data, which must not enter a development environment (rules 8 and 9).
+**Needed:** Confirmation that these are the registers to migrate from, and permission to read their structure (columns only) in order to design the import. The import itself would run against production, once, with a dry-run report first.
+
+---
+
+## B-10 — Consent and data-protection wording
+**Blocked:** The guardian consent flow (M09) and the privacy notice.
+**Checked:** No legal or policy text exists for the organization.
+**Needed:** The consent text the organization is willing to stand behind for a child's participation, photography and health data, or authorization for the build to draft one for review. This is a legal document, not a technical one — it will be drafted for the owner's approval, never invented and presented as approved.
+
+---
+
+## B-11 — Offline attendance at camps (known limitation)
+**Blocked:** Nothing at stage 0; recorded so it is not a surprise later.
+**Issue:** v1 has no offline data writes. A leader taking attendance where there is no mobile signal cannot record it until connectivity returns.
+**Needed:** An owner decision on whether offline capture is required for the first release. Building it correctly (queued drafts, conflict resolution, audit) is a real piece of work, not a toggle.
+
+---
+
+## B-12 — Local PostgreSQL server in the build environment (internal)
+**Status:** Mitigated, not blocking.
+**Detail:** The development environment has the PostgreSQL 14 client but no server binaries. ADR-016 sets the mitigation: an embedded PostgreSQL-compatible engine for local development and tests, with production on PostgreSQL. This must be validated at the first code stage; if the embedded engine diverges in any way that matters, the fallback is a free managed database for development too (which needs B-03 resolved).
+
+---
+
+## C. Summary of what the owner needs to decide
+
+| # | Decision | Blocks |
+|---|---|---|
+| 1 | GitHub organization name + which access route (A or B) | Rule 4, repository |
+| 2 | Hosting provider authorization | Deployment, stable URL |
+| 3 | Database provider | Deployment |
+| 4 | Object storage provider | Documents, certificates in production |
+| 5 | Domain, if one exists | Stable URL |
+| 6 | Official logo file | Branding, certificates |
+| 7 | Stage names and progression rules | Correct seed data |
+| 8 | Outbound messaging at launch (yes/no) | Scope, cost |
+| 9 | Migration from `Scout Data` / `Attendence Scout` | Launch data |
+| 10 | Consent text ownership | M09, privacy notice |
+| 11 | Offline attendance required in v1? | Scope of M07 |
+
+Items 1–5 are the ones that gate a deployment. Items 6–11 do not stop stage 1 from starting.
+
+
+---
+
+## D. Stage 1 (in progress) — findings and blockers opened 2026-12-26
+
+### B-13 — RESOLVED (root cause found): the project filesystem, not the dependency tree
+**Status:** RESOLVED 2026-12-26 · workaround in ADR-023
+**What actually kills the install (measured, not guessed):**
+- Package managers: npm 10.9.9 and pnpm 12.31.0, Node v22.24.0.
+- Failure mode: the process is **killed by the environment's per-command execution limit** (120 s), exit code -1, message "command timed out after 1m55s and was killed". npm and pnpm themselves print no error: they die mid-install.
+- It is **not the network**: the identical `package.json` installs in **2 seconds** (36 packages) on `/tmp`; `react` + `react-dom` in 1 s; `vite@8.4.6` in 0 s.
+- It is **not the dependency tree**: the whole minimal stack (React 19, Vite 8, TypeScript 5.9, i18next, zod, lucide, Tailwind packages) installs cleanly.
+- It is the **project filesystem**: writing 300 small files takes 219 ms there versus 9 ms on `/tmp` (~24×). The tree cannot fit inside the command window.
+- Largest dependency set that installs cleanly: the 36-package stack above, in 2 s.
+**Workaround in force:** dependencies install on `/tmp` and the build runs from a fast directory; source, config and lockfile stay in the project (ADR-023).
+
+**Original entry retained for the record:**
+**Checked:** `npm install` with the pinned stack (React 19, Vite 8, Radix, Playwright, Vitest, Recharts) was attempted repeatedly with a clean cache and a single process. Each attempt was killed by the environment's per-command limit (~100 s) with **0 packages written**. A single package (`@electric-sql/pglite`) installs in under a second, so the registry and network are fine: the cost is the size of the dependency graph (several hundred packages, including platform binaries for Rolldown, lightningcss and the Playwright driver).
+**Impact:** no `node_modules`, therefore no typecheck, no build, no Vitest, no Playwright, no dev server. The application source cannot be verified until this completes.
+**What is needed:** either a longer-running install window, or installing in stages (production dependencies first, then dev dependencies), or a leaner dependency set agreed with the owner. Not a decision for the owner yet — it is an environment constraint to work around.
+
+### B-14 — Migrations do not yet apply cleanly
+**Status:** RESOLVED 2026-12-26 — all 11 migrations apply; 39 schema, constraint and RLS checks pass (`TEST_REPORT.md` section 9). Root cause: SQL function bodies are validated at creation time, so helpers referencing later tables moved to `0004b_helpers.sql`.
+**Checked:** the harness `db/scripts/verify-schema.mjs` applies the ten migrations to PGlite. Current result: `0009_rls.sql` and `0010_grants.sql` fail because the objects created earlier are absent (`relation "public.organizations" does not exist`, `schema "app" does not exist`), which means an earlier migration is failing first. One real defect was already found and fixed: PGlite does not ship the `pgcrypto` extension, so `create extension pgcrypto` was removed — `gen_random_uuid()` is core since PostgreSQL 13.
+**Impact:** the schema, the constraints and the RLS policies are **not yet verified**. No claim of a working database is made.
+**Next step:** apply migrations one at a time with the failing statement surfaced, fix, and re-run to green.
+
+### B-15 — Supabase project, Cloudflare Pages project and GitHub repository need the owner's authorization
+**Status:** OPEN (carried from B-01, B-02, B-03).
+**Detail:** the requested stack (Supabase Auth/Database/Storage/Edge Functions, Cloudflare Pages, GitHub) requires accounts the owner controls. Nothing has been created, provisioned or connected. The exact authorization needed is listed in §C and in the stage report.
+
+
+---
+
+## E. Open blockers after the permissions stage (2026-12-26)
+
+| # | Blocker | Impact |
+|---|---|---|
+| B-16 | No Supabase project; authentication cannot be built or tested | Google OAuth, membership-number login, invitations, MFA, sessions, suspension all blocked |
+| B-17 | Playwright not installed in this environment | no end-to-end or browser-level unauthorized-access test can be executed |
+| B-18 | Official organizational chart and RACI V1.0 file never supplied | position definitions, reporting lines and the 162 responsibilities stay unverified; import interface and synthetic examples only |
+| B-19 | Official curricula never supplied | curriculum content stays synthetic and labelled |
+| B-20 | Logo available only as 766 px PNG, no vector | app icons and print-quality output are derivatives, not the original asset |

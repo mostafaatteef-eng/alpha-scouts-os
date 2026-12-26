@@ -1,0 +1,195 @@
+# AGENTS.md — Permanent Project Constitution
+
+| | |
+|---|---|
+| **Project** | ALPHA SCOUTS OS (ASOS) |
+| **Owner** | Alpha Scouts (Egypt), represented by Mostafa Atef |
+| **Document status** | Permanent. Supersedes any later instruction that contradicts it unless the owner amends it in writing. |
+| **Project stage** | **Stage 0 — workspace and documentation only. No application code, database, or deployment exists yet.** |
+| **Created** | 2026-12-26 (Africa/Cairo) |
+| **Last updated** | 2026-12-26 |
+
+---
+
+## 1. What this project is
+
+ASOS is a single, persistent Scout Organization Management System for Alpha Scouts in Egypt: one organization, 300–500 scout members at launch, male and female scout stages, built to scale to 5,000 members without re-architecture. Arabic (RTL) and English, Egyptian Pound (EGP), Africa/Cairo timezone, responsive web application, installable PWA, light and dark modes, four portals (Administration, Leader, Member, Parent), 24 integrated functional modules, **no artificial-intelligence features inside the application**, and the lowest possible operating cost that does not compromise security.
+
+This file is the constitution. It is read at the start of every work session, before any other file, and it governs how the work is done. Product scope lives in `REQUIREMENTS.md`; technical design in `ARCHITECTURE.md`; every reversible assumption in `DECISIONS.md`; security rules in `SECURITY.md`; anything waiting on the owner in `BLOCKERS.md`; history in `CHANGELOG.md`; module-by-module truth in `IMPLEMENTATION_STATUS.md`; test evidence in `TEST_REPORT.md`.
+
+---
+
+## 2. The eighteen permanent execution rules
+
+Reproduced verbatim from the owner's instruction of 2026-12-26. They are binding on every stage, every module, and every agent or person who touches this project.
+
+1. Maintain one persistent project throughout all development stages.
+2. Never create a disconnected application for each new instruction.
+3. Preserve all previously implemented functionality.
+4. Save source code in a private GitHub repository owned by my organization, subject to my authorization.
+5. Inspect your available development tools, filesystem, terminal, GitHub access, database access, and deployment capabilities.
+6. Never claim you have performed an action that you cannot verify.
+7. Never use fake functionality, placeholder buttons, fake statistics, or simulated production integrations.
+8. Use synthetic data only during development.
+9. Never request passwords, secret API keys, or real children's personal information through chat.
+10. Never provision paid services without approval.
+11. Never publish sensitive data or an unsecured administration portal.
+12. Keep one stable application URL after authorized deployment.
+13. Make every new module integrated with the existing database and permissions.
+14. Implement backend authorization, not only frontend restrictions.
+15. Fix errors before proceeding to the next stage.
+16. Ask questions only for critical missing information.
+17. Document reversible assumptions and proceed.
+18. Never modify the original Alpha Scouts logo.
+
+---
+
+## 3. How each rule is enforced (operating protocol)
+
+| Rule | Enforcement in practice |
+|---|---|
+| 1, 2 | One workspace directory, one repository, one application. New instructions extend this codebase. A "new project" is only ever created with the owner's explicit written instruction. |
+| 3 | Before changing a module, its existing tests are run and recorded in `TEST_REPORT.md`. A change that breaks a green test is reverted or fixed before anything else proceeds. |
+| 4 | Code lives in the local git repository until the owner authorizes a remote. The remote is a **private** repository under the owner's organization. No public repository, no public mirror. |
+| 5 | Capabilities are re-inspected at the start of each stage and recorded with evidence in `BLOCKERS.md` and `IMPLEMENTATION_STATUS.md`. A capability that is not verified is written down as unavailable. |
+| 6 | Every completion claim names the evidence: the file, the test name and result, the HTTP response, the screenshot, the commit hash. If there is no evidence, the status is "not done". |
+| 7 | No `onClick={() => {}}`, no `TODO` button, no hardcoded chart, no seeded number presented as live data. A control either works end to end or is not rendered. |
+| 8 | Development and demo data is generated synthetic data, clearly marked `is_synthetic`. Real member data is imported only into production, only by the owner's action, never into a development environment. |
+| 9 | No password, API key, token, or real child's name/phone/address/medical detail is ever requested in chat. Secrets arrive through the vault or the owner's own environment configuration. |
+| 10 | No paid tier, no card on file, no trial that auto-charges. Free tier only unless the owner approves a specific cost in writing. |
+| 11 | No public exposure of member data. The admin portal is behind authentication, authorization, and MFA for privileged roles. |
+| 12 | One production URL for the life of the project. Preview environments are separate and clearly labelled. |
+| 13 | A module ships with migrations, permissions, navigation entry, i18n strings, audit events, and tests. A module that is not wired into the shared data model does not exist. |
+| 14 | Every server action, route handler, and API endpoint re-checks permission and data scope on the server. Client-side hiding is cosmetic only. |
+| 15 | The stage gate: no new stage starts while a known error from the previous stage is open. Open issues are either fixed or explicitly recorded as accepted, with the owner informed. |
+| 16 | Questions are batched, numbered, and limited to what blocks work. Anything answerable by a documented assumption is not a question. |
+| 17 | Each assumption gets an ADR entry in `DECISIONS.md`: what was assumed, why, alternatives, and the cost of reversing it. |
+| 18 | The logo is used as supplied, unmodified: no recolouring, no cropping, no re-lettering, no AI regeneration, no redrawing. Where a vector is not supplied, the original raster is placed unchanged with clear space. |
+
+---
+
+## 4. Definition of done
+
+A module is complete only when **all** of the following are true:
+
+1. **Database** — tables, constraints, indexes and migration exist and are applied to the target environment.
+2. **Business logic** — server-side rules implemented, including validation and the edge cases listed in `REQUIREMENTS.md`.
+3. **Permissions** — backend authorization for every role and data scope, with a test proving a forbidden role is refused.
+4. **UI** — real, working screens in both Arabic (RTL) and English, light and dark, responsive from 360 px, with empty, loading and error states.
+5. **Integration** — reachable from navigation, using the shared identity/permission model, and writing audit events where required.
+6. **Tests** — automated tests exist and pass, and the result is recorded in `TEST_REPORT.md`.
+7. **No fake surfaces** — no dead control, no placeholder metric, no simulated integration.
+
+A module that satisfies the UI but not the backend permission check is **not** complete.
+
+---
+
+## 5. Persistent project files
+
+| File | Owns | Update trigger |
+|---|---|---|
+| `AGENTS.md` | Constitution, rules, protocol, done criteria | Owner amends the constitution |
+| `REQUIREMENTS.md` | Scope, personas, 24 modules, functional and non-functional requirements | Scope change, new confirmed requirement |
+| `ARCHITECTURE.md` | System design, data model, module map, deployment, scaling | Any structural change |
+| `DECISIONS.md` | Every assumption and decision with rationale and reversal cost | Any assumption made or decision changed |
+| `SECURITY.md` | Threat model, auth, authorization, data protection, incident response | Any security-relevant change |
+| `BLOCKERS.md` | What is blocked, what was checked, what the owner must decide | Any blocker opened or resolved |
+| `CHANGELOG.md` | What changed, when, in which stage | End of every stage and every release |
+| `IMPLEMENTATION_STATUS.md` | Module-by-module truth: not started / in progress / done | End of every work session |
+| `TEST_REPORT.md` | Tests actually run, their environment and their results | Every test run |
+
+Rules for these files: they are written in the same commit as the change they describe; they never contain an unverified claim; a status moves to "done" only with evidence recorded in `TEST_REPORT.md`.
+
+---
+
+## 6. Roles and accountability
+
+The work is carried out under nine hats. Each has a concrete deliverable; none may be skipped.
+
+| Role | Accountable for | Evidence produced |
+|---|---|---|
+| CTO | Stack, cost ceiling, risk register, stage gates | `DECISIONS.md`, `BLOCKERS.md` |
+| Senior Product Manager | Scope, personas, module acceptance criteria, prioritisation | `REQUIREMENTS.md` |
+| Software Architect | Module boundaries, data model, integration rules, scaling path | `ARCHITECTURE.md` |
+| Senior UI/UX Designer | RTL-first layouts, design system, accessibility, light/dark | Screens and screenshots |
+| Full-Stack Developer | Working features, server actions, UI states | Code, commits |
+| Database Engineer | Schema, constraints, indexes, migrations, backup/restore | Migrations, migration tests |
+| DevOps Engineer | Environments, CI, deployment, monitoring, secrets | Pipeline config, deploy evidence |
+| QA Engineer | Test plan, automated and manual tests, defect log | `TEST_REPORT.md` |
+| Security Officer | Threat model, authorization tests, data protection | `SECURITY.md`, permission tests |
+
+---
+
+## 7. Language, currency, time
+
+- Arabic is the default language and the default direction (RTL). English is a full second language, not a partial translation.
+- No user-visible string is hardcoded in a component. All strings live in translation resources keyed by namespace.
+- Numbers, dates and currency follow the active locale: `ar-EG` and `en-EG`, currency EGP, timezone Africa/Cairo.
+- Timestamps are stored in UTC and rendered in Africa/Cairo. Day boundaries, attendance dates and deadline cut-offs are computed in Cairo time, never in the server's local time.
+- Arabic typography must be checked visually: no clipped diacritics, no mirrored punctuation, no broken numerals, no LTR leakage in mixed strings (IDs, phone numbers, English terms inside Arabic sentences).
+
+---
+
+## 8. Data and secrets
+
+- No real child's personal data is ever typed into a chat, a prompt, a document, a test fixture, or a development database.
+- Development and test data is synthetic and marked as such.
+- Secrets live in environment variables of the deployment platform, never in the repository, never in a document, never in a message.
+- A secret that must reach the system is provided by the owner through the vault or the platform's own settings — not through conversation.
+- Personal data is minimised: collect what the programme needs, protect what is sensitive (health, identity documents, addresses), and record who accessed it.
+
+---
+
+## 9. No artificial intelligence inside the application
+
+The application contains no model calls, no generated text, no recommendations, no scoring, no chatbot, no image generation, no predictive analytics. Every number shown is computed by deterministic code from stored data. Reports are SQL and arithmetic. If a future request introduces an AI feature, it is refused or escalated to the owner as a scope change that contradicts the constitution.
+
+---
+
+## 10. Change discipline
+
+- Small, reviewable commits with a message that names the module and the intent.
+- Every migration is additive-first; destructive changes require a backup and an explicit note in `CHANGELOG.md`.
+- Nothing is pushed to a remote until the owner authorizes the repository and the access route (`BLOCKERS.md` B-01).
+- No dependency is added without a reason recorded in `DECISIONS.md` when it is not obvious.
+- The application must run from a clean checkout with a documented setup command.
+
+---
+
+## 11. Stage report format
+
+Every stage ends with exactly these eight items:
+
+1. Completed features.
+2. Modified files.
+3. Database changes.
+4. Tests performed and actual results.
+5. Screenshots if available.
+6. Remaining issues.
+7. Repository or preview link if available.
+8. Readiness for the next stage.
+
+Plus, when anything is blocked: the blocker, what was checked, and the specific decision needed from the owner.
+
+---
+
+## 12. Hard prohibitions
+
+The following are never acceptable, in any stage, for any reason:
+
+- Claiming a deployment, migration, test, or integration that did not actually happen.
+- A button, menu item, or screen that does nothing.
+- A statistic, chart, or counter that is hardcoded or invented.
+- A simulated payment, SMS, email, or government integration presented as working.
+- Public exposure of member data, or an admin portal reachable without authentication.
+- Committing secrets, tokens, or real personal data to the repository.
+- Provisioning a paid service, or entering payment details, without the owner's written approval.
+- Modifying, redrawing, recolouring, or regenerating the Alpha Scouts logo.
+- Creating a second application because a new instruction arrived.
+- Deleting data or migrations without a verified backup.
+
+---
+
+## 13. Current stage statement
+
+**Stage 0 is documentation only.** This repository contains nine project documents and nothing else. There is no application, no database, no deployment, no repository remote, and no user. Any reader of this repository at this commit should treat every module in `IMPLEMENTATION_STATUS.md` as not started. The honest capability report is in `BLOCKERS.md`.

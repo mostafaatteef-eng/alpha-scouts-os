@@ -1,0 +1,97 @@
+# CHANGELOG.md — ALPHA SCOUTS OS (ASOS)
+
+Format follows Keep a Changelog. Versions are stages; the project is pre-release and has no application code yet.
+
+---
+
+## [Stage 1] — 2026-12-26 — IN PROGRESS, not delivered
+
+### Added
+- `package.json` with the owner's requested stack pinned to registry-verified versions, plus scripts for dev, build, typecheck, lint, unit, database and end-to-end tests.
+- `db/migrations/0001..0010`: organization, identity and access, units and stages, members and guardians, programme, finance, operations, audit log, row level security, grants.
+- `db/test-support/00-auth-shim.sql`: a test-only stand-in for Supabase's `auth.users` and the `authenticated`/`anon` roles.
+- `db/scripts/verify-schema.mjs`: applies every migration to an in-process PostgreSQL (PGlite) and asserts structure, constraints and RLS behaviour.
+- `.env.example` — no secrets, names only.
+
+### Fixed
+- `create extension pgcrypto` removed: PGlite does not provide it and `gen_random_uuid()` is core since PostgreSQL 13.
+
+### Fixed in this stage
+- Dependency install: root cause is the project filesystem (24x slower per file), not the tree or the network; workaround in ADR-023.
+- Migrations: all 11 apply; 39 schema, constraint and RLS checks pass.
+- Design system built on the confirmed palette (#0C5158 / #FBC854 / #E5DDD5) in one token file.
+- React shell: Arabic-first RTL, English LTR, light/dark, i18next, Lucide icons; typecheck clean, build passing, render verified by screenshot.
+- Unit tests: 14 passing (i18n key parity and direction, WCAG contrast of the palette, shell render and honest-state assertions).
+
+### Added — authorization layer
+- `0011_authorization.sql`: `permission_overrides`, `delegations`, `app.has_permission(permission, scope)` with explicit-deny precedence over every role including administration, and `app.can_read_sensitive()`.
+- Ten authorization checks added to the database verifier; the suite is now 40/40 green.
+
+### Added — permission catalogue and effective permissions
+- `0012_permission_catalog.sql`: 244 permissions (22 modules x 11 actions), six system roles seeded, narrow role templates, and `app.effective_permissions(user)` returning each permission with its source.
+- `safeguarding.manage` deliberately excluded from the safeguarding role template: case assignment must be an explicit, recorded override.
+- Verifier grown to **55 checks, 0 failed**.
+
+### Added - authentication stage
+- `0013_authn.sql`: accounts (suspension requires a reason), identities, sessions, mfa_factors, invitations, password_resets, guardian_recovery_requests, emergency_access_grants (24-hour cap), login_attempts.
+- `app.resolve_membership_login(code, ip)`: server-side resolution with a per-identifier attempt budget and one identical answer for every failure.
+- `app.has_emergency_access(permission)`: time-boxed and reasoned.
+- Auth provider interface with UnconfiguredAuthProvider, which refuses rather than fabricating a session.
+- Membership-number sign-in screen: Arabic RTL, validation before any provider call, generic failure, Google button disabled.
+- Verifier grown to 69 checks; unit tests to 23.
+
+### Added - live authentication provider
+- `SupabaseAuthProvider`: Google via signInWithOAuth (the client secret never reaches the app), membership sign-in via the Edge Function, session read, sign-out.
+- `supabase/functions/membership-signin`: server-side resolution with the service role, GoTrue password grant, one generic error, attempt recording.
+- Provider selection by environment; the refusing stub retained for offline tests.
+- `.env.example` carries the project URL and the publishable anon key only.
+- `docs/AUTH-ACTIVATION.md` records what is verified live and what remains.
+
+### Added - end-to-end coverage
+- Playwright 1.66.1 with the system Chrome, desktop and mobile projects, 8 journeys each: 16 passing.
+- Fixed a real defect the tests found: the mobile viewport had no navigation (sidebar hidden below 1024 px, mobile bar missing from the React layout).
+
+### Still open
+- Playwright not installed; no end-to-end tests executed.
+- Four portals exist as design-system shells, not as application routes.
+- Supabase, hosting, domain, repository remote: blocked on the owner.
+
+### Not done
+- Application source, i18n, UI shell, auth screens, ERD and data dictionary documents, CI workflow, synthetic dataset, backup runbook.
+
+---
+
+## [Stage 0] — 2026-12-26
+
+**Scope:** persistent workspace, project constitution, documentation baseline, honest capability inspection. **No application code, no database, no deployment.**
+
+### Added
+- Persistent project workspace at `/workspace/alpha-scouts-os` with a local git repository (no remote yet — pending authorization, see `BLOCKERS.md` B-01).
+- `AGENTS.md` — permanent constitution: the eighteen execution rules verbatim, how each rule is enforced in practice, the definition of done, the persistent-file map, the nine roles and their deliverables, language/currency/time rules, data and secret rules, the no-AI rule, change discipline, the stage report format, and hard prohibitions.
+- `REQUIREMENTS.md` — product scope, four portals and personas, organization model, the 24 modules (M01–M24) with acceptance criteria for each, 14 non-functional requirements, out-of-scope list, and six critical questions for the owner.
+- `ARCHITECTURE.md` — modular-monolith design, stack table, runtime topology, module boundary rules, baseline data model (identity, organization, people, programme, money, operations) with indexes and database-level integrity rules, three-layer authorization design, localisation and direction rules, money and time rules, PWA and offline stance, three deployment options with cost trade-offs, backup/restore, scaling path to 5,000 members, testing strategy, and five architectural risks.
+- `DECISIONS.md` — twenty ADRs covering stack, database, ORM, authentication, module boundaries, localisation, numerals, money units, time handling, payment scope, storage, repository route, the 24-module interpretation, the no-AI constraint, testing, the local database workaround, invitations, portals, notification scope, and documentation language. Every one is marked **assumed** and open for review.
+- `SECURITY.md` — asset inventory, threat model, authentication and authorization controls, data protection for minors' records (field-level encryption, read logging, retention), transport hardening, secret management, backups, development-time data rules, incident response, and a ten-item pre-production security gate list.
+- `BLOCKERS.md` — capability inspection with evidence (what is available, what is not), twelve blockers (B-01 to B-12), each with what was checked, what the owner must decide, and the impact; plus an eleven-item decision summary.
+- `IMPLEMENTATION_STATUS.md` — module-by-module truth table (all 24 modules not started) and the capability matrix.
+- `TEST_REPORT.md` — the stage-0 verification actually performed, with environment, commands and results.
+- `README.md` — one-page index and orientation for the repository.
+- `scripts/check-docs.py` — dependency-free documentation gate: asserts the nine files, the eighteen rules verbatim, M01–M24 coverage, no fabricated repository links, no secret patterns, UTF-8 integrity. Runnable in CI from stage 1.
+- `.gitignore` — excludes build output, environment files and local database data from the repository.
+
+### Verified (not assumed)
+- Build environment: Node v22.24.0, npm 10.9.9, git 2.34.1, Python 3.10.12, sqlite3 3.37.2.
+- Outbound network from the development environment: HTTP 200 from npm, GitHub and PyPI.
+- GitHub read access works against the connected account (`mostafaatteef-eng`).
+- No repository-creation or code-push capability exists in the connected GitHub tools.
+- No hosting, database or object-storage integration is connected.
+- No PostgreSQL server binary exists in the development environment (client only).
+
+### Not done (explicitly)
+- No application, no framework initialisation, no dependency installation.
+- No database, no schema, no migrations.
+- No deployment, no domain, no repository remote.
+- No module started. No UI exists.
+
+### Open
+- Eleven decisions and authorizations listed in `BLOCKERS.md` §C.

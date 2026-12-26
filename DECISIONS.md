@@ -1,0 +1,183 @@
+# DECISIONS.md — ALPHA SCOUTS OS (ASOS)
+
+Every reversible assumption made while building, per rule 17. Each entry: what was decided, why, what was rejected, what it costs to reverse, and whether the owner has confirmed it.
+
+**Status legend:** `assumed` (made by the build team, awaiting review) · `confirmed` (owner agreed) · `superseded` (replaced by a later ADR).
+
+Stage 0 decisions were all open. **ADR-021 to ADR-023 were made in stage 1**, and the palette is now confirmed by the owner.
+
+---
+
+### ADR-001 — Stack: Next.js + TypeScript
+**Status:** assumed · 2026-12-26
+**Decision:** Build the application as a Next.js (App Router) TypeScript monolith with React Server Components.
+**Why:** One codebase covers server rendering, forms and PWA; it is the fastest path to a bilingual, RTL, mobile-first admin product with a small team; it deploys on the free tiers of several providers; and it can be built and tested entirely from a Linux environment without paid tooling.
+**Rejected:** Laravel/PHP (excellent for CRUD, but a second language and a heavier hosting story on free tiers); Django (strong admin out of the box, but the four custom portals and RTL design would be hand-built anyway); separate React SPA + API (two deployables, more cost and more failure modes at this scale).
+**Reversal cost:** Medium if changed before module M05; high after M10 (UI and services are already written). The data model survives any of these choices.
+
+### ADR-002 — Database: PostgreSQL
+**Status:** assumed · 2026-12-26
+**Decision:** PostgreSQL as the only database, in production and in tests.
+**Why:** Relational integrity for finance and membership, real transactions, row-level security as a defence in depth for rule 14, and free tiers that survive 5,000 members.
+**Rejected:** MySQL (weaker constraint and JSON ergonomics here); SQLite for production (single-writer limits with concurrent leaders taking attendance); a serverless key-value store (finance needs joins and transactions).
+**Reversal cost:** High after migrations exist. This is why it is decided before any schema is written.
+
+### ADR-003 — ORM: Drizzle with SQL migrations
+**Status:** assumed · 2026-12-26
+**Decision:** Drizzle ORM, schema in TypeScript, migrations as reviewable SQL files.
+**Why:** Typed queries without a black box; migrations are plain SQL that a database engineer can read and that survive an ORM change; better control of indexes and constraints, which this domain depends on.
+**Rejected:** Prisma (heavier runtime, migration model less transparent for triggers and partial indexes); raw SQL everywhere (no type safety across 24 modules).
+**Reversal cost:** Medium — confined to the data layer.
+
+### ADR-004 — Authentication: first-party credential auth
+**Status:** assumed · 2026-12-26
+**Decision:** Own auth: Argon2id password hashing, server-side sessions stored in PostgreSQL, HTTP-only `Secure` `SameSite=Lax` cookies, TOTP MFA mandatory for administration and finance roles, invitation-based account creation.
+**Why:** No per-user cost from an identity SaaS (the requirement is minimum operating cost); full control over the Arabic login experience; member and parent accounts are numerous and low-value to an attacker, while admin accounts are few and protected with MFA — a proportionate model.
+**Rejected:** A hosted identity provider (free tiers cap monthly active users, which 1,000 accounts would approach); magic-link-only login (parents may not check email reliably; email sending also costs).
+**Reversal cost:** Medium. Sessions and password hashes are isolated in `core/auth`, and a provider can be added later for social login without touching the domain.
+
+### ADR-005 — Modular monolith, not microservices
+**Status:** assumed · 2026-12-26
+**Decision:** One deployable, 24 internal modules with enforced boundaries (see `ARCHITECTURE.md` §4).
+**Why:** Minimum cost, minimum operational surface, single transaction boundary for money and attendance. Module boundaries keep the option to extract later.
+**Rejected:** Microservices (cost and complexity with no benefit at 5,000 members); a single undifferentiated codebase (24 modules would become unmaintainable and permissions would leak).
+**Reversal cost:** Low now, high later — which is why boundaries are enforced from the first module.
+
+### ADR-006 — Localisation: locale in the URL, Arabic default, catalogue-based strings
+**Status:** assumed · 2026-12-26
+**Decision:** `/ar` and `/en` route prefixes; `/` redirects to `/ar`; every string in JSON catalogues; direction set on the server; CSS logical properties only.
+**Why:** Shareable links per language, no flash of wrong direction, no missing-translation surprises in production, and a single place to audit Arabic copy.
+**Rejected:** Client-only language switching (worse first paint, broken SSR for RTL); a translation SaaS (cost and another dependency).
+**Reversal cost:** Low before UI work starts.
+
+### ADR-007 — Arabic numerals in the interface
+**Status:** assumed · 2026-12-26
+**Decision:** Use Western digits (0–9) inside Arabic UI text and tables, formatted per `ar-EG` for separators; Arabic-Indic digits are not forced.
+**Why:** Egyptian administrative and school software overwhelmingly uses Western digits; codes, phone numbers and amounts read correctly and consistently, and mixed-direction strings are far less error-prone.
+**Rejected:** Arabic-Indic digits throughout (breaks code entry, confuses copy-paste into spreadsheets, and is not what the organization's existing sheets use).
+**Reversal cost:** Very low — one formatting switch.
+
+### ADR-008 — Money as integer piastres
+**Status:** assumed · 2026-12-26
+**Decision:** Store and compute money as integer minor units (piastres). Format at the edge with `Intl.NumberFormat('ar-EG', {currency:'EGP'})`.
+**Why:** Floating point money produces wrong receipts; integer arithmetic is exact and testable.
+**Rejected:** `decimal` in the database with float math in application code (mixed model invites bugs); storing strings (no arithmetic).
+**Reversal cost:** Low if changed before M13; high afterwards.
+
+### ADR-009 — Time: UTC storage, Cairo rendering, Cairo business dates
+**Status:** assumed · 2026-12-26
+**Decision:** `timestamptz` in UTC; all rendering in Africa/Cairo; business `date` fields interpreted in Cairo; one time helper module; DST transition tests.
+**Why:** Leaders in Egypt, a server anywhere; dates must not shift across midnight; Egypt observes DST.
+**Reversal cost:** Low.
+
+### ADR-010 — v1 has no online payment gateway
+**Status:** assumed · 2026-12-26
+**Decision:** Record payments (cash, transfer, wallet) with receipts and a ledger; do not integrate a card gateway in v1.
+**Why:** Payment gateways in Egypt require a commercial account, fees, and compliance work; the organization collects subscriptions in person. A gateway would also add a paid dependency, which rule 10 requires approval for.
+**Rejected:** Stripe/Paymob integration now.
+**Reversal cost:** Low — a gateway would be a new payment method writing to the same ledger. Owner decision needed if online collection is actually required.
+
+### ADR-011 — File storage: S3-compatible object storage with signed URLs
+**Status:** assumed · 2026-12-26
+**Decision:** Documents, photos and generated PDFs live in object storage, private by default, accessed only through short-lived signed URLs issued after an authorization check.
+**Why:** Documents of minors must never be publicly addressable; object storage is cheaper than database blobs and keeps backups small.
+**Rejected:** Storing files in the database (bloat, slow restores); public buckets (rule 11 violation).
+**Reversal cost:** Low — behind a `core/storage` abstraction. **Provider not yet chosen** (B-04).
+
+### ADR-012 — Repository: private, organization-owned, created only after authorization
+**Status:** assumed · 2026-12-26
+**Decision:** Work in a local git repository now. The remote will be a private repository under the owner's organization, created or granted only after his explicit authorization (rule 4).
+**Why:** The constitution makes the remote conditional on authorization; and my connected GitHub tools today cannot create a repository or push code (see B-01).
+**Reversal cost:** None — a local repository can be pushed anywhere later.
+
+### ADR-013 — The 24-module list
+**Status:** assumed · 2026-12-26
+**Decision:** The 24 modules enumerated in `REQUIREMENTS.md` §4 (M01–M24) are the interpretation of "24 integrated functional modules".
+**Why:** The constitution fixes the count but not the list; this list covers the operational reality of a scout organization — membership, programme, safety, money, operations, and the platform functions that make the four portals work.
+**Rejected:** Merging health records into the member profile (hides the most sensitive data inside a general table); dropping the audit module (rule 14 needs evidence of who did what).
+**Reversal cost:** Medium — renaming or merging modules later touches permissions and navigation. **Owner confirmation requested.**
+
+### ADR-014 — No AI, by construction
+**Status:** assumed (constitution is explicit) · 2026-12-26
+**Decision:** No model inference anywhere in the product: no generated text, no recommendations, no scoring, no chatbot. Reports are deterministic SQL; eligibility is a rule engine of explicit conditions.
+**Why:** Stated requirement; also removes cost, privacy exposure of minors' data to third parties, and unexplainable outputs.
+**Reversal cost:** N/A (constitutional).
+
+### ADR-015 — Testing: real database, permission matrix tests
+**Status:** assumed · 2026-12-26
+**Decision:** Integration tests run against a real PostgreSQL instance; every module ships a role × action permission matrix test; Playwright covers the critical journeys in Arabic RTL.
+**Why:** Money and permissions cannot be trusted to mocks; rule 14 needs proof, not intention.
+**Reversal cost:** Low.
+
+### ADR-016 — Local development database
+**Status:** assumed · 2026-12-26
+**Decision:** Use PostgreSQL semantics locally. Where a PostgreSQL server is unavailable in the development environment, use an embedded PostgreSQL-compatible engine (PGlite) for development and tests, and keep production on PostgreSQL.
+**Why:** Verified on 2026-12-26 that this development environment has the PostgreSQL 14 **client** but no server binaries (`initdb` absent), so a local server cannot be started here. SQLite would silently diverge on constraints, JSON and concurrency, which is unacceptable for finance code.
+**Rejected:** SQLite for dev (dialect divergence); requiring a paid cloud database just to run tests (rule 10).
+**Reversal cost:** Low; must be validated at the first code stage.
+
+### ADR-017 — Account creation by invitation, not open registration
+**Status:** assumed · 2026-12-26
+**Decision:** Only the enrollment application form (M03) is public. Member, leader and parent accounts are created by invitation from an administrator or by accepting an enrollment.
+**Why:** A children's organization must not allow self-registration; it also keeps the account list trustworthy for permissions.
+**Reversal cost:** Low.
+
+### ADR-018 — Portals as role-scoped areas of one application
+**Status:** assumed · 2026-12-26
+**Decision:** Four portals are four route groups with distinct navigation and dashboards in one application, driven by roles, not four deployments.
+**Why:** One login, one permission model, one deploy; a leader who is also a parent switches context instead of holding two accounts.
+**Reversal cost:** Medium if separate deployments were later required.
+
+### ADR-019 — In-app notifications only in v1
+**Status:** assumed · 2026-12-26
+**Decision:** Announcements and notifications are delivered inside the application (and via PWA install). No SMS, WhatsApp or email sending in v1.
+**Why:** Every outbound channel costs money or requires a third-party account and approval (rule 10); the notification content also includes children's names, which should not leave the system without a decision.
+**Reversal cost:** Low — a notification dispatcher can be added per channel. **Owner decision needed if email or SMS is required at launch** (B-08).
+
+### ADR-020 — Stage-0 documentation language
+**Status:** assumed · 2026-12-26
+**Decision:** Project documents are written in English with Arabic product terminology; the product itself is Arabic-first.
+**Why:** The constitution, the file names and the technical vocabulary are English; keeping the documents in one language avoids drift between two copies. Arabic remains the product's primary language and every user-facing string will be authored in Arabic first.
+**Reversal cost:** Low.
+
+---
+
+## Decisions awaiting the owner
+
+| ADR | Question for the owner |
+|---|---|
+| ADR-013 | Is the 24-module list the right interpretation? Rename, merge or replace any module now — it is cheapest before code exists. |
+| ADR-001, 002, 003 | Any objection to Next.js + PostgreSQL + Drizzle? |
+| ADR-010 | Must the system collect subscription payments online, or is recording in-person payments enough for v1? |
+| ADR-019 | Do announcements need to reach parents by email/SMS, or is in-app enough at launch? |
+| ADR-007 | Western digits in Arabic UI, or Arabic-Indic digits? |
+
+
+---
+
+### ADR-021 — Brand palette: measured values, confirmed by the owner
+**Status:** confirmed · 2026-12-26
+**Decision:** Primary `#0C5158`, gold accent `#FBC854`, paper background `#E5DDD5`. The provisional `#174C54` / `#F4F3EE` set is dropped.
+**Why:** Measured from the supplied brand PNGs, and the owner chose these values on 2026-12-26 after seeing both sets.
+**Rules:** gold is an accent only — one highlighted word or shape, never body text, never a large surface; `#FBC854` fails AA as small text on paper, so `--as-gold-ink` (#6D5309) is the only gold used as text.
+**Implementation:** every value lives in `design-system/tokens.css`; components contain no literal colour, so a palette change is one edit.
+**Reversal cost:** very low.
+
+### ADR-022 — TypeScript pinned to 5.9.3, not 7.1
+**Status:** assumed · 2026-12-26
+**Decision:** TypeScript 5.9.3.
+**Why:** `typescript-eslint@8.77` declares `typescript >=4.8.4 <6.1.0`; TypeScript 7.1 would break linting. Verified against the registry, not recalled.
+**Reversal cost:** low, when the lint toolchain supports TS 7.
+
+### ADR-023 — Install and build run on a fast filesystem, source stays in the project
+**Status:** assumed · 2026-12-26
+**Decision:** `node_modules` and the build directory live on `/tmp`; the project directory keeps source, config and lockfile only.
+**Why:** the project filesystem writes ~24× slower than `/tmp` (measured: 300 small files in 219 ms vs 9 ms), which makes a dependency install exceed the environment's per-command limit. The identical `package.json` installs in 2 seconds on `/tmp`.
+**Consequence:** `npm install`/`pnpm install` must run in a fast directory and be linked in; this is an environment workaround, not a product decision, and it disappears on a normal machine or CI runner.
+**Reversal cost:** none.
+
+### ADR-024 — Design system shipped as CSS tokens + components, not Tailwind utility soup
+**Status:** assumed · 2026-12-26
+**Decision:** the design system is authored as CSS custom properties (`tokens.css`) and semantic component classes (`app.css`) with logical properties, consumed by React components. Tailwind remains in the stack for application-level layout.
+**Why:** the token file is the single switch the owner asked for; hand-written component CSS keeps RTL correct through logical properties and avoids utility duplication across four shells.
+**Reversal cost:** low.

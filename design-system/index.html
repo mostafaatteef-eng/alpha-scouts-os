@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ALPHA SCOUTS OS — نظام التصميم</title>
+<link rel="stylesheet" href="tokens.css" />
+<link rel="stylesheet" href="app.css" />
+<style>
+  /* preview chrome only — not part of the design system */
+  .pv-bar { position: sticky; inset-block-start: 0; z-index: 100; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 16px; background: var(--as-ink); color: var(--as-on-dark); }
+  .pv-bar strong { font-size: 13px; }
+  .pv-bar .as-btn { min-height: 30px; font-size: 12px; }
+  .pv-wrap { max-width: 1400px; margin: 0 auto; padding: 24px 16px 64px; display: flex; flex-direction: column; gap: 40px; }
+  .pv-sec > header { display: flex; align-items: baseline; gap: 12px; margin-block-end: 16px; flex-wrap: wrap; }
+  .pv-frame { border: 1px solid var(--as-line-strong); border-radius: 14px; overflow: hidden; background: var(--as-paper); }
+  .pv-note { font-size: 12px; color: var(--as-ink-3); }
+  .pv-swatches { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; }
+  .pv-type div { border-block-end: 1px dashed var(--as-line); padding-block: 10px; }
+  .pv-shellview { height: 760px; overflow: hidden; }
+  .pv-shellview .as-shell { height: 100%; }
+  .pv-shellview .as-content { overflow-y: auto; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="i-dashboard"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></g>
+    <g id="i-users"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></g>
+    <g id="i-calendar"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 16 2 2 4-4"/></g>
+    <g id="i-award"><circle cx="12" cy="8" r="6"/><path d="m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526"/></g>
+    <g id="i-wallet"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3v3a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2V5"/></g>
+    <g id="i-settings"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></g>
+    <g id="i-bell"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></g>
+    <g id="i-search"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></g>
+    <g id="i-plus"><path d="M5 12h14M12 5v14"/></g>
+    <g id="i-filter"><path d="M3 6h18M7 12h10M10 18h4"/></g>
+    <g id="i-menu"><path d="M4 6h16M4 12h16M4 18h16"/></g>
+    <g id="i-shield"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></g>
+    <g id="i-clipboard"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 12h6M9 16h4"/></g>
+    <g id="i-user"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></g>
+    <g id="i-alert"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></g>
+    <g id="i-inbox"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></g>
+    <g id="i-check"><path d="M20 6 9 17l-5-5"/></g>
+    <g id="i-chevron"><path d="m6 9 6 6 6-6"/></g>
+    <g id="i-logout"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/></g>
+    <g id="i-chart"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="m7 14 3-3 3 3 4-6"/></g>
+    <g id="i-book"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></g>
+  </defs>
+</svg>
+
+<div class="pv-bar">
+  <strong>ASOS · نظام التصميم</strong>
+  <span class="pv-note" style="color:inherit;opacity:.7">معاينة · بيانات صناعية</span>
+  <span style="flex:1"></span>
+  <button class="as-btn as-btn--sm" type="button" data-toggle="theme">الوضع الليلي</button>
+  <button class="as-btn as-btn--sm" type="button" data-toggle="lang">English</button>
+  <a class="as-btn as-btn--sm" href="#shells">الشِلز</a>
+</div>
+
+<div class="pv-wrap">
+
+  <!-- ===================================================== foundations -->
+  <section class="pv-sec">
+    <header>
+      <h1 class="as-h1">الأساسات</h1>
+      <span class="pv-note">الألوان مأخوذة من أصول الهوية المعتمدة ٢٦ ديسمبر ٢٠٢٦</span>
+    </header>
+
+    <div class="pv-swatches">
+      <div class="as-swatch"><div class="as-swatch__chip" style="background:var(--as-primary)"></div><span class="as-swatch__code">--as-primary · #0C5158</span></div>
+      <div class="as-swatch"><div class="as-swatch__chip" style="background:var(--as-primary-hover)"></div><span class="as-swatch__code">--as-primary-hover · #0A444A</span></div>
+      <div class="as-swatch"><div class="as-swatch__chip" style="background:var(--as-primary-soft)"></div><span class="as-swatch__code">--as-primary-soft · #E2EDEC</span></div>
+      <div class="as-swatch"><div class="as-swatch__chip" style="background:var(--as-gold)"></div><span class="as-swatch__code">--as-gold · #FBC854</span></div>
+      <div class="as-swatch"><div class="as-swatch__chip" style="background:var(--as-gold-soft)"></div><span class="as-swatch__code">--as-gold-soft · #FDF1D2</span></div>
+      <div class="as-swatch"><div class="as-swatch__chip" style="background:var(--as-paper)"></div><span class="as-swatch__code">--as-paper · #E5DDD5</span></div>
+      <div class="as-swatch"><div class="as-swatch__chip" style="background:var(--as-surface)"></div><span class="as-swatch__code">--as-surface · #FFFFFF</span></div>
+      <div class="as-swatch"><div class="as-swatch__chip" style="background:var(--as-ink)"></div><span class="as-swatch__code">--as-ink · #16282A</span></div>
+      <div class="as-swatch"><div class="as-swatch__chip" style="background:var(--as-success)"></div><span class="as-swatch__code">--as-success · #1F7A54</span></div>
+      <div class="as-swatch"><div class="as-swatch__chip" style="background:var(--as-warning)"></div><span class="as-swatch__code">--as-warning · #8A5A12</span></div>
+      <div class="as-swatch"><div class="as-swatch__chip" style="background:var(--as-danger)"></div><span class="as-swatch__code">--as-danger · #A83B3B</span></div>
+      <div class="as-swatch"><div class="as-swatch__chip" style="background:var(--as-line)"></div><span class="as-swatch__code">--as-line · #D6CEC5</span></div>
+    </div>
+
+    <div class="as-grid-2" style="margin-block-start:24px">
+      <div class="as-card"><div class="as-card__body pv-type">
+        <div class="as-display">هرمية بصرية قوية</div>
+        <div class="as-h1">عنوان الصفحة — 24px</div>
+        <div class="as-h2">عنوان قسم — 18px</div>
+        <div class="as-h3">عنوان بطاقة — 16px</div>
+        <div>نص المتن 14px. مسافات سخية، سطر مريح للقراءة، وتباين عالٍ على ورق دافئ.</div>
+        <div class="as-sm as-muted">نص ثانوي 13px — للوصف والتلميحات</div>
+        <div class="as-xs as-faint">تسمية صغيرة 12px — للجداول والحالات</div>
+      </div></div>
+      <div class="as-card"><div class="as-card__body as-stack">
+        <div class="as-row"><span class="as-badge as-badge--success">نشط</span><span class="as-badge as-badge--warning">ينتظر المراجعة</span><span class="as-badge as-badge--danger">موقوف</span><span class="as-badge as-badge--info">مسودة</span><span class="as-badge as-badge--gold">شارة ذهبية</span><span class="as-badge">أرشيف</span></div>
+        <hr class="as-divider" />
+        <div class="as-row">
+          <button class="as-btn as-btn--primary" type="button">إجراء أساسي</button>
+          <button class="as-btn" type="button">ثانوي</button>
+          <button class="as-btn as-btn--ghost" type="button">شفاف</button>
+          <button class="as-btn as-btn--danger" type="button">حذف</button>
+          <button class="as-btn" type="button" disabled>معطّل</button>
+        </div>
+        <div class="as-row">
+          <span class="as-synthetic">بيانات صناعية</span>
+          <span class="as-tag">الذهبي للإبراز فقط — لا نص طويل ولا أسطح كبيرة</span>
+        </div>
+      </div></div>
+    </div>
+  </section>
+
+  <!-- ===================================================== components -->
+  <section class="pv-sec">
+    <header><h2 class="as-h2">المكوّنات</h2></header>
+    <div class="as-grid-2">
+      <div class="as-card">
+        <div class="as-card__head"><h3 class="as-h3">نموذج</h3><span class="as-badge as-badge--plain">مطلوب</span></div>
+        <div class="as-card__body as-stack">
+          <div class="as-field"><label class="as-label" for="f1">رقم العضوية</label><input class="as-input" id="f1" placeholder="AS-000000" /><span class="as-hint">يُستخدم لتسجيل الدخول بدل البريد الإلكتروني.</span></div>
+          <div class="as-field"><label class="as-label" for="f2">الفرقة</label><select class="as-select" id="f2"><option>أشبال — فرقة النور</option><option>كشافة — فرقة الرحلة</option></select></div>
+          <div class="as-field"><label class="as-label" for="f3">ملاحظات</label><textarea class="as-textarea" id="f3" placeholder="ملاحظة إدارية داخلية"></textarea></div>
+          <div class="as-field"><label class="as-label" for="f4">بريد غير صحيح</label><input class="as-input" id="f4" aria-invalid="true" value="name@" /><span class="as-error-text">صيغة البريد غير صحيحة</span></div>
+          <label class="as-check"><input type="checkbox" checked /> إرسال إشعار لولي الأمر</label>
+        </div>
+      </div>
+
+      <div class="as-card">
+        <div class="as-card__head"><h3 class="as-h3">حالات</h3></div>
+        <div class="as-card__body as-stack">
+          <div class="as-panel"><div class="as-state">
+            <div class="as-state__icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><use href="#i-inbox"/></svg></div>
+            <div class="as-state__title">لا يوجد أعضاء بعد</div>
+            <p class="as-state__body">ابدأ بإضافة أول عضو أو استيراد كشف العضوية. الشاشة تفضى لما تكون فعلاً فاضية، مش لما التحميل يفشل.</p>
+            <button class="as-btn as-btn--primary as-btn--sm" type="button"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-plus"/></svg> إضافة عضو</button>
+          </div></div>
+          <div class="as-panel as-state--error"><div class="as-state">
+            <div class="as-state__icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><use href="#i-alert"/></svg></div>
+            <div class="as-state__title">تعذّر تحميل القائمة</div>
+            <p class="as-state__body">الخادم لم يستجب. لا تُعرض بيانات قديمة على أنها حديثة.</p>
+            <button class="as-btn as-btn--sm" type="button">إعادة المحاولة</button>
+          </div></div>
+          <div class="as-stack" style="gap:8px">
+            <div class="as-skel as-skel--title"></div>
+            <div class="as-skel as-skel--line"></div>
+            <div class="as-skel as-skel--line" style="width:80%"></div>
+            <div class="as-skel as-skel--line" style="width:60%"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="as-grid-2" style="margin-block-start:16px">
+      <div class="as-card">
+        <div class="as-card__head"><h3 class="as-h3">تأكيد الإجراء</h3></div>
+        <div class="as-card__body"><div class="as-dialog-demo"><div class="as-dialog" role="dialog" aria-modal="true" aria-labelledby="d1">
+          <div class="as-dialog__title" id="d1">تأكيد إيقاف الحساب</div>
+          <p class="as-sm as-muted">سيتم إيقاف دخول العضو فورًا وإلغاء جلساته. السجل يبقى محفوظًا ويمكن التراجع.</p>
+          <div class="as-dialog__actions"><button class="as-btn as-btn--sm" type="button">إلغاء</button><button class="as-btn as-btn--danger as-btn--sm" type="button">إيقاف الحساب</button></div>
+        </div></div></div>
+      </div>
+      <div class="as-card">
+        <div class="as-card__head"><h3 class="as-h3">درج جانبي</h3></div>
+        <div class="as-card__body"><div class="as-dialog-demo" style="justify-items:stretch"><div class="as-drawer">
+          <div class="as-row" style="justify-content:space-between"><span class="as-h3">تفاصيل الطلب</span><span class="as-badge as-badge--warning">بانتظار الاعتماد</span></div>
+          <hr class="as-divider" />
+          <div class="as-sm as-muted">الطلب: صرف مبلغ ٢٥٠٠ ج.م لنشاط خلوي — مقدّم من قائد الفرقة.</div>
+          <div class="as-field"><label class="as-label" for="d2">ملاحظة الاعتماد</label><input class="as-input" id="d2" placeholder="اختياري" /></div>
+          <div class="as-row"><button class="as-btn as-btn--primary as-btn--sm" type="button">اعتماد</button><button class="as-btn as-btn--sm" type="button">رفض</button></div>
+        </div></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================== shells -->
+  <section class="pv-sec" id="shells">
+    <header>
+      <h2 class="as-h2">الشِلز الأربعة</h2>
+      <span class="pv-note">كل الشِلز في مشروع واحد — نفس المكوّنات، تنقّل ونطاق مختلفان</span>
+    </header>
+
+    <!-- ---------------- administration ---------------- -->
+    <div class="pv-frame pv-shellview">
+      <div class="as-shell" data-portal="admin">
+        <aside class="as-sidebar">
+          <div class="as-brand"><img src="assets/logo-horizontal-teal.png" alt="Alpha Scouts" /><div><div class="as-brand__name">ASOS</div><div class="as-brand__sub">الإدارة والتنفيذيون</div></div></div>
+          <nav class="as-nav" aria-label="التنقل الرئيسي">
+            <span class="as-nav__group">العمليات</span>
+            <a class="as-nav__item" href="#" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><use href="#i-dashboard"/></svg> لوحة المتابعة</a>
+            <a class="as-nav__item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><use href="#i-users"/></svg> الأعضاء <span class="as-nav__count">١٢</span></a>
+            <a class="as-nav__item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><use href="#i-calendar"/></svg> الأنشطة والاجتماعات</a>
+            <a class="as-nav__item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><use href="#i-award"/></svg> الشارات والترقيات</a>
+            <a class="as-nav__item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><use href="#i-wallet"/></svg> المالية</a>
+            <span class="as-nav__group">الحوكمة</span>
+            <a class="as-nav__item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><use href="#i-shield"/></svg> الصلاحيات</a>
+            <a class="as-nav__item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><use href="#i-clipboard"/></svg> سجل التدقيق</a>
+            <a class="as-nav__item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><use href="#i-settings"/></svg> الإعدادات</a>
+          </nav>
+        </aside>
+        <div class="as-main">
+          <div class="as-topbar">
+            <button class="as-btn as-btn--icon as-btn--ghost" type="button" aria-label="القائمة"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-menu"/></svg></button>
+            <nav class="as-breadcrumbs" aria-label="المسار"><a href="#">الإدارة</a><span>/</span><span>لوحة المتابعة</span></nav>
+            <span class="as-topbar__spacer"></span>
+            <div class="as-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-search"/></svg><input class="as-input" placeholder="بحث شامل: عضو، فرقة، نشاط" aria-label="بحث شامل" /><span class="as-kbd">⌘K</span></div>
+            <button class="as-btn as-btn--icon" type="button" aria-label="الإشعارات"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><use href="#i-bell"/></svg><span class="as-iconbtn__dot"></span></button>
+            <button class="as-profile" type="button"><span class="as-avatar">م أ</span><span class="as-profile__meta"><span class="as-profile__name">مصطفى عاطف</span><span class="as-profile__role">مدير النظام</span></span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-chevron"/></svg></button>
+          </div>
+          <div class="as-content">
+            <div class="as-pagehead">
+              <div class="as-pagehead__text">
+                <h1 class="as-h1">لوحة المتابعة</h1>
+                <span class="as-sm as-muted">نظرة تشغيلية على العضوية والأنشطة والمالية · <span class="as-synthetic">أرقام صناعية</span></span>
+              </div>
+              <div class="as-pagehead__actions">
+                <span class="as-context">الموسم: <strong>٢٠٢٦ / ٢٠٢٧</strong></span>
+                <button class="as-btn" type="button"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-filter"/></svg> فلترة</button>
+                <button class="as-btn as-btn--primary" type="button"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-plus"/></svg> عضو جديد</button>
+              </div>
+            </div>
+
+            <div class="as-metrics">
+              <div class="as-metric"><span class="as-metric__label">أعضاء نشطون</span><span class="as-metric__value as-num">٤١٢</span><span class="as-metric__meta">+١٨ هذا الشهر</span></div>
+              <div class="as-metric"><span class="as-metric__label">حضور آخر اجتماع</span><span class="as-metric__value as-num">٨٧٪</span><span class="as-metric__meta">٣٥٨ من ٤١٢</span></div>
+              <div class="as-metric"><span class="as-metric__label">مستحقات غير مسددة</span><span class="as-metric__value as-num">٢٤٬٥٠٠ <span class="as-xs as-muted">ج.م</span></span><span class="as-metric__meta">٣١ عضوًا</span></div>
+              <div class="as-metric as-metric--accent"><span class="as-metric__label">بانتظار اعتمادك</span><span class="as-metric__value as-num">٦</span><span class="as-metric__meta">طلبات صرف وترقيات</span></div>
+            </div>
+
+            <div class="as-grid-2">
+              <div class="as-card">
+                <div class="as-card__head"><h2 class="as-h2">توزيع المراحل</h2><span class="as-badge as-badge--plain">٩ مراحل</span></div>
+                <div class="as-card__body as-stack">
+                  <div class="as-row" style="gap:8px"><span class="as-sm" style="width:88px">البراعم</span><div style="flex:1;height:8px;background:var(--as-surface-3);border-radius:99px"><div style="width:34%;height:8px;background:var(--as-primary);border-radius:99px"></div></div><span class="as-xs as-num as-muted">٦٤</span></div>
+                  <div class="as-row" style="gap:8px"><span class="as-sm" style="width:88px">الأشبال</span><div style="flex:1;height:8px;background:var(--as-surface-3);border-radius:99px"><div style="width:52%;height:8px;background:var(--as-primary);border-radius:99px"></div></div><span class="as-xs as-num as-muted">٩٨</span></div>
+                  <div class="as-row" style="gap:8px"><span class="as-sm" style="width:88px">الكشافة</span><div style="flex:1;height:8px;background:var(--as-surface-3);border-radius:99px"><div style="width:68%;height:8px;background:var(--as-primary);border-radius:99px"></div></div><span class="as-xs as-num as-muted">١٢٧</span></div>
+                  <div class="as-row" style="gap:8px"><span class="as-sm" style="width:88px">الزهرات</span><div style="flex:1;height:8px;background:var(--as-surface-3);border-radius:99px"><div style="width:41%;height:8px;background:var(--as-gold);border-radius:99px"></div></div><span class="as-xs as-num as-muted">٧٦</span></div>
+                  <div class="as-row" style="gap:8px"><span class="as-sm" style="width:88px">المرشدات</span><div style="flex:1;height:8px;background:var(--as-surface-3);border-radius:99px"><div style="width:25%;height:8px;background:var(--as-primary);border-radius:99px"></div></div><span class="as-xs as-num as-muted">٤٧</span></div>
+                </div>
+              </div>
+
+              <div class="as-card">
+                <div class="as-card__head"><h2 class="as-h2">تقويم الأنشطة</h2><button class="as-btn as-btn--sm as-btn--ghost" type="button">الشهر</button></div>
+                <div class="as-card__body">
+                  <div class="as-cal">
+                    <div class="as-cal__dow">السبت</div><div class="as-cal__dow">الأحد</div><div class="as-cal__dow">الاثنين</div><div class="as-cal__dow">الثلاثاء</div><div class="as-cal__dow">الأربعاء</div><div class="as-cal__dow">الخميس</div><div class="as-cal__dow">الجمعة</div>
+                    <div class="as-cal__cell as-cal__cell--muted"><span class="as-cal__day">٢٧</span></div>
+                    <div class="as-cal__cell"><span class="as-cal__day">٢٨</span><span class="as-cal__event">اجتماع الأشبال</span></div>
+                    <div class="as-cal__cell as-cal__cell--today"><span class="as-cal__day">٢٩</span><span class="as-cal__event as-cal__event--gold">معسكر تدريبي</span></div>
+                    <div class="as-cal__cell"><span class="as-cal__day">٣٠</span></div>
+                    <div class="as-cal__cell"><span class="as-cal__day">٣١</span><span class="as-cal__event">تسليم الشارات</span></div>
+                    <div class="as-cal__cell"><span class="as-cal__day">١</span></div>
+                    <div class="as-cal__cell as-cal__cell--muted"><span class="as-cal__day">٢</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="as-card">
+              <div class="as-card__head"><h2 class="as-h2">أحدث الأعضاء</h2><a class="as-sm" href="#">عرض الكل</a></div>
+              <div class="as-toolbar">
+                <button class="as-chip" aria-pressed="true" type="button">الكل</button>
+                <button class="as-chip" aria-pressed="false" type="button">أشبال</button>
+                <button class="as-chip" aria-pressed="false" type="button">كشافة</button>
+                <button class="as-chip" aria-pressed="false" type="button">زهرات</button>
+                <span style="flex:1"></span>
+                <button class="as-btn as-btn--sm" type="button">تصدير</button>
+              </div>
+              <div class="as-tablewrap" style="border:0;border-radius:0">
+                <table class="as-table">
+                  <thead><tr><th scope="col">العضو</th><th scope="col">رقم العضوية</th><th scope="col">المرحلة</th><th scope="col">الفرقة</th><th scope="col">الحالة</th><th scope="col">الاشتراك</th></tr></thead>
+                  <tbody>
+                    <tr><td><span class="as-table__person"><span class="as-avatar as-avatar--sm">أ ع</span><span>أحمد علي<span class="as-table__sub">ولي الأمر: علي محمد</span></span></span></td><td class="as-num">AS-001842</td><td>الأشبال</td><td>فرقة النور</td><td><span class="as-badge as-badge--success">نشط</span></td><td><span class="as-badge as-badge--success">مسدد</span></td></tr>
+                    <tr><td><span class="as-table__person"><span class="as-avatar as-avatar--sm">س م</span><span>سارة محمد<span class="as-table__sub">ولي الأمر: محمد سيد</span></span></span></td><td class="as-num">AS-001855</td><td>الزهرات</td><td>فرقة الأمل</td><td><span class="as-badge as-badge--success">نشط</span></td><td><span class="as-badge as-badge--warning">جزئي</span></td></tr>
+                    <tr><td><span class="as-table__person"><span class="as-avatar as-avatar--sm">ي ح</span><span>يوسف حسن<span class="as-table__sub">ولي الأمر: حسن إبراهيم</span></span></span></td><td class="as-num">AS-001871</td><td>الكشافة</td><td>فرقة الرحلة</td><td><span class="as-badge as-badge--warning">ينتظر التفعيل</span></td><td><span class="as-badge">غير مستحق</span></td></tr>
+                    <tr><td><span class="as-table__person"><span class="as-avatar as-avatar--sm">ن ط</span><span>نور طارق<span class="as-table__sub">ولي الأمر: طارق فؤاد</span></span></span></td><td class="as-num">AS-001902</td><td>المرشدات</td><td>فرقة العطاء</td><td><span class="as-badge as-badge--danger">موقوف</span></td><td><span class="as-badge as-badge--danger">متأخر</span></td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+          <nav class="as-mobilebar" aria-label="تنقل الموبايل">
+            <a href="#" aria-current="page"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><use href="#i-dashboard"/></svg>اللوحة</a>
+            <a href="#"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><use href="#i-users"/></svg>الأعضاء</a>
+            <a href="#"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><use href="#i-calendar"/></svg>الأنشطة</a>
+            <a href="#"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><use href="#i-user"/></svg>حسابي</a>
+          </nav>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ---------------- leader ---------------- -->
+  <section class="pv-sec">
+    <header><h2 class="as-h2">شِل القائد</h2><span class="pv-note">نفس النظام — تنقّل أقصر، إجراءات ميدانية أولًا</span></header>
+    <div class="pv-frame pv-shellview">
+      <div class="as-shell">
+        <aside class="as-sidebar">
+          <div class="as-brand"><img src="assets/logo-horizontal-teal.png" alt="Alpha Scouts" /><div><div class="as-brand__name">ASOS</div><div class="as-brand__sub">بوابة القائد</div></div></div>
+          <nav class="as-nav" aria-label="تنقل القائد">
+            <a class="as-nav__item" href="#" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><use href="#i-dashboard"/></svg> فرقتي</a>
+            <a class="as-nav__item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><use href="#i-calendar"/></svg> تحضير الاجتماع <span class="as-nav__count">اليوم</span></a>
+            <a class="as-nav__item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><use href="#i-users"/></svg> أعضاء الفرقة</a>
+            <a class="as-nav__item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><use href="#i-award"/></svg> الترقيات المقترحة</a>
+            <a class="as-nav__item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><use href="#i-book"/></svg> المنهج والشارات</a>
+          </nav>
+        </aside>
+        <div class="as-main">
+          <div class="as-topbar">
+            <span class="as-context">الفرقة: <strong>أشبال — النور</strong></span>
+            <span class="as-topbar__spacer"></span>
+            <div class="as-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-search"/></svg><input class="as-input" placeholder="ابحث عن عضو في فرقتك" aria-label="بحث" /></div>
+            <button class="as-btn as-btn--icon" type="button" aria-label="الإشعارات"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><use href="#i-bell"/></svg></button>
+            <button class="as-profile" type="button"><span class="as-avatar">ه ص</span><span class="as-profile__meta"><span class="as-profile__name">هدى صابر</span><span class="as-profile__role">قائدة فرقة</span></span></button>
+          </div>
+          <div class="as-content">
+            <div class="as-pagehead">
+              <div class="as-pagehead__text"><h1 class="as-h1">تحضير اجتماع اليوم</h1><span class="as-sm as-muted">السبت ٢٦ ديسمبر · ٤:٠٠ م · مقر الفرقة · <span class="as-synthetic">أسماء صناعية</span></span></div>
+              <div class="as-pagehead__actions"><button class="as-btn as-btn--primary" type="button"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-check"/></svg> حفظ التحضير</button></div>
+            </div>
+            <div class="as-card">
+              <div class="as-card__head"><h2 class="as-h2">٣٢ عضوًا</h2><div class="as-row"><span class="as-badge as-badge--success">حضر ٢١</span><span class="as-badge as-badge--warning">غائب ٤</span><span class="as-badge">لم يُسجل ٧</span></div></div>
+              <div class="as-toolbar"><button class="as-chip" aria-pressed="true" type="button">الكل</button><button class="as-chip" aria-pressed="false" type="button">لم يُسجل</button><span style="flex:1"></span><button class="as-btn as-btn--sm" type="button">تعليم الكل حاضر</button></div>
+              <div class="as-tablewrap" style="border:0"><table class="as-table">
+                <thead><tr><th scope="col">العضو</th><th scope="col">الشارة التالية</th><th scope="col">الحضور</th></tr></thead>
+                <tbody>
+                  <tr><td><span class="as-table__person"><span class="as-avatar as-avatar--sm">أ ع</span>أحمد علي</span></td><td>شارة الملاحظ</td><td><span class="as-badge as-badge--success">حاضر</span></td></tr>
+                  <tr><td><span class="as-table__person"><span class="as-avatar as-avatar--sm">م س</span>مريم سامي</span></td><td>شارة السباح</td><td><span class="as-badge as-badge--success">حاضر</span></td></tr>
+                  <tr><td><span class="as-table__person"><span class="as-avatar as-avatar--sm">ع ف</span>عمر فتحي</span></td><td>شارة الطباخ</td><td><span class="as-badge">لم يُسجل</span></td></tr>
+                  <tr><td><span class="as-table__person"><span class="as-avatar as-avatar--sm">ل ك</span>ليلى كمال</span></td><td>شارة الدليل</td><td><span class="as-badge as-badge--warning">غائب بعذر</span></td></tr>
+                </tbody>
+              </table></div>
+            </div>
+          </div>
+          <nav class="as-mobilebar"><a href="#" aria-current="page"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><use href="#i-dashboard"/></svg>فرقتي</a><a href="#"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><use href="#i-calendar"/></svg>التحضير</a><a href="#"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><use href="#i-users"/></svg>الأعضاء</a></nav>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ---------------- member + parent ---------------- -->
+  <section class="pv-sec">
+    <header><h2 class="as-h2">شِل العضو وشِل الوالدين</h2><span class="pv-note">تجربة أبسط: بطاقة واحدة، إجراء واحد واضح، بلا قوائم إدارة</span></header>
+    <div class="as-grid-2" style="align-items:start">
+      <div class="pv-frame" style="background:var(--as-paper)">
+        <div class="as-main" style="min-height:560px">
+          <div class="as-topbar"><span class="as-context">عضوي: <strong>أحمد علي</strong></span><span class="as-topbar__spacer"></span><button class="as-btn as-btn--icon" type="button" aria-label="الإشعارات"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><use href="#i-bell"/></svg></button><span class="as-avatar">أ ع</span></div>
+          <div class="as-content">
+            <div class="as-card"><div class="as-card__body as-stack">
+              <div class="as-row" style="justify-content:space-between"><div><div class="as-h2">أحمد علي</div><div class="as-sm as-muted">الأشبال · فرقة النور · AS-001842</div></div><span class="as-badge as-badge--success">نشط</span></div>
+              <hr class="as-divider" />
+              <div class="as-metrics" style="grid-template-columns:repeat(3,1fr)">
+                <div class="as-metric" style="padding:12px"><span class="as-metric__label">الحضور</span><span class="as-metric__value as-num" style="font-size:20px">٩٢٪</span></div>
+                <div class="as-metric" style="padding:12px"><span class="as-metric__label">الشارات</span><span class="as-metric__value as-num" style="font-size:20px">٧</span></div>
+                <div class="as-metric" style="padding:12px"><span class="as-metric__label">ساعات خدمة</span><span class="as-metric__value as-num" style="font-size:20px">١٢</span></div>
+              </div>
+            </div></div>
+            <div class="as-card"><div class="as-card__head"><h2 class="as-h2">النشاط القادم</h2><span class="as-badge as-badge--gold">مطلوب ردّك</span></div><div class="as-card__body as-stack">
+              <div><div class="as-h3">معسكر تدريبي — الفرقة الثانية</div><div class="as-sm as-muted">الجمعة ١ يناير · التجمع ٧:٠٠ ص · مقر الفرقة</div></div>
+              <div class="as-row"><button class="as-btn as-btn--primary" type="button">أوافق على المشاركة</button><button class="as-btn" type="button">لا أستطيع</button></div>
+            </div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pv-frame" style="background:var(--as-paper)">
+        <div class="as-main" style="min-height:560px">
+          <div class="as-topbar"><span class="as-context">أبنائي: <strong>٢</strong></span><span class="as-topbar__spacer"></span><button class="as-btn as-btn--icon" type="button" aria-label="الإشعارات"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><use href="#i-bell"/></svg></button><span class="as-avatar">ع م</span></div>
+          <div class="as-content">
+            <div class="as-pagehead"><div class="as-pagehead__text"><h1 class="as-h2">أبنائي</h1><span class="as-sm as-muted">ما يظهر لك هو أبناؤك المسجلون فقط — لا شيء غيرهم</span></div></div>
+            <div class="as-card"><div class="as-card__body as-stack">
+              <div class="as-row" style="justify-content:space-between"><span class="as-table__person"><span class="as-avatar as-avatar--sm">أ ع</span><span>أحمد علي<span class="as-table__sub">الأشبال · النور</span></span></span><button class="as-btn as-btn--sm" type="button">فتح</button></div>
+              <hr class="as-divider" />
+              <div class="as-row" style="justify-content:space-between"><span class="as-table__person"><span class="as-avatar as-avatar--sm">م ع</span><span>مريم علي<span class="as-table__sub">الزهرات · الأمل</span></span></span><button class="as-btn as-btn--sm" type="button">فتح</button></div>
+            </div></div>
+            <div class="as-card"><div class="as-card__head"><h2 class="as-h2">المستحقات</h2><span class="as-badge as-badge--warning">١ غير مسدد</span></div><div class="as-card__body as-stack">
+              <div class="as-row" style="justify-content:space-between"><span class="as-sm">اشتراك موسم ٢٠٢٦/٢٠٢٧ — مريم</span><span class="as-sm as-num">٧٥٠ ج.م</span></div>
+              <div class="as-row" style="justify-content:space-between"><span class="as-xs as-faint">السداد نقدًا لدى إدارة الفرقة — لا دفع إلكتروني في هذه النسخة</span></div>
+            </div></div>
+            <div class="as-card"><div class="as-card__head"><h2 class="as-h2">موافقات مطلوبة</h2><span class="as-badge as-badge--gold">٢</span></div><div class="as-card__body as-stack">
+              <div class="as-row" style="justify-content:space-between"><span class="as-sm">موافقة على معسكر — أحمد</span><button class="as-btn as-btn--sm as-btn--primary" type="button">مراجعة</button></div>
+              <div class="as-row" style="justify-content:space-between"><span class="as-sm">تحديث بيانات طبية — مريم</span><button class="as-btn as-btn--sm" type="button">مراجعة</button></div>
+            </div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ---------------- kanban ---------------- -->
+  <section class="pv-sec">
+    <header><h2 class="as-h2">متابعة المهام (Kanban)</h2><span class="pv-note">سحب وإفلات يُنفَّذ في مرحلة المهام — هنا الشكل فقط</span></header>
+    <div class="as-kanban">
+      <div class="as-kanban__col"><div class="as-kanban__head"><span>لم يبدأ</span><span class="as-badge as-badge--plain">٣</span></div>
+        <div class="as-kanban__card"><span class="as-kanban__title">تجهيز كشف معسكر يناير</span><div class="as-kanban__meta"><span>قائد الفرقة</span><span class="as-badge as-badge--plain">١٥ يناير</span></div></div>
+        <div class="as-kanban__card"><span class="as-kanban__title">مراجعة طلبات الاشتراك</span><div class="as-kanban__meta"><span>المالية</span><span class="as-badge as-badge--warning">متأخر</span></div></div>
+      </div>
+      <div class="as-kanban__col"><div class="as-kanban__head"><span>جارٍ</span><span class="as-badge as-badge--plain">٢</span></div>
+        <div class="as-kanban__card"><span class="as-kanban__title">حصر معدات الخيمة</span><div class="as-kanban__meta"><span>لجستيك</span><span class="as-badge as-badge--info">اليوم</span></div></div>
+        <div class="as-kanban__card"><span class="as-kanban__title">تحديث بيانات أولياء الأمور</span><div class="as-kanban__meta"><span>التسجيل</span><span class="as-badge as-badge--plain">٢٠ يناير</span></div></div>
+      </div>
+      <div class="as-kanban__col"><div class="as-kanban__head"><span>للمراجعة</span><span class="as-badge as-badge--plain">١</span></div>
+        <div class="as-kanban__card"><span class="as-kanban__title">اعتماد صرف نشاط خلوي</span><div class="as-kanban__meta"><span>نائب القائد</span><span class="as-badge as-badge--gold">بانتظارك</span></div></div>
+      </div>
+      <div class="as-kanban__col"><div class="as-kanban__head"><span>مكتمل</span><span class="as-badge as-badge--plain">٤</span></div>
+        <div class="as-kanban__card"><span class="as-kanban__title">تسليم شارات نوفمبر</span><div class="as-kanban__meta"><span>الشارات</span><span class="as-badge as-badge--success">تم</span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <p class="pv-note" style="text-align:center">ALPHA SCOUTS OS · نظام التصميم — الشعار مستخدم كما هو من أصول الهوية، بلا أي تعديل. كل الأرقام والأسماء هنا صناعية.</p>
+</div>
+
+<script>
+  const root = document.documentElement;
+  document.querySelector('[data-toggle="theme"]').addEventListener('click', (e) => {
+    const dark = root.getAttribute('data-theme') === 'dark';
+    root.setAttribute('data-theme', dark ? 'light' : 'dark');
+    e.currentTarget.textContent = dark ? 'الوضع الليلي' : 'الوضع النهاري';
+  });
+  document.querySelector('[data-toggle="lang"]').addEventListener('click', (e) => {
+    const ar = root.getAttribute('lang') === 'ar';
+    root.setAttribute('lang', ar ? 'en' : 'ar');
+    root.setAttribute('dir', ar ? 'ltr' : 'rtl');
+    e.currentTarget.textContent = ar ? 'العربية' : 'English';
+  });
+</script>
+</body>
+</html>

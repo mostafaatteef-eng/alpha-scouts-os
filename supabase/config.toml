@@ -1,0 +1,6 @@
+# Supabase project configuration. Secrets are never stored here: they live in
+# the Supabase dashboard and are injected into the Edge Function at runtime.
+project_id = "alpha-scouts-os"
+
+[functions.membership-signin]
+verify_jwt = false  # the caller is not signed in yet, by definition

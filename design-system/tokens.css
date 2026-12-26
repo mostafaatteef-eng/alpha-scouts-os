@@ -1,0 +1,150 @@
+/* ============================================================================
+   ALPHA SCOUTS OS — design tokens
+   THE ONLY PLACE COLOUR, TYPE, SPACE, RADIUS AND ELEVATION ARE DEFINED.
+   Components must never contain a literal colour. Change a value here and the
+   whole system follows, including the four portals and both directions.
+
+   Palette confirmed by the owner on 2026-12-26: measured from the brand PNGs.
+     primary #0C5158 · gold accent #FBC854 · paper background #E5DDD5
+   ========================================================================== */
+
+:root {
+  /* ---- brand ------------------------------------------------------------ */
+  --as-primary: #0c5158;
+  --as-primary-hover: #0a444a;
+  --as-primary-press: #08373c;
+  --as-primary-soft: #e2edec;
+  --as-primary-soft-2: #cfe0df;
+  --as-on-primary: #ffffff;
+
+  /* Gold is an accent: one highlighted word or shape, never body text and
+     never a large surface. --as-gold-ink is the only gold allowed as text on
+     light backgrounds (it passes AA at small sizes; #FBC854 does not). */
+  --as-gold: #fbc854;
+  --as-gold-soft: #fdf1d2;
+  --as-gold-ink: #6d5309;
+  --as-on-gold: #3a2c05;
+
+  /* ---- surfaces --------------------------------------------------------- */
+  --as-paper: #e5ddd5;
+  --as-paper-2: #ded5cc;
+  --as-surface: #ffffff;
+  --as-surface-2: #faf7f3;
+  --as-surface-3: #f3ede7;
+  --as-overlay: rgba(14, 26, 27, 0.44);
+
+  /* ---- text ------------------------------------------------------------- */
+  --as-ink: #16282a;
+  --as-ink-2: #4f5f5d;
+  --as-ink-3: #6f7d7a;
+  --as-on-dark: #f2f6f5;
+
+  /* ---- lines ------------------------------------------------------------ */
+  --as-line: #d6cec5;
+  --as-line-strong: #bfb5aa;
+  --as-line-soft: #e8e1da;
+
+  /* ---- state ------------------------------------------------------------ */
+  --as-success: #1f7a54;
+  --as-success-soft: #e3f1ea;
+  --as-warning: #8a5a12;
+  --as-warning-soft: #fbeed6;
+  --as-danger: #a83b3b;
+  --as-danger-soft: #f7e3e3;
+  --as-info: #0c5158;
+  --as-info-soft: #e2edec;
+  --as-focus: #0c5158;
+  --as-focus-ring: rgba(12, 81, 88, 0.3);
+
+  /* ---- type ------------------------------------------------------------- */
+  --as-font-ar: "IBM Plex Sans Arabic", "Noto Sans Arabic", "Segoe UI", system-ui, sans-serif;
+  --as-font-en: "Inter", "Noto Sans Arabic", system-ui, sans-serif;
+  --as-font: var(--as-font-ar);
+  --as-mono: ui-monospace, "DejaVu Sans Mono", monospace;
+
+  --as-text-display: 2rem;      /* 32 */
+  --as-text-h1: 1.5rem;         /* 24 */
+  --as-text-h2: 1.125rem;       /* 18 */
+  --as-text-h3: 1rem;           /* 16 */
+  --as-text-body: 0.875rem;     /* 14 */
+  --as-text-sm: 0.8125rem;      /* 13 */
+  --as-text-xs: 0.75rem;        /* 12 */
+  --as-leading-tight: 1.25;
+  --as-leading: 1.55;
+
+  /* ---- space (4px base) ------------------------------------------------- */
+  --as-1: 0.25rem;
+  --as-2: 0.5rem;
+  --as-3: 0.75rem;
+  --as-4: 1rem;
+  --as-5: 1.25rem;
+  --as-6: 1.5rem;
+  --as-8: 2rem;
+  --as-10: 2.5rem;
+  --as-12: 3rem;
+  --as-16: 4rem;
+
+  /* ---- shape ------------------------------------------------------------ */
+  --as-radius-sm: 6px;
+  --as-radius: 8px;
+  --as-radius-md: 10px;
+  --as-radius-lg: 14px;
+  --as-radius-pill: 999px;
+
+  --as-shadow-1: 0 1px 2px rgba(22, 40, 42, 0.06);
+  --as-shadow-2: 0 1px 3px rgba(22, 40, 42, 0.08), 0 6px 16px -8px rgba(22, 40, 42, 0.14);
+  --as-shadow-3: 0 12px 32px -12px rgba(22, 40, 42, 0.28);
+
+  --as-sidebar-w: 264px;
+  --as-sidebar-w-collapsed: 68px;
+  --as-topbar-h: 60px;
+}
+
+/* ---- English direction ------------------------------------------------- */
+[lang="en"] { --as-font: var(--as-font-en); }
+
+/* ---- dark theme -------------------------------------------------------- */
+[data-theme="dark"] {
+  --as-primary: #6fb3b0;
+  --as-primary-hover: #85c3c0;
+  --as-primary-press: #5aa3a0;
+  --as-primary-soft: #17393a;
+  --as-primary-soft-2: #1d4749;
+  --as-on-primary: #08272a;
+
+  --as-gold: #fbc854;
+  --as-gold-soft: #3a2f12;
+  --as-gold-ink: #f7d488;
+  --as-on-gold: #2a2004;
+
+  --as-paper: #0e1819;
+  --as-paper-2: #0a1213;
+  --as-surface: #142123;
+  --as-surface-2: #18282a;
+  --as-surface-3: #1e3032;
+  --as-overlay: rgba(2, 8, 9, 0.62);
+
+  --as-ink: #e9efee;
+  --as-ink-2: #a9b8b6;
+  --as-ink-3: #869795;
+  --as-on-dark: #f2f6f5;
+
+  --as-line: #2a3b3d;
+  --as-line-strong: #3a4f51;
+  --as-line-soft: #223335;
+
+  --as-success: #5fbf92;
+  --as-success-soft: #14332a;
+  --as-warning: #e0ac5c;
+  --as-warning-soft: #33260f;
+  --as-danger: #e08a8a;
+  --as-danger-soft: #351d1d;
+  --as-info: #6fb3b0;
+  --as-info-soft: #17393a;
+  --as-focus: #9fd6d2;
+  --as-focus-ring: rgba(159, 214, 210, 0.35);
+
+  --as-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --as-shadow-2: 0 1px 3px rgba(0, 0, 0, 0.5), 0 8px 20px -10px rgba(0, 0, 0, 0.6);
+  --as-shadow-3: 0 16px 40px -16px rgba(0, 0, 0, 0.7);
+}

@@ -1,0 +1,83 @@
+{
+  "app": {
+    "name": "ALPHA SCOUTS OS",
+    "tagline": "Scout organization management system",
+    "synthetic": "Synthetic data"
+  },
+  "nav": {
+    "dashboard": "Dashboard",
+    "members": "Members",
+    "activities": "Activities",
+    "finance": "Finance",
+    "permissions": "Permissions",
+    "settings": "Settings",
+    "myUnit": "My unit",
+    "attendance": "Take attendance",
+    "unitMembers": "Unit members",
+    "progression": "Badges & progression",
+    "myProgress": "My progress",
+    "profile": "My profile",
+    "myChildren": "My children",
+    "consents": "Consents",
+    "fees": "Fees"
+  },
+  "page": {
+    "title": "Dashboard",
+    "subtitle": "Technical foundation status — figures come from the database once connected, never invented"
+  },
+  "status": {
+    "backendNotConfigured": "Backend not configured",
+    "backendNotConfiguredBody": "Supabase environment variables are not set here. This screen shows the real connection state instead of fabricated numbers.",
+    "designSystemReady": "Design system ready",
+    "designSystemReadyBody": "Tokens, components and the four shells are built Arabic-first with RTL and a dark theme.",
+    "databaseUnverified": "Database unverified",
+    "databaseUnverifiedBody": "Migrations are written but have not been applied successfully yet. The schema is not called ready until verification passes."
+  },
+  "actions": {
+    "toggleTheme": "Dark mode",
+    "toggleThemeLight": "Light mode",
+    "toggleLanguage": "العربية",
+    "toggleLanguageAr": "English"
+  },
+  "table": {
+    "member": "Member",
+    "code": "Membership no.",
+    "stage": "Stage",
+    "unit": "Unit",
+    "status": "Status"
+  },
+  "states": {
+    "empty": "No members yet",
+    "emptyBody": "This state appears only when the list is genuinely empty."
+  },
+  "portal": {
+    "admin": "Administration",
+    "leader": "Leader portal",
+    "member": "Member portal",
+    "parent": "Parent portal"
+  },
+  "shell": {
+    "notFoundTitle": "Page not found",
+    "notFoundBody": "This route does not exist in the application.",
+    "back": "Back to the dashboard",
+    "scopeNote": "What you see here is limited by your permissions and organizational scope, enforced on the server, not the interface."
+  },
+  "auth": {
+    "title": "Sign in",
+    "subtitle": "Sign in with your membership number and password",
+    "membershipNumber": "Membership number",
+    "password": "Password",
+    "signIn": "Sign in",
+    "signingIn": "Checking…",
+    "google": "Continue with Google",
+    "notConfigured": "Sign-in is not active in this build: no identity provider is connected yet. No placeholder session is created.",
+    "genericNotice": "The failure message is always the same and never reveals whether a membership number exists.",
+    "errors": {
+      "membershipRequired": "Enter your membership number",
+      "passwordRequired": "Password must be at least 8 characters",
+      "generic": "Those credentials are not valid",
+      "rateLimited": "Too many attempts. Try again in 15 minutes."
+    },
+    "redirecting": "Redirecting…"
+  }
+}

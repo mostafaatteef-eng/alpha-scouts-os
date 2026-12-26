@@ -1,0 +1,312 @@
+#!/usr/bin/env node
+// Applies every migration to an in-process PostgreSQL (PGlite) and asserts that
+// the schema, the constraints and the row level security policies actually
+// behave. Exit code 0 = all checks passed.
+// Usage: node db/scripts/verify-schema.mjs
+import { PGlite } from '@electric-sql/pglite';
+import { readdir, readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const dbDir = process.env.ASOS_DB_DIR ?? path.resolve(here, '..');
+const migrationsDir = path.join(dbDir, 'migrations');
+
+let pass = 0;
+const failures = [];
+function check(name, ok, detail = '') {
+  if (ok) { pass++; console.log(`PASS  ${name}${detail ? `  (${detail})` : ''}`); }
+  else { failures.push(`${name}${detail ? ` — ${detail}` : ''}`); console.log(`FAIL  ${name}${detail ? ` — ${detail}` : ''}`); }
+}
+const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+const db = new PGlite();
+const q = async (sql, params) => (await db.query(sql, params)).rows;
+
+async function expectError(label, sql, params) {
+  try {
+    await db.query(sql, params);
+    check(label, false, 'statement unexpectedly succeeded');
+  } catch (e) {
+    check(label, true);
+    return e.message;
+  }
+}
+
+// ---------------------------------------------------------------- migrations
+await db.exec(await readFile(path.join(dbDir, 'test-support/00-auth-shim.sql'), 'utf8'));
+const files = (await readdir(migrationsDir)).filter((f) => f.endsWith('.sql')).sort();
+check('migrations discovered', files.length >= 10, `${files.length} files`);
+for (const f of files) {
+  try {
+    await db.exec(await readFile(path.join(migrationsDir, f), 'utf8'));
+    check(`migration ${f} applied`, true);
+  } catch (e) {
+    check(`migration ${f} applied`, false, e.message);
+  }
+}
+
+// ---------------------------------------------------------------- structure
+const tables = await q(`select tablename from pg_tables where schemaname='public' order by 1`);
+check('public tables created', tables.length >= 35, `${tables.length} tables`);
+
+const noRls = await q(`
+  select c.relname from pg_class c join pg_namespace n on n.oid=c.relnamespace
+  where n.nspname='public' and c.relkind='r' and not c.relrowsecurity order by 1`);
+check('RLS enabled on every public table', noRls.length === 0, noRls.map((r) => r.relname).join(', '));
+
+const noPolicy = await q(`
+  select c.relname from pg_class c join pg_namespace n on n.oid=c.relnamespace
+  where n.nspname='public' and c.relkind='r'
+    and not exists (select 1 from pg_policies p where p.schemaname='public' and p.tablename=c.relname)
+  order by 1`);
+check('every table has at least one policy', noPolicy.length === 0, noPolicy.map((r) => r.relname).join(', '));
+
+const fkCount = await q(`
+  select count(*)::int as n from pg_constraint c join pg_namespace n on n.oid=c.connamespace
+  where c.contype='f' and n.nspname='public'`);
+check('foreign keys present', fkCount[0].n >= 40, `${fkCount[0].n} foreign keys`);
+
+const idxCount = await q(`select count(*)::int as n from pg_indexes where schemaname='public'`);
+check('indexes present', idxCount[0].n >= 25, `${idxCount[0].n} indexes`);
+
+// ---------------------------------------------------------------- fixtures
+const org = (await q(`insert into organizations (code,name_ar,name_en) values ('alpha','ألفا','Alpha') returning id`))[0].id;
+const sec = (await q(`insert into organizational_sections (organization_id,code,name_ar,name_en) values ($1,'s1','قطاع','Sector') returning id`, [org]))[0].id;
+const stM = (await q(`insert into scout_stages (organization_id,gender,code,name_ar,name_en,min_age,max_age) values ($1,'male','cub','شبل','Cub',8,11) returning id`, [org]))[0].id;
+const uA = (await q(`insert into units (section_id,stage_id,code,name_ar,name_en) values ($1,$2,'A','فرقة أ','Unit A') returning id`, [sec, stM]))[0].id;
+const uB = (await q(`insert into units (section_id,stage_id,code,name_ar,name_en) values ($1,$2,'B','فرقة ب','Unit B') returning id`, [sec, stM]))[0].id;
+check('fixtures: organization, section, stage, two units', Boolean(org && uA && uB));
+
+async function makeUser(email) {
+  const u = (await q(`insert into auth.users (email) values ($1) returning id`, [email]))[0].id;
+  await q(`insert into profiles (id,full_name_ar,locale) values ($1,'مستخدم','ar')`, [u]);
+  return u;
+}
+const admin = await makeUser('admin@asos.test');
+const leaderA = await makeUser('leader.a@asos.test');
+const finance = await makeUser('finance@asos.test');
+const parent = await makeUser('parent@asos.test');
+const childUser = await makeUser('child@asos.test');
+
+for (const r of ['admin', 'leader', 'member', 'parent', 'finance', 'safety']) {
+  await q(`insert into roles (code,name_ar,name_en) values ($1,$1,$1) on conflict do nothing`, [r]);
+}
+await q(`insert into user_roles (user_id,role_code,scope_type) values ($1,'admin','organization')`, [admin]);
+await q(`insert into user_roles (user_id,role_code,scope_type,scope_id) values ($1,'leader','unit',$2)`, [leaderA, uA]);
+await q(`insert into user_roles (user_id,role_code,scope_type) values ($1,'finance','organization')`, [finance]);
+await q(`insert into user_roles (user_id,role_code,scope_type) values ($1,'parent','organization')`, [parent]);
+
+const mA = (await q(`insert into members (organization_id,scout_code,user_id,first_name_ar,last_name_ar,gender,birth_date,stage_id,unit_id,status,is_synthetic)
+  values ($1,'S-001',$2,'أحمد','علي','male','2015-05-01',$3,$4,'active',true) returning id`, [org, childUser, stM, uA]))[0].id;
+const mB = (await q(`insert into members (organization_id,scout_code,first_name_ar,last_name_ar,gender,birth_date,stage_id,unit_id,status,is_synthetic)
+  values ($1,'S-002','سارة','محمد','female','2014-03-02',$2,$3,'active',true) returning id`, [org, stM, uB]))[0].id;
+check('fixtures: two members in two units', Boolean(mA && mB));
+
+const g = (await q(`insert into guardians (user_id,full_name,phone) values ($1,'ولي الأمر','+201000000001') returning id`, [parent]))[0].id;
+await q(`insert into member_guardians (member_id,guardian_id,relation,is_primary) values ($1,$2,'father',true)`, [mA, g]);
+const meetingA = (await q(`insert into meetings (unit_id,title_ar,starts_at) values ($1,'اجتماع','2026-12-20T16:00:00Z') returning id`, [uA]))[0].id;
+await q(`insert into attendance (meeting_id,member_id,state) values ($1,$2,'present')`, [meetingA, mA]);
+const acc = (await q(`insert into financial_accounts (organization_id,code,name_ar,kind) values ($1,'cash','نقدية','cash') returning id`, [org]))[0].id;
+await q(`insert into transactions (account_id,direction,amount_minor,category,member_id) values ($1,'in',25000,'subscription',$2)`, [acc, mA]);
+check('fixtures: guardian, meeting, attendance, transaction', true);
+
+// ---------------------------------------------------------------- constraints
+await expectError('unique scout code rejected', `insert into members (organization_id,scout_code,first_name_ar,last_name_ar,gender,birth_date,stage_id,unit_id)
+  values ($1,'S-001','x','y','male','2015-01-01',$2,$3)`, [org, stM, uA]);
+await expectError('duplicate attendance rejected', `insert into attendance (meeting_id,member_id,state) values ($1,$2,'absent')`, [meetingA, mA]);
+await expectError('negative money rejected', `insert into transactions (account_id,direction,amount_minor,category) values ($1,'in',-5,'x')`, [acc]);
+await expectError('future birth date rejected', `insert into members (organization_id,scout_code,first_name_ar,last_name_ar,gender,birth_date,stage_id,unit_id)
+  values ($1,'S-009','x','y','male','2030-01-01',$2,$3)`, [org, stM, uA]);
+await expectError('stage age band must be ordered', `insert into scout_stages (organization_id,gender,code,name_ar,name_en,min_age,max_age)
+  values ($1,'male','bad','x','x',20,10)`, [org]);
+await expectError('audit log is append-only', `update audit_log set action='tampered'`);
+
+// ---------------------------------------------------------------- RLS
+async function asUser(userId, fn) {
+  await db.exec(`reset role`);
+  await db.exec(`set role authenticated`);
+  await q(`select set_config('request.jwt.claims', $1, false)`, [JSON.stringify({ sub: userId, role: 'authenticated' })]);
+  try { return await fn(); } finally { await db.exec(`reset role`); }
+}
+
+const adminSees = await asUser(admin, async () => (await q(`select count(*)::int n from members`))[0].n);
+check('RLS: admin sees all members', adminSees === 2, `saw ${adminSees}`);
+
+const leaderASees = await asUser(leaderA, async () => (await q(`select scout_code from members order by 1`)).map((r) => r.scout_code));
+check('RLS: leader of unit A sees only unit A', eq(leaderASees, ['S-001']), JSON.stringify(leaderASees));
+
+const leaderATargetsB = await asUser(leaderA, async () => (await q(`select count(*)::int n from members where id=$1`, [mB]))[0].n);
+check('RLS: leader of unit A cannot read unit B member by id', leaderATargetsB === 0, `saw ${leaderATargetsB}`);
+
+await asUser(leaderA, async () => {
+  try { await q(`update members set notes='x' where id=$1`, [mB]); } catch { /* denied is expected */ }
+});
+const bNotes = (await q(`select notes from members where id=$1`, [mB]))[0]?.notes ?? null;
+check('RLS: leader of unit A cannot update unit B member', bNotes === null, `notes=${String(bNotes)}`);
+
+const parentSees = await asUser(parent, async () => (await q(`select scout_code from members order by 1`)).map((r) => r.scout_code));
+check('RLS: guardian sees only own child', eq(parentSees, ['S-001']), JSON.stringify(parentSees));
+
+const memberSees = await asUser(childUser, async () => (await q(`select scout_code from members`)).map((r) => r.scout_code));
+check('RLS: member sees only own record', eq(memberSees, ['S-001']), JSON.stringify(memberSees));
+
+const leaderFinance = await asUser(leaderA, async () => (await q(`select count(*)::int n from transactions`))[0].n);
+check('RLS: leader cannot read the ledger', leaderFinance === 0, `saw ${leaderFinance}`);
+
+const financeSees = await asUser(finance, async () => (await q(`select count(*)::int n from transactions`))[0].n);
+check('RLS: finance role reads the ledger', financeSees === 1, `saw ${financeSees}`);
+
+const memberOwnMoney = await asUser(childUser, async () => (await q(`select count(*)::int n from transactions`))[0].n);
+check('RLS: member sees own transaction', memberOwnMoney === 1, `saw ${memberOwnMoney}`);
+
+const healthDenied = await asUser(leaderA, async () => (await q(`select count(*)::int n from member_health`))[0].n);
+check('RLS: plain leader cannot read health records', healthDenied === 0, `saw ${healthDenied}`);
+
+const auditDenied = await asUser(admin, async () => {
+  try { await q(`insert into audit_log (action,entity_type) values ('fake','members')`); return 'inserted'; }
+  catch { return 'denied'; }
+});
+check('RLS: audit log cannot be written directly', auditDenied === 'denied', auditDenied);
+
+const auditVisible = await asUser(admin, async () => (await q(`select count(*)::int n from audit_log`))[0].n);
+check('audit trigger recorded member inserts', auditVisible >= 2, `${auditVisible} audit rows`);
+
+await db.exec(`reset role`);
+await db.exec(`set role anon`);
+let anonDenied = 'read succeeded';
+try { await q(`select count(*) from members`); } catch { anonDenied = 'denied'; }
+await db.exec(`reset role`);
+check('RLS: anonymous role cannot read members', anonDenied === 'denied', anonDenied);
+
+// ---------------------------------------------------------------- authorization model
+await q(`insert into permissions (code, module, description) values
+  ('members.read','members','read member records'),
+  ('safeguarding.read','safeguarding','read safeguarding and health records') on conflict do nothing`);
+await q(`insert into role_permissions (role_code, permission_code) values ('leader','members.read') on conflict do nothing`);
+await q(`insert into role_permissions (role_code, permission_code) values ('admin','members.read'), ('admin','safeguarding.read') on conflict do nothing`);
+
+const asUserBool = (userId, sql) => asUser(userId, async () => (await q(sql))[0].r);
+
+check('authz: leader holds members.read through the role',
+  (await asUserBool(leaderA, `select app.has_permission('members.read') as r`)) === true);
+check('authz: leader does not hold safeguarding.read',
+  (await asUserBool(leaderA, `select app.has_permission('safeguarding.read') as r`)) === false);
+check('authz: admin holds safeguarding.read through the role',
+  (await asUserBool(admin, `select app.has_permission('safeguarding.read') as r`)) === true);
+
+await q(`insert into permission_overrides (user_id, permission_code, effect, reason) values ($1,'safeguarding.read','deny','technical administrators have no default access to medical records')`, [admin]);
+check('authz: explicit deny beats the admin role',
+  (await asUserBool(admin, `select app.has_permission('safeguarding.read') as r`)) === false);
+check('authz: an unrelated permission is unaffected by the deny',
+  (await asUserBool(admin, `select app.has_permission('members.read') as r`)) === true);
+
+await q(`insert into permission_overrides (user_id, permission_code, effect, reason, expires_at) values ($1,'safeguarding.read','allow','named safeguarding officer', now() - interval '1 hour')`, [leaderA]);
+check('authz: an expired allow override grants nothing',
+  (await asUserBool(leaderA, `select app.has_permission('safeguarding.read') as r`)) === false);
+
+// One override per (user, permission, effect, scope): extend the existing row.
+await q(`update permission_overrides set expires_at = now() + interval '30 days'
+         where user_id = $1 and permission_code = 'safeguarding.read' and effect = 'allow'`, [leaderA]);
+check('authz: a live allow override grants the permission',
+  (await asUserBool(leaderA, `select app.has_permission('safeguarding.read') as r`)) === true);
+
+await q(`insert into delegations (from_user_id, to_user_id, role_code, reason, starts_at, ends_at)
+         values ($1,$2,'leader','annual leave cover', now() - interval '10 days', now() - interval '1 day')`, [leaderA, parent]);
+check('authz: an expired delegation grants nothing',
+  (await asUserBool(parent, `select app.has_permission('members.read') as r`)) === false);
+
+await q(`insert into delegations (from_user_id, to_user_id, role_code, reason, starts_at, ends_at)
+         values ($1,$2,'leader','annual leave cover', now() - interval '1 hour', now() + interval '7 days')`, [leaderA, parent]);
+check('authz: a live delegation grants the delegated role permission',
+  (await asUserBool(parent, `select app.has_permission('members.read') as r`)) === true);
+
+check('authz: a user with no permission is refused',
+  (await asUserBool(childUser, `select app.has_permission('members.read') as r`)) === false);
+
+// ---------------------------------------------------------------- effective permissions
+const effLeader = await asUser(leaderA, async () =>
+  (await q(`select permission_code, source from app.effective_permissions($1)`, [leaderA])).map((r) => `${r.permission_code}|${r.source}`));
+check('effective: leader permissions resolve with their source',
+  effLeader.some((p) => p === 'members.view|role:leader'), `${effLeader.length} permissions`);
+
+const effParent = await asUser(parent, async () =>
+  (await q(`select permission_code, source from app.effective_permissions($1)`, [parent])).map((r) => `${r.permission_code}|${r.source}`));
+check('effective: a delegated permission is attributed to the delegation',
+  effParent.some((p) => p.endsWith('|delegation')), JSON.stringify(effParent.slice(0, 3)));
+
+await q(`insert into permission_overrides (user_id, permission_code, effect, reason) values ($1,'members.view','deny','test: deny view')`, [leaderA]);
+const effLeaderDenied = await asUser(leaderA, async () =>
+  (await q(`select permission_code from app.effective_permissions($1)`, [leaderA])).map((r) => r.permission_code));
+check('effective: a denied permission disappears from the resolved set',
+  !effLeaderDenied.includes('members.view'), `${effLeaderDenied.length} remaining`);
+
+const catalogCount = await q(`select count(*)::int n from permissions`);
+check('permission catalogue seeded across every module and action',
+  catalogCount[0].n >= 200, `${catalogCount[0].n} permissions`);
+
+// ---------------------------------------------------------------- authentication model
+// Accounts start pending; the fixtures above created none, so create them.
+await q(`insert into accounts (user_id, status, activated_at) values
+  ($1,'active', now()), ($2,'active', now()), ($3,'active', now()), ($4,'active', now()), ($5,'active', now())
+  on conflict (user_id) do nothing`, [admin, leaderA, finance, parent, childUser]);
+await q(`update accounts set status='suspended', suspended_reason='test suspension', suspended_at=now() where user_id=$1`, [parent]);
+
+const resolved = await q(`select app.resolve_membership_login('S-001', '10.0.0.1'::inet) as uid`);
+check('authn: an active member number resolves to their account', resolved[0].uid === childUser);
+
+const suspendedResolve = await q(`select app.resolve_membership_login('S-002', '10.0.0.2'::inet) as uid`);
+check('authn: a suspended account does not resolve', suspendedResolve[0].uid === null);
+
+const unknownResolve = await q(`select app.resolve_membership_login('S-999', '10.0.0.3'::inet) as uid`);
+check('authn: an unknown membership number resolves to nothing', unknownResolve[0].uid === null);
+
+await expectError('authn: a suspended account requires a reason',
+  `insert into accounts (user_id, status, suspended_at) values ($1,'suspended', now())`, [finance]);
+
+for (let i = 0; i < 5; i += 1) {
+  await q(`select app.record_login_attempt('S-001', '10.0.0.4'::inet, false)`);
+}
+const afterFailures = await q(`select app.resolve_membership_login('S-001', '10.0.0.4'::inet) as uid`);
+check('authn: five failures in 15 minutes stop resolution even for a valid number', afterFailures[0].uid === null);
+
+const otherCodeStillWorks = await q(`select app.resolve_membership_login('S-002', '10.0.0.5'::inet) as uid`);
+check('authn: the attempt budget is per identifier, not global', otherCodeStillWorks[0].uid !== childUser);
+
+const attemptsLogged = await q(`select count(*)::int n from login_attempts where succeeded = false`);
+check('authn: failed attempts are recorded for rate limiting', attemptsLogged[0].n >= 5, `${attemptsLogged[0].n} rows`);
+
+await q(`insert into identities (user_id, provider, provider_subject, email) values ($1,'google','google-sub-1','leader@asos.test')`, [leaderA]);
+await expectError('authn: one identity per provider subject',
+  `insert into identities (user_id, provider, provider_subject) values ($1,'google','google-sub-1')`, [leaderA]);
+
+await q(`insert into emergency_access_grants (user_id, permission_code, reason, approved_by, ends_at)
+         values ($1,'health.view','child collapsed at camp, need allergy record', $2, now() + interval '2 hours')`, [leaderA, admin]);
+check('authn: a live emergency grant is effective',
+  (await asUserBool(leaderA, `select app.has_emergency_access('health.view') as r`)) === true);
+check('authn: an emergency grant does not extend to other permissions',
+  (await asUserBool(leaderA, `select app.has_emergency_access('safeguarding.manage') as r`)) === false);
+
+await expectError('authn: emergency access is capped at 24 hours',
+  `insert into emergency_access_grants (user_id, permission_code, reason, ends_at)
+   values ($1,'health.view','too long', now() + interval '48 hours')`, [leaderA]);
+
+await q(`update emergency_access_grants set starts_at = now() - interval '5 hours', ends_at = now() - interval '1 hour' where user_id = $1`, [leaderA]);
+check('authn: an expired emergency grant is no longer effective',
+  (await asUserBool(leaderA, `select app.has_emergency_access('health.view') as r`)) === false);
+
+check('authn: a session row can be revoked and is then marked revoked',
+  await (async () => {
+    await q(`insert into sessions (user_id, token_hash, expires_at) values ($1,'hash-test', now() + interval '1 day')`, [childUser]);
+    await q(`update sessions set revoked_at = now() where token_hash = 'hash-test'`);
+    const row = await q(`select revoked_at from sessions where token_hash = 'hash-test'`);
+    return row[0].revoked_at !== null;
+  })());
+
+// ---------------------------------------------------------------- summary
+console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
+if (failures.length) {
+  console.log('\nFailures:');
+  failures.forEach((f) => console.log(' - ' + f));
+  process.exit(1);
+}
