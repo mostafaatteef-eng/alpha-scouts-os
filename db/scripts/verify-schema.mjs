@@ -1979,6 +1979,39 @@ check('activity types: an activity whose kind is not in the configuration keeps 
   (await q(`select count(*)::int n from activities where id = $1 and kind = 'jamboree'`, [legacyKind.id]))[0].n === 1,
   legacyKind.kind);
 
+// ---------------------------------------------------------------- Phase 00.2: registry and aggregate accuracy
+// Isolated synthetic load; placed last to preserve all earlier fixture expectations.
+await db.exec('begin');
+try {
+  await q(`insert into members (organization_id,scout_code,first_name_ar,last_name_ar,gender,birth_date,stage_id,unit_id,status,is_synthetic)
+    select $1,'PERF-' || lpad(g::text,5,'0'),'Synthetic','Load','male','2015-01-01',$2,$3,'active',true
+    from generate_series(1,5000) g`, [org,stM,uA]);
+  const expected = (await q(`select count(*)::int n from members where organization_id=$1`, [org]))[0].n;
+  const first = await asRpc(admin,`select scout_code,total_count from public.search_members($1,null,null,null,null,500,0)`,[org]);
+  check('perf: page cap remains 200 but total is complete', first.length===200 && first.every(r=>r.total_count===expected), String(expected));
+  const second = await asRpc(admin,`select scout_code,total_count from public.search_members($1,null,null,null,null,50,200)`,[org]);
+  check('perf: later page has full total and disjoint rows',second.length===50 && second.every(r=>r.total_count===expected && !first.some(f=>f.scout_code===r.scout_code)));
+  const empty = await asRpc(admin,`select * from public.search_members($1,null,null,null,null,50,99999)`,[org]);
+  const count = await asRpc(admin,`select public.count_members($1) n`,[org]);
+  check('perf: empty page does not imply zero registry',empty.length===0 && count[0].n===expected);
+  const filtered = await asRpc(admin,`select public.count_members($1,'PERF-','active') n`,[org]);
+  check('perf: filtered count matches 5000 synthetic rows',filtered[0].n===5000);
+  const summary = (await asRpc(admin,`select public.dashboard_summary($1) s`,[org]))[0].s;
+  const active = (await q(`select count(*)::int n from members where organization_id=$1 and status='active'`,[org]))[0].n;
+  check('perf: dashboard totals and stage sum are exact',summary.memberTotal===expected && summary.activeTotal===active && summary.stages.reduce((n,r)=>n+r.count,0)===active);
+  const guardian = (await asRpc(parent,`select public.dashboard_summary($1) s`,[org]))[0].s;
+  const guardianCount = (await asRpc(parent,`select public.count_members($1) n`,[org]))[0].n;
+  check('perf: guardian aggregates remain scoped',guardian.memberTotal===guardianCount && guardianCount<expected);
+  const leader = (await asRpc(leaderA,`select public.dashboard_summary($1) s`,[org]))[0].s;
+  const leaderCount = (await asRpc(leaderA,`select public.count_members($1) n`,[org]))[0].n;
+  check('perf: leader aggregate matches visible registry',leader.memberTotal===leaderCount && leaderCount<expected);
+  check('perf: summary omits identity and guardian data',! /birthDate|guardianPhone|scoutCode|full_name_ar/.test(JSON.stringify(summary)));
+  const acl = await q(`select has_function_privilege('anon','public.dashboard_summary(uuid)','EXECUTE') a,
+    has_function_privilege('anon','public.count_members(uuid,text,text)','EXECUTE') b,
+    has_function_privilege('authenticated','public.dashboard_summary(uuid)','EXECUTE') c`);
+  check('perf: aggregate RPCs deny anonymous execution',!acl[0].a && !acl[0].b && acl[0].c);
+} finally { await db.exec('rollback'); }
+
 // ---------------------------------------------------------------- summary
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {
