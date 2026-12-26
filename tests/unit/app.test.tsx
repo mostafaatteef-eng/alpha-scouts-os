@@ -36,7 +36,9 @@ describe('application shell and portal routes', () => {
   it('renders the leader portal with its own navigation', () => {
     renderAt('/leader', 'leader');
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('بوابة القائد');
-    expect(screen.getByRole('link', { name: /تحضير الاجتماع/ })).toBeInTheDocument();
+    // The link appears twice by design: the desktop sidebar and the mobile bar are
+    // both in the DOM and CSS shows one of them.
+    expect(screen.getAllByRole('link', { name: /تحضير الاجتماع/ }).length).toBeGreaterThan(0);
   });
 
   it('renders the member and parent portals', () => {

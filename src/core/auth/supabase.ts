@@ -1,4 +1,5 @@
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { getSupabaseClient } from '../supabase/client';
 import type { AuthEnv } from './env';
 import type {
   AuthProvider,
@@ -28,9 +29,7 @@ export class SupabaseAuthProvider implements AuthProvider {
     if (!env.VITE_SUPABASE_URL || !env.VITE_SUPABASE_ANON_KEY) {
       throw new Error('SupabaseAuthProvider requires a URL and an anon key');
     }
-    this.client = createClient(env.VITE_SUPABASE_URL, env.VITE_SUPABASE_ANON_KEY, {
-      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
-    });
+    this.client = getSupabaseClient(env);
   }
 
   /** Exposed for data access; row level security is the boundary, not this object. */

@@ -19,7 +19,8 @@
     "profile": "My profile",
     "myChildren": "My children",
     "consents": "Consents",
-    "fees": "Fees"
+    "fees": "Fees",
+    "organization": "Organisation"
   },
   "page": {
     "title": "Dashboard",
@@ -60,7 +61,8 @@
     "notFoundTitle": "Page not found",
     "notFoundBody": "This route does not exist in the application.",
     "back": "Back to the dashboard",
-    "scopeNote": "What you see here is limited by your permissions and organizational scope, enforced on the server, not the interface."
+    "scopeNote": "What you see here is limited by your permissions and organizational scope, enforced on the server, not the interface.",
+    "stageNote": "This build is the foundation and authentication only. The remaining modules are under construction, and what looks empty is empty."
   },
   "auth": {
     "title": "Sign in",
@@ -79,5 +81,53 @@
       "rateLimited": "Too many attempts. Try again in 15 minutes."
     },
     "redirecting": "Redirecting…"
+  },
+  "org": {
+    "title": "Organisation",
+    "syntheticBanner": "This list contains example data",
+    "syntheticRow": "Example",
+    "table": {
+      "unit": "Unit",
+      "capacity": "Members / capacity",
+      "subunits": "Groups",
+      "status": "Status"
+    },
+    "status": {
+      "open": "Open",
+      "full": "Full",
+      "closed": "Closed"
+    },
+    "gender": {
+      "male": "Boys",
+      "female": "Girls",
+      "mixed": "Shared"
+    },
+    "metrics": {
+      "sections": "Sections",
+      "units": "Units",
+      "members": "Active members",
+      "undefinedPositions": "Undefined posts"
+    },
+    "positions": {
+      "title": "Position catalogue",
+      "body": "The codes in your documents are recorded as they are. A code with no definition carries no title, no level and no reporting line, and nobody can be appointed to it until the definition arrives.",
+      "undefined": "undefined",
+      "pending": "{{count}} undefined"
+    },
+    "states": {
+      "loading": "Loading the structure from the database…",
+      "notConfigured": "No backend connected",
+      "notConfiguredBody": "Supabase is not configured in this build, so no structure is shown. The screen does not draw an example chart.",
+      "noSession": "Sign-in required",
+      "noSessionBody": "The organisation is read with your own permissions, not a public one. Sign in to see what you are entitled to see.",
+      "goToSignIn": "Go to sign in",
+      "error": "The structure could not be loaded",
+      "errorBody": "The database did not return the structure. Try again, and check the backend status if it repeats.",
+      "retry": "Try again",
+      "noOrganization": "No organisation record",
+      "noOrganizationBody": "The database is reachable but holds no organisation yet. Reference data is loaded from supabase/seed.sql.",
+      "empty": "No units yet",
+      "emptyBody": "The official chart has not arrived, and no section or unit was invented. Real units are imported when the chart does."
+    }
   }
 }

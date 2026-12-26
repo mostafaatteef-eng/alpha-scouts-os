@@ -24,6 +24,8 @@ export function PortalHome({ portal }: { portal: PortalId }) {
         <span className="as-synthetic">{t('app.synthetic')}</span>
       </div>
 
+      <p className="as-sm as-muted" data-testid="stage-note">{t('shell.stageNote')}</p>
+
       <div className="as-grid-2">
         {CARDS.map((card) => (
           <section className="as-card" key={card.key}>

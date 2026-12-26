@@ -1,6 +1,6 @@
 -- 0002_identity.sql — profiles, roles, permissions, scoped role assignments
 -- profiles.id references auth.users(id), which Supabase owns. Tests create a
--- minimal auth.users shim (db/test-support/00-auth-shim.sql) to stand in for it.
+-- minimal auth.users shim (tests/db/support/00-auth-shim.sql) to stand in for it.
 
 create table profiles (
   id uuid primary key references auth.users(id) on delete cascade,

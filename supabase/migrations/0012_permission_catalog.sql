@@ -53,14 +53,13 @@ from (values
   ('member','documents'), ('parent','consent'), ('parent','documents')
 ) as r(role_code, module)
 join permissions p on p.module = r.module
-where p.code like '%.view' or p.code like '%.create' or p.code like '%.update'
+where (p.code like '%.view' or p.code like '%.create' or p.code like '%.update')
+  -- Safeguarding case management is never granted by template: assigning a case is an
+  -- explicit, recorded override, so access to a child's case is always attributable.
+  -- Excluded in the filter rather than inserted then deleted, so re-running this
+  -- migration can never remove a hand-granted row.
+  and p.code <> 'safeguarding.manage'
 on conflict do nothing;
-
--- Safeguarding case management is never granted by template: assigning a case is an
--- explicit, recorded override so access to a child's case is always attributable.
-delete from role_permissions rp
-using permissions p
-where rp.permission_code = p.code and rp.role_code = 'safety' and p.code = 'safeguarding.manage';
 
 create or replace function app.effective_permissions(p_user uuid)
 returns table (permission_code text, module text, source text, scope_type app.scope_type, scope_id uuid)

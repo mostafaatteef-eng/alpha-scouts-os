@@ -182,3 +182,18 @@ Items 1–5 are the ones that gate a deployment. Items 6–11 do not stop stage 
 | B-18 | Official organizational chart and RACI V1.0 file never supplied | position definitions, reporting lines and the 162 responsibilities stay unverified; import interface and synthetic examples only |
 | B-19 | Official curricula never supplied | curriculum content stays synthetic and labelled |
 | B-20 | Logo available only as 766 px PNG, no vector | app icons and print-quality output are derivatives, not the original asset |
+
+
+---
+
+## F. Open blockers after the organisational stage (2026-12-26)
+
+| # | Blocker | Impact | What would clear it |
+|---|---|---|---|
+| B-21 | The organisation's registered Arabic name is unknown; `ألفا سكاوتس` is a transliteration in the seed file | the name shows on every screen and in exports | the legal/registered name in Arabic |
+| B-22 | Stage age bands are an assumption (البراعم 4-6, الأشبال/الزهرات 7-10, الكشافة/المرشدات 11-14, المتقدم/المتقدمات 15-17, الجوالة/الجوالات 18-21) | a member can be placed in a stage that is wrong for their age | the age rule the organisation actually applies (and whether it is age at season start) |
+| B-23 | Fifteen position codes (GSL, DGSL, SFH, YR, ASC, PQC, OAC, CSC, MAC, FIN, USC, LOC, FLC, COM, UL) have no definition | no title, level or reporting line can be shown, and nobody can be appointed to them; the screen reports them as undefined | the RACI V1.0 definitions, or a one-line meaning for each code |
+| B-24 | GitHub Pages cannot set response headers | the live URL runs without CSP/HSTS/`X-Content-Type-Options` | a host with header support, or acceptance of the gap |
+| B-25 | The JavaScript bundle is 702 kB (207 kB gzipped) in one chunk | slower first load on a phone network | route-level code splitting, planned with the dashboard stage |
+| B-26 | The remote database is at 0011; 0012-0014 are applied by the provider-side agent | the organisational screen cannot read real rows until 0014 lands, and the seed is not applied remotely | confirmation that 0012-0014 applied, then the owner applying `supabase/seed.sql` when he wants the nine stages |
+| B-27 | Group type sizes are defaults (طليعة 4-8, سداسية 4-6, رهط 4-8) | a group can be created outside the organisation's own rule | the real group sizes |

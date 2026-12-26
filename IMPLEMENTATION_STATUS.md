@@ -1,7 +1,9 @@
 # IMPLEMENTATION_STATUS.md — ALPHA SCOUTS OS (ASOS)
 
-**As of:** 2026-12-26, Africa/Cairo · **Stage:** 0 complete (documentation and capability inspection)
-**Application code:** none. **Database:** none. **Deployment:** none.
+**As of:** 2026-12-26, Africa/Cairo · **Stage:** 1 complete, stage 2 (organisational module) complete in code
+**Application code:** React 19 + Vite shell, four portals, authentication layer, organisational screen.
+**Database:** 14 migrations, verified in-process (97 checks); remote project migrated by the provider-side agent.
+**Deployment:** repository prepared for GitHub Pages; not yet published.
 
 Rule 6 applies here more than anywhere else in the project: a module is marked done only with the evidence listed in `AGENTS.md` §4. Nothing is done.
 
@@ -28,7 +30,7 @@ Rule 6 applies here more than anywhere else in the project: a module is marked d
 
 | ID | Module | Status | Database | Backend logic | Permissions | UI (ar/en) | Tests | Notes |
 |---|---|---|---|---|---|---|---|---|
-| M01 | Organization & Units Structure | Not started | — | — | — | — | — | |
+| M01 | Organization & Units Structure | **Structure done; UI read-only** | `0014` | `app.org_tree`, `app.import_units`, capacity/gender/hierarchy triggers | `organization.*` + RLS | ar/en | 24 DB checks, 6 unit, 2 e2e | Official chart missing (B-18); 15 position codes opaque (B-23); import has no file picker yet |
 | M02 | Members Registry | Not started | — | — | — | — | — | |
 | M03 | Enrollment & Applications | Not started | — | — | — | — | — | Public form; needs consent text (B-10) |
 | M04 | Guardians & Family Links | Not started | — | — | — | — | — | |

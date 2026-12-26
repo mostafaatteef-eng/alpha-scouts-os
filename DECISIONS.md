@@ -181,3 +181,30 @@ Stage 0 decisions were all open. **ADR-021 to ADR-023 were made in stage 1**, an
 **Decision:** the design system is authored as CSS custom properties (`tokens.css`) and semantic component classes (`app.css`) with logical properties, consumed by React components. Tailwind remains in the stack for application-level layout.
 **Why:** the token file is the single switch the owner asked for; hand-written component CSS keeps RTL correct through logical properties and avoids utility duplication across four shells.
 **Reversal cost:** low.
+
+### ADR-025 — Migrations live where the Supabase CLI looks; fixtures live outside
+**Status:** confirmed · 2026-12-26
+**Decision:** schema changes live in `supabase/migrations/NNNN_name.sql`; test-only SQL lives in `tests/db/support/`.
+**Why:** `supabase db push` and the local stack read `supabase/migrations` only, so any other location makes every deploy a manual paste. Keeping the auth shim in the same tree meant a test fixture could one day be applied to production.
+**Consequence:** `db/scripts/verify-schema.mjs` and `db/scripts/seed.mjs` resolve both paths from the repository root (`ASOS_ROOT` overrides).
+**Reversal cost:** low, but it breaks the standard tooling again.
+
+### ADR-026 — The organisation is configuration with database-enforced rules
+**Status:** assumed · 2026-12-26
+**Decision:** sections, stages, units, groups and positions are rows, not enums; capacity, gender eligibility, hierarchy integrity and appointment scope are triggers and constraints.
+**Why:** the official chart and RACI have not been supplied (B-18). Configuration lets the owner import the real structure without a migration, while the rules still hold for whatever he imports. Capacity is enforced by locking the unit row before counting, because two simultaneous enrollments into the last place must not both succeed.
+**Consequence:** an undefined position code cannot carry a title, a level or a reporting line — the database refuses it, so "never invent a reporting line" is mechanical rather than a promise. A free-form appointment without a catalogue entry is allowed but must name its title, and is reported as unclassified.
+**Reversal cost:** medium once real data is imported; the rules are additive.
+
+### ADR-027 — Seasons are organisation-level periods; per-season placement comes with enrollment
+**Status:** assumed · 2026-12-26
+**Decision:** `scout_seasons` holds the scout year, one current per organisation. A member's placement stays on `members.unit_id`; per-season enrollment records arrive with M03.
+**Why:** half-modelling season membership now would put capacity and placement rules in two places. The enrollment module is where a member joins a unit for a season, and it needs the membership number and application flow that do not exist yet.
+**Reversal cost:** low.
+
+### ADR-028 — GitHub Pages: environment-driven base path, hash router, PKCE
+**Status:** confirmed · 2026-12-26 (owner chose GitHub Pages over Cloudflare)
+**Decision:** deploy the built `dist` to `https://mostafaatteef-eng.github.io/alpha-scouts-os/`; base path from `VITE_BASE_PATH`; keep the hash router; use PKCE; write `404.html` and `.nojekyll` at build time.
+**Why:** the base path differs between local work (`/`) and Pages (`/alpha-scouts-os/`), so it cannot be a constant. The hash router means Pages never sees a route, so no rewrite rule is needed and a refresh cannot 404 — `404.html` is insurance for a future move to the History API. PKCE is required because the implicit flow returns tokens in the fragment, which this router reads as a route.
+**Consequence:** GitHub Pages cannot set custom response headers, so the CSP and HSTS prepared for a host with header support do not apply on the live URL. The workflow file is owned by the provider-side agent; the repository ships the build, not a second pipeline.
+**Reversal cost:** low for the base path and the router; the header gap is a hosting decision.

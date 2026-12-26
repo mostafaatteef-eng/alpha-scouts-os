@@ -360,3 +360,82 @@ On the mobile viewport the shell had **no navigation at all**: the sidebar is hi
 
 ### Not covered by E2E, and why
 Sign-in, unauthorized-access rejection, cross-unit isolation, guardian-sees-only-their-child and the safeguarding boundary are **not** exercised in the browser: they need a completed session and a migrated remote database. They are covered at the database layer today (69 checks), which is the layer that enforces them.
+
+
+---
+
+## 15. Organisational module (migration 0014) — executed 2026-12-26
+
+Run with `node db/scripts/verify-schema.mjs` on an in-process PostgreSQL (PGlite) that
+applies all fourteen migrations in filename order.
+
+**Result: 97 passed, 0 failed** (69 carried from the previous stages, 28 new).
+
+| Group | Checks | Result |
+|---|---|---|
+| Capacity | first member fits the last place; second is refused; an applicant does not take a place | 3/3 |
+| Gender and stage | female member in a male stage refused; member in a unit of another stage refused; a unit contradicting its stage gender refused | 3/3 |
+| Hierarchy | nesting under the same section allowed; a loop refused; a parent from another section refused | 3/3 |
+| Seasons | a season can be current; a second current season refused | 2/2 |
+| Position catalogue | an undefined code exists with no title; it cannot take a title; a defined position must name its source; an undefined position cannot be appointed; a defined one can; an organisation-level post cannot be tied to a unit; one current holder per post; a free-form titled appointment is allowed | 8/8 |
+| Import | valid rows created and the bad row reported (2 created, 1 rejected); imported rows labelled synthetic; import refused without the permission | 3/3 |
+| Read model | `app.org_tree` returns rows with counts | 1/1 |
+| RLS on new tables | a unit leader sees their own groups; a guardian sees none; the position catalogue is readable by any signed-in user | 3/3 |
+
+**Defect found and fixed during this stage:** `app.import_units` returned
+`column reference "code" is ambiguous` for every row — the OUT parameters of a `RETURNS
+TABLE` function are in scope inside the body, so `code` collided with the table columns.
+The parameters were renamed and every table reference qualified; the check that caught it
+was the import test, which asserts outcomes rather than "no exception".
+
+## 16. Reference data and seed — executed 2026-12-26
+
+`node db/scripts/seed.mjs --with-synthetic` applies the migrations, `supabase/seed.sql` and
+the development examples to PGlite, then asserts the content.
+
+| Check | Result |
+|---|---|
+| Nine scout stages | 9 rows |
+| البراعم is one shared stage | 1 mixed stage |
+| Four male and four female stages | 4 + 4 |
+| Fifteen position codes, none defined | 15 rows, all `is_defined = false` |
+| Three group types (patrol, six, raht) | present |
+| Exactly one current season | 1 |
+| No member data seeded | 0 members |
+| Example units load and are flagged | 5 units, all `is_synthetic` |
+| The organisation tree reads back | 5 rows |
+| No unit is left unflagged | 0 unflagged |
+
+**11 checks, 0 failed.**
+
+## 17. Deployment readiness — executed 2026-12-26
+
+| Check | How | Result |
+|---|---|---|
+| Lockfile installs | `package-lock.json` generated from `package.json` | 408 packages locked |
+| Typecheck | `tsc -p tsconfig.json --noEmit` | 0 errors |
+| Unit suite | `vitest run` | **31/31** (25 carried, 6 new for the organisational screen) |
+| Build (root base) | `vite build` | OK, 702 kB JS / 207 kB gzipped |
+| Post-build | `node scripts/postbuild-pages.mjs` | `404.html` written, asset base `/` |
+| Secret guard | `node scripts/check-bundle.mjs` | no privileged credential; host files present |
+| Secret guard, negative control | a planted `sb_secret_...` value in a copy of `dist` | **detected** and the build fails |
+| Sub-path build | `VITE_BASE_PATH=/alpha-scouts-os/ vite build` | assets referenced as `/alpha-scouts-os/assets/...` |
+| Sub-path runtime | served at `http://127.0.0.1:4175/alpha-scouts-os/` in Chrome | RTL shell, logo resolved to `/alpha-scouts-os/branding/...` (natural width 1056), `/#/admin/organization` rendered, **hard refresh kept working**, zero 4xx responses |
+| End-to-end | `playwright test` (desktop 1440 + mobile 390) | **20/20** (16 carried, 4 new) |
+
+### Defects found in this stage and fixed
+1. `import.meta.env.BASE_URL` was not used for the brand image: `/branding/...` is an
+   absolute path and would 404 on a sub-path deployment. Found by inspecting the code
+   before the sub-path test, then confirmed fixed by the runtime check above.
+2. The organisational table pushed its status column off-screen at 390 px. The optional
+   column is hidden below 640 px and the capacity reads `18/24` inside `<bdi dir="ltr">`;
+   without that the RTL context reorders the two numbers (seen in the first screenshot).
+3. A portal unit test assumed one navigation element per link; the sidebar and the mobile
+   bar both hold it by design. The assertion now states that.
+
+### Visual verification
+Screenshots reviewed at 1440 px (Arabic), 1440 px (English) and 390 px (Arabic) before the
+layout was accepted: `/downloads/asos-shots/org-desktop.png`, `org-desktop-en.png`,
+`org-mobile.png`. The screenshots show a fixed snapshot injected by a temporary harness
+outside the repository, because no real structure exists yet; every row in them is
+labelled as an example, exactly as the screen does with real synthetic rows.

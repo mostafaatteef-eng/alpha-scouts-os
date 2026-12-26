@@ -49,7 +49,7 @@ export function Login() {
       <div className="as-card" style={{ width: 'min(420px, 100%)' }}>
         <div className="as-card__body as-stack">
           <div className="as-brand" style={{ padding: 0 }}>
-            <img src="/branding/logo-horizontal-teal.png" alt="Alpha Scouts" />
+            <img src={`${import.meta.env.BASE_URL}branding/logo-horizontal-teal.png`} alt="Alpha Scouts" />
           </div>
           <div>
             <h1 className="as-h2">{t('auth.title')}</h1>

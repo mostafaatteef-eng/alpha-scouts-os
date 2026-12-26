@@ -4,6 +4,60 @@ Format follows Keep a Changelog. Versions are stages; the project is pre-release
 
 ---
 
+## [Stage 2] — 2026-12-26 — organisational module + deployable repository
+
+### Changed
+- **Migrations moved to `supabase/migrations/`** (were `db/migrations/`). The Supabase CLI
+  reads only that path, so `db push` and the local stack now see them; a second copy was
+  the alternative and would have drifted.
+- **Test fixture moved to `tests/db/support/00-auth-shim.sql`** (was `db/test-support/`).
+  A fixture in the migration tree is how a fixture eventually runs against production.
+- `0012_permission_catalog.sql`: `safeguarding.manage` is now excluded in the template's
+  filter instead of being inserted and deleted. Re-running the file can no longer remove a
+  hand-granted row.
+- Vite `base` comes from `VITE_BASE_PATH` (default `/`) so the same source serves the site
+  root locally and `/alpha-scouts-os/` on GitHub Pages.
+- Brand images use `import.meta.env.BASE_URL`; an absolute `/branding/...` path 404s under
+  a sub-path deployment.
+- Supabase client uses the PKCE flow: the implicit flow's `#access_token` collides with the
+  hash router.
+- `package-lock.json` is now a real lockfile (408 packages), so `npm ci` works in CI.
+  `pnpm-workspace.yaml` removed: one package manager.
+
+### Added — organisational module (M01)
+- `supabase/migrations/0014_organization_module.sql`: seasons, group types, groups,
+  position catalogue, unit gender, section/unit synthetic flags, and the rules below.
+- Database rules, not application checks: unit capacity (with the unit row locked, so two
+  concurrent enrollments cannot take the same last place), stage/gender eligibility, unit
+  hierarchy (same section, no cycles), one current holder per catalogued post, and an
+  undefined position code that cannot carry a title, a level or a reporting line.
+- `app.org_tree(org)` (invoker rights, so RLS still decides), `app.unit_capacity_left(unit)`,
+  `app.import_units(org, jsonb)` (per-row subtransactions, permission-checked).
+- `supabase/seed.sql`: the nine confirmed stages (البراعم shared; four male, four female),
+  the three group types, the fifteen position codes with no definition, one season.
+- `supabase/seed/dev-synthetic.sql`: development examples only, every row `is_synthetic`.
+- `db/scripts/seed.mjs`: applies migrations + seed to PGlite and asserts the reference data.
+- `src/core/org/`: repository interface, Supabase implementation, refusing stub, test seam.
+- `src/app/pages/Organization.tsx` + `/admin/organization` route and navigation: renders the
+  structure the database holds, labels synthetic rows, and states "no backend", "sign-in
+  required", "no organisation" or "no units yet" instead of drawing a chart.
+
+### Added — deployment readiness (GitHub Pages)
+- `docs/DEPLOYMENT.md`: build command, output directory, required variables, PKCE and
+  Supabase redirect configuration, rollback, and the header limitation of GitHub Pages.
+- `.nvmrc` (22), `.nojekyll`, `404.html` written post-build, `build:pages` script.
+- `scripts/check-bundle.mjs`: fails the build if a secret-shaped value or a non-anon JWT
+  reaches `dist`, and requires the host files to be present.
+
+### Fixed in this stage
+- Mobile: the organisational table dropped its status column off-screen at 390 px; the
+  optional column is now hidden below 640 px and capacity reads `18/24` under `bdi` instead
+  of being reordered by the RTL context.
+- Unit test: a portal link assertion assumed one navigation element; the sidebar and the
+  mobile bar both hold it by design.
+
+---
+
 ## [Stage 1] — 2026-12-26 — IN PROGRESS, not delivered
 
 ### Added

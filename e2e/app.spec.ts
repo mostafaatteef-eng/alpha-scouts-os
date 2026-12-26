@@ -14,7 +14,16 @@ test('the login screen is Arabic, RTL, and offers Google', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'تسجيل الدخول' })).toBeVisible();
   await expect(page.getByLabel('رقم العضوية')).toBeVisible();
   await expect(page.getByLabel('كلمة المرور')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'الدخول بحساب Google' })).toBeEnabled();
+  const google = page.getByRole('button', { name: 'الدخول بحساب Google' });
+  await expect(google).toBeVisible();
+  // Whether the button is enabled depends on the build's environment, so the test
+  // asserts the honest relationship: enabled when a provider is configured, and the
+  // explicit "not enabled in this build" notice when it is not.
+  if (await google.isEnabled()) {
+    await expect(page.getByText('تسجيل الدخول غير مفعّل في هذه النسخة')).toHaveCount(0);
+  } else {
+    await expect(page.getByText('تسجيل الدخول غير مفعّل في هذه النسخة')).toBeVisible();
+  }
 });
 
 test('an empty sign-in attempt is refused by validation, not by the network', async ({ page }) => {
@@ -49,4 +58,19 @@ test('the language switch flips direction and the theme switch applies dark mode
   await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
   await page.getByRole('button', { name: 'Dark mode' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+});
+
+test('the organisational screen states its real condition and shows no invented figures', async ({ page }) => {
+  await page.goto('/#/admin/organization');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('الهيكل التنظيمي');
+  // Either there is no backend in this build, or there is one and no session: both are
+  // reported honestly. What must never appear is a summary of numbers that came from nowhere.
+  await expect(page.getByText(/الخادم غير موصول|يلزم تسجيل الدخول|لا توجد منظمة مسجّلة/)).toBeVisible();
+  await expect(page.getByTestId('org-summary')).toHaveCount(0);
+});
+
+test('the organisational screen is reachable from the admin navigation', async ({ page }) => {
+  await page.goto('/#/admin');
+  await page.getByRole('link', { name: 'الهيكل التنظيمي' }).first().click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('الهيكل التنظيمي');
 });

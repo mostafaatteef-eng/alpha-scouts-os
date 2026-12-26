@@ -283,3 +283,17 @@ a { color: var(--as-primary); text-underline-offset: 3px; }
   .as-pagehead__actions .as-btn { flex: 1; }
   .as-cal__cell { min-height: 56px; }
 }
+
+/* Static chips: a label, not a control. The muted variant marks a value that has
+   no confirmed definition yet (an undefined position code). */
+.as-chip--static { cursor: default; }
+.as-chip--muted { border-style: dashed; color: var(--as-ink-3); background: transparent; }
+
+/* Compact tables: on a phone, a column marked optional is dropped rather than pushed
+   off-screen, so the essential columns (name, capacity, status) stay readable in RTL. */
+@media (max-width: 640px) {
+  .as-table--compact th[data-col="optional"],
+  .as-table--compact td[data-col="optional"] { display: none; }
+  .as-table--compact th,
+  .as-table--compact td { padding-inline: var(--as-2); }
+}

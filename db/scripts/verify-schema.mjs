@@ -9,8 +9,13 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const dbDir = process.env.ASOS_DB_DIR ?? path.resolve(here, '..');
-const migrationsDir = path.join(dbDir, 'migrations');
+// Migrations live in supabase/migrations so the Supabase CLI (`db push`, the local
+// stack) finds them without a second copy. Test fixtures live in tests/db/support,
+// deliberately outside the migration path: a fixture next to production migrations
+// is how a fixture eventually runs against production.
+const root = process.env.ASOS_ROOT ?? path.resolve(here, '..', '..');
+const migrationsDir = path.join(root, 'supabase', 'migrations');
+const supportDir = path.join(root, 'tests', 'db', 'support');
 
 let pass = 0;
 const failures = [];
@@ -34,7 +39,7 @@ async function expectError(label, sql, params) {
 }
 
 // ---------------------------------------------------------------- migrations
-await db.exec(await readFile(path.join(dbDir, 'test-support/00-auth-shim.sql'), 'utf8'));
+await db.exec(await readFile(path.join(supportDir, '00-auth-shim.sql'), 'utf8'));
 const files = (await readdir(migrationsDir)).filter((f) => f.endsWith('.sql')).sort();
 check('migrations discovered', files.length >= 10, `${files.length} files`);
 for (const f of files) {
@@ -74,9 +79,10 @@ check('indexes present', idxCount[0].n >= 25, `${idxCount[0].n} indexes`);
 const org = (await q(`insert into organizations (code,name_ar,name_en) values ('alpha','ألفا','Alpha') returning id`))[0].id;
 const sec = (await q(`insert into organizational_sections (organization_id,code,name_ar,name_en) values ($1,'s1','قطاع','Sector') returning id`, [org]))[0].id;
 const stM = (await q(`insert into scout_stages (organization_id,gender,code,name_ar,name_en,min_age,max_age) values ($1,'male','cub','شبل','Cub',8,11) returning id`, [org]))[0].id;
+const stF = (await q(`insert into scout_stages (organization_id,gender,code,name_ar,name_en,min_age,max_age) values ($1,'female','guide','زهرة','Guide',8,11) returning id`, [org]))[0].id;
 const uA = (await q(`insert into units (section_id,stage_id,code,name_ar,name_en) values ($1,$2,'A','فرقة أ','Unit A') returning id`, [sec, stM]))[0].id;
-const uB = (await q(`insert into units (section_id,stage_id,code,name_ar,name_en) values ($1,$2,'B','فرقة ب','Unit B') returning id`, [sec, stM]))[0].id;
-check('fixtures: organization, section, stage, two units', Boolean(org && uA && uB));
+const uB = (await q(`insert into units (section_id,stage_id,code,name_ar,name_en) values ($1,$2,'B','فرقة ب','Unit B') returning id`, [sec, stF]))[0].id;
+check('fixtures: organization, two stages, two units', Boolean(org && uA && uB));
 
 async function makeUser(email) {
   const u = (await q(`insert into auth.users (email) values ($1) returning id`, [email]))[0].id;
@@ -100,7 +106,7 @@ await q(`insert into user_roles (user_id,role_code,scope_type) values ($1,'paren
 const mA = (await q(`insert into members (organization_id,scout_code,user_id,first_name_ar,last_name_ar,gender,birth_date,stage_id,unit_id,status,is_synthetic)
   values ($1,'S-001',$2,'أحمد','علي','male','2015-05-01',$3,$4,'active',true) returning id`, [org, childUser, stM, uA]))[0].id;
 const mB = (await q(`insert into members (organization_id,scout_code,first_name_ar,last_name_ar,gender,birth_date,stage_id,unit_id,status,is_synthetic)
-  values ($1,'S-002','سارة','محمد','female','2014-03-02',$2,$3,'active',true) returning id`, [org, stM, uB]))[0].id;
+  values ($1,'S-002','سارة','محمد','female','2014-03-02',$2,$3,'active',true) returning id`, [org, stF, uB]))[0].id;
 check('fixtures: two members in two units', Boolean(mA && mB));
 
 const g = (await q(`insert into guardians (user_id,full_name,phone) values ($1,'ولي الأمر','+201000000001') returning id`, [parent]))[0].id;
@@ -302,6 +308,97 @@ check('authn: a session row can be revoked and is then marked revoked',
     const row = await q(`select revoked_at from sessions where token_hash = 'hash-test'`);
     return row[0].revoked_at !== null;
   })());
+
+
+// ---------------------------------------------------------------- organisational module
+// Capacity, gender and hierarchy are database rules, not application checks.
+const uCap = (await q(`insert into units (section_id,stage_id,code,name_ar,name_en,capacity) values ($1,$2,'CAP','فرقة سعة','Capacity unit',1) returning id`, [sec, stM]))[0].id;
+const capFirst = await q(`insert into members (organization_id,scout_code,first_name_ar,last_name_ar,gender,birth_date,stage_id,unit_id,status)
+  values ($1,'S-100','س','ص','male','2015-02-02',$2,$3,'active') returning id`, [org, stM, uCap]);
+check('org: the first member fits the last place', capFirst.length === 1);
+await expectError('org: the unit capacity is enforced in the database',
+  `insert into members (organization_id,scout_code,first_name_ar,last_name_ar,gender,birth_date,stage_id,unit_id,status)
+   values ($1,'S-101','س','ص','male','2015-02-03',$2,$3,'active')`, [org, stM, uCap]);
+
+const pendingMember = await q(`insert into members (organization_id,scout_code,first_name_ar,last_name_ar,gender,birth_date,stage_id,unit_id,status)
+  values ($1,'S-102','س','ص','male','2015-02-04',$2,$3,'applicant') returning id`, [org, stM, uCap]);
+check('org: an applicant does not take a place in the unit', pendingMember.length === 1);
+
+await expectError('org: a female member cannot join a male stage',
+  `insert into members (organization_id,scout_code,first_name_ar,last_name_ar,gender,birth_date,stage_id,unit_id,status)
+   values ($1,'S-103','س','ص','female','2015-02-05',$2,$3,'active')`, [org, stM, uA]);
+await expectError('org: a member cannot sit in a unit of another stage',
+  `insert into members (organization_id,scout_code,first_name_ar,last_name_ar,gender,birth_date,stage_id,unit_id,status)
+   values ($1,'S-104','س','ص','male','2015-02-06',$2,$3,'active')`, [org, stM, uB]);
+await expectError('org: a unit cannot contradict its stage gender',
+  `insert into units (section_id,stage_id,code,name_ar,name_en,gender) values ($1,$2,'GEN','فرقة','Unit','female')`, [sec, stM]);
+
+const uNest = (await q(`insert into units (section_id,stage_id,code,name_ar,name_en,parent_unit_id) values ($1,$2,'NEST','فرقة فرعية','Nested unit',$3) returning id`, [sec, stM, uA]))[0].id;
+check('org: a unit can nest under a unit of the same section', Boolean(uNest));
+await expectError('org: the hierarchy cannot loop',
+  `update units set parent_unit_id = $1 where id = $2`, [uNest, uA]);
+const sec2 = (await q(`insert into organizational_sections (organization_id,code,name_ar,name_en) values ($1,'s2','قطاع ٢','Sector 2') returning id`, [org]))[0].id;
+const uOther = (await q(`insert into units (section_id,stage_id,code,name_ar,name_en) values ($1,$2,'OTHER','فرقة تانية','Other unit') returning id`, [sec2, stM]))[0].id;
+await expectError('org: a parent from another section is refused',
+  `update units set parent_unit_id = $1 where id = $2`, [uOther, uNest]);
+
+const seasonA = (await q(`insert into scout_seasons (organization_id,code,name_ar,name_en,starts_on,ends_on,is_current)
+  values ($1,'2026-2027','موسم','Season',date '2026-09-01',date '2027-08-31',true) returning id`, [org]))[0].id;
+check('org: a season can be marked current', Boolean(seasonA));
+await expectError('org: only one season can be current',
+  `insert into scout_seasons (organization_id,code,name_ar,name_en,starts_on,ends_on,is_current)
+   values ($1,'2027-2028','موسم','Season',date '2027-09-01',date '2028-08-31',true)`, [org]);
+
+const undefinedPos = (await q(`insert into position_definitions (organization_id,code,sort_order) values ($1,'GSL',10) returning id`, [org]))[0].id;
+check('org: a position code can exist with no definition', Boolean(undefinedPos));
+await expectError('org: an undefined position cannot carry a title',
+  `update position_definitions set title_ar = 'قائد عام' where id = $1`, [undefinedPos]);
+await expectError('org: a defined position must name its source',
+  `update position_definitions set is_defined = true, level = 'organization', title_ar = 'قائد عام', title_en = 'General leader' where id = $1`, [undefinedPos]);
+await expectError('org: an undefined position cannot be appointed',
+  `insert into leadership_positions (unit_id,user_id,title_ar,title_en,position_definition_id) values ($1,$2,'قائد','Leader',$3)`, [uA, leaderA, undefinedPos]);
+
+const definedPos = (await q(`update position_definitions
+  set is_defined = true, level = 'organization', title_ar = 'قائد عام', title_en = 'General leader',
+      definition_source = 'owner RACI v1.0'
+  where id = $1 returning id`, [undefinedPos]))[0].id;
+check('org: a position with a recorded source can be defined', Boolean(definedPos));
+await expectError('org: an organisation-level post cannot be tied to a unit',
+  `insert into leadership_positions (unit_id,user_id,title_ar,position_definition_id) values ($1,$2,'قائد',$3)`, [uA, leaderA, definedPos]);
+const orgPost = await q(`insert into leadership_positions (user_id,title_ar,title_en,position_definition_id) values ($1,'قائد عام','General leader',$2) returning id`, [leaderA, definedPos]);
+check('org: an organisation-level appointment is recorded', orgPost.length === 1);
+await expectError('org: one current holder per post',
+  `insert into leadership_positions (user_id,title_ar,position_definition_id) values ($1,'قائد عام',$2)`, [leaderA, definedPos]);
+const freeform = await q(`insert into leadership_positions (unit_id,user_id,title_ar,title_en) values ($1,$2,'مشرف نشاط','Activity supervisor') returning id`, [uA, leaderA]);
+check('org: a free-form appointment without a catalogue entry is allowed but titled', freeform.length === 1);
+
+const imported = await asUser(admin, async () => q(`select * from app.import_units($1, $2::jsonb)`, [org, JSON.stringify([
+  { code: 'IMP-1', section: 's1', stage: 'cub', name_ar: 'فرقة مستوردة' },
+  { code: 'IMP-2', section: 's1', stage: 'cub', name_ar: 'فرقة مستوردة ٢', parent: 'IMP-1' },
+  { code: 'IMP-3', section: 'nope', stage: 'cub', name_ar: 'فرقة خاطئة' },
+])]));
+check('org: import creates the valid rows and reports the bad one',
+  imported.filter((r) => r.outcome === 'created').length === 2 && imported.filter((r) => r.outcome === 'rejected').length === 1,
+  imported.map((r) => `${r.unit_code}:${r.outcome}`).join(' '));
+check('org: an imported row is labelled synthetic by default',
+  (await q(`select count(*)::int n from units where code like 'IMP-%' and is_synthetic`))[0].n === 2);
+const importDenied = await asUser(parent, async () => {
+  try { await q(`select * from app.import_units($1, '[]'::jsonb)`, [org]); return 'allowed'; }
+  catch { return 'denied'; }
+});
+check('org: import requires the organization permission', importDenied === 'denied', importDenied);
+
+const treeRows = await asUser(admin, async () => q(`select * from app.org_tree($1)`, [org]));
+check('org: the organisation tree reads back with counts', treeRows.length >= 4 && 'active_members' in treeRows[0], `${treeRows.length} rows`);
+
+const st = (await q(`insert into subunit_types (organization_id,code,name_ar,min_size,max_size) values ($1,'patrol','الطلائع',4,8) returning id`, [org]))[0].id;
+await q(`insert into subunits (unit_id,subunit_type_id,code,name_ar) values ($1,$2,'P1','طليعة ١')`, [uA, st]);
+const subunitLeader = await asUser(leaderA, async () => (await q(`select count(*)::int n from subunits`))[0].n);
+check('RLS: a unit leader sees their own unit groups', subunitLeader === 1, `saw ${subunitLeader}`);
+const subunitParent = await asUser(parent, async () => (await q(`select count(*)::int n from subunits`))[0].n);
+check('RLS: a guardian sees no unit groups', subunitParent === 0, `saw ${subunitParent}`);
+const positionsRead = await asUser(childUser, async () => (await q(`select count(*)::int n from position_definitions`))[0].n);
+check('RLS: the position catalogue is readable by any signed-in user', positionsRead >= 1, `saw ${positionsRead}`);
 
 // ---------------------------------------------------------------- summary
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
