@@ -77,7 +77,8 @@ export function LeaderCentre() {
     });
     setBusy(false);
     if (!result.ok) {
-      setProblem(result.message ?? t('centre.errors.error'));
+      // The reason, not the server's own sentence: a refusal code becomes a sentence in the person's language.
+      setProblem(t(`centre.errors.${result.reason ?? 'error'}`));
       return;
     }
     setProblem(null);
@@ -211,14 +212,15 @@ export function LeaderCentre() {
                     {meeting.isRecorded ? t('centre.recordedState') : t('centre.notRecorded')}
                   </span>
                   {!meeting.canRecord && <span className="lc-chip lc-chip--muted">{t('centre.notOpen')}</span>}
+                  <Link className="as-btn as-btn--sm" to={`/leader/attendance?meeting=${meeting.meetingId}`}>
+                    {t('centre.register.open')}
+                  </Link>
                 </div>
               </li>
             ))}
           </ul>
         )}
       </section>
-
-      <p className="lc-hint">{t('centre.registerNext')}</p>
     </div>
   );
 }

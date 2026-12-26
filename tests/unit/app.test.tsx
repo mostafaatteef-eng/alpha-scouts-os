@@ -36,9 +36,13 @@ describe('application shell and portal routes', () => {
   it('renders the leader portal, and lists only the sections that exist', () => {
     renderAt('/leader', 'leader');
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('بوابة القائد');
-    // Attendance is not built yet, so no menu entry may promise it. The entry returns to the
-    // navigation the moment the screen is real, not before.
-    expect(screen.queryAllByRole('link', { name: /تحضير الاجتماع/ })).toHaveLength(0);
+    // The register is a screen now, so its entry is in the menu — and it points at the screen, not at a placeholder.
+    const register = screen.getAllByRole('link', { name: /تحضير الاجتماع/ });
+    expect(register.length).toBeGreaterThan(0);
+    for (const link of register) expect(link).toHaveAttribute('href', '/leader/attendance');
+    // The two leader screens that are not built yet stay out of the menu until they are.
+    expect(screen.queryAllByRole('link', { name: /أعضاء الفرقة/ })).toHaveLength(0);
+    expect(screen.queryAllByRole('link', { name: /الشارات والترقيات/ })).toHaveLength(0);
   });
 
   it('lists exactly the admin screens that exist, and nothing else', () => {

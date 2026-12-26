@@ -1095,8 +1095,6 @@
     "add": "حقل جديد",
     "required": "إجباري",
     "disabled": "معطّل",
-    "live": "منشور",
-    "revision": "إصدار {{revision}}",
     "noPublished": "مفيش نسخة منشورة",
     "emptyPublished": "مفيش حقول منشورة. الفورم بيشتغل من غير حقول مخصصة لحد ما تنشر أول نسخة.",
     "emptyEditor": "مفيش حقول. ابدأ بإضافة حقل.",
@@ -1130,14 +1128,10 @@
     "remove": "شيل",
     "needsPublisher": "محتاج صلاحية النشر",
     "draftNotSaved": "فيه تعديلات مش مقترحة لسه.",
-    "status": {
-      "validated": "مسودة متحققة",
-      "published": "منشور",
-      "rolled_back": "مرجوع عنه"
-    },
     "notices": {
       "proposed": "النسخة اتسجلت كمسودة. محتاجة نشر عشان تظهر في الفورم.",
-      "published": "النسخة اتنشرت."
+      "published": "النسخة اتنشرت.",
+      "reverted": "اتعملت مسودة جديدة من الإصدار {{revision}}. راجعها وانشرها لو تمام."
     },
     "errors": {
       "code": "الكود لازم حروف صغيرة وأرقام و_ ويبدأ بحرف.",
@@ -1178,7 +1172,8 @@
     "versionCount_many": "{{count}} إصدار",
     "versionCount_other": "{{count}} إصدار",
     "fieldCount": "{{count}} حقل",
-    "versionCount": "{{count}} إصدار"
+    "versionCount": "{{count}} إصدار",
+    "revertReason": "رجوع للإصدار {{revision}}"
   },
   "workflow": {
     "eyebrow": "الحوكمة",
@@ -1214,19 +1209,11 @@
     "propose": "اقترح نسخة",
     "proposing": "بنقترح…",
     "publish": "انشر",
-    "live": "منشور",
-    "revision": "إصدار {{revision}}",
     "noPublished": "مفيش نسخة منشورة",
     "nothingPublished": "مفيش وركفلو منشور: أي نشاط مش هيقدر يغيّر حالته لحد ما تنشر نسخة.",
     "emptyVersions": "مفيش إصدارات لسه.",
     "moveReason": "تحويل من شاشة الأنشطة",
     "payloadNote": "الترتيب اللي بيتنفّذ: الحافة موجودة؟ الصلاحية؟ اعتماد ذاتي؟ الحالة نفسها؟",
-    "versionStatus": {
-      "validated": "مسودة متحققة",
-      "published": "منشور",
-      "rolled_back": "مرجوع عنه",
-      "superseded": "متجاوَز"
-    },
     "notices": {
       "proposed": "النسخة اتسجلت كمسودة.",
       "published": "النسخة اتنشرت.",
@@ -1249,7 +1236,6 @@
       "notConfigured": "النسخة دي مش متصلة بقاعدة البيانات.",
       "error": "قراءة الوركفلو فشلت."
     },
-    "revert": "ارجع للإصدار ده",
     "revertHint": "بيعمل إصدار جديد بمحتوى الإصدار ده — التاريخ مايتعدلش",
     "revertReason": "رجوع لإصدار {{revision}}",
     "edgeCount_zero": "مفيش حواف",
@@ -1285,7 +1271,6 @@
     "notRecorded": "الكشف لسه",
     "notOpen": "التسجيل بيفتح مع بداية الاجتماع",
     "emptyMeetings": "مفيش اجتماعات للوحدة دي لسه. ابدأ بواحد.",
-    "registerNext": "كشف الحضور بيتفتح في الشريحة الجاية من الشغل — الاجتماعات وإنشاؤها شغالين دلوقتي.",
     "noUnit": "مفيش وحدة مرتبطة بحسابك",
     "noUnitHint": "صلاحية تسجيل الحضور بتتحدد على نطاق وحدة. لو المفروض تكون قائد وحدة، التعيين أو الدور هو اللي بيديها.",
     "notices": {
@@ -1293,7 +1278,10 @@
     },
     "errors": {
       "required": "العنوان والموعد مطلوبين.",
-      "error": "حصل خطأ."
+      "error": "حصل خطأ.",
+      "forbidden": "مش مسموح تعمل اجتماع للوحدة دي.",
+      "invalid": "الموعد مش مقبول.",
+      "unknown": "الطلب مارجعش من السيرفر. جرّب تاني."
     },
     "states": {
       "loading": "بنجيب اجتماعاتك…",
@@ -1309,7 +1297,83 @@
     "meetingCount_few": "{{count}} اجتماعات",
     "meetingCount_many": "{{count}} اجتماع",
     "meetingCount_other": "{{count}} اجتماع",
-    "meetingCount": "{{count}} اجتماع"
+    "meetingCount": "{{count}} اجتماع",
+    "register": {
+      "eyebrow": "الحضور",
+      "pickTitle": "كشف الحضور",
+      "pickHint": "اختار الاجتماع اللي عايز تسجّل كشفه. الكشف بيتفتح بعد بداية الاجتماع.",
+      "noMeetings": "مفيش اجتماعات لسه. اعمل اجتماع من مركز القائد الأول.",
+      "open": "افتح الكشف",
+      "backToCentre": "رجوع لمركز القائد",
+      "meetingLabel": "كشف حضور الاجتماع",
+      "markAllPresent": "الكل حاضر",
+      "save": "احفظ الكشف",
+      "saving": "بنحفظ…",
+      "savedOnServer": "السيرفر ردّ إنه حفظ:",
+      "emptyRegister": "مفيش أعضاء شغّالين في الوحدة دي.",
+      "notOpen": "التسجيل بيفتح مع بداية الاجتماع. الكشف بيتقرا بس دلوقتي.",
+      "correctedChip": "متصحّح",
+      "reasonPlaceholder": "السبب (اختياري)",
+      "reasonFor": "سبب {{name}}",
+      "stateFor": "حالة {{name}}",
+      "progressLabel": "{{done}} من {{total}} مسجّل",
+      "state": {
+        "present": "حاضر",
+        "absent": "غايب",
+        "excused": "بعذر",
+        "late": "متأخر"
+      },
+      "errors": {
+        "forbidden": "مش مسموح تسجّل حضور الوحدة دي.",
+        "invalid": "الاجتماع لسه مبدأش — التسجيل بيفتح مع بدايته.",
+        "unknown": "الحفظ مارجعش من السيرفر، فمش عارفين إذا كان اتحفظ ولا لأ. المحاولة تانية آمنة: نفس الحضور مش هيتكرر، ولو الأول نجح السيرفر هيعتبره تصحيح.",
+        "error": "الحفظ فشل. الكشف اللي على الشاشة زي ما هو.",
+        "reloadFailed": "الكشف اتحفظ، بس قراءته تاني فشلت. اعمل تحديث للصفحة."
+      },
+      "memberCount": "{{count}} عضو",
+      "memberCount_zero": "مفيش أعضاء",
+      "memberCount_one": "عضو واحد",
+      "memberCount_two": "عضوين",
+      "memberCount_few": "{{count}} أعضاء",
+      "memberCount_many": "{{count}} عضو",
+      "memberCount_other": "{{count}} عضو",
+      "recordedCount": "{{count}} مسجّل",
+      "recordedCount_zero": "مفيش مسجّل",
+      "recordedCount_one": "مسجّل واحد",
+      "recordedCount_two": "اتنين مسجّلين",
+      "recordedCount_few": "{{count}} مسجّلين",
+      "recordedCount_many": "{{count}} مسجّل",
+      "recordedCount_other": "{{count}} مسجّل",
+      "pendingCount": "باقي {{count}}",
+      "pendingCount_zero": "مفيش باقي",
+      "pendingCount_one": "باقي واحد",
+      "pendingCount_two": "باقي اتنين",
+      "pendingCount_few": "باقي {{count}}",
+      "pendingCount_many": "باقي {{count}}",
+      "pendingCount_other": "باقي {{count}}",
+      "writtenCount": "{{count}} صف اتكتب",
+      "writtenCount_zero": "مفيش صفوف جديدة",
+      "writtenCount_one": "صف واحد اتكتب",
+      "writtenCount_two": "صفين اتكتبوا",
+      "writtenCount_few": "{{count}} صفوف اتكتبت",
+      "writtenCount_many": "{{count}} صف اتكتب",
+      "writtenCount_other": "{{count}} صف اتكتب",
+      "correctedCount": "{{count}} تصحيح",
+      "correctedCount_zero": "مفيش تصحيح",
+      "correctedCount_one": "تصحيح واحد",
+      "correctedCount_two": "تصحيحين",
+      "correctedCount_few": "{{count}} تصحيحات",
+      "correctedCount_many": "{{count}} تصحيح",
+      "correctedCount_other": "{{count}} تصحيح",
+      "dirtyCount": "{{count}} تغيير لسه متحفظش",
+      "dirtyCount_zero": "مفيش تغييرات",
+      "dirtyCount_one": "تغيير واحد لسه متحفظش",
+      "dirtyCount_two": "تغييرين لسه متحفظوش",
+      "dirtyCount_few": "{{count}} تغييرات لسه متحفظوش",
+      "dirtyCount_many": "{{count}} تغيير لسه متحفظش",
+      "dirtyCount_other": "{{count}} تغيير لسه متحفظش",
+      "nothingChanged": "مفيش تغيير لسه — اضغط حالة عشان تبدأ"
+    }
   },
   "dateField": {
     "day": "اليوم",
@@ -1319,5 +1383,18 @@
     "minute": "الدقيقة",
     "hint": "بالترتيب: يوم/شهر/سنة ثم الساعة:الدقيقة — الأسهم بتزوّد وتنقص",
     "invalid": "التاريخ ناقص أو مش موجود"
+  },
+  "versions": {
+    "revision": "إصدار {{revision}}",
+    "live": "الشغّال دلوقتي",
+    "revert": "ارجع للإصدار ده",
+    "revertHint": "مش بنشر تاني إصدار قديم — بنعمل مسودة جديدة بنفس المحتوى، والإصدار القديم بيفضل متجاوَز.",
+    "state": {
+      "live": "منشور",
+      "draft": "مسودة متحققة",
+      "superseded": "متجاوَز",
+      "published": "منشور",
+      "unknown": "حالة غير معروفة"
+    }
   }
 }

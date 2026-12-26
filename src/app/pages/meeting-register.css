@@ -1,0 +1,121 @@
+/* The register: one meeting, one state per member. */
+.rg-page { display: flex; flex-direction: column; gap: 14px; }
+.rg-eyebrow { margin: 0 0 6px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: var(--as-ink-3); }
+.rg-title { margin: 0; font-size: 30px; line-height: 38px; font-weight: 600; color: var(--as-gold-ink); }
+[data-theme="dark"] .rg-title { color: var(--as-gold); }
+.rg-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 6px 0 0; font-size: 13px; color: var(--as-ink-2); }
+.rg-sub span + span::before { content: '·'; margin-inline-end: 10px; color: var(--as-ink-3); }
+
+.rg-card { background: var(--as-surface); border: 1px solid var(--as-hairline); border-radius: 12px; padding: 14px 16px; box-shadow: var(--as-elev-1); }
+.rg-empty { margin: 0; padding: 16px 0; font-size: 13px; color: var(--as-ink-3); }
+.rg-hint { margin: 0; font-size: 12px; color: var(--as-ink-3); }
+.rg-link { display: inline-flex; align-items: center; gap: 5px; color: var(--as-primary); font-weight: 600; text-decoration: none; }
+.rg-link:hover { text-decoration: underline; }
+
+.rg-problem { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--as-warn-soft, #fdf1d8); border: 1px solid var(--as-hairline); font-size: 13px; color: var(--as-ink); }
+.rg-saved { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--as-primary-soft); border: 1px solid var(--as-hairline); font-size: 13px; color: var(--as-ink); }
+.rg-saved svg { color: var(--as-primary); }
+.rg-saved__count { padding: 1px 8px; border-radius: 999px; background: var(--as-surface); border: 1px solid var(--as-hairline); font-size: 12px; font-variant-numeric: tabular-nums; }
+
+.rg-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-block-end: 10px; }
+.rg-bar__spacer { flex: 1 1 0; }
+.rg-count { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--as-ink-2); font-variant-numeric: tabular-nums; }
+.rg-count--strong { font-size: 13px; font-weight: 600; color: var(--as-ink); }
+
+.rg-progress { height: 4px; border-radius: 999px; background: var(--as-surface-2); overflow: hidden; }
+.rg-progress__fill { display: block; height: 100%; background: var(--as-primary); transition: width 160ms ease; }
+
+.rg-note { margin: 8px 0 0; font-size: 12px; color: var(--as-ink-3); }
+
+/* The save bar sits at the bottom of the screen on every width: a register of thirty members must not make the person
+   scroll back to the top to save. It is the same bar on a phone and on a desktop. */
+.rg-savebar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--as-hairline);
+  border-radius: 12px;
+  background: var(--as-surface);
+  box-shadow: var(--as-elev-1);
+}
+.rg-savebar .as-btn { min-height: 40px; }
+/* The save button never leaves the bar and never shrinks to nothing: it grows to fill what is left, at a size a thumb
+   can hit, and the secondary button keeps its own width. On a phone the two sit side by side. */
+.rg-savebar__save { flex: 1 1 160px; justify-content: center; }
+.rg-savebar__all { flex: 0 0 auto; }
+.rg-note--state { color: var(--as-ink-2); }
+.rg-note--dirty { color: var(--as-gold-ink); }
+
+.rg-list { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.rg-row {
+  display: grid;
+  grid-template-columns: minmax(150px, 1fr) auto;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--as-hairline);
+  border-inline-start: 3px solid transparent;
+  border-radius: 10px;
+  background: var(--as-surface);
+}
+.rg-row[data-state="present"] { border-inline-start-color: var(--as-primary); }
+.rg-row[data-state="absent"] { border-inline-start-color: var(--as-warn-ink, #8a5a00); }
+.rg-row[data-state="excused"] { border-inline-start-color: var(--as-ink-3); }
+.rg-row[data-state="late"] { border-inline-start-color: var(--as-gold-ink); }
+.rg-row__who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; min-width: 0; }
+.rg-row__name { font-size: 13px; font-weight: 600; color: var(--as-ink); }
+.rg-row__code { font-size: 11px; color: var(--as-ink-3); font-variant-numeric: tabular-nums; }
+
+.rg-chip { padding: 1px 7px; border-radius: 999px; border: 1px solid var(--as-hairline); background: var(--as-surface-2); font-size: 11px; color: var(--as-ink-2); }
+.rg-chip--muted { color: var(--as-ink-3); }
+
+.rg-seg { display: inline-flex; border: 1px solid var(--as-hairline); border-radius: 8px; overflow: hidden; background: var(--as-surface-2); }
+.rg-seg__btn { padding: 4px 10px; border: 0; background: transparent; font-family: inherit; font-size: 12px; color: var(--as-ink-2); cursor: pointer; }
+.rg-seg__btn + .rg-seg__btn { border-inline-start: 1px solid var(--as-hairline); }
+.rg-seg__btn:hover:not(:disabled) { background: var(--as-surface); }
+.rg-seg__btn:focus-visible { outline: 2px solid var(--as-primary); outline-offset: -2px; }
+.rg-seg__btn:disabled { cursor: not-allowed; color: var(--as-ink-3); }
+/* A pressed state has to be readable at a glance: the first version filled the present state and left the other three
+   almost flat, so a row marked «متأخر» looked like a row marked «حاضر» with a reason box under it. */
+.rg-seg__btn[aria-pressed="true"] { font-weight: 700; }
+.rg-row[data-state="present"] .rg-seg__btn[aria-pressed="true"] { background: var(--as-primary); color: #fff; }
+.rg-row[data-state="absent"] .rg-seg__btn[aria-pressed="true"] { background: var(--as-warn-ink, #8a5a00); color: #fff; }
+.rg-row[data-state="excused"] .rg-seg__btn[aria-pressed="true"] { background: var(--as-ink-2); color: #fff; }
+.rg-row[data-state="late"] .rg-seg__btn[aria-pressed="true"] { background: var(--as-gold-ink); color: #fff; }
+
+.rg-reason { grid-column: 1 / -1; padding: 5px 9px; border: 1px solid var(--as-hairline); border-radius: 8px; background: var(--as-surface-2); color: var(--as-ink); font-family: inherit; font-size: 12px; }
+.rg-reason:disabled { color: var(--as-ink-3); }
+
+.rg-pick { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.rg-pick__row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 11px 0; border-block-end: 1px solid var(--as-hairline); }
+.rg-pick__row:last-child { border-block-end: 0; }
+.rg-pick__when { font-size: 12px; color: var(--as-ink-2); font-variant-numeric: tabular-nums; min-width: 132px; }
+.rg-pick__body { display: flex; flex-direction: column; gap: 2px; flex: 1 1 200px; min-width: 0; }
+.rg-pick__title { font-size: 14px; font-weight: 600; color: var(--as-ink); }
+.rg-pick__meta { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--as-ink-3); }
+.rg-pick__counts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+.rg-state { padding: 24px; }
+.rg-state--card { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; background: var(--as-surface); border: 1px solid var(--as-hairline); border-radius: 12px; }
+.rg-state--card h1 { margin: 0; font-size: 20px; }
+
+/* Below 1024px the shell shows its own bar at the bottom of the screen, so the save bar sits above it instead of under
+   it — a save button hidden behind the navigation is a register that cannot be saved from a phone. */
+@media (max-width: 1023px) {
+  .rg-savebar { bottom: calc(64px + env(safe-area-inset-bottom, 0px)); z-index: 20; }
+}
+
+@media (max-width: 700px) {
+  .rg-title { font-size: 24px; line-height: 30px; }
+  .rg-savebar { flex-wrap: nowrap; }
+  .rg-savebar__save { flex: 1 1 auto; }
+  .rg-row { grid-template-columns: 1fr; }
+  .rg-seg { width: 100%; }
+  .rg-seg__btn { flex: 1 1 0; padding: 6px 4px; }
+  .rg-pick__when { min-width: 0; }
+}

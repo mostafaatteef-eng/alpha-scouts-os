@@ -1,0 +1,360 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link, useSearchParams } from 'react-router-dom';
+import { ArrowRight, Check, ClipboardList, MapPin } from 'lucide-react';
+import {
+  ATTENDANCE_STATES,
+  getAttendanceRepository,
+  type AttendanceState,
+  type MeetingRow,
+  type RegisterRow,
+  type UnitRef,
+} from '../../core/attendance';
+import { formatDateTime, formatNumber } from '../../core/format';
+import './meeting-register.css';
+
+/**
+ * The register: one meeting, every active member of its unit, one state each.
+ *
+ * Two things this screen refuses to do, both because a register is a record and not a form:
+ *
+ *  * it never says the register was saved until the server has answered with what it wrote. A request that fails
+ *    keeps the edits on the screen and says so; a request that fails without an answer says the outcome is unknown
+ *    rather than guessed, because a network that dropped may or may not have committed.
+ *  * it sends only the rows whose state changed. `record_attendance` counts a row it rewrote as a correction, so
+ *    resending the whole list would report twenty corrections for one edited member.
+ */
+type Edit = { state: AttendanceState; reason: string };
+
+type MeetingsLoad =
+  | { kind: 'loading' }
+  | { kind: 'failed'; messageKey: string; reason: string }
+  | { kind: 'ready'; units: UnitRef[]; meetings: MeetingRow[] };
+
+type RegisterLoad = { kind: 'loading' } | { kind: 'failed'; messageKey: string } | { kind: 'ready'; rows: RegisterRow[] };
+
+type Outcome = { written: number | null; corrected: number | null };
+
+export function MeetingRegister() {
+  const { t, i18n } = useTranslation();
+  const arabic = i18n.language !== 'en';
+  const repo = getAttendanceRepository();
+  const [params] = useSearchParams();
+  const meetingId = params.get('meeting');
+
+  const [load, setLoad] = useState<MeetingsLoad>({ kind: 'loading' });
+  const [register, setRegister] = useState<RegisterLoad>({ kind: 'loading' });
+  const [edits, setEdits] = useState<Record<string, Edit>>({});
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [outcome, setOutcome] = useState<Outcome | null>(null);
+
+  const readMeetings = useCallback(async () => {
+    if (!repo.isConfigured) {
+      setLoad({ kind: 'failed', messageKey: 'centre.states.notConfigured', reason: 'not_configured' });
+      return;
+    }
+    const units = await repo.units();
+    if (!units.ok) {
+      setLoad({ kind: 'failed', messageKey: units.messageKey, reason: units.reason });
+      return;
+    }
+    const lists = await Promise.all(units.data.map((unit) => repo.meetings(unit.id)));
+    const failed = lists.find((list) => !list.ok);
+    if (failed && !failed.ok) {
+      setLoad({ kind: 'failed', messageKey: failed.messageKey, reason: failed.reason });
+      return;
+    }
+    const meetings = lists.flatMap((list, index) =>
+      list.ok ? list.data.map((meeting) => ({ ...meeting, unitNameAr: units.data[index].nameAr })) : [],
+    );
+    setLoad({ kind: 'ready', units: units.data, meetings });
+  }, [repo]);
+
+  useEffect(() => {
+    void readMeetings();
+  }, [readMeetings]);
+
+  const readRegister = useCallback(
+    async (id: string) => {
+      setRegister({ kind: 'loading' });
+      const result = await repo.register(id);
+      if (!result.ok) {
+        setRegister({ kind: 'failed', messageKey: result.messageKey });
+        return;
+      }
+      setRegister({ kind: 'ready', rows: result.data });
+      setEdits({});
+    },
+    [repo],
+  );
+
+  useEffect(() => {
+    if (meetingId) void readRegister(meetingId);
+  }, [meetingId, readRegister]);
+
+  const meeting = useMemo(
+    () => (load.kind === 'ready' && meetingId ? load.meetings.find((row) => row.meetingId === meetingId) ?? null : null),
+    [load, meetingId],
+  );
+
+  const rows = register.kind === 'ready' ? register.rows : [];
+  const current = useCallback(
+    (row: RegisterRow): { state: AttendanceState | null; reason: string } =>
+      edits[row.memberId] ?? { state: row.state, reason: row.reason ?? '' },
+    [edits],
+  );
+
+  const changed = useMemo(
+    () => rows.filter((row) => current(row).state !== null && current(row).state !== row.state),
+    [rows, current],
+  );
+  const recorded = rows.filter((row) => row.state !== null).length;
+  const pending = rows.length - recorded;
+  const canRecord = meeting?.canRecord === true;
+
+  const setState = (row: RegisterRow, state: AttendanceState) => {
+    const previous = current(row);
+    setEdits((all) => ({ ...all, [row.memberId]: { state, reason: previous.reason } }));
+    setOutcome(null);
+    setProblem(null);
+  };
+
+  const setReason = (row: RegisterRow, reason: string) => {
+    const previous = current(row);
+    if (!previous.state) return;
+    setEdits((all) => ({ ...all, [row.memberId]: { state: previous.state as AttendanceState, reason } }));
+    setOutcome(null);
+  };
+
+  const markAllPresent = () => {
+    const next = { ...edits };
+    for (const row of rows) {
+      if (current(row).state === null) next[row.memberId] = { state: 'present', reason: '' };
+    }
+    setEdits(next);
+    setOutcome(null);
+    setProblem(null);
+  };
+
+  const save = async () => {
+    if (!meetingId || register.kind !== 'ready' || changed.length === 0) return;
+    setBusy(true);
+    setProblem(null);
+    setOutcome(null);
+    const entries = changed.map((row) => {
+      const value = current(row);
+      const reason = value.reason.trim();
+      return { memberId: row.memberId, state: value.state as AttendanceState, reason: reason === '' ? null : reason };
+    });
+    const result = await repo.record(meetingId, entries);
+    if (!result.ok) {
+      // Nothing is cleared: the person's work stays on the screen until the server has it.
+      setBusy(false);
+      setProblem(t(`centre.register.errors.${result.reason ?? 'error'}`));
+      return;
+    }
+    setOutcome({ written: result.written ?? null, corrected: result.corrected ?? null });
+    const fresh = await repo.register(meetingId);
+    setBusy(false);
+    if (!fresh.ok) {
+      setProblem(t('centre.register.errors.reloadFailed'));
+      return;
+    }
+    setRegister({ kind: 'ready', rows: fresh.data });
+    setEdits({});
+  };
+
+  if (load.kind === 'loading') return <p className="rg-state">{t('centre.states.loading')}</p>;
+  if (load.kind === 'failed') {
+    return (
+      <div className="rg-state rg-state--card">
+        <h1>{t(load.messageKey)}</h1>
+        {load.reason === 'no_session' && (
+          <Link className="as-btn as-btn--primary" to="/login">
+            {t('centre.states.goToSignIn')}
+          </Link>
+        )}
+      </div>
+    );
+  }
+
+  if (!meetingId || !meeting) {
+    return (
+      <div className="rg-page">
+        <header className="rg-head">
+          <p className="rg-eyebrow">{t('centre.eyebrow')}</p>
+          <h1 className="rg-title">{t('centre.register.pickTitle')}</h1>
+          <p className="rg-hint">{t('centre.register.pickHint')}</p>
+        </header>
+        <section className="rg-card">
+          {load.meetings.length === 0 ? (
+            <p className="rg-empty">{t('centre.register.noMeetings')}</p>
+          ) : (
+            <ul className="rg-pick">
+              {load.meetings.map((row) => (
+                <li key={row.meetingId} className="rg-pick__row">
+                  <div className="rg-pick__when" dir="ltr">
+                    {formatDateTime(row.startsAt, arabic ? 'ar' : 'en')}
+                  </div>
+                  <div className="rg-pick__body">
+                    <span className="rg-pick__title">{row.titleAr}</span>
+                    <span className="rg-pick__meta">
+                      {row.unitNameAr}
+                      {row.place ? (
+                        <>
+                          {' · '}
+                          <MapPin size={12} aria-hidden="true" /> {row.place}
+                        </>
+                      ) : null}
+                    </span>
+                  </div>
+                  <div className="rg-pick__counts">
+                    <span className="rg-count">
+                      <ClipboardList size={13} aria-hidden="true" />
+                      {t('centre.recorded', {
+                        done: formatNumber(row.recordedCount),
+                        total: formatNumber(row.memberCount),
+                      })}
+                    </span>
+                    {!row.canRecord && <span className="rg-chip rg-chip--muted">{t('centre.notOpen')}</span>}
+                  </div>
+                  <Link className="as-btn as-btn--sm" to={`/leader/attendance?meeting=${row.meetingId}`}>
+                    {t('centre.register.open')}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+        <p className="rg-hint">
+          <Link className="rg-link" to="/leader">
+            {t('centre.register.backToCentre')}
+          </Link>
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="rg-page">
+      <header className="rg-head">
+        <p className="rg-eyebrow">{t('centre.register.eyebrow')}</p>
+        <h1 className="rg-title">{meeting.titleAr}</h1>
+        <p className="rg-sub">
+          <span>{meeting.unitNameAr}</span>
+          <span dir="ltr">{formatDateTime(meeting.startsAt, arabic ? 'ar' : 'en')}</span>
+          {meeting.place ? <span>{meeting.place}</span> : null}
+        </p>
+      </header>
+
+      {problem && <p className="rg-problem">{problem}</p>}
+      {outcome && (
+        <p className="rg-saved">
+          <Check size={14} aria-hidden="true" />
+          <span>{t('centre.register.savedOnServer')}</span>
+          {outcome.written !== null && (
+            <span className="rg-saved__count">{t('centre.register.writtenCount', { count: outcome.written })}</span>
+          )}
+          {outcome.corrected !== null && (
+            <span className="rg-saved__count">{t('centre.register.correctedCount', { count: outcome.corrected })}</span>
+          )}
+        </p>
+      )}
+
+      <section className="rg-card" aria-label={t('centre.register.meetingLabel')}>
+        <div className="rg-bar">
+          <span className="rg-count rg-count--strong">{t('centre.register.memberCount', { count: rows.length })}</span>
+          <span className="rg-count">{t('centre.register.recordedCount', { count: recorded })}</span>
+          <span className="rg-count">{t('centre.register.pendingCount', { count: pending })}</span>
+        </div>
+        <div className="rg-progress" role="img" aria-label={t('centre.register.progressLabel', { done: recorded, total: rows.length })}>
+          <span className="rg-progress__fill" style={{ width: rows.length === 0 ? '0%' : `${Math.round((recorded / rows.length) * 100)}%` }} />
+        </div>
+        {!canRecord && <p className="rg-note">{t('centre.register.notOpen')}</p>}
+        {canRecord && (
+          <p className="rg-note rg-note--state">
+            {changed.length > 0
+              ? t('centre.register.dirtyCount', { count: changed.length })
+              : t('centre.register.nothingChanged')}
+          </p>
+        )}
+
+        {register.kind === 'loading' && <p className="rg-empty">{t('centre.states.loading')}</p>}
+        {register.kind === 'failed' && <p className="rg-empty">{t(register.messageKey)}</p>}
+        {register.kind === 'ready' && rows.length === 0 && <p className="rg-empty">{t('centre.register.emptyRegister')}</p>}
+
+        {register.kind === 'ready' && rows.length > 0 && (
+          <ul className="rg-list">
+            {rows.map((row) => {
+              const value = current(row);
+              // A reason belongs to a member who was not there. «حاضر» has nothing to explain, and a box under it
+              // makes a finished row look unfinished.
+              const showReason = value.state === 'absent' || value.state === 'excused' || value.state === 'late';
+              return (
+                <li key={row.memberId} className="rg-row" data-state={value.state ?? 'none'}>
+                  <div className="rg-row__who">
+                    <span className="rg-row__name">{row.name}</span>
+                    <span className="rg-row__code" dir="ltr">
+                      {row.scoutCode}
+                    </span>
+                    {row.corrected && <span className="rg-chip">{t('centre.register.correctedChip')}</span>}
+                  </div>
+                  <div className="rg-seg" role="group" aria-label={t('centre.register.stateFor', { name: row.name })}>
+                    {ATTENDANCE_STATES.map((state) => (
+                      <button
+                        key={state}
+                        type="button"
+                        className="rg-seg__btn"
+                        aria-pressed={value.state === state}
+                        disabled={!canRecord || busy}
+                        onClick={() => setState(row, state)}
+                      >
+                        {t(`centre.register.state.${state}`)}
+                      </button>
+                    ))}
+                  </div>
+                  {showReason && (
+                    <input
+                      className="rg-reason"
+                      value={value.reason}
+                      onChange={(event) => setReason(row, event.target.value)}
+                      placeholder={t('centre.register.reasonPlaceholder')}
+                      aria-label={t('centre.register.reasonFor', { name: row.name })}
+                      disabled={!canRecord || busy}
+                    />
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
+      {/* The bar holds the two things a person acts with, and nothing else: on a phone the sentence explaining the
+          register's state pushed the save button off the bar, and a register that cannot be saved from a phone is not a
+          register. The sentence lives above the register. */}
+      <div className="rg-savebar">
+        {canRecord && rows.length > 0 && (
+          <button type="button" className="as-btn as-btn--sm rg-savebar__all" onClick={markAllPresent} disabled={busy}>
+            {t('centre.register.markAllPresent')}
+          </button>
+        )}
+        <button
+          type="button"
+          className="as-btn as-btn--primary rg-savebar__save"
+          onClick={() => void save()}
+          disabled={busy || !canRecord || changed.length === 0}
+        >
+          {busy ? t('centre.register.saving') : t('centre.register.save')}
+        </button>
+      </div>
+
+      <p className="rg-hint">
+        <Link className="rg-link" to="/leader">
+          <ArrowRight size={13} aria-hidden="true" /> {t('centre.register.backToCentre')}
+        </Link>
+      </p>
+    </div>
+  );
+}

@@ -11,6 +11,7 @@ import {
   type FieldVersion,
 } from '../../core/fields';
 import { formatNumber } from '../../core/format';
+import { VersionRow, versionState } from '../components/VersionRow';
 import './activity-fields.css';
 
 /**
@@ -125,6 +126,21 @@ export function ActivityFields() {
     await reload();
   };
 
+  // Going back is a new version, not a second publication of an old one: the old row keeps its place in the history.
+  const revertTo = async (version: FieldVersion) => {
+    if (!version.fields) return;
+    setBusy(true);
+    const result = await repo.propose(version.fields, t('fields.revertReason', { revision: formatNumber(version.revision) }));
+    setBusy(false);
+    if (!result.ok) {
+      setProblem(t(result.message ?? 'fields.errors.error'));
+      return;
+    }
+    setProblem(null);
+    setNotice(t('fields.notices.reverted'));
+    await reload();
+  };
+
   const publish = async (versionId: string) => {
     setBusy(true);
     const result = await repo.publish(versionId);
@@ -175,7 +191,7 @@ export function ActivityFields() {
             <h2 className="af-card__title">{t('fields.publishedLabel')}</h2>
             <span className="af-card__meta" dir="auto">
               {live
-                ? t('fields.revision', { revision: formatNumber(live.revision) })
+                ? t('versions.revision', { revision: formatNumber(live.revision) })
                 : t('fields.noPublished')}
             </span>
           </div>
@@ -330,29 +346,35 @@ export function ActivityFields() {
         ) : (
           <ul className="af-versions">
             {load.versions.map((version) => (
-              <li key={version.id} className={`af-version${version.isActive ? ' is-active' : ''}`}>
-                <span className="af-version__rev" dir="auto">
-                  {t('fields.revision', { revision: formatNumber(version.revision) })}
-                </span>
-                <span className="af-version__status">{t(`fields.status.${version.status}`, { defaultValue: version.status })}</span>
-                {version.isActive && (
-                  <span className="af-chip af-chip--live">
-                    <Check size={12} /> {t('fields.live')}
-                  </span>
-                )}
-                <span className="af-version__reason">{version.changeReason ?? '—'}</span>
-                <span className="af-version__fields" dir="auto">
-                  {t('fields.fieldCount', { count: version.fields.length })}
-                </span>
-                {!version.isActive && load.canPublish && version.status !== 'published' && (
+              <VersionRow
+                key={version.id}
+                revision={version.revision}
+                status={version.status}
+                isActive={version.isActive}
+                anyLive={load.versions.some((row) => row.isActive)}
+                reason={version.changeReason}
+                meta={t('fields.fieldCount', { count: version.fields.length })}
+              >
+                {versionState(version, load.versions.some((row) => row.isActive)) === 'draft' && load.canPublish && (
                   <button type="button" className="as-btn as-btn--sm" disabled={busy} onClick={() => void publish(version.id)}>
                     {t('fields.publish')}
                   </button>
                 )}
-                {!version.isActive && !load.canPublish && version.status !== 'published' && (
+                {versionState(version, load.versions.some((row) => row.isActive)) === 'draft' && !load.canPublish && (
                   <span className="af-version__wait">{t('fields.needsPublisher')}</span>
                 )}
-              </li>
+                {versionState(version, load.versions.some((row) => row.isActive)) === 'superseded' && load.canPublish && (
+                  <button
+                    type="button"
+                    className="as-btn as-btn--sm"
+                    disabled={busy}
+                    onClick={() => void revertTo(version)}
+                    title={t('versions.revertHint')}
+                  >
+                    {t('versions.revert')}
+                  </button>
+                )}
+              </VersionRow>
             ))}
           </ul>
         )}

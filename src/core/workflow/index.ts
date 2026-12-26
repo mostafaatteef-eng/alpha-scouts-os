@@ -111,7 +111,13 @@ export function toPayload(workflow: Workflow): Record<string, unknown> {
       ...(edge.labelAr ? { label_ar: edge.labelAr } : {}),
     })),
     self_approval_allowed: workflow.selfApprovalAllowed,
-    auto_close: { enabled: workflow.autoClose.enabled, days_after_end: workflow.autoClose.daysAfterEnd },
+    // `days_after_end` is only sent when there is a number: the server requires a number for a key it finds, so a
+    // JSON null is a refused payload. Sending it unconditionally is what made "go back to this version" fail on the
+    // screen while the same call made by hand — with the key left out — succeeded.
+    auto_close: {
+      enabled: workflow.autoClose.enabled,
+      ...(typeof workflow.autoClose.daysAfterEnd === 'number' ? { days_after_end: workflow.autoClose.daysAfterEnd } : {}),
+    },
   };
 }
 

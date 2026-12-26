@@ -64,7 +64,7 @@ export const PORTALS: Record<PortalId, Portal> = {
     home: '/leader',
     nav: [
       { key: 'centre', path: '/leader', labelKey: 'nav.centre', icon: ClipboardList, screen: true },
-      { key: 'attendance', path: '/leader/attendance', labelKey: 'nav.attendance', icon: ClipboardList, screen: false },
+      { key: 'attendance', path: '/leader/attendance', labelKey: 'nav.attendance', icon: ClipboardList, screen: true },
       { key: 'members', path: '/leader/members', labelKey: 'nav.unitMembers', icon: Users, screen: false },
       { key: 'awards', path: '/leader/awards', labelKey: 'nav.progression', icon: Award, screen: false },
     ],

@@ -1,5 +1,28 @@
 # CHANGELOG.md — ALPHA SCOUTS OS (ASOS)
 
+## 2026-12-27 — one version row, and the payload the server was refusing
+
+- **The two configuration screens share one row.** The fields screen still printed the server's word `superseded` in
+  English inside an Arabic page and offered «انشر» for a version the server refuses to publish, because the row and
+  the status vocabulary had been copied into each screen. `VersionRow` and `versions.status.*` are now the only copy:
+  a status the vocabulary does not know reads «حالة غير معروفة» instead of the machine value.
+- **The label comes from which version is live, not from the stored status.** Every version that was ever published
+  keeps `status = 'published'` in the store, so a row that had been replaced still read «منشور» next to the live one —
+  a screen that told its reader there were two live versions. A row now reads «منشور» only when it is the live one,
+  «متجاوَز» when a live version has replaced it, and «مسودة متحققة» while it is a draft. «ارجع للإصدار ده» is offered
+  on the replaced rows only.
+- **Going back works on both screens.** The workflow screen's «ارجع للإصدار ده» was refused while the same call made
+  by hand succeeded: the screen rebuilt the payload from the stored version and always included
+  `auto_close.days_after_end`, as a JSON null when there was no number. `app.validate_activity_workflow` refuses a key
+  it finds that is not a number (`22023`), so the request was refused before anything was written. The key is now sent
+  only when there is a number, and a round-trip test asserts that rebuilding a stored payload gives back exactly what
+  the store holds.
+- **The fields screen has «ارجع للإصدار ده» too**, with the same rule as the workflow screen: an old version is not
+  published again, a new draft copies it with a written reason, and the old row stays superseded.
+- **A permission code stays a permission code.** `activities.update` in the workflow table is not translated; it is
+  the name the catalogue uses, and an Arabic label in its place would break the link between the screen and the
+  catalogue.
+
 ## 2026-12-27 — the browser suite runs before a push, and the leader portal is tested as itself
 
 - **`npm run verify:full`** is `verify` plus Playwright on both viewports, and `AGENTS.md` now says a push requires it.
@@ -18,6 +41,39 @@
   the one thing that tells a reader where they are, and a person arriving from a link cannot tell a broken screen from
   one that is working and has nothing to show. The state is now a card under the title, the same shape as the
   "no units" state.
+
+## 2026-12-27 — the register (leader centre, slice B)
+
+- **`/leader/attendance`** is a screen now: pick a meeting, one row per active member of its unit, one state each
+  (present, absent, excused, late), an optional reason when the member was not there, and one save for the whole
+  register. The leader's menu entry opens it, and each meeting in the centre has its own way in.
+- **The screen only says "saved" when the server said so**: the success line prints the numbers `record_attendance`
+  returned (rows written, rows corrected). A refusal keeps every edit on the screen and names the refusal. A request
+  that came back with **no answer at all** says the outcome is unknown — not success — because a dropped network may
+  or may not have committed, and a screen that guesses is worse than one that admits it. Retrying is safe: the same
+  register is not written twice, and a retry after a successful first attempt is recorded as a correction.
+- **Only the rows whose state changed are sent.** `record_attendance` counts a row it rewrites as a correction, so
+  resending the whole list would report twenty corrections for one edited member. The counts a leader reads are the
+  work they actually did.
+- **After a save the register is read back from the server**, so the rows show what is stored — including the
+  `corrected` mark on a row somebody changed — instead of what the screen hoped.
+- **The save bar stays at the bottom of the screen on every width.** On a desktop the button was at the top of the
+  card, so a register of thirty members meant scrolling back up to save. It is one bar, the same on a phone and on a
+  desktop, and it carries the state of the register in words («مفيش تغيير لسه» / «N تغيير لسه متحفظش»).
+- **The save bar sits above the shell's own bar.** Below 1024px the shell draws a navigation bar at the bottom of the
+  screen, and the save bar was underneath it: the button was in the DOM, measured inside the viewport, and invisible.
+  The bar is offset by the navigation's height, and the measurement now checks that the button is the element at its own
+  centre point — not merely that it exists.
+- **A pressed state is filled, not tinted.** The first version filled «حاضر» and left «متأخر» almost flat, so a row
+  marked late looked like a row marked present with a reason box under it. Each state now has its own filled colour,
+  and a reason box appears only for a member who was not there.
+- **Recording is refused before the meeting starts**, in the database (`22023`) and on the screen: the states are
+  disabled and the reason is written out, because a register filled a week early records intention and looks exactly
+  like one filled afterwards.
+- **The refusal, not the server's sentence**: the leader centre now maps a refusal code to a sentence in the person's
+  language instead of printing whatever the server wrote.
+- Counters carry Arabic's plural forms: members, recorded, left, written, corrected, unsaved — six forms each, and the
+  English three, all in the i18n test's counter sweep.
 
 ## 2026-12-27 — the date field says `16:37`, not `16/37`
 

@@ -1,0 +1,11 @@
+/* One row in a published-configuration history. Both versions screens render this component, so the row is drawn once. */
+.vr { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 0; border-block-end: 1px solid var(--as-hairline); list-style: none; }
+.vr:last-child { border-block-end: 0; }
+.vr__rev { font-size: 12px; font-weight: 600; color: var(--as-ink-2); font-variant-numeric: tabular-nums; }
+.vr__status { padding: 1px 8px; border-radius: 999px; border: 1px solid var(--as-hairline); background: var(--as-surface-2); font-size: 11px; color: var(--as-ink-2); }
+.vr[data-status="published"] .vr__status, .vr[data-status="validated"] .vr__status { background: var(--as-primary-soft); color: var(--as-primary); }
+.vr[data-status="superseded"] .vr__status { color: var(--as-ink-3); }
+.vr__live { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; color: var(--as-primary); }
+.vr__reason { flex: 1 1 180px; min-width: 0; font-size: 12px; color: var(--as-ink-3); }
+.vr__meta { font-size: 12px; color: var(--as-ink-2); font-variant-numeric: tabular-nums; }
+.vr__actions { display: inline-flex; align-items: center; gap: 6px; margin-inline-start: auto; }

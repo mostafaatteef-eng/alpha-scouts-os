@@ -50,7 +50,11 @@ export type AttendanceResult<T> = AttendanceRead<T> | { ok: false; reason: Atten
 
 export interface AttendanceWrite {
   ok: boolean;
-  reason?: 'forbidden' | 'invalid' | 'error';
+  /**
+   * `unknown` is a request that came back with no answer at all (the network dropped, the function was unreachable).
+   * It is not the same as a refusal: a refusal means nothing was written, and no answer means the screen cannot say.
+   */
+  reason?: 'forbidden' | 'invalid' | 'unknown' | 'error';
   message?: string;
   written?: number;
   corrected?: number;
@@ -182,6 +186,8 @@ export class SupabaseAttendanceRepository implements AttendanceRepository {
     }
     if (error.code === '42501') return { ok: false, reason: 'forbidden', message: error.message };
     if (error.code === '22023') return { ok: false, reason: 'invalid', message: error.message };
+    // No SQLSTATE means the request never reached the database: a dropped network, not a refusal.
+    if (!error.code) return { ok: false, reason: 'unknown', message: error.message };
     return { ok: false, reason: 'error', message: error.message };
   }
 

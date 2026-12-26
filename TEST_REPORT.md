@@ -967,6 +967,41 @@ an Arabic field, and the label and the hint already say what each box holds.
 
 ---
 
+## 40. The attendance register screen (leader centre, slice B) — 2026-12-27
+
+The screen's own tests run against a repository that answers with known numbers, so what is asserted is what a person
+reads. Save safety is the subject: the screen must never say a register was saved without the server saying so.
+
+| Check | Result |
+|---|---|
+| Only the rows whose state changed are sent, and the server's `written`/`corrected` are what the screen prints | PASS |
+| The register is read back from the server after a save (two reads: before and after) | PASS |
+| A refused save shows the refusal and keeps the edit on the screen, with no success line | PASS |
+| A save that came back with no answer says the outcome is unknown, not saved | PASS |
+| Before the meeting starts, the states and the save button are disabled and the reason is written out | PASS |
+| The counters use Arabic's plural forms: `3 أعضاء`, `اتنين مسجّلين`, `باقي واحد`, `تغيير واحد لسه متحفظش` | PASS |
+| A row the server marked corrected shows its mark after being read back | PASS |
+| A reason box appears for absent, excused and late, and never for present (and disappears again when present is chosen) | PASS |
+| The save bar holds the save button, the mark-all button and the register's state, on the screen | PASS |
+| The save bar is `position: sticky` at the viewport edge: 838–900 at 1440, and above the shell's bar at 390 | PASS |
+| At 390 the save button measures 250×40, inside the viewport, not overlapping the navigation bar (nav 784–844, button 729–769) | PASS |
+| At 390 the element at the save button's centre point is the save button itself, so it is visible and not covered | PASS |
+| The bar holds exactly two children — the two actions — and the explaining sentence is above the register | PASS |
+| The navigation entry exists twice in the DOM and is visible once — the shell's desktop sidebar plus its mobile bar, not a duplicated render | PASS |
+| The leader menu's register entry points at `/leader/attendance` (and the two unbuilt entries stay out) | PASS |
+| No horizontal overflow at 1440 (`scrollWidth 1440 = clientWidth 1440`) | PASS |
+| No horizontal overflow at 390 (`scrollWidth 390 = clientWidth 390`) | PASS |
+
+Totals: **503 DB checks passed, 0 failed**; Vitest 191/191, 25 files (the register's eleven tests included); tsc 0
+errors; build clean; bundle guard clean; whitespace check clean (255 files).
+
+**Not done in this round:** who corrected a row is not shown by name. `meeting_register` returns a `corrected` flag
+and nothing more, so naming the person needs the function to return `corrected_by` with a display name — a schema
+change, which needs its own migration number. The correction is attributed in the database (`corrected_by`,
+`corrected_at`); the screen says a row was corrected, not by whom.
+
+---
+
 ## 41. The browser suite, run before a push — 2026-12-27
 
 `npm run verify` ran the type check, the unit tests, the database checks, the build and the bundle guard. It did not
@@ -990,3 +1025,39 @@ pages, so the next portal that becomes real moves one line instead of deleting t
 **Not done in this round:** the end-to-end suite still runs on a build with no backend. Sign-in, cross-unit isolation
 and the safeguarding boundary remain uncovered there (they need a configured test backend and synthetic sessions),
 which is why the register's save path is covered by unit tests against a fake repository rather than in the browser.
+
+---
+
+## 42. One version row, and the refused revert — 2026-12-27
+
+| Check | Result |
+|---|---|
+| Exactly one row in a list says «منشور» — the live one — with a replaced row stored as `published` in the same list | PASS |
+| A replaced row reads «متجاوَز» whether the store calls it `superseded` or still calls it `published` | PASS |
+| «ارجع للإصدار ده» appears on the replaced rows only, and never on the live one | PASS |
+| Every status renders in Arabic on the shared row: validated, published, superseded, rolled_back | PASS |
+| The raw status word never appears as text in the row | PASS |
+| A status the vocabulary does not know reads «حالة غير معروفة», not the machine value | PASS |
+| The row carries the actions the screen gives it, and marks the live version | PASS |
+| Rebuilding a stored payload round-trips exactly (`auto_close` with no days) | PASS |
+| A payload with `auto_close.days_after_end` as a JSON null is no longer produced | PASS |
+| `days_after_end` is still sent when it is a number | PASS |
+
+Totals: **503 DB checks passed, 0 failed**; Vitest 185/185, 25 files; tsc 0 errors; build clean; bundle guard clean;
+whitespace check clean (255 files); `npx playwright test` **32 passed, 0 failed**.
+
+**The body, before and after** (this is the whole of the refused revert):
+
+```
+before: {"edges":[…],"self_approval_allowed":true,"auto_close":{"enabled":false,"days_after_end":null}}
+after:  {"edges":[…],"self_approval_allowed":true,"auto_close":{"enabled":false}}
+```
+
+`app.validate_activity_workflow` raises `22023` for any `auto_close` key it finds whose type is not the one it expects
+(`jsonb_typeof(p_payload -> 'auto_close' -> 'days_after_end') <> 'number'`), and a JSON null is type `null`. The call
+made by hand left the key out and was accepted; the screen always sent it. Nothing was wrong with the permission, the
+edges, or the reason.
+
+**Not done in this round:** the end-to-end suite still cannot exercise a revert, because it runs on a build with no
+backend and no session. The proof that both screens produce an acceptable body is the round-trip unit test plus the
+validator's rule, not a browser run against the real server.

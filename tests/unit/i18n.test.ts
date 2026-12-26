@@ -52,7 +52,11 @@ describe('localisation', () => {
 
   it('Arabic carries all six plural forms for its counters, and English carries one and other', () => {
     const counters = ['centre.meetingCount', 'workflow.edgeCount', 'workflow.versionCount',
-      'fields.fieldCount', 'fields.versionCount', 'roles.count'];
+      'fields.fieldCount', 'fields.versionCount', 'roles.count',
+      // The register's counters: how many members, how many recorded, how many left, what the server wrote,
+      // what it corrected, and how many changes are still unsaved.
+      'centre.register.memberCount', 'centre.register.recordedCount', 'centre.register.pendingCount',
+      'centre.register.writtenCount', 'centre.register.correctedCount', 'centre.register.dirtyCount'];
     const has = (tree: unknown, path: string) =>
       path.split('.').reduce<unknown>((acc, part) => (acc as Record<string, unknown> | undefined)?.[part], tree) !== undefined;
     for (const counter of counters) {

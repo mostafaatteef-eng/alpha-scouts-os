@@ -15,6 +15,7 @@ const workflow: Workflow = {
 
 const versions: WorkflowVersion[] = [
   { id: 'w-2', revision: 2, status: 'published', changeReason: 'منع الاعتماد الذاتي', createdAt: '2026-12-27T00:10:00Z', isActive: true, workflow },
+  { id: 'w-2b', revision: 2, status: 'superseded', changeReason: 'قبل منع الاعتماد الذاتي', createdAt: '2026-12-26T21:00:00Z', isActive: false, workflow },
   { id: 'w-1', revision: 1, status: 'published', changeReason: 'أول وركفلو', createdAt: '2026-12-26T20:00:00Z', isActive: false, workflow },
 ];
 

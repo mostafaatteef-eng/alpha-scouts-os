@@ -12,6 +12,7 @@ import {
   type WorkflowVersion,
 } from '../../core/workflow';
 import { formatNumber } from '../../core/format';
+import { VersionRow, versionState } from '../components/VersionRow';
 import './workflow-settings.css';
 
 /**
@@ -166,7 +167,7 @@ export function WorkflowSettings() {
         <div className="wf-card__head">
           <h2 className="wf-card__title">{t('workflow.edgesLabel')}</h2>
           <span className="wf-card__meta" dir="auto">
-            {live ? t('workflow.revision', { revision: formatNumber(live.revision) }) : t('workflow.noPublished')}
+            {live ? t('versions.revision', { revision: formatNumber(live.revision) }) : t('workflow.noPublished')}
           </span>
           <button type="button" className="as-btn as-btn--sm" onClick={addEdge}>
             <Plus size={14} /> {t('workflow.addEdge')}
@@ -368,37 +369,34 @@ export function WorkflowSettings() {
         ) : (
           <ul className="wf-versions">
             {load.versions.map((version) => (
-              <li key={version.id} className={`wf-version${version.isActive ? ' is-active' : ''}`}>
-                <span className="wf-version__rev" dir="auto">{t('workflow.revision', { revision: formatNumber(version.revision) })}</span>
-                <span className="wf-version__status">{t(`workflow.versionStatus.${version.status}`, { defaultValue: version.status })}</span>
-                {version.isActive && (
-                  <span className="wf-chip">
-                    <Check size={12} /> {t('workflow.live')}
-                  </span>
-                )}
-                <span className="wf-version__reason">{version.changeReason ?? '—'}</span>
-                <span className="wf-version__edges" dir="auto">
-                  {t('workflow.edgeCount', { count: version.workflow?.edges.length ?? 0 })}
-                </span>
+              <VersionRow
+                key={version.id}
+                revision={version.revision}
+                status={version.status}
+                isActive={version.isActive}
+                anyLive={load.versions.some((row) => row.isActive)}
+                reason={version.changeReason}
+                meta={t('workflow.edgeCount', { count: version.workflow?.edges.length ?? 0 })}
+              >
                 {/* Publishing is for a draft. An older published version is not republished — it is superseded, and
                     the server refuses to publish it. Going back means a new version that copies its content. */}
-                {!version.isActive && version.status === 'validated' && (
+                {versionState(version, load.versions.some((row) => row.isActive)) === 'draft' && (
                   <button type="button" className="as-btn as-btn--sm" disabled={busy} onClick={() => void publish(version.id)}>
                     {t('workflow.publish')}
                   </button>
                 )}
-                {!version.isActive && version.status !== 'validated' && version.workflow && (
+                {versionState(version, load.versions.some((row) => row.isActive)) === 'superseded' && version.workflow && (
                   <button
                     type="button"
                     className="as-btn as-btn--sm"
                     disabled={busy}
                     onClick={() => void revertTo(version)}
-                    title={t('workflow.revertHint')}
+                    title={t('versions.revertHint')}
                   >
-                    {t('workflow.revert')}
+                    {t('versions.revert')}
                   </button>
                 )}
-              </li>
+              </VersionRow>
             ))}
           </ul>
         )}
