@@ -40,4 +40,12 @@ export interface AuthProvider {
   signInWithMembershipNumber(input: MembershipSignInInput): Promise<AuthResult>;
   signOut(): Promise<void>;
   getSession(): Promise<AuthSession | null>;
+  /**
+   * Notifies when the session appears or disappears. The gate needs this: after an OAuth return
+   * the code exchange finishes asynchronously, so a single getSession() can legitimately return
+   * null for a moment and then a session.
+   */
+  onSessionChange(listener: (session: AuthSession | null) => void): () => void;
+  /** The signed-in account, for the header. Absent when the provider cannot describe it. */
+  getAccount?(): Promise<{ email: string | null; name: string | null } | null>;
 }

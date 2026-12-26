@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { ClipboardList, TriangleAlert } from 'lucide-react';
+import { formatCode } from '../../core/format';
 import { getOrgRepository } from '../../core/org';
 import {
   getEnrollmentRepository,
@@ -191,7 +192,7 @@ export function Applications() {
             <section className="as-card" key={application.applicationId}>
               <div className="as-card__head">
                 <h2 className="as-h3">
-                  {application.nameAr} <bdi dir="ltr" className="as-xs as-faint">{application.reference}</bdi>
+                  {application.nameAr} <bdi dir="ltr" className="as-xs as-faint">{formatCode(application.reference)}</bdi>
                 </h2>
                 <span
                   className={`as-badge as-badge--${

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { getAuthProvider } from '../../core/auth';
 import { getMembersRepository } from '../../core/members';
 import { getOrgRepository } from '../../core/org';
+import { formatNumber } from '../../core/format';
 import { PORTALS, type PortalId } from '../portals';
 
 interface Live {
@@ -15,7 +16,13 @@ interface Live {
   readable: boolean;
 }
 
-type State = { kind: 'loading' } | { kind: 'ready'; live: Live } | { kind: 'unavailable' };
+type State =
+  | { kind: 'loading' }
+  | { kind: 'ready'; live: Live }
+  /** No backend configured at all in this build. */
+  | { kind: 'not_configured' }
+  /** Configured, but the read failed or the session is missing: say that, not "no backend". */
+  | { kind: 'unreadable'; reason: 'no_session' | 'error' };
 
 /**
  * Portal home.
@@ -36,7 +43,7 @@ export function PortalHome({ portal }: { portal: PortalId }) {
     const membersRepo = getMembersRepository();
 
     if (!orgRepo.isConfigured) {
-      setState({ kind: 'unavailable' });
+      setState({ kind: 'not_configured' });
       return;
     }
 
@@ -46,7 +53,9 @@ export function PortalHome({ portal }: { portal: PortalId }) {
       const members = await membersRepo.search({ limit: 1 });
       if (!alive) return;
       if (!org.ok) {
-        setState({ kind: 'unavailable' });
+        // The backend exists; the read did not succeed. Saying "not connected" here would
+        // contradict the session the visitor is holding.
+        setState({ kind: 'unreadable', reason: org.reason === 'no_session' ? 'no_session' : 'error' });
         return;
       }
       const sections = new Set(org.snapshot.rows.map((row) => row.sectionId)).size;
@@ -80,10 +89,21 @@ export function PortalHome({ portal }: { portal: PortalId }) {
 
       {state.kind === 'loading' ? <p className="as-sm as-muted">{t('page.loading')}</p> : null}
 
-      {state.kind === 'unavailable' ? (
+      {state.kind === 'not_configured' ? (
         <div className="as-state">
           <div className="as-state__title">{t('status.backendNotConfigured')}</div>
           <p className="as-state__body">{t('status.backendNotConfiguredBody')}</p>
+        </div>
+      ) : null}
+
+      {state.kind === 'unreadable' ? (
+        <div className="as-state">
+          <div className="as-state__title">
+            {state.reason === 'no_session' ? t('home.needSession') : t('home.readFailed')}
+          </div>
+          <p className="as-state__body">
+            {state.reason === 'no_session' ? t('home.needSessionBody') : t('home.readFailedBody')}
+          </p>
         </div>
       ) : null}
 
@@ -105,19 +125,19 @@ export function PortalHome({ portal }: { portal: PortalId }) {
             <div className="as-metrics" data-testid="live-metrics">
               <div className="as-metric">
                 <span className="as-metric__label">{t('org.metrics.sections')}</span>
-                <span className="as-metric__value">{state.live.sections}</span>
+                <span className="as-metric__value">{formatNumber(state.live.sections)}</span>
               </div>
               <div className="as-metric">
                 <span className="as-metric__label">{t('org.metrics.units')}</span>
-                <span className="as-metric__value">{state.live.units}</span>
+                <span className="as-metric__value">{formatNumber(state.live.units)}</span>
               </div>
               <div className="as-metric">
                 <span className="as-metric__label">{t('org.metrics.members')}</span>
-                <span className="as-metric__value">{state.live.members}</span>
+                <span className="as-metric__value">{formatNumber(state.live.members)}</span>
               </div>
               <div className="as-metric">
                 <span className="as-metric__label">{t('org.metrics.undefinedPositions')}</span>
-                <span className="as-metric__value">{state.live.undefinedPosts}</span>
+                <span className="as-metric__value">{formatNumber(state.live.undefinedPosts)}</span>
               </div>
             </div>
           )}

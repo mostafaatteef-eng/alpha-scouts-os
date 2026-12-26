@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { Network, TriangleAlert } from 'lucide-react';
+import { formatNumber } from '../../core/format';
 import {
   getOrgRepository,
   type OrgFailureReason,
@@ -183,21 +184,21 @@ export function Organization() {
           <div className="as-metrics" data-testid="org-summary">
             <div className="as-metric">
               <span className="as-metric__label">{t('org.metrics.sections')}</span>
-              <span className="as-metric__value">{sections.length}</span>
+              <span className="as-metric__value">{formatNumber(sections.length)}</span>
             </div>
             <div className="as-metric">
               <span className="as-metric__label">{t('org.metrics.units')}</span>
-              <span className="as-metric__value">{units.length}</span>
+              <span className="as-metric__value">{formatNumber(units.length)}</span>
             </div>
             <div className="as-metric">
               <span className="as-metric__label">{t('org.metrics.members')}</span>
               <span className="as-metric__value">
-                {units.reduce((total, unit) => total + unit.activeMembers, 0)}
+                {formatNumber(units.reduce((total, unit) => total + unit.activeMembers, 0))}
               </span>
             </div>
             <div className="as-metric">
               <span className="as-metric__label">{t('org.metrics.undefinedPositions')}</span>
-              <span className="as-metric__value">{undefinedPositions.length}</span>
+              <span className="as-metric__value">{formatNumber(undefinedPositions.length)}</span>
             </div>
           </div>
 
@@ -240,11 +241,11 @@ export function Organization() {
                                 {/* bdi keeps "18/24" reading left to right inside an RTL cell:
                                     without it the slash reorders the two numbers. */}
                                 <bdi dir="ltr">
-                                  {unit.activeMembers}/{unit.capacity}
+                                  {formatNumber(unit.activeMembers)}/{formatNumber(unit.capacity)}
                                 </bdi>
                               </td>
                               <td className="as-num" data-col="optional">
-                                {unit.subunits}
+                                {formatNumber(unit.subunits)}
                               </td>
                               <td>
                                 {unit.capacityLeft <= 0 ? (

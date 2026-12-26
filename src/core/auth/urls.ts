@@ -12,12 +12,34 @@ export function appBaseUrl(): string {
 
 const RETURN_KEY = 'asos.returnTo';
 
+/**
+ * True when the page was loaded by the identity provider coming back: PKCE returns `?code=`, the
+ * implicit flow returns tokens in the fragment. On that load the gate must NOT overwrite the
+ * remembered route with wherever the router happened to land first.
+ */
+export function isProviderReturn(search = window.location.search, hash = window.location.hash): boolean {
+  return /(?:^|[?&])code=/.test(search) || /access_token=|error_description=/.test(hash);
+}
+
 /** Remembers the route the visitor was on, so the gate can put them back after sign-in. */
 export function rememberReturnRoute(route: string): void {
   try {
     if (route.startsWith('#/')) sessionStorage.setItem(RETURN_KEY, route);
   } catch {
     /* storage can be unavailable; the flow then simply returns to the portal home */
+  }
+}
+
+/**
+ * True when a route is already remembered. The gate must not overwrite it on its first pass: after
+ * an OAuth return the router lands on /admin before the session exists, and overwriting there is
+ * exactly what lost the visitor's page.
+ */
+export function hasReturnRoute(): boolean {
+  try {
+    return Boolean(sessionStorage.getItem(RETURN_KEY));
+  } catch {
+    return false;
   }
 }
 

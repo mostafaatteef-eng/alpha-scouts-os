@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { TriangleAlert, Users } from 'lucide-react';
+import { formatCode, formatNumber } from '../../core/format';
 import {
   getMembersRepository,
   type MemberStatus,
@@ -132,7 +133,12 @@ export function Members() {
       ) : (
         <>
           <p className="as-xs as-faint" data-testid="members-count">
-            {t('members.showing', { shown: state.page.rows.length, total: state.page.total })}
+            <bdi dir="ltr">
+              {t('members.showing', {
+                shown: formatNumber(state.page.rows.length),
+                total: formatNumber(state.page.total),
+              })}
+            </bdi>
           </p>
           <div className="as-tablewrap">
             <table className="as-table as-table--compact">
@@ -157,7 +163,7 @@ export function Members() {
                       ) : null}
                     </td>
                     <td>
-                      <bdi dir="ltr">{member.scoutCode}</bdi>
+                      <bdi dir="ltr">{formatCode(member.scoutCode)}</bdi>
                     </td>
                     <td data-col="optional">{name(member.stageNameAr, member.stageNameEn)}</td>
                     <td>{name(member.unitNameAr, member.unitNameEn)}</td>

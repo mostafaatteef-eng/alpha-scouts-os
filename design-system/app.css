@@ -44,6 +44,8 @@ a { color: var(--as-primary); text-underline-offset: 3px; }
 .as-muted { color: var(--as-ink-2); }
 .as-faint { color: var(--as-ink-3); }
 .as-num { font-variant-numeric: tabular-nums; }
+/* Western digits with fixed advance widths, so columns of figures line up in both directions. */
+.as-table th, .as-table td, .as-metric__value, .as-badge, time { font-variant-numeric: tabular-nums; }
 
 /* ---- buttons ------------------------------------------------------------ */
 .as-btn {

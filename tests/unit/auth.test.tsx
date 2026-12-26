@@ -69,7 +69,7 @@ describe('membership-number sign-in form', () => {
     render(<Login />);
     await user.click(screen.getByRole('button', { name: 'تسجيل الدخول' }));
     expect(await screen.findByText('أدخل رقم العضوية')).toBeInTheDocument();
-    expect(screen.getByText('كلمة المرور ٨ أحرف على الأقل')).toBeInTheDocument();
+    expect(screen.getByText('كلمة المرور 8 أحرف على الأقل')).toBeInTheDocument();
   });
 
   it('states that sign-in is unavailable instead of pretending it worked', async () => {

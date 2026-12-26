@@ -4,6 +4,28 @@ Format follows Keep a Changelog. Versions are stages; the project is pre-release
 
 ---
 
+## [Stage 10] — 2026-12-26 — digits policy: 0123 everywhere, from one switch
+
+### Added
+- `src/core/format`: the only place a number, date or money value is formatted. The locale is pinned
+  to Latin digits, so Arabic screens show `1,028` and never Arabic-Indic numerals. `formatCode`
+  normalises an identifier that arrives with Arabic-Indic digits.
+- `font-variant-numeric: tabular-nums` on tables, metrics and badges, so columns of figures align in
+  both directions.
+- Two guards: a unit test fails if any Arabic-Indic digit appears in `src/` or `design-system/`, and
+  another asserts the formatters emit Latin digits.
+
+### Changed
+- The one Arabic-Indic numeral in the UI copy became "8" in "8 أحرف".
+- Organisation, members, applications and the dashboard render through the formatters, with `<bdi>`
+  around mixed values so RTL cannot reorder them.
+
+### Verified
+- Unit **53/53**, typecheck clean. Visual check: `digits-org-desktop.png` shows 1,028 members,
+  987/1,024 capacity and aligned numeric columns in an RTL table.
+
+---
+
 ## [Stage 9] — 2026-12-26 — public wrappers for the sign-in path; provisioning over a direct connection
 
 ### Fixed

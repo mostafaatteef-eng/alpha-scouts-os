@@ -40,7 +40,8 @@
     "toggleTheme": "Dark mode",
     "toggleThemeLight": "Light mode",
     "toggleLanguage": "العربية",
-    "toggleLanguageAr": "English"
+    "toggleLanguageAr": "English",
+    "signOut": "Sign out"
   },
   "table": {
     "member": "Member",
@@ -251,6 +252,10 @@
     "signedOut": "No session",
     "nothingYet": "Nothing to show yet",
     "nothingYetBody": "The backend is reachable, but this account can see no structure and no members. Numbers appear only when they exist.",
-    "partial": "Some figures are not available to your permissions; they show as zero rather than a guess."
+    "partial": "Some figures are not available to your permissions; they show as zero rather than a guess.",
+    "needSession": "Sign-in required",
+    "needSessionBody": "The backend is reachable but there is no session. Sign in to see the figures.",
+    "readFailed": "The data could not be read",
+    "readFailedBody": "The backend is reachable and the session exists, but the read failed. No figures are shown rather than wrong ones."
   }
 }

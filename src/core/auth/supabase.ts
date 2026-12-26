@@ -84,6 +84,31 @@ export class SupabaseAuthProvider implements AuthProvider {
     await this.client.auth.signOut();
   }
 
+  onSessionChange(listener: (session: AuthSession | null) => void): () => void {
+    const { data } = this.client.auth.onAuthStateChange((_event, session) => {
+      listener(
+        session
+          ? {
+              userId: session.user.id,
+              expiresAt: new Date((session.expires_at ?? 0) * 1000).toISOString(),
+              verified: true,
+            }
+          : null,
+      );
+    });
+    return () => data.subscription.unsubscribe();
+  }
+
+  /** The signed-in account, for the header. */
+  async getAccount(): Promise<{ email: string | null; name: string | null } | null> {
+    const { data } = await this.client.auth.getUser();
+    if (!data.user) return null;
+    return {
+      email: data.user.email ?? null,
+      name: (data.user.user_metadata?.full_name_ar as string | undefined) ?? null,
+    };
+  }
+
   async getSession(): Promise<AuthSession | null> {
     const { data } = await this.client.auth.getSession();
     const session = data.session;

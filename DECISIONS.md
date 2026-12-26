@@ -221,3 +221,10 @@ Stage 0 decisions were all open. **ADR-021 to ADR-023 were made in stage 1**, an
 **Decision:** `--as-ink-3` moved from `#6f7d7a` to `#556460`, and form controls use a new `--as-field-line` (`#847a6e` light, `#5d7476` dark).
 **Why:** measured — `#6f7d7a` is 3.20:1 on paper and 4.29:1 on white, both under AA for small text, and it is used in eleven user-facing places. `#556460` measures 4.63 and 6.22. The old input border (`--as-line-strong`) was 1.50:1, under the 3:1 that WCAG 1.4.11 requires for a control boundary; `#847a6e` measures 3.13 on paper, 4.21 on white and 3.62 on the tinted surface.
 **Reversal cost:** none.
+
+### ADR-031 — Western digits (0123) everywhere, one switch
+**Status:** confirmed · 2026-12-26 (the owner chose 0123 over ٠١٢٣)
+**Decision:** every figure in the interface uses Latin digits - membership numbers, phones, dates, amounts, counters, page numbers, position codes. `src/core/format` is the only place that formats a number, a date or money, and it pins the locale to Latin digits. Tables, metrics and badges use `font-variant-numeric: tabular-nums` so columns of figures line up.
+**Why:** one numeral system across Arabic and English reads as one product; mixing them is the most common defect in Arabic interfaces. Pinning it in one module means the printed reports can switch later by changing that file, not by editing screens.
+**Enforcement:** a unit test fails the suite if any Arabic-Indic digit appears in `src/` or `design-system/`, and another asserts the formatters emit Latin digits.
+**Reversal cost:** one file.

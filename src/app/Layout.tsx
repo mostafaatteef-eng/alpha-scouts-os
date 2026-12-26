@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { getAuthProvider } from '../core/auth';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
@@ -19,12 +21,46 @@ export function Layout() {
   const { t, i18n } = useTranslation();
   const location = useLocation();
   const [theme, setTheme] = useState<Theme>('light');
+  const navigate = useNavigate();
+  const [account, setAccount] = useState<{ email: string | null; name: string | null } | null>(null);
+  const auth = getAuthProvider();
   const locale: Locale = i18n.language === 'en' ? 'en' : 'ar';
   const portal = PORTALS[portalForPath(location.pathname)];
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
   }, [theme]);
+
+  // Who is signed in, and a way out. Without this the header never showed an identity, so a
+  // visitor could not tell whether they were signed in, or as whom.
+  useEffect(() => {
+    if (!auth.isConfigured) return;
+    let alive = true;
+    const load = () => {
+      void auth.getAccount?.().then((value) => {
+        if (alive) setAccount(value ?? null);
+      });
+    };
+    void auth.getSession().then((session) => {
+      if (alive && session) load();
+    });
+    const unsubscribe = auth.onSessionChange((session) => {
+      if (!alive) return;
+      if (session) load();
+      else setAccount(null);
+    });
+    return () => {
+      alive = false;
+      unsubscribe();
+    };
+  }, [auth]);
+
+  const signOut = useCallback(() => {
+    void auth.signOut().then(() => {
+      setAccount(null);
+      navigate('/login', { replace: true });
+    });
+  }, [auth, navigate]);
 
   const toggleTheme = useCallback(() => setTheme((c) => (c === 'light' ? 'dark' : 'light')), []);
   const toggleLocale = useCallback(() => {
@@ -68,6 +104,16 @@ export function Layout() {
           <button className="as-btn as-btn--sm" type="button" onClick={toggleTheme}>
             {theme === 'light' ? t('actions.toggleTheme') : t('actions.toggleThemeLight')}
           </button>
+          {account ? (
+            <div className="as-toolbar" style={{ gap: 'var(--as-2)' }} data-testid="account">
+              <bdi dir="ltr" className="as-xs as-muted">
+                {account.name ?? account.email ?? ''}
+              </bdi>
+              <button className="as-btn as-btn--sm" type="button" onClick={signOut}>
+                {t('actions.signOut')}
+              </button>
+            </div>
+          ) : null}
         </header>
         <main className="as-content">
           <Outlet />

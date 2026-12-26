@@ -30,7 +30,7 @@ test('an empty sign-in attempt is refused by validation, not by the network', as
   await page.goto('/#/login');
   await page.getByRole('button', { name: 'تسجيل الدخول' }).click();
   await expect(page.getByText('أدخل رقم العضوية')).toBeVisible();
-  await expect(page.getByText('كلمة المرور ٨ أحرف على الأقل')).toBeVisible();
+  await expect(page.getByText('كلمة المرور 8 أحرف على الأقل')).toBeVisible();
 });
 
 for (const [route, heading] of [

@@ -7,6 +7,7 @@ import { Organization } from './pages/Organization';
 import { Members } from './pages/Members';
 import { Applications } from './pages/Applications';
 import { RequireSession } from './RequireSession';
+import { DesignPreview } from '../design/DesignPreview';
 
 /**
  * Hash routing keeps the static build deployable on any host without rewrite
@@ -15,6 +16,9 @@ import { RequireSession } from './RequireSession';
  */
 export const router = createHashRouter([
   { path: '/login', element: <Login /> },
+  // Design review surface: a development page, outside the session gate and outside the portals.
+  { path: '/design/:direction/:screen', element: <DesignPreview /> },
+  { path: '/design', element: <DesignPreview /> },
   {
     path: '/',
     element: <Layout />,

@@ -26,6 +26,10 @@ export class UnconfiguredAuthProvider implements AuthProvider {
     return Promise.resolve();
   }
 
+  onSessionChange(): () => void {
+    return () => {};
+  }
+
   async getSession(): Promise<AuthSession | null> {
     return null;
   }
