@@ -72,6 +72,7 @@ export const router = createHashRouter([
       ...(import.meta.env.DEV ? [{ path: 'dev/activity-form', element: <ActivityFormPreview /> }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/dashboard', element: <DashboardPreview /> }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/members', element: <MembersPreview /> }] : []),
+      ...(import.meta.env.DEV ? [{ path: 'dev/signed-in', element: <DashboardPreview /> }] : []),
       { path: '*', element: <NotFound /> },
     ],
   },

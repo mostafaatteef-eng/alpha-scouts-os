@@ -13,7 +13,7 @@ import { setEnrollmentRepository, type EnrollmentRepository } from '../../core/e
  * captured. It is a fixture, not a second copy of the screen: the component rendered below is the
  * one that runs at /admin, and the route exists only in a development build.
  */
-const ORG: OrgRepository = {
+const makeOrg = (empty: boolean): OrgRepository => ({
   isConfigured: true,
   async load() {
     return {
@@ -25,7 +25,7 @@ const ORG: OrgRepository = {
           nameAr: 'مجموعات ألفا الكشفية والإرشادية',
           nameEn: 'Alpha Scouts and Guides Groups',
         },
-        rows: Array.from({ length: 12 }, (_, i) => ({
+        rows: empty ? [] : Array.from({ length: 12 }, (_, i) => ({
           sectionId: 's1', sectionCode: 's1', sectionNameAr: 'قطاع', sectionNameEn: 'Sector', sectionSynthetic: false,
           stageId: 'st', stageCode: 'kashafa', stageNameAr: 'الكشافة', stageNameEn: 'Scouts', stageGender: 'male' as const,
           unitId: `u${i}`, unitCode: `U-${i}`, unitNameAr: `فرقة ${i}`, unitNameEn: `Unit ${i}`,
@@ -36,7 +36,7 @@ const ORG: OrgRepository = {
       },
     };
   },
-};
+});
 
 const member = (id: number, stageCode: string, stageNameAr: string, status: 'active' | 'applicant') => ({
   memberId: `m${id}`, scoutCode: `AS-${id}`, nameAr: `عضو ${id}`, nameEn: null,
@@ -44,10 +44,10 @@ const member = (id: number, stageCode: string, stageNameAr: string, status: 'act
   stageCode, stageNameAr, stageNameEn: stageNameAr, unitCode: 'U-1', unitNameAr: 'فرقة أ', unitNameEn: 'Unit A', synthetic: false,
 });
 
-const MEMBERS: MembersRepository = {
+const makeMembers = (empty: boolean): MembersRepository => ({
   isConfigured: true,
   async search() {
-    const rows = [
+    const rows = empty ? [] : [
       ...Array.from({ length: 128 }, (_, i) => member(i, 'ashbal', 'الأشبال', 'active')),
       ...Array.from({ length: 142 }, (_, i) => member(200 + i, 'kashafa', 'الكشافة', 'active')),
       ...Array.from({ length: 84 }, (_, i) => member(400 + i, 'kashaf-motaqadem', 'الكشاف المتقدم', 'active')),
@@ -55,14 +55,14 @@ const MEMBERS: MembersRepository = {
       ...Array.from({ length: 23 }, (_, i) => member(800 + i, 'baraem', 'البراعم', 'active')),
       ...Array.from({ length: 17 }, (_, i) => member(900 + i, 'kashafa', 'الكشافة', 'applicant')),
     ];
-    return { ok: true, page: { rows, total: 445 } };
+    return { ok: true, page: { rows, total: empty ? 0 : 445 } };
   },
-};
+});
 
-const ACTIVITIES: ActivitiesRepository = {
+const makeActivities = (empty: boolean): ActivitiesRepository => ({
   isConfigured: true,
   async list() {
-    const rows = [
+    const rows = empty ? [] : [
       { activityId: 'a1', titleAr: 'رحلة نصف الموسم', kind: 'trip', status: 'open' as const, startsAt: '2027-01-09T07:30:00Z', endsAt: null, location: 'وادي دجلة', capacity: 40, registered: 34, remaining: 6, unitNameAr: 'فرقة أ', responsibleName: 'أ. منى سعيد', costMinor: 45000 },
       { activityId: 'a2', titleAr: 'معسكر القادة', kind: 'camp', status: 'approved' as const, startsAt: '2027-01-23T09:00:00Z', endsAt: null, location: 'مركز التدريب', capacity: 24, registered: 0, remaining: 24, unitNameAr: 'فرقة ب', responsibleName: 'أ. كريم فؤاد', costMinor: 0 },
       { activityId: 'a3', titleAr: 'يوم الخدمة المجتمعية', kind: 'service', status: 'open' as const, startsAt: '2027-02-06T08:00:00Z', endsAt: null, location: 'حي المعادي', capacity: 60, registered: 12, remaining: 48, unitNameAr: null, responsibleName: 'أ. هدى مصطفى', costMinor: 0 },
@@ -71,14 +71,14 @@ const ACTIVITIES: ActivitiesRepository = {
     ];
     return { ok: true, page: { rows, total: rows.length } };
   },
-};
+});
 
-const ENROLLMENT: EnrollmentRepository = {
+const makeEnrollment = (empty: boolean): EnrollmentRepository => ({
   isConfigured: true,
   async list() {
     return {
       ok: true,
-      rows: Array.from({ length: 17 }, (_, i) => ({
+      rows: empty ? [] : Array.from({ length: 17 }, (_, i) => ({
         applicationId: `ap${i}`, reference: `APP-${i}`, nameAr: 'طفل', gender: 'male' as const, birthDate: '2013-01-01',
         stageNameAr: 'الأشبال', unitNameAr: null, guardianName: 'ولي أمر', guardianPhone: '01000000000',
         status: 'submitted' as const, submittedAt: '2026-12-20T10:00:00Z', synthetic: false,
@@ -92,15 +92,19 @@ const ENROLLMENT: EnrollmentRepository = {
   async submit() {
     return { ok: false, reason: 'server_refused', messageKey: 'applications.states.error' };
   },
-};
+});
+
+/** `#/dev/dashboard?empty=1` renders the same screen against empty fixtures. */
+const isEmpty = () => new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('empty') === '1';
 
 export function DashboardPreview() {
   const [ready, setReady] = useState(false);
+  const empty = isEmpty();
   useEffect(() => {
-    setOrgRepository(ORG);
-    setMembersRepository(MEMBERS);
-    setActivitiesRepository(ACTIVITIES);
-    setEnrollmentRepository(ENROLLMENT);
+    setOrgRepository(makeOrg(empty));
+    setMembersRepository(makeMembers(empty));
+    setActivitiesRepository(makeActivities(empty));
+    setEnrollmentRepository(makeEnrollment(empty));
     setReady(true);
     return () => {
       setOrgRepository(null);

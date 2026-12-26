@@ -32,12 +32,21 @@ const STUB: MembersRepository = {
   },
 };
 
+/** `#/dev/members?empty=1` renders the registry against an empty page. */
+const EMPTY: MembersRepository = {
+  isConfigured: true,
+  async search() {
+    return { ok: true, page: { rows: [], total: 0 } };
+  },
+};
+
 export function MembersPreview() {
   const [ready, setReady] = useState(false);
+  const empty = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('empty') === '1';
   useEffect(() => {
-    setMembersRepository(STUB);
+    setMembersRepository(empty ? EMPTY : STUB);
     setReady(true);
     return () => setMembersRepository(null);
-  }, []);
+  }, [empty]);
   return ready ? <Members /> : null;
 }

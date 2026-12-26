@@ -601,7 +601,12 @@ check('wrappers: all five exist in public', wrapperRows.length === 5, wrapperRow
 const definerOnes = wrapperRows.filter((r) => r.prosecdef).map((r) => r.proname);
 check('wrappers: every wrapper is SECURITY INVOKER', definerOnes.length === 0, definerOnes.join(',') || 'none is definer');
 check('wrappers: authenticated may execute all five', wrapperRows.every((r) => r.auth_exec === true), JSON.stringify(wrapperRows.map((r) => [r.proname, r.auth_exec])));
-check('wrappers: anon may execute none', wrapperRows.every((r) => r.anon_exec === false), JSON.stringify(wrapperRows.filter((r) => r.anon_exec).map((r) => r.proname)));
+// One wrapper is open to an anonymous caller on purpose: `submit_application` is the public
+// enrolment window, and a public window with no session cannot exist otherwise. Everything else
+// is closed to anon, including deciding an application.
+const anonOpen = wrapperRows.filter((r) => r.anon_exec).map((r) => r.proname).sort();
+check('wrappers: only the public enrolment window is open to anon',
+  JSON.stringify(anonOpen) === JSON.stringify(['submit_application']), anonOpen.join(',') || 'none');
 check('wrappers: PUBLIC (the implicit grant) holds none', wrapperRows.every((r) => r.public_exec === false), JSON.stringify(wrapperRows.filter((r) => r.public_exec).map((r) => r.proname)));
 
 const asRpc = (userId, sql, params) => asUser(userId, async () => q(sql, params));
@@ -848,9 +853,16 @@ const acl = await q(
   `select count(*)::int as public_grants
      from pg_proc p, aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
     where p.pronamespace = 'app'::regnamespace
-      and p.proname in ('list_activities','create_activity','update_activity_draft')
+      and p.proname in ('list_activities','create_activity','update_activity_draft',
+                        'org_tree','search_members','pending_applications','submit_application','decide_application')
       and a.grantee = 0 and a.privilege_type = 'EXECUTE'`);
-check('grants: no app function is executable by PUBLIC', acl[0]?.public_grants === 0, String(acl[0]?.public_grants));
+check('grants: no function is executable by PUBLIC', acl[0]?.public_grants === 0, String(acl[0]?.public_grants));
+
+// submit_application is the exception on purpose: the public enrolment window has no session.
+const anonSubmit = await q(`select has_function_privilege('anon', 'public.submit_application(uuid,jsonb)', 'execute') as ok`);
+check('grants: the public enrolment function is open to an anonymous caller', anonSubmit[0]?.ok === true, String(anonSubmit[0]?.ok));
+const anonDecide = await q(`select has_function_privilege('anon', 'public.decide_application(uuid,text,text)', 'execute') as ok`);
+check('grants: deciding an application is not open to an anonymous caller', anonDecide[0]?.ok === false, String(anonDecide[0]?.ok));
 
 const aclRoles = await q(
   `select has_function_privilege('anon', 'app.list_activities(uuid,text,text,date,date)', 'execute') as anon_list,

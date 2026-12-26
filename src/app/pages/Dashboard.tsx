@@ -289,7 +289,9 @@ function Body({ data, arabic }: { data: Data; arabic: boolean }) {
       </div>
 
       {decisions.length === 0 ? (
-        <p className="dsh-allclear">{t('dashboard.todo.empty')}</p>
+        <p className="dsh-allclear">
+          <b>{t('dashboard.todo.title')}:</b> {t('dashboard.todo.empty')}
+        </p>
       ) : (
       <section className="dsh-card dsh-panel" aria-labelledby="dsh-todo">
         <header className="dsh-panel__head">
