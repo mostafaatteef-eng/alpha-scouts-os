@@ -433,6 +433,77 @@ check('registry: the member card carries no health field',
 const cardDenied = await asUser(leaderA, async () => q(`select * from app.member_card($1)`, [mB]));
 check('registry: a leader cannot read a member card outside their unit', cardDenied.length === 0);
 
+
+// ---------------------------------------------------------------- enrolment
+const directInsert = await asUser(admin, async () => {
+  try {
+    await q(`insert into members (organization_id,scout_code,first_name_ar,last_name_ar,gender,birth_date,stage_id,unit_id,status)
+      values ($1,'CHOSEN-1','س','ص','male','2015-03-03',$2,$3,'active')`, [org, stM, uA]);
+    return 'allowed';
+  } catch { return 'denied'; }
+});
+check('enrolment: a client cannot insert a member with a number it chose', directInsert === 'denied', directInsert);
+
+const submitted = await asUser(admin, async () => q(`select * from app.submit_application($1, $2::jsonb)`, [org, JSON.stringify({
+  first_name_ar: 'يوسف', last_name_ar: 'حسن', gender: 'male', birth_date: '2016-04-04',
+  guardian_name: 'حسن محمود', guardian_phone: '+201000000009', guardian_relation: 'father',
+  requested_stage_id: stM, requested_unit_id: uA,
+})]));
+check('enrolment: an application is recorded with a reference', /^APP-\d{4}-\d{4}$/.test(submitted[0].reference), submitted[0].reference);
+const appId = submitted[0].application_id;
+
+const submitDenied = await asUser(parent, async () => {
+  try { await q(`select * from app.submit_application($1, '{}'::jsonb)`, [org]); return 'allowed'; } catch { return 'denied'; }
+});
+check('enrolment: recording an application needs the permission', submitDenied === 'denied', submitDenied);
+
+const decideDenied = await asUser(leaderA, async () => {
+  try { await q(`select * from app.decide_application($1, 'approved', 'ok')`, [appId]); return 'allowed'; } catch { return 'denied'; }
+});
+check('enrolment: a leader cannot decide an application', decideDenied === 'denied', decideDenied);
+
+await expectError('enrolment: a decision needs a reason',
+  `select * from app.decide_application($1, 'approved', '   ')`, [appId]);
+
+const approved = await asUser(admin, async () => q(`select * from app.decide_application($1, 'approved', 'المقابلة تمت والملف مكتمل')`, [appId]));
+check('enrolment: approval creates a member with an issued number',
+  /^AS-\d{4}$/.test(approved[0].membership_number ?? ''), approved[0].membership_number);
+
+const decisionRow = await q(`select d.decision, d.reason, d.decided_by, d.membership_number, a.status
+  from application_decisions d join applications a on a.id = d.application_id where d.application_id = $1`, [appId]);
+check('enrolment: the approval is its own record with who, when and why',
+  decisionRow.length === 1 && decisionRow[0].decided_by === admin && decisionRow[0].decision === 'approved'
+  && decisionRow[0].reason.length > 0 && decisionRow[0].status === 'approved', JSON.stringify(decisionRow[0]));
+const created = await q(`select m.id, m.status, (select count(*)::int from member_guardians mg where mg.member_id = m.id) as guardians
+  from members m where m.scout_code = $1`, [approved[0].membership_number]);
+check('enrolment: the approved applicant becomes an active member with a guardian link',
+  created.length === 1 && created[0].status === 'active' && created[0].guardians === 1, JSON.stringify(created));
+
+await expectError('enrolment: an application cannot be decided twice',
+  `select * from app.decide_application($1, 'rejected', 'late change of mind')`, [appId]);
+await expectError('enrolment: a decision record cannot be edited',
+  `update application_decisions set reason = 'changed' where application_id = $1`, [appId]);
+await expectError('enrolment: a decision record cannot be deleted',
+  `delete from application_decisions where application_id = $1`, [appId]);
+
+const rejectedApp = await asUser(admin, async () => q(`select * from app.submit_application($1, $2::jsonb)`, [org, JSON.stringify({
+  first_name_ar: 'سلمى', last_name_ar: 'فؤاد', gender: 'female', birth_date: '2016-05-05',
+  guardian_name: 'فؤاد علي', guardian_phone: '+201000000010', guardian_relation: 'mother',
+  requested_stage_id: stF, requested_unit_id: uB,
+})]));
+const membersBefore = (await q(`select count(*)::int n from members`))[0].n;
+const rejected = await asUser(admin, async () => q(`select * from app.decide_application($1, 'rejected', 'العمر لا يناسب المرحلة')`, [rejectedApp[0].application_id]));
+const membersAfter = (await q(`select count(*)::int n from members`))[0].n;
+check('enrolment: a rejection records the decision and creates no member',
+  rejected[0].member_id === null && membersAfter === membersBefore, `${membersBefore} -> ${membersAfter}`);
+
+const pending = await asUser(admin, async () => q(`select * from app.pending_applications($1, null)`, [org]));
+check('enrolment: the list shows both applications with their decision and decider',
+  pending.length === 2 && pending.every((r) => r.decision !== null && r.decided_by_name !== null),
+  pending.map((r) => `${r.reference}:${r.status}`).join(' '));
+const pendingDenied = await asUser(childUser, async () => q(`select * from app.pending_applications($1, null)`, [org]));
+check('enrolment: a member cannot read the applications list', pendingDenied.length === 0, `${pendingDenied.length} rows`);
+
 // ---------------------------------------------------------------- summary
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {

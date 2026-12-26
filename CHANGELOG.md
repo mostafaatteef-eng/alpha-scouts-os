@@ -4,6 +4,33 @@ Format follows Keep a Changelog. Versions are stages; the project is pre-release
 
 ---
 
+## [Stage 4] — 2026-12-26 — enrolment server side (M03, first half)
+
+### Added
+- `supabase/migrations/0016_enrollment.sql`:
+  - `applications` + `application_decisions` (append-only: the table refuses update and delete
+    even for the database owner). An approval is a record of who decided, when and why, not a
+    status column that can be overwritten.
+  - `app.submit_application(org, jsonb)` - permission-checked, generates the reference.
+  - `app.decide_application(application, decision, reason)` - locks the application row so two
+    approvers cannot both decide, requires a reason, issues the membership number, creates the
+    member and the guardian link, and writes the decision row in one transaction.
+  - `app.guard_member_insert()` - a client cannot insert a member with a number it chose: the
+    number must have been issued by the allocator in the same transaction. `app.import_member`
+    is the only other path, and it records an external number deliberately.
+  - `app.pending_applications(org, status)` read model; RLS with no insert policy on
+    `applications` and no write policy at all on `application_decisions`.
+- No public self-registration path. Opening one is an owner security decision (B-28).
+
+### Verified
+- Database **123/123** (15 new). Typecheck, unit, build and end-to-end suites unchanged and green.
+
+### Not yet built
+- The applications screen and the counter form. They are the next increment; the server side is
+  complete and tested, so the screen has a real function to call rather than a table to write.
+
+---
+
 ## [Stage 3] — 2026-12-26 — members registry (read side)
 
 ### Added

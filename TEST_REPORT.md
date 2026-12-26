@@ -467,3 +467,30 @@ the registry states its real condition and shows no invented names).
 `members-mobile.png`, both in the honest not-connected state (no backend in the test build).
 One styling defect was found and fixed during that review: a configuration state was
 rendered with the red error styling on both the registry and the organisation screens.
+
+
+---
+
+## 19. Enrolment server side (migration 0016) — executed 2026-12-26
+
+**Database: 123 passed, 0 failed** (108 carried, 15 new).
+
+| Check | Result |
+|---|---|
+| A client cannot insert a member with a number it chose | refused |
+| An application is recorded with a reference (`APP-2026-0001`) | pass |
+| Recording an application needs the permission | refused for a guardian |
+| A unit leader cannot decide an application | refused |
+| A decision needs a reason | refused on a blank reason |
+| Approval creates a member with an issued number (`AS-...`) | pass |
+| The approval is its own record: decision, reason, who, membership number, application status | pass |
+| The approved applicant becomes an active member with a guardian link | pass |
+| An application cannot be decided twice | refused |
+| A decision record cannot be edited | refused |
+| A decision record cannot be deleted | refused |
+| A rejection records the decision and creates no member | member count unchanged |
+| The list shows both applications with their decision and decider | pass |
+| A member cannot read the applications list | 0 rows |
+
+The two rules set for this module are therefore enforced in the database: creation runs through a
+function, and approval is its own record.
