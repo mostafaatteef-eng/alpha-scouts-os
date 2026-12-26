@@ -24,6 +24,7 @@ import { formatDateTime, formatMoneyMinor, formatNumber, formatTime } from '../.
 import { getActivityWriter, type ActivityDraftInput, type UnitOption } from '../../core/activities/writes';
 import type { ActivityStatus } from '../../core/activities';
 import { ActivityFieldsSection } from './ActivityFieldsSection';
+import { DateField } from '../components/DateField';
 import './activity-form.css';
 
 /**
@@ -487,13 +488,11 @@ export function ActivityForm() {
                   error={errors.startsAt ? t(errors.startsAt) : undefined}
                   id="af-start"
                 >
-                  <input
+                  <DateField
                     id="af-start"
-                    type="datetime-local"
-                    className="as-input af-input--date"
+                    label={t('activities.form.fields.startsAt')}
                     value={form.startsAt}
-                    aria-invalid={errors.startsAt ? true : undefined}
-                    onChange={(event) => update({ startsAt: event.target.value })}
+                    onChange={(value) => update({ startsAt: value })}
                   />
                 </Field>
                 {form.startsAt ? (
@@ -505,13 +504,11 @@ export function ActivityForm() {
                   error={errors.endsAt ? t(errors.endsAt) : undefined}
                   id="af-end"
                 >
-                  <input
+                  <DateField
                     id="af-end"
-                    type="datetime-local"
-                    className="as-input af-input--date"
+                    label={t('activities.form.fields.endsAt')}
                     value={form.endsAt}
-                    aria-invalid={errors.endsAt ? true : undefined}
-                    onChange={(event) => update({ endsAt: event.target.value })}
+                    onChange={(value) => update({ endsAt: value })}
                   />
                 </Field>
                 {form.endsAt ? (

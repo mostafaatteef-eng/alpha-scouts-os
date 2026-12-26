@@ -933,8 +933,34 @@ clean; whitespace 236 files.
 | The register lists the unit members with their recorded state | PASS |
 | The meeting list says what is recorded and whether recording is open | PASS |
 
-Totals: **503 DB checks passed, 0 failed**; Vitest 154/154; tsc 0 errors; build clean; bundle guard clean.
+Totals: **503 DB checks passed, 0 failed**; Vitest 169/169; tsc 0 errors; build clean; bundle guard clean.
 
 **Not done in this round: the leader screen.** The server half is complete and tested; the screen that draws the
 meeting list, the register and the save button is not built, so the leader portal entry stays closed
 (`screen: false`) rather than opening onto a screen that does not exist.
+
+---
+
+## 39. The date field's separators, tested on the rendered text — 2026-12-27
+
+The field draws five boxes with a separator between them, and the separator was chosen by the position of the box it
+followed (`index === 2 ? '' : '/'`). That is right for the three date boxes and wrong for the fourth: the hour and the
+minute were drawn as `16/37`. The unit tests passed, because they tested the value the field produces (`fromParts`),
+not the text a person reads.
+
+| Check | Result |
+|---|---|
+| The rendered field reads `05/03/2027 16:37` at 1440 | PASS |
+| The rendered field reads `05/03/2027 16:37` at 390 | PASS |
+| Each box holds the digits that belong to it | PASS |
+| Editing one box recomposes `2027-04-05T16:37` for the form | PASS |
+| The year box carries the class the stylesheet widens (`df__input--year`) | PASS |
+| The stylesheet has no selector for an id or a placeholder the component does not render | PASS |
+| The hint reads as two balanced lines at 390, with no orphaned word | PASS (measured on the screenshot) |
+
+Totals: **503 DB checks passed, 0 failed**; Vitest 169/169, 23 files; tsc 0 errors; build clean; bundle guard clean;
+whitespace check clean (249 files).
+
+The separator is now one table keyed by position (`{0:'/', 1:'/', 2:' ', 3:':'}`), so a box added later cannot
+inherit the separator of the box before it. The placeholders (`YYYY`, `DD`, `MM`) are gone: they were Latin letters in
+an Arabic field, and the label and the hint already say what each box holds.

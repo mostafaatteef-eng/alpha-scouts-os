@@ -1,5 +1,30 @@
 # CHANGELOG.md — ALPHA SCOUTS OS (ASOS)
 
+## 2026-12-27 — the date field says `16:37`, not `16/37`
+
+- **The separator belongs to the position, not to a second expression**: `{0:'/', 1:'/', 2:' ', 3:':'}` — a slash
+  inside the date, a space between the date and the time, a colon inside the time. The fourth box was drawing the
+  third box's slash, so the hour and the minute read as another date.
+- **A test of the rendered text, not of the value**: the field is rendered with a known value and the boxes are read
+  in order with the separators the component actually drew, which must be exactly `05/03/2027 16:37`. The old tests
+  passed because they only asked what the field produced, and the field produced the right value all along.
+- **The dead selector is gone**: `.df__input#year` matched nothing (the id is `<fieldId>-year`); the year box is
+  widened by `.df__input--year`, a class the component really renders, and a stylesheet test now refuses a selector
+  for an id or a placeholder that no element has.
+- **No Latin placeholders in an Arabic field**: `YYYY`, `DD`, `MM` are gone; the label and the hint say what each box
+  holds, and the hint is balanced so it does not leave one word on its own line.
+
+## 2026-12-27 — the leader centre (slice A), and going back means a new version
+
+- **`/leader`** is open and it is the leader's centre: their unit's meetings with what is recorded and whether
+  recording is open yet, and a form to create one. The unit comes from the units where they hold `attendance.update`,
+  so the list and the permission cannot disagree. The other leader entries stay closed until their screens exist.
+- **Going back to an older version is a new version**: publishing a superseded row is refused by the server, so the
+  workflow screen now offers "go back to this version", which proposes a copy with a reason — the old row keeps its
+  place in the history. The configuration screen already did this through `rollback_configuration`.
+- **No raw server text in an Arabic screen**: a refusal code becomes a sentence in the person's language, and the
+  missing `superseded` status label is added to the workflow screen.
+
 ## 2026-12-27 — recording attendance, one mechanism (0054)
 
 - **The permission is asked on the unit**: `attendance.update` in the unit's scope. A unit leader holds it because

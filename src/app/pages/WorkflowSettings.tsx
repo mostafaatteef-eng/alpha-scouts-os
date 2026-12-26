@@ -99,7 +99,7 @@ export function WorkflowSettings() {
     const result = await repo.propose(draft, reason.trim());
     setBusy(false);
     if (!result.ok) {
-      setProblem(result.message ?? t('workflow.errors.error'));
+      setProblem(t(result.message ?? 'workflow.errors.error'));
       return;
     }
     setProblem(null);
@@ -108,12 +108,27 @@ export function WorkflowSettings() {
     await reload();
   };
 
+  // Going back is a new version, not a second publication of an old one: the old row keeps its place in the history.
+  const revertTo = async (version: WorkflowVersion) => {
+    if (!version.workflow) return;
+    setBusy(true);
+    const result = await repo.propose(version.workflow, t('workflow.revertReason', { revision: formatNumber(version.revision) }));
+    setBusy(false);
+    if (!result.ok) {
+      setProblem(t(result.message ?? 'workflow.errors.error'));
+      return;
+    }
+    setProblem(null);
+    setNotice(t('workflow.notices.reverted'));
+    await reload();
+  };
+
   const publish = async (versionId: string) => {
     setBusy(true);
     const result = await repo.publish(versionId);
     setBusy(false);
     if (!result.ok) {
-      setProblem(result.message ?? t('workflow.errors.error'));
+      setProblem(t(result.message ?? 'workflow.errors.error'));
       return;
     }
     setProblem(null);
@@ -346,7 +361,7 @@ export function WorkflowSettings() {
       <section className="wf-card" aria-label={t('workflow.versionsLabel')}>
         <div className="wf-card__head">
           <h2 className="wf-card__title">{t('workflow.versionsLabel')}</h2>
-          <span className="wf-card__meta" dir="auto">{t('workflow.versionCount', { count: formatNumber(load.versions.length) })}</span>
+          <span className="wf-card__meta" dir="auto">{t('workflow.versionCount', { count: load.versions.length })}</span>
         </div>
         {load.versions.length === 0 ? (
           <p className="wf-empty">{t('workflow.emptyVersions')}</p>
@@ -363,11 +378,24 @@ export function WorkflowSettings() {
                 )}
                 <span className="wf-version__reason">{version.changeReason ?? '—'}</span>
                 <span className="wf-version__edges" dir="auto">
-                  {t('workflow.edgeCount', { count: formatNumber(version.workflow?.edges.length ?? 0) })}
+                  {t('workflow.edgeCount', { count: version.workflow?.edges.length ?? 0 })}
                 </span>
-                {!version.isActive && version.status !== 'published' && (
+                {/* Publishing is for a draft. An older published version is not republished — it is superseded, and
+                    the server refuses to publish it. Going back means a new version that copies its content. */}
+                {!version.isActive && version.status === 'validated' && (
                   <button type="button" className="as-btn as-btn--sm" disabled={busy} onClick={() => void publish(version.id)}>
                     {t('workflow.publish')}
+                  </button>
+                )}
+                {!version.isActive && version.status !== 'validated' && version.workflow && (
+                  <button
+                    type="button"
+                    className="as-btn as-btn--sm"
+                    disabled={busy}
+                    onClick={() => void revertTo(version)}
+                    title={t('workflow.revertHint')}
+                  >
+                    {t('workflow.revert')}
                   </button>
                 )}
               </li>

@@ -1,0 +1,14 @@
+/* Five boxes, in reading order, that behave like one control. */
+.df { display: flex; flex-direction: column; gap: 3px; }
+.df__label { font-size: 11px; font-weight: 600; color: var(--as-ink-3); }
+.df__req { color: var(--as-warn-ink, #8a5a00); }
+.df__boxes { display: flex; align-items: center; gap: 2px; padding: 4px 8px; border: 1px solid var(--as-hairline); border-radius: 8px; background: var(--as-surface); }
+.df.is-invalid .df__boxes { border-color: var(--as-warn-ink, #8a5a00); }
+.df__part { display: inline-flex; align-items: center; }
+.df__input { width: 2.4ch; padding: 3px 0; border: 0; background: transparent; color: var(--as-ink); font-family: inherit; font-size: 13px; font-variant-numeric: tabular-nums; text-align: center; }
+.df__input--year { width: 4.4ch; }
+.df__input:focus { outline: 2px solid var(--as-primary); outline-offset: 1px; border-radius: 4px; }
+.df__sep { color: var(--as-ink-3); font-size: 12px; }
+.df__icon { margin-inline-start: auto; color: var(--as-ink-3); }
+.df__hint { font-size: 11px; color: var(--as-ink-3); text-wrap: balance; }
+.df.is-invalid .df__hint { color: var(--as-warn-ink, #8a5a00); }

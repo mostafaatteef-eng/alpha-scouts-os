@@ -35,7 +35,8 @@
       "money": "Money"
     },
     "activityFields": "Activity fields",
-    "workflow": "Activity workflow"
+    "workflow": "Activity workflow",
+    "centre": "Leader centre"
   },
   "page": {
     "title": "Dashboard",
@@ -1007,7 +1008,6 @@
     "subtitle": "Who may do what. Changing it here changes real permissions on the server, not hidden buttons in the interface.",
     "listLabel": "Roles",
     "editorLabel": "Edit role",
-    "count": "{{count}} active · {{archived}} archived",
     "new": "New role",
     "archived": "Archived",
     "pick": "Pick a role from the list, or start a new one.",
@@ -1076,7 +1076,11 @@
       "body": "{{name}} is assigned to {{count}} active people. Archiving stops it being assigned again; it does not erase who held it.",
       "yes": "Archive anyway",
       "no": "Keep it"
-    }
+    },
+    "count_zero": "No active roles",
+    "count_one": "One active role",
+    "count_other": "{{count}} active roles",
+    "count": "{{count}} active roles"
   },
   "fields": {
     "eyebrow": "Programme",
@@ -1094,8 +1098,6 @@
     "emptyPublished": "No published fields. The form works without custom fields until the first version is published.",
     "emptyEditor": "No fields. Start by adding one.",
     "emptyVersions": "No versions yet.",
-    "versionCount": "{{count}} versions",
-    "fieldCount": "{{count}} fields",
     "columns": {
       "labelAr": "Arabic name",
       "labelEn": "English name",
@@ -1141,7 +1143,8 @@
       "options": "A choice field needs at least one option.",
       "reason": "A reason is required.",
       "forbidden": "Not allowed.",
-      "error": "Something went wrong."
+      "error": "Something went wrong.",
+      "invalid": "The server refused that value; check the fields."
     },
     "states": {
       "loading": "Reading the fields…",
@@ -1158,7 +1161,15 @@
     "saveValues": "Save the fields",
     "saving": "Saving…",
     "valuesSaved": "The fields are saved.",
-    "saveDraftFirst": "The fields are saved once the draft exists."
+    "saveDraftFirst": "The fields are saved once the draft exists.",
+    "fieldCount_zero": "No fields",
+    "fieldCount_one": "One field",
+    "fieldCount_other": "{{count}} fields",
+    "versionCount_zero": "No versions",
+    "versionCount_one": "One version",
+    "versionCount_other": "{{count}} versions",
+    "fieldCount": "{{count}} fields",
+    "versionCount": "{{count}} versions"
   },
   "workflow": {
     "eyebrow": "Governance",
@@ -1196,8 +1207,6 @@
     "publish": "Publish",
     "live": "Live",
     "revision": "Revision {{revision}}",
-    "edgeCount": "{{count}} edges",
-    "versionCount": "{{count}} versions",
     "noPublished": "Nothing published",
     "nothingPublished": "No workflow is published: no activity can change status until one is.",
     "emptyVersions": "No versions yet.",
@@ -1206,11 +1215,13 @@
     "versionStatus": {
       "validated": "Validated draft",
       "published": "Published",
-      "rolled_back": "Rolled back"
+      "rolled_back": "Rolled back",
+      "superseded": "Superseded"
     },
     "notices": {
       "proposed": "The version is saved as a draft.",
-      "published": "The version is published."
+      "published": "The version is published.",
+      "reverted": "A new version with the old content is created. Publish it to apply."
     },
     "errors": {
       "sameStatus": "An edge starts and ends at the same status.",
@@ -1218,7 +1229,9 @@
       "permission": "Every edge needs a permission.",
       "days": "The number of days must be a positive number.",
       "reason": "A reason is required.",
-      "error": "Something went wrong."
+      "error": "Something went wrong.",
+      "forbidden": "This action is not allowed.",
+      "invalid": "The server refused that value; check the fields."
     },
     "states": {
       "loading": "Reading the workflow…",
@@ -1226,6 +1239,67 @@
       "forbidden": "Not allowed.",
       "notConfigured": "This build has no database.",
       "error": "Reading the workflow failed."
-    }
+    },
+    "revert": "Go back to this version",
+    "revertHint": "Creates a new version with this version's content — the history is not rewritten",
+    "revertReason": "Roll back to revision {{revision}}",
+    "edgeCount_zero": "No edges",
+    "edgeCount_one": "One edge",
+    "edgeCount_other": "{{count}} edges",
+    "versionCount_zero": "No versions",
+    "versionCount_one": "One version",
+    "versionCount_other": "{{count}} versions",
+    "edgeCount": "{{count}} edges",
+    "versionCount": "{{count}} versions"
+  },
+  "centre": {
+    "eyebrow": "Daily operations",
+    "title": "Leader centre",
+    "meetingsLabel": "My unit's meetings",
+    "newMeeting": "New meeting",
+    "create": "Create the meeting",
+    "saving": "Saving…",
+    "fields": {
+      "title": "Meeting title",
+      "titlePlaceholder": "e.g. the weekly unit meeting",
+      "startsAt": "When",
+      "place": "Place"
+    },
+    "recorded": "{{done}} of {{total}} recorded",
+    "recordedState": "Register recorded",
+    "notRecorded": "No register yet",
+    "notOpen": "Recording opens when the meeting starts",
+    "emptyMeetings": "No meetings for this unit yet. Start with one.",
+    "registerNext": "The register is the next slice of this work — meetings and creating them work now.",
+    "noUnit": "No unit is linked to your account",
+    "noUnitHint": "The permission to record attendance is held on a unit. If you should be a unit leader, an appointment or a role is what grants it.",
+    "notices": {
+      "created": "The meeting is created."
+    },
+    "errors": {
+      "required": "A title and a time are required.",
+      "error": "Something went wrong."
+    },
+    "states": {
+      "loading": "Reading your meetings…",
+      "noSession": "The session ended. Sign in again.",
+      "forbidden": "Not allowed.",
+      "notConfigured": "This build has no database.",
+      "error": "Reading the meetings failed.",
+      "goToSignIn": "Sign in"
+    },
+    "meetingCount_zero": "No meetings",
+    "meetingCount_one": "One meeting",
+    "meetingCount_other": "{{count}} meetings",
+    "meetingCount": "{{count}} meetings"
+  },
+  "dateField": {
+    "day": "Day",
+    "month": "Month",
+    "year": "Year",
+    "hour": "Hour",
+    "minute": "Minute",
+    "hint": "In order: day/month/year then hour:minute — arrow keys step",
+    "invalid": "The date is incomplete or does not exist"
   }
 }

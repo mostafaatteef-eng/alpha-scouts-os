@@ -10,6 +10,16 @@ function keyPaths(value: unknown, prefix = ''): string[] {
   );
 }
 
+const PLURAL_SUFFIXES = ['_zero', '_one', '_two', '_few', '_many', '_other'];
+
+/** The key paths without the plural suffix, so two locales with different plural systems still compare equal. */
+function baseKeys(paths: string[]): string[] {
+  return [...new Set(paths.map((path) => {
+    const suffix = PLURAL_SUFFIXES.find((candidate) => path.endsWith(candidate));
+    return suffix ? path.slice(0, -suffix.length) : path;
+  }))];
+}
+
 describe('localisation', () => {
   it('Arabic is the default direction and is RTL', () => {
     expect(directionFor('ar')).toBe('rtl');
@@ -19,10 +29,42 @@ describe('localisation', () => {
     expect(directionFor('en')).toBe('ltr');
   });
 
-  it('both locales define exactly the same keys', () => {
-    const arKeys = keyPaths(ar).sort();
-    const enKeys = keyPaths(en).sort();
+  it('both locales define the same keys, and the plural forms are each locale\'s own', () => {
+    // Plural suffixes are CLDR, not translation: Arabic has six forms, English has three, and neither is a gap in the
+    // other. What must match is the base key — a counter that exists in one language and not the other is a missing
+    // translation, and that is what this catches.
+    const arKeys = baseKeys(keyPaths(ar)).sort();
+    const enKeys = baseKeys(keyPaths(en)).sort();
     expect(enKeys).toEqual(arKeys);
+  });
+
+  it('every plural form belongs to a base key that exists in both locales', () => {
+    for (const [locale, tree] of [['ar', ar], ['en', en]] as const) {
+      const keys = keyPaths(tree);
+      for (const key of keys) {
+        const suffix = PLURAL_SUFFIXES.find((candidate) => key.endsWith(candidate));
+        if (!suffix) continue;
+        const base = key.slice(0, -suffix.length);
+        expect(keys, `${locale}: ${key} has no base key`).toContain(base);
+      }
+    }
+  });
+
+  it('Arabic carries all six plural forms for its counters, and English carries one and other', () => {
+    const counters = ['centre.meetingCount', 'workflow.edgeCount', 'workflow.versionCount',
+      'fields.fieldCount', 'fields.versionCount', 'roles.count'];
+    const has = (tree: unknown, path: string) =>
+      path.split('.').reduce<unknown>((acc, part) => (acc as Record<string, unknown> | undefined)?.[part], tree) !== undefined;
+    for (const counter of counters) {
+      for (const suffix of PLURAL_SUFFIXES) expect(has(ar, counter + suffix), `ar ${counter}${suffix}`).toBe(true);
+      for (const suffix of ['_zero', '_one', '_other']) expect(has(en, counter + suffix), `en ${counter}${suffix}`).toBe(true);
+    }
+  });
+
+  it('English says "one meeting", not "1 meetings"', () => {
+    expect(en.centre.meetingCount_one).toBe('One meeting');
+    expect(en.centre.meetingCount_other).toBe('{{count}} meetings');
+    expect(en.centre.meetingCount_zero).toBe('No meetings');
   });
 
   it('no Arabic locale value is empty', () => {

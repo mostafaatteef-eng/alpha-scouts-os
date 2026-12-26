@@ -1,0 +1,43 @@
+/* The leader's centre: their unit's meetings, and creating one. */
+.lc-page { display: flex; flex-direction: column; gap: 14px; }
+.lc-eyebrow { margin: 0 0 6px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: var(--as-ink-3); }
+.lc-title { margin: 0; display: flex; flex-direction: column; gap: 2px; }
+.lc-title__main { font-size: 40px; line-height: 46px; font-weight: 600; color: var(--as-gold-ink); }
+[data-theme="dark"] .lc-title__main { color: var(--as-gold); }
+.lc-title__sub { font-size: 15px; line-height: 21px; font-weight: 500; color: var(--as-ink-2); }
+
+.lc-problem { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--as-warn-soft, #fdf1d8); border: 1px solid var(--as-hairline); font-size: 13px; }
+.lc-notice { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--as-primary-soft); border: 1px solid var(--as-hairline); font-size: 13px; }
+
+.lc-card { background: var(--as-surface); border: 1px solid var(--as-hairline); border-radius: 12px; padding: 14px 16px; box-shadow: var(--as-elev-1); }
+.lc-card__head { display: flex; align-items: center; gap: 10px; margin-block-end: 10px; }
+.lc-card__title { margin: 0; font-size: 14px; font-weight: 600; color: var(--as-ink); }
+.lc-card__meta { margin-inline-end: auto; font-size: 12px; color: var(--as-ink-3); }
+.lc-empty { margin: 0; padding: 16px 0; font-size: 13px; color: var(--as-ink-3); }
+
+.lc-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; align-items: end; padding: 12px; margin-block-end: 12px; border: 1px solid var(--as-hairline); border-radius: 10px; background: var(--as-surface-2); }
+.lc-input { display: flex; flex-direction: column; gap: 3px; font-size: 11px; font-weight: 600; color: var(--as-ink-3); }
+.lc-input input { padding: 7px 9px; border: 1px solid var(--as-hairline); border-radius: 8px; background: var(--as-surface); color: var(--as-ink); font-family: inherit; font-size: 13px; font-weight: 400; }
+
+.lc-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.lc-meeting { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 11px 0; border-block-end: 1px solid var(--as-hairline); }
+.lc-meeting:last-child { border-block-end: 0; }
+.lc-meeting__when { font-size: 12px; color: var(--as-ink-2); font-variant-numeric: tabular-nums; min-width: 132px; }
+.lc-meeting__body { display: flex; flex-direction: column; gap: 2px; flex: 1 1 200px; }
+.lc-meeting__title { font-size: 14px; font-weight: 600; color: var(--as-ink); }
+.lc-meeting__meta { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--as-ink-3); }
+.lc-meeting__counts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.lc-count { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--as-ink-2); font-variant-numeric: tabular-nums; }
+.lc-chip { padding: 1px 8px; border-radius: 999px; border: 1px solid var(--as-hairline); background: var(--as-surface-2); font-size: 11px; color: var(--as-ink-2); }
+.lc-chip.is-done { background: var(--as-primary-soft); color: var(--as-primary); }
+.lc-chip--muted { color: var(--as-ink-3); }
+
+.lc-hint { margin: 0; font-size: 12px; color: var(--as-ink-3); }
+.lc-state { padding: 24px; }
+.lc-state--card { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; background: var(--as-surface); border: 1px solid var(--as-hairline); border-radius: 12px; }
+.lc-state--card h1, .lc-state--card h2 { margin: 0; font-size: 20px; }
+
+@media (max-width: 700px) {
+  .lc-title__main { font-size: 30px; line-height: 36px; }
+  .lc-meeting__when { min-width: 0; }
+}

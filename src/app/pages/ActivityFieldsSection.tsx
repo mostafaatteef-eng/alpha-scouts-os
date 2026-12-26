@@ -57,7 +57,7 @@ export function ActivityFieldsSection({ activityId }: { activityId: string | nul
     const result = await repo.saveValues(activityId, values);
     setBusy(false);
     if (!result.ok) {
-      setProblem(result.message ?? t('fields.errors.error'));
+      setProblem(t(result.message ?? 'fields.errors.error'));
       return;
     }
     setProblem(null);

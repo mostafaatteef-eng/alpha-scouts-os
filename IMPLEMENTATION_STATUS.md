@@ -20,15 +20,15 @@ and 97 checks against a tree holding 45 and 396).
 |---|---|---|
 | Migrations | **54** (`0001` … `0054`) | `ls supabase/migrations` |
 | Database checks | **503 passed, 0 failed** | `node db/scripts/verify-schema.mjs` |
-| Unit tests (Vitest) | **154 passed, 0 failed**, 20 files | `npx vitest run` |
+| Unit tests (Vitest) | **169 passed, 0 failed**, 23 files | `npx vitest run` |
 | Type check | **0 errors**, application and functions | `tsc -p tsconfig.json --noEmit`, `tsc -p tsconfig.functions.json` |
 | Production build | clean; bundle credential guard clean | `npm run verify` |
-| Screens that exist | **18** (below), 53 route entries | `src/app/pages/*.tsx`, `src/app/routes.tsx` |
+| Screens that exist | **19** (below), 55 route entries | `src/app/pages/*.tsx`, `src/app/routes.tsx` |
 | Edge functions | **4** (`membership-signin`, `activation-generate`, `activation-activate`, `_shared`) | `supabase/functions/` |
 | End-to-end specs | **1** file, run in two projects (desktop 1440, mobile 390) | `e2e/app.spec.ts`, `playwright.config.ts` |
 | Commits | 73 | `git rev-list --count HEAD` |
 
-The last full `npm run verify` in this repository: **green** — 396 DB checks, 110 unit tests, build, seed
+The last full `npm run verify` in this repository: **green** — 503 DB checks, 169 unit tests, build, seed
 checks and the bundle guard, all passing in one run.
 
 ---
@@ -53,7 +53,8 @@ A screen is listed here because a route renders it, not because it was planned.
 | `/admin/media` | `Media` | pictures for the public page, with the consent that allows them | session + `media.create` / `.approve` |
 | `/admin/activity-fields` | `ActivityFields` | the activity's custom fields as published configuration: the published list, the editor, the versions, and publish | session + `configuration.propose` / `.publish` |
 | `/admin/configuration` | `Configuration` | the activity types as published configuration: propose, publish, roll back | session + `configuration.propose` / `.publish` |
-| `/leader`, `/member`, `/parent` | `PortalHome` | portal landing for the three other roles | session |
+| `/leader` | `LeaderCentre` | the leader's meetings for their unit, and creating one | session + `attendance.update` on the unit |
+| `/member`, `/parent` | `PortalHome` | portal landing for the three other roles | session |
 | `*` | `NotFound` | — | — |
 
 Development harnesses (`/dev/*`, development builds only, never in a production bundle): activities,

@@ -229,9 +229,10 @@ export class SupabaseWorkflowRepository implements WorkflowRepository {
       const body = (data ?? {}) as { changed?: boolean; id?: string };
       return { ok: true, id: typeof data === 'string' ? data : body.id, changed: body.changed };
     }
-    if (error.code === '42501') return { ok: false, reason: 'forbidden', message: error.message };
-    if (error.code === '22023') return { ok: false, reason: 'invalid', message: error.message };
-    return { ok: false, reason: 'error', message: error.message };
+    // A code becomes a sentence in the person's language; the server's own text is kept as a title, not as the message.
+    if (error.code === '42501') return { ok: false, reason: 'forbidden', message: 'workflow.errors.forbidden' };
+    if (error.code === '22023') return { ok: false, reason: 'invalid', message: 'workflow.errors.invalid' };
+    return { ok: false, reason: 'error', message: 'workflow.errors.error' };
   }
 
   propose(workflow: Workflow, reason: string): Promise<WorkflowWrite> {

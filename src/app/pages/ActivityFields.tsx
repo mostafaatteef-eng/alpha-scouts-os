@@ -116,7 +116,7 @@ export function ActivityFields() {
     const result = await repo.propose(draft, reason.trim());
     setBusy(false);
     if (!result.ok) {
-      setProblem(result.message ?? t('fields.errors.error'));
+      setProblem(t(result.message ?? 'fields.errors.error'));
       return;
     }
     setProblem(null);
@@ -130,7 +130,7 @@ export function ActivityFields() {
     const result = await repo.publish(versionId);
     setBusy(false);
     if (!result.ok) {
-      setProblem(result.message ?? t('fields.errors.error'));
+      setProblem(t(result.message ?? 'fields.errors.error'));
       return;
     }
     setProblem(null);
@@ -323,7 +323,7 @@ export function ActivityFields() {
       <section className="af-card" aria-label={t('fields.versionsLabel')}>
         <div className="af-card__head">
           <h2 className="af-card__title">{t('fields.versionsLabel')}</h2>
-          <span className="af-card__meta" dir="auto">{t('fields.versionCount', { count: formatNumber(load.versions.length) })}</span>
+          <span className="af-card__meta" dir="auto">{t('fields.versionCount', { count: load.versions.length })}</span>
         </div>
         {load.versions.length === 0 ? (
           <p className="af-empty">{t('fields.emptyVersions')}</p>
@@ -342,7 +342,7 @@ export function ActivityFields() {
                 )}
                 <span className="af-version__reason">{version.changeReason ?? '—'}</span>
                 <span className="af-version__fields" dir="auto">
-                  {t('fields.fieldCount', { count: formatNumber(version.fields.length) })}
+                  {t('fields.fieldCount', { count: version.fields.length })}
                 </span>
                 {!version.isActive && load.canPublish && version.status !== 'published' && (
                   <button type="button" className="as-btn as-btn--sm" disabled={busy} onClick={() => void publish(version.id)}>

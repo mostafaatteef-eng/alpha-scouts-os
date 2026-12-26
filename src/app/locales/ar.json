@@ -35,7 +35,8 @@
       "money": "المال"
     },
     "activityFields": "حقول النشاط",
-    "workflow": "مسار النشاط"
+    "workflow": "مسار النشاط",
+    "centre": "مركز القائد"
   },
   "page": {
     "title": "لوحة المتابعة",
@@ -1007,7 +1008,6 @@
     "subtitle": "مين بيعمل إيه. التعديل هنا بيغيّر صلاحيات حقيقية على السيرفر، مش إخفاء أزرار في الواجهة.",
     "listLabel": "الأدوار",
     "editorLabel": "تحرير الدور",
-    "count": "{{count}} دور نشط · {{archived}} مؤرشف",
     "new": "دور جديد",
     "archived": "مؤرشف",
     "pick": "اختار دور من القائمة، أو ابدأ دور جديد.",
@@ -1076,7 +1076,14 @@
       "body": "{{name}} متعيّن لعدد {{count}} من الأعضاء النشطين. الأرشفة بتشيل الدور من التعيين الجاي، ومش بتمسح تاريخ اللي شالوه.",
       "yes": "أرشف على أي حال",
       "no": "سيبه"
-    }
+    },
+    "count_zero": "مفيش أدوار نشطة",
+    "count_one": "دور واحد نشط",
+    "count_two": "دورين نشطين",
+    "count_few": "{{count}} أدوار نشطة",
+    "count_many": "{{count}} دور نشط",
+    "count_other": "{{count}} دور نشط",
+    "count": "{{count}} دور نشط"
   },
   "fields": {
     "eyebrow": "البرنامج",
@@ -1094,8 +1101,6 @@
     "emptyPublished": "مفيش حقول منشورة. الفورم بيشتغل من غير حقول مخصصة لحد ما تنشر أول نسخة.",
     "emptyEditor": "مفيش حقول. ابدأ بإضافة حقل.",
     "emptyVersions": "مفيش إصدارات لسه.",
-    "versionCount": "{{count}} إصدار",
-    "fieldCount": "{{count}} حقل",
     "columns": {
       "labelAr": "الاسم بالعربي",
       "labelEn": "الاسم بالإنجليزي",
@@ -1141,7 +1146,8 @@
       "options": "حقل الاختيار محتاج خيار واحد على الأقل.",
       "reason": "سبب التغيير مطلوب.",
       "forbidden": "مش مسموح.",
-      "error": "حصل خطأ."
+      "error": "حصل خطأ.",
+      "invalid": "السيرفر رفض القيمة دي؛ راجع الحقول."
     },
     "states": {
       "loading": "بنقرا الحقول…",
@@ -1158,7 +1164,21 @@
     "saveValues": "حفظ الحقول",
     "saving": "بنحفظ…",
     "valuesSaved": "الحقول اتحفظت.",
-    "saveDraftFirst": "الحقول بتتحفظ بعد أول حفظ للمسودة."
+    "saveDraftFirst": "الحقول بتتحفظ بعد أول حفظ للمسودة.",
+    "fieldCount_zero": "مفيش حقول",
+    "fieldCount_one": "حقل واحد",
+    "fieldCount_two": "حقلين",
+    "fieldCount_few": "{{count}} حقول",
+    "fieldCount_many": "{{count}} حقل",
+    "fieldCount_other": "{{count}} حقل",
+    "versionCount_zero": "مفيش إصدارات",
+    "versionCount_one": "إصدار واحد",
+    "versionCount_two": "إصدارين",
+    "versionCount_few": "{{count}} إصدارات",
+    "versionCount_many": "{{count}} إصدار",
+    "versionCount_other": "{{count}} إصدار",
+    "fieldCount": "{{count}} حقل",
+    "versionCount": "{{count}} إصدار"
   },
   "workflow": {
     "eyebrow": "الحوكمة",
@@ -1196,8 +1216,6 @@
     "publish": "انشر",
     "live": "منشور",
     "revision": "إصدار {{revision}}",
-    "edgeCount": "{{count}} حافة",
-    "versionCount": "{{count}} إصدار",
     "noPublished": "مفيش نسخة منشورة",
     "nothingPublished": "مفيش وركفلو منشور: أي نشاط مش هيقدر يغيّر حالته لحد ما تنشر نسخة.",
     "emptyVersions": "مفيش إصدارات لسه.",
@@ -1206,11 +1224,13 @@
     "versionStatus": {
       "validated": "مسودة متحققة",
       "published": "منشور",
-      "rolled_back": "مرجوع عنه"
+      "rolled_back": "مرجوع عنه",
+      "superseded": "متجاوَز"
     },
     "notices": {
       "proposed": "النسخة اتسجلت كمسودة.",
-      "published": "النسخة اتنشرت."
+      "published": "النسخة اتنشرت.",
+      "reverted": "اتعمل إصدار جديد بمحتوى الإصدار القديم. انشره عشان يطبّق."
     },
     "errors": {
       "sameStatus": "حافة بتبدأ وتنتهي في نفس الحالة.",
@@ -1218,7 +1238,9 @@
       "permission": "كل حافة محتاجة صلاحية.",
       "days": "عدد الأيام لازم يكون رقم موجب.",
       "reason": "سبب التغيير مطلوب.",
-      "error": "حصل خطأ."
+      "error": "حصل خطأ.",
+      "forbidden": "مش مسموح بالعملية دي.",
+      "invalid": "السيرفر رفض القيمة دي؛ راجع الحقول."
     },
     "states": {
       "loading": "بنقرا الوركفلو…",
@@ -1226,6 +1248,76 @@
       "forbidden": "مش مسموح.",
       "notConfigured": "النسخة دي مش متصلة بقاعدة البيانات.",
       "error": "قراءة الوركفلو فشلت."
-    }
+    },
+    "revert": "ارجع للإصدار ده",
+    "revertHint": "بيعمل إصدار جديد بمحتوى الإصدار ده — التاريخ مايتعدلش",
+    "revertReason": "رجوع لإصدار {{revision}}",
+    "edgeCount_zero": "مفيش حواف",
+    "edgeCount_one": "حافة واحدة",
+    "edgeCount_two": "حافتين",
+    "edgeCount_few": "{{count}} حواف",
+    "edgeCount_many": "{{count}} حافة",
+    "edgeCount_other": "{{count}} حافة",
+    "versionCount_zero": "مفيش إصدارات",
+    "versionCount_one": "إصدار واحد",
+    "versionCount_two": "إصدارين",
+    "versionCount_few": "{{count}} إصدارات",
+    "versionCount_many": "{{count}} إصدار",
+    "versionCount_other": "{{count}} إصدار",
+    "edgeCount": "{{count}} حافة",
+    "versionCount": "{{count}} إصدار"
+  },
+  "centre": {
+    "eyebrow": "التشغيل اليومي",
+    "title": "مركز القائد",
+    "meetingsLabel": "اجتماعات وحدتي",
+    "newMeeting": "اجتماع جديد",
+    "create": "أنشئ الاجتماع",
+    "saving": "بنحفظ…",
+    "fields": {
+      "title": "عنوان الاجتماع",
+      "titlePlaceholder": "مثال: اجتماع الوحدة الأسبوعي",
+      "startsAt": "الموعد",
+      "place": "المكان"
+    },
+    "recorded": "{{done}} من {{total}} مسجّل",
+    "recordedState": "الكشف اتسجل",
+    "notRecorded": "الكشف لسه",
+    "notOpen": "التسجيل بيفتح مع بداية الاجتماع",
+    "emptyMeetings": "مفيش اجتماعات للوحدة دي لسه. ابدأ بواحد.",
+    "registerNext": "كشف الحضور بيتفتح في الشريحة الجاية من الشغل — الاجتماعات وإنشاؤها شغالين دلوقتي.",
+    "noUnit": "مفيش وحدة مرتبطة بحسابك",
+    "noUnitHint": "صلاحية تسجيل الحضور بتتحدد على نطاق وحدة. لو المفروض تكون قائد وحدة، التعيين أو الدور هو اللي بيديها.",
+    "notices": {
+      "created": "الاجتماع اتعمل."
+    },
+    "errors": {
+      "required": "العنوان والموعد مطلوبين.",
+      "error": "حصل خطأ."
+    },
+    "states": {
+      "loading": "بنجيب اجتماعاتك…",
+      "noSession": "الجلسة انتهت. سجّل الدخول تاني.",
+      "forbidden": "مش مسموح.",
+      "notConfigured": "النسخة دي مش متصلة بقاعدة البيانات.",
+      "error": "قراءة الاجتماعات فشلت.",
+      "goToSignIn": "تسجيل الدخول"
+    },
+    "meetingCount_zero": "مفيش اجتماعات",
+    "meetingCount_one": "اجتماع واحد",
+    "meetingCount_two": "اجتماعين",
+    "meetingCount_few": "{{count}} اجتماعات",
+    "meetingCount_many": "{{count}} اجتماع",
+    "meetingCount_other": "{{count}} اجتماع",
+    "meetingCount": "{{count}} اجتماع"
+  },
+  "dateField": {
+    "day": "اليوم",
+    "month": "الشهر",
+    "year": "السنة",
+    "hour": "الساعة",
+    "minute": "الدقيقة",
+    "hint": "بالترتيب: يوم/شهر/سنة ثم الساعة:الدقيقة — الأسهم بتزوّد وتنقص",
+    "invalid": "التاريخ ناقص أو مش موجود"
   }
 }

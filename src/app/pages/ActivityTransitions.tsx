@@ -36,7 +36,7 @@ export function ActivityTransitions({ activityId, onDone }: { activityId: string
     const result = await repo.move(activityId, move.to, t('workflow.moveReason'));
     setBusy(false);
     if (!result.ok) {
-      setProblem(result.message ?? t('workflow.errors.error'));
+      setProblem(t(result.message ?? 'workflow.errors.error'));
       return;
     }
     setProblem(null);

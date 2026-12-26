@@ -1,0 +1,214 @@
+/**
+ * The leader's meetings.
+ *
+ * The unit comes from the caller's own permissions: the scopes where they hold `attendance.update`. That is the same
+ * answer the server uses to decide whether the register may be written, so the list and the button cannot disagree —
+ * and an administrator who grants the permission on another unit gives that person the unit with it.
+ */
+import { getSupabaseClient } from '../supabase/client';
+import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
+
+export type AttendanceState = 'present' | 'absent' | 'excused' | 'late';
+
+export const ATTENDANCE_STATES: AttendanceState[] = ['present', 'absent', 'excused', 'late'];
+
+export interface UnitRef {
+  id: string;
+  nameAr: string;
+}
+
+export interface MeetingRow {
+  meetingId: string;
+  unitId: string;
+  unitNameAr: string;
+  titleAr: string;
+  startsAt: string;
+  endsAt: string | null;
+  place: string | null;
+  memberCount: number;
+  recordedCount: number;
+  canRecord: boolean;
+  isRecorded: boolean;
+}
+
+export interface RegisterRow {
+  memberId: string;
+  scoutCode: string;
+  name: string;
+  state: AttendanceState | null;
+  reason: string | null;
+  corrected: boolean;
+}
+
+export type AttendanceFailure = 'not_configured' | 'no_session' | 'forbidden' | 'error';
+
+export interface AttendanceRead<T> {
+  ok: true;
+  data: T;
+}
+export type AttendanceResult<T> = AttendanceRead<T> | { ok: false; reason: AttendanceFailure; messageKey: string };
+
+export interface AttendanceWrite {
+  ok: boolean;
+  reason?: 'forbidden' | 'invalid' | 'error';
+  message?: string;
+  written?: number;
+  corrected?: number;
+  id?: string;
+}
+
+export interface AttendanceRepository {
+  readonly isConfigured: boolean;
+  units(): Promise<AttendanceResult<UnitRef[]>>;
+  meetings(unitId: string): Promise<AttendanceResult<MeetingRow[]>>;
+  register(meetingId: string): Promise<AttendanceResult<RegisterRow[]>>;
+  createMeeting(unitId: string, input: { titleAr: string; startsAt: string; place: string | null }): Promise<AttendanceWrite>;
+  record(meetingId: string, entries: { memberId: string; state: AttendanceState; reason: string | null }[]): Promise<AttendanceWrite>;
+}
+
+function failure<T>(reason: AttendanceFailure): AttendanceResult<T> {
+  return {
+    ok: false,
+    reason,
+    messageKey: `centre.states.${reason === 'no_session' ? 'noSession' : reason === 'forbidden' ? 'forbidden' : reason === 'not_configured' ? 'notConfigured' : 'error'}`,
+  };
+}
+
+export class UnconfiguredAttendanceRepository implements AttendanceRepository {
+  readonly isConfigured = false;
+  async units() {
+    return failure<UnitRef[]>('not_configured');
+  }
+  async meetings() {
+    return failure<MeetingRow[]>('not_configured');
+  }
+  async register() {
+    return failure<RegisterRow[]>('not_configured');
+  }
+  async createMeeting() {
+    return { ok: false, reason: 'error' as const, message: 'centre.errors.error' };
+  }
+  async record() {
+    return { ok: false, reason: 'error' as const, message: 'centre.errors.error' };
+  }
+}
+
+export class SupabaseAttendanceRepository implements AttendanceRepository {
+  readonly isConfigured = true;
+  constructor(private readonly env: AuthEnv) {}
+
+  private async client() {
+    const db = getSupabaseClient(this.env);
+    const { data } = await db.auth.getSession();
+    return { db, signedIn: Boolean(data.session) };
+  }
+
+  /** The units where this person holds the permission to record, named. */
+  async units(): Promise<AttendanceResult<UnitRef[]>> {
+    const { db, signedIn } = await this.client();
+    if (!signedIn) return failure('no_session');
+
+    const { data: scopes, error } = await db.rpc('my_permission_scopes');
+    if (error) return failure(error.code === '42501' ? 'forbidden' : 'error');
+
+    const ids = new Set<string>();
+    for (const row of (scopes ?? []) as { permission_code: string; scope_type: string; scope_id: string | null }[]) {
+      if (row.permission_code !== 'attendance.update' && row.permission_code !== 'attendance.view') continue;
+      if (row.scope_type === 'unit' && row.scope_id) ids.add(row.scope_id);
+    }
+    if (ids.size === 0) return { ok: true, data: [] };
+
+    const { data: units, error: unitsError } = await db.from('units').select('id, name_ar').in('id', [...ids]);
+    if (unitsError) return failure('error');
+    return {
+      ok: true,
+      data: ((units ?? []) as { id: string; name_ar: string }[]).map((unit) => ({ id: unit.id, nameAr: unit.name_ar })),
+    };
+  }
+
+  async meetings(unitId: string): Promise<AttendanceResult<MeetingRow[]>> {
+    const { db, signedIn } = await this.client();
+    if (!signedIn) return failure('no_session');
+    const { data, error } = await db.rpc('unit_meetings', { p_unit: unitId, p_limit: 20 });
+    if (error) return failure(error.code === '42501' ? 'forbidden' : 'error');
+    return {
+      ok: true,
+      data: ((data ?? []) as Record<string, unknown>[]).map((row) => ({
+        meetingId: String(row.meeting_id),
+        unitId,
+        unitNameAr: '',
+        titleAr: String(row.title_ar),
+        startsAt: String(row.starts_at),
+        endsAt: (row.ends_at as string | null) ?? null,
+        place: (row.place as string | null) ?? null,
+        memberCount: Number(row.member_count ?? 0),
+        recordedCount: Number(row.recorded_count ?? 0),
+        canRecord: row.can_record === true,
+        isRecorded: row.is_recorded === true,
+      })),
+    };
+  }
+
+  async register(meetingId: string): Promise<AttendanceResult<RegisterRow[]>> {
+    const { db, signedIn } = await this.client();
+    if (!signedIn) return failure('no_session');
+    const { data, error } = await db.rpc('meeting_register', { p_meeting: meetingId });
+    if (error) return failure(error.code === '42501' ? 'forbidden' : 'error');
+    return {
+      ok: true,
+      data: ((data ?? []) as Record<string, unknown>[]).map((row) => ({
+        memberId: String(row.member_id),
+        scoutCode: String(row.scout_code),
+        name: String(row.full_name_ar),
+        state: (row.state as AttendanceState | null) ?? null,
+        reason: (row.reason as string | null) ?? null,
+        corrected: row.corrected === true,
+      })),
+    };
+  }
+
+  private async call(fn: string, args: Record<string, unknown>): Promise<AttendanceWrite> {
+    const { db, signedIn } = await this.client();
+    if (!signedIn) return { ok: false, reason: 'forbidden', message: 'centre.states.noSession' };
+    const { data, error } = await db.rpc(fn, args);
+    if (!error) {
+      const body = (data ?? {}) as { written?: number; corrected?: number };
+      return {
+        ok: true,
+        written: typeof body.written === 'number' ? body.written : undefined,
+        corrected: typeof body.corrected === 'number' ? body.corrected : undefined,
+        id: typeof data === 'string' ? data : undefined,
+      };
+    }
+    if (error.code === '42501') return { ok: false, reason: 'forbidden', message: error.message };
+    if (error.code === '22023') return { ok: false, reason: 'invalid', message: error.message };
+    return { ok: false, reason: 'error', message: error.message };
+  }
+
+  createMeeting(unitId: string, input: { titleAr: string; startsAt: string; place: string | null }): Promise<AttendanceWrite> {
+    return this.call('create_meeting', {
+      p_unit: unitId,
+      p_payload: { title_ar: input.titleAr, starts_at: input.startsAt, place: input.place },
+    });
+  }
+
+  record(meetingId: string, entries: { memberId: string; state: AttendanceState; reason: string | null }[]): Promise<AttendanceWrite> {
+    return this.call('record_attendance', {
+      p_meeting: meetingId,
+      p_entries: entries.map((entry) => ({ member_id: entry.memberId, state: entry.state, reason: entry.reason })),
+    });
+  }
+}
+
+let cached: AttendanceRepository | null = null;
+
+export function getAttendanceRepository(): AttendanceRepository {
+  if (cached) return cached;
+  const env = readAuthEnv();
+  cached = isAuthConfigured(env) ? new SupabaseAttendanceRepository(env) : new UnconfiguredAttendanceRepository();
+  return cached;
+}
+
+export function setAttendanceRepository(repository: AttendanceRepository | null): void {
+  cached = repository;
+}

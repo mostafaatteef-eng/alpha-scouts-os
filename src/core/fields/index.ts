@@ -244,9 +244,10 @@ export class SupabaseFieldsRepository implements FieldsRepository {
     if (!signedIn) return { ok: false, reason: 'forbidden', message: 'fields.states.noSession' };
     const { data, error } = await db.rpc(fn, args);
     if (!error) return { ok: true, id: typeof data === 'string' ? data : undefined };
+    // The code becomes a sentence in the person's language; the server's own text is not shown as the message.
     if (error.code === '42501') return { ok: false, reason: 'forbidden', message: 'fields.errors.forbidden' };
-    if (error.code === '22023') return { ok: false, reason: 'invalid', message: error.message };
-    return { ok: false, reason: 'error', message: error.message };
+    if (error.code === '22023') return { ok: false, reason: 'invalid', message: 'fields.errors.invalid' };
+    return { ok: false, reason: 'error', message: 'fields.errors.error' };
   }
 
   propose(fields: FieldDefinition[], reason: string): Promise<FieldWrite> {
