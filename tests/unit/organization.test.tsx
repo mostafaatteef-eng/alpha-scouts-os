@@ -3,7 +3,14 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { initI18n } from '../../src/app/i18n';
 import { Organization } from '../../src/app/pages/Organization';
-import { setOrgRepository, type OrgRepository, type OrgResult, type OrgSnapshot } from '../../src/core/org';
+import {
+  setOrgRepository,
+  type ChartResult,
+  type ChartSection,
+  type ChartUnit,
+  type OrgCapabilities,
+  type OrgRepository,
+} from '../../src/core/org';
 
 const renderPage = () =>
   render(
@@ -12,54 +19,70 @@ const renderPage = () =>
     </MemoryRouter>,
   );
 
-const repository = (result: OrgResult): OrgRepository => ({ isConfigured: true, load: async () => result });
+const WRITES: Pick<OrgRepository, 'createUnit' | 'archiveUnit' | 'restoreUnit' | 'moveUnit' | 'archiveSection'> = {
+  createUnit: async () => ({ ok: true }),
+  archiveUnit: async () => ({ ok: true }),
+  restoreUnit: async () => ({ ok: true }),
+  moveUnit: async () => ({ ok: true }),
+  archiveSection: async () => ({ ok: true }),
+};
 
-const snapshot = (overrides: Partial<OrgSnapshot> = {}): OrgSnapshot => ({
-  organization: { id: 'org-1', code: 'alpha-scouts', nameAr: 'ألفا سكاوتس', nameEn: 'Alpha Scouts' },
-  rows: [],
-  positions: [],
+const repository = (result: ChartResult): OrgRepository => ({
+  isConfigured: true,
+  load: async () => ({ ok: false, reason: 'not_configured', messageKey: 'org.states.notConfigured' }),
+  chart: async () => result,
+  ...WRITES,
+});
+
+const ADMIN: OrgCapabilities = { canCreate: true, canArchive: true, canAssign: true, canUpdate: true };
+const VIEWER: OrgCapabilities = { canCreate: false, canArchive: false, canAssign: false, canUpdate: false };
+
+const unit = (overrides: Partial<ChartUnit> = {}): ChartUnit => ({
+  unitId: 'unit-1',
+  code: 'A-AS-1',
+  nameAr: 'أشبال أ',
+  nameEn: 'Scouts A1',
+  stageId: 'stage-1',
+  stageNameAr: 'الأشبال',
+  stageNameEn: 'Cubs',
+  capacity: 10,
+  active: true,
+  members: 2,
+  subunits: 1,
+  leaderAr: 'أحمد سيد',
+  leaderEn: 'Ahmed',
   ...overrides,
 });
 
-const row = {
+const section = (overrides: Partial<ChartSection> = {}): ChartSection => ({
   sectionId: 'sec-1',
-  sectionCode: 'demo-a',
-  sectionNameAr: 'قطاع تجريبي أ',
-  sectionNameEn: 'Demo sector A',
-  sectionSynthetic: true,
-  stageId: 'stage-1',
-  stageCode: 'ashbal',
-  stageNameAr: 'الأشبال',
-  stageNameEn: 'Scouts',
-  stageGender: 'male' as const,
-  unitId: 'unit-1',
-  unitCode: 'A-AS-1',
-  unitNameAr: 'أشبال أ ١',
-  unitNameEn: 'Scouts A1',
-  unitGender: null,
-  capacity: 10,
+  code: 'SEC-A',
+  nameAr: 'قطاع الأشبال',
+  nameEn: 'Cubs section',
   active: true,
-  synthetic: true,
-  parentUnitId: null,
-  activeMembers: 2,
-  subunits: 1,
-  capacityLeft: 8,
-};
+  units: [unit()],
+  ...overrides,
+});
+
+const chart = (sections: ChartSection[], capabilities: OrgCapabilities = ADMIN): ChartResult => ({
+  ok: true,
+  chart: { organization: { id: 'org-1', nameAr: 'مجموعات ألفا الكشفية', nameEn: 'Alpha Scouts' }, sections },
+  capabilities,
+});
 
 afterEach(() => {
   setOrgRepository(null);
 });
 
-describe('organisational screen', () => {
+describe('organisational chart', () => {
   beforeAll(async () => {
     await initI18n('ar');
   });
 
-  it('says the backend is not connected instead of drawing a chart', async () => {
+  it('says the backend is not connected instead of drawing a tree', async () => {
     setOrgRepository(repository({ ok: false, reason: 'not_configured', messageKey: 'org.states.notConfigured' }));
     renderPage();
     expect(await screen.findByText('الخادم غير موصول')).toBeInTheDocument();
-    expect(screen.queryByTestId('org-summary')).toBeNull();
   });
 
   it('asks for a session rather than reading the organisation with a public key', async () => {
@@ -76,44 +99,69 @@ describe('organisational screen', () => {
     expect(screen.getByRole('button', { name: 'إعادة المحاولة' })).toBeInTheDocument();
   });
 
-  it('shows an empty state when the organisation exists but no unit does', async () => {
-    setOrgRepository(repository({ ok: true, snapshot: snapshot() }));
+  it('draws the sections and units it was given, with the counts under them', async () => {
+    setOrgRepository(repository(chart([section()])));
     renderPage();
-    expect(await screen.findByText('لا توجد فرق بعد')).toBeInTheDocument();
+
+    expect(await screen.findByRole('heading', { name: 'قطاع الأشبال' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'أشبال أ' })).toBeInTheDocument();
+    // the unit's own numbers, and the leader it actually has
+    expect(screen.getByText('/ 10')).toBeInTheDocument();
+    expect(screen.getAllByText('2').length).toBeGreaterThan(0);
+    expect(screen.getByText('أحمد سيد')).toBeInTheDocument();
   });
 
-  it('reports a missing organisation record plainly', async () => {
-    setOrgRepository(repository({ ok: true, snapshot: snapshot({ organization: null }) }));
+  it('says a unit has no leader instead of leaving the line blank', async () => {
+    setOrgRepository(repository(chart([section({ units: [unit({ leaderAr: null, leaderEn: null })] })])));
     renderPage();
-    expect(await screen.findByText('لا توجد منظمة مسجّلة')).toBeInTheDocument();
+    expect(await screen.findByText('من غير قائد')).toBeInTheDocument();
   });
 
-  it('renders the real structure, its capacity, and labels example data', async () => {
-    setOrgRepository(
-      repository({
-        ok: true,
-        snapshot: snapshot({
-          rows: [row],
-          positions: [
-            { code: 'GSL', titleAr: null, titleEn: null, level: null, isDefined: false, source: null },
-            { code: 'UL', titleAr: null, titleEn: null, level: null, isDefined: false, source: null },
-          ],
-        }),
-      }),
-    );
+  it('says a section has no units instead of drawing an empty box', async () => {
+    setOrgRepository(repository(chart([section({ units: [] })])));
+    renderPage();
+    expect(await screen.findByText('القسم ده من غير فرق.')).toBeInTheDocument();
+  });
+
+  it('shows the empty organisation honestly when there is no section at all', async () => {
+    setOrgRepository(repository(chart([])));
+    renderPage();
+    expect(await screen.findByText('مفيش وحدات بعد')).toBeInTheDocument();
+  });
+
+  it('offers no action at all to someone without the permissions, and says why', async () => {
+    setOrgRepository(repository(chart([section()], VIEWER)));
     renderPage();
 
-    expect(await screen.findByRole('heading', { name: 'قطاع تجريبي أ' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /الأشبال/ })).toBeInTheDocument();
-    expect(screen.getByText('2/10')).toBeInTheDocument();
-    expect(screen.getByText('تحتوي هذه القائمة على بيانات تجريبية')).toBeInTheDocument();
-    expect(screen.getAllByText('تجريبي').length).toBeGreaterThanOrEqual(2);
+    expect(await screen.findByText(/عرض فقط/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /فرقة جديدة/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'أرشفة' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'نقل' })).toBeNull();
+  });
 
-    const summary = screen.getByTestId('org-summary');
-    expect(summary).toHaveTextContent('القطاعات');
-    expect(summary).toHaveTextContent('الأعضاء النشطون');
+  it('offers the actions the database said this user holds, and only those', async () => {
+    setOrgRepository(repository(chart([section()], { ...VIEWER, canArchive: true })));
+    renderPage();
 
-    expect(screen.getByText('2 بلا تعريف')).toBeInTheDocument();
-    expect(screen.getAllByTitle('بلا تعريف')).toHaveLength(2);
+    expect(await screen.findByRole('button', { name: 'أرشفة' })).toBeInTheDocument();
+    // move needs organization.assign, which this user does not have
+    expect(screen.queryByRole('button', { name: 'نقل' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /فرقة جديدة/ })).toBeNull();
+  });
+
+  it('keeps archived units out of the tree and in the record', async () => {
+    const archived = section({
+      sectionId: 'sec-2',
+      nameAr: 'قطاع مؤرشف',
+      active: false,
+      units: [unit({ unitId: 'unit-2', nameAr: 'فرقة قديمة', active: false })],
+    });
+    setOrgRepository(repository(chart([section(), archived])));
+    renderPage();
+
+    expect(await screen.findByRole('heading', { name: 'قطاع الأشبال' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'قطاع مؤرشف' })).toBeNull();
+    expect(screen.getByText('فرقة قديمة')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /استرجاع/ })).toBeInTheDocument();
   });
 });

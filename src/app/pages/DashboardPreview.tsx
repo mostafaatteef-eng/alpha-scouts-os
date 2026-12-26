@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Dashboard } from './Dashboard';
+import { NO_ORG_WRITES } from '../../core/org/stub';
 import { setOrgRepository, type OrgRepository } from '../../core/org';
 import { setMembersRepository, type MembersRepository } from '../../core/members';
 import { setActivitiesRepository, type ActivitiesRepository } from '../../core/activities';
@@ -15,6 +16,7 @@ import { setEnrollmentRepository, type EnrollmentRepository } from '../../core/e
  */
 const makeOrg = (empty: boolean): OrgRepository => ({
   isConfigured: true,
+  ...NO_ORG_WRITES,
   async load() {
     return {
       ok: true,

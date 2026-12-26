@@ -1,0 +1,36 @@
+import type { OrgRepository } from './index';
+
+/**
+ * The write half of the organisation repository, as a no-op.
+ *
+ * The dev harnesses stub `load()` with fixture data; they do not need write behaviour, but the interface
+ * must stay satisfied as it grows. Keeping the stub in one place means adding a write method does not
+ * break five preview screens.
+ */
+export const NO_ORG_WRITES: Pick<
+  OrgRepository,
+  'chart' | 'createUnit' | 'archiveUnit' | 'restoreUnit' | 'moveUnit' | 'archiveSection'
+> = {
+  async chart() {
+    return {
+      ok: true,
+      chart: { organization: null, sections: [] },
+      capabilities: { canCreate: false, canArchive: false, canAssign: false, canUpdate: false },
+    };
+  },
+  async createUnit() {
+    return { ok: false, reason: 'not_configured', message: 'org.states.notConfigured' };
+  },
+  async archiveUnit() {
+    return { ok: false, reason: 'not_configured', message: 'org.states.notConfigured' };
+  },
+  async restoreUnit() {
+    return { ok: false, reason: 'not_configured', message: 'org.states.notConfigured' };
+  },
+  async moveUnit() {
+    return { ok: false, reason: 'not_configured', message: 'org.states.notConfigured' };
+  },
+  async archiveSection() {
+    return { ok: false, reason: 'not_configured', message: 'org.states.notConfigured' };
+  },
+};

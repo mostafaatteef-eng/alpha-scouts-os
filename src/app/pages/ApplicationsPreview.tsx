@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Applications } from './Applications';
 import { setEnrollmentRepository, type EnrollmentRepository } from '../../core/enrollment';
+import { NO_ORG_WRITES } from '../../core/org/stub';
 import { setOrgRepository, type OrgRepository } from '../../core/org';
 
 /**
@@ -9,6 +10,7 @@ import { setOrgRepository, type OrgRepository } from '../../core/org';
  */
 const ORG: OrgRepository = {
   isConfigured: true,
+  ...NO_ORG_WRITES,
   async load() {
     return {
       ok: true,

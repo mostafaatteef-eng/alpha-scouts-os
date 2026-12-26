@@ -22,7 +22,8 @@
     "fees": "Fees",
     "organization": "Organisation",
     "applications": "Applications",
-    "activation": "Activation codes"
+    "activation": "Activation codes",
+    "appointments": "Appointments"
   },
   "page": {
     "title": "Dashboard",
@@ -108,10 +109,10 @@
       "mixed": "Shared"
     },
     "metrics": {
-      "sections": "Sections",
-      "units": "Units",
-      "members": "Active members",
-      "undefinedPositions": "Undefined posts"
+      "sections": "sections",
+      "units": "units",
+      "members": "active members",
+      "unled": "units with no leader"
     },
     "positions": {
       "title": "Position catalogue",
@@ -129,10 +130,66 @@
       "error": "The structure could not be loaded",
       "errorBody": "The database did not return the structure. Try again, and check the backend status if it repeats.",
       "retry": "Try again",
-      "noOrganization": "No organisation record",
+      "noOrganization": "No organisation on record",
       "noOrganizationBody": "The database is reachable but holds no organisation yet. Reference data is loaded from supabase/seed.sql.",
       "empty": "No units yet",
       "emptyBody": "The official chart has not arrived, and no section or unit was invented. Real units are imported when the chart does."
+    },
+    "eyebrow": "Organisation structure",
+    "readOnly": "Read-only: you do not hold the permission to change the structure.",
+    "node": {
+      "section": "Section",
+      "unit": "Unit",
+      "units": "units",
+      "noLeader": "No leader"
+    },
+    "zoom": {
+      "label": "Zoom",
+      "in": "Zoom in",
+      "out": "Zoom out",
+      "reset": "Actual size"
+    },
+    "actions": {
+      "createUnit": "New unit",
+      "archive": "Archive",
+      "archiveSection": "Archive section",
+      "move": "Move",
+      "restore": "Restore",
+      "appoint": "Appoint",
+      "appointSection": "Appoint in this section"
+    },
+    "create": {
+      "section": "Section",
+      "stage": "Stage",
+      "code": "Code",
+      "nameAr": "Arabic name",
+      "nameEn": "English name",
+      "capacity": "Capacity",
+      "save": "Save",
+      "saving": "Saving…",
+      "cancel": "Cancel"
+    },
+    "dialog": {
+      "archiveTitle": "Archive",
+      "moveTitle": "Move a unit to another section",
+      "toSection": "New section",
+      "reason": "Reason",
+      "reasonHint": "Required — recorded in the audit trail and not editable afterwards.",
+      "confirm": "Confirm",
+      "working": "Working…",
+      "cancel": "Back"
+    },
+    "empty": {
+      "title": "No units yet",
+      "body": "The organisation exists but has no unit in it. The first one comes from \"New unit\".",
+      "section": "This section has no units."
+    },
+    "archived": {
+      "title": "Archived"
+    },
+    "writes": {
+      "forbidden": "You do not hold the permission for this action.",
+      "error": "The action did not go through. Check the values and try again."
     }
   },
   "members": {
@@ -599,5 +656,111 @@
       "weak_password": "The password needs at least 8 characters, including a letter and a number."
     },
     "lostCode": "If you lost your code, ask your unit leader and they will issue a new one."
+  },
+  "appointments": {
+    "eyebrow": "Leadership and appointments",
+    "title": "Appointments",
+    "subtitle": "Who holds which post, where, and since when. The permission is derived from the appointment, so it falls the moment the appointment ends.",
+    "includeEnded": "Show ended too",
+    "filterRole": "Role",
+    "allRoles": "All roles",
+    "readOnly": "Read-only: you do not hold the permission to appoint.",
+    "active": "Active",
+    "ended": "Ended",
+    "openEnded": "Open-ended",
+    "actions": {
+      "create": "New appointment",
+      "end": "End"
+    },
+    "form": {
+      "person": "Person",
+      "position": "Post",
+      "scopeType": "Scope",
+      "section": "Section",
+      "unit": "Unit",
+      "startsOn": "From",
+      "endsOn": "To (optional)",
+      "reason": "Reason / instrument",
+      "save": "Save",
+      "saving": "Saving…",
+      "cancel": "Cancel",
+      "dateFormat": "Year-month-day, e.g."
+    },
+    "scope": {
+      "organization": "Whole organisation",
+      "section": "Section",
+      "unit": "Unit"
+    },
+    "table": {
+      "person": "Person",
+      "position": "Post",
+      "scope": "Scope",
+      "period": "Period",
+      "state": "State",
+      "actions": "Action"
+    },
+    "empty": {
+      "title": "No appointments yet",
+      "body": "Nobody holds a post right now. The first one comes from \"New appointment\"."
+    },
+    "end": {
+      "title": "End the appointment",
+      "reason": "Reason",
+      "hint": "The permission falls immediately, and the reason is recorded in the audit trail.",
+      "confirm": "End",
+      "working": "Ending…",
+      "cancel": "Back"
+    },
+    "writes": {
+      "forbidden": "You do not hold the permission to appoint.",
+      "error": "The action did not go through."
+    },
+    "footnote": "The permission is not stored on the person: it is read from the active appointment, which is why ending one withdraws it at once.",
+    "states": {
+      "loading": "Loading appointments…",
+      "notConfigured": "No database connected",
+      "noSession": "Sign in first",
+      "goToSignIn": "Go to sign in",
+      "error": "Could not load the appointments"
+    }
+  },
+  "public": {
+    "orgName": "Alpha Scouts and Guides",
+    "signIn": "Sign in",
+    "eyebrow": "Scouts and guides",
+    "title": "Alpha Scouts and Guides",
+    "subtitle": "Adventure, skill and service — since the first meeting",
+    "lead": "We work with children and young people on confidence, skill and responsibility, through the scout and guide programme and activities led by the young people themselves.",
+    "values": {
+      "title": "Our values",
+      "adventure": {
+        "title": "Adventure",
+        "body": "Going outside and learning there, trying things for the first time."
+      },
+      "team": {
+        "title": "Team",
+        "body": "Working in a small group, relying on each other at every step."
+      },
+      "skills": {
+        "title": "Skill",
+        "body": "Real practical skills, learned by doing and judged by what the member can do."
+      },
+      "service": {
+        "title": "Service",
+        "body": "Community service is part of the programme, not an addition to it."
+      }
+    },
+    "news": {
+      "title": "News and activities",
+      "subtitle": "What is published here is what guardians agreed to have published.",
+      "bazaar": {
+        "date": "Next Thursday",
+        "title": "The Alpha bazaar",
+        "body": "A charity bazaar run by members and parents; the proceeds go to the group activities.",
+        "meta": "5:00 PM — the bazaar outlet",
+        "alt": "Alpha bazaar poster: a large Arabic title on a paper background with blue and gold bunting."
+      }
+    },
+    "footer": "Alpha Scouts and Guides — a public page. Sign in for the system."
   }
 }

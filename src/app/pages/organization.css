@@ -1,0 +1,189 @@
+
+/* ------------------------------------------------------------------ the drawn organisation
+   Sections across, units beneath, connectors in CSS so the structure reflows into one column on a
+   phone instead of being a wide picture squeezed into 390px. */
+
+.og-page { display: flex; flex-direction: column; gap: 4px; }
+.og-head { display: flex; flex-direction: column; }
+.og-eyebrow { margin: 0 0 6px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: var(--as-ink-3); }
+.og-title { margin: 0; display: flex; flex-direction: column; gap: 2px; }
+.og-title__gold { font-size: 40px; line-height: 46px; font-weight: 600; color: var(--as-gold-ink); }
+[data-theme="dark"] .og-title__gold { color: var(--as-gold); }
+.og-title__sub { font-size: 16px; line-height: 22px; font-weight: 500; color: var(--as-ink-2); }
+.og-squiggle { display: block; width: 260px; max-width: 55%; height: 12px; margin-block: 6px 0; align-self: flex-start; }
+
+.og-toolbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-block: 16px 10px; }
+.og-metrics { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--as-ink-3); }
+.og-metric b { font-size: 18px; font-weight: 600; color: var(--as-ink); font-variant-numeric: tabular-nums; }
+.og-metric--warn b { color: var(--as-warn-ink, #9a6b12); }
+.og-zoom { display: flex; gap: 4px; margin-inline-start: auto; }
+.og-zoom__btn {
+  display: grid; place-items: center; width: 32px; height: 32px;
+  border-radius: 8px; border: 1px solid var(--as-hairline);
+  background: var(--as-surface); color: var(--as-ink-2); cursor: pointer;
+}
+.og-zoom__btn:hover { border-color: var(--as-hairline-strong); color: var(--as-ink); }
+.og-add { display: inline-flex; align-items: center; gap: 6px; }
+.og-readonly { margin: 0 0 8px; font-size: 13px; color: var(--as-ink-3); }
+.og-problem { margin: 0 0 10px; padding: 10px 12px; border-radius: 10px; background: var(--as-warn-soft, #fdf1d8); border: 1px solid var(--as-hairline); font-size: 13px; color: var(--as-ink); }
+
+/* the create form */
+.og-create { background: var(--as-surface); border: 1px solid var(--as-hairline); border-radius: 12px; padding: 16px; margin-block-end: 14px; box-shadow: var(--as-elev-1); }
+.og-create__title { margin: 0 0 10px; font-size: 16px; font-weight: 600; color: var(--as-ink); }
+.og-create__grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+.og-create__buttons { display: flex; justify-content: flex-end; gap: 8px; margin-block-start: 12px; }
+.og-field { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 600; color: var(--as-ink-3); }
+.og-hint { font-size: 11px; font-weight: 500; color: var(--as-ink-3); }
+
+/* the canvas */
+.og-viewport {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--as-hairline);
+  border-radius: 14px;
+  background:
+    radial-gradient(circle at 1px 1px, var(--as-hairline) 1px, transparent 0) 0 0 / 22px 22px,
+    var(--as-surface);
+  min-height: 420px;
+  cursor: grab;
+  touch-action: pan-y;
+}
+.og-viewport:active { cursor: grabbing; }
+.og-canvas { transform-origin: top center; transition: transform 120ms ease-out; padding: 24px 18px 32px; }
+
+.og-root { display: flex; justify-content: center; position: relative; margin-block-end: 0; }
+.og-root__label {
+  display: inline-block; padding: 8px 18px;
+  background: var(--as-primary); color: #fff;
+  border-radius: 999px; font-size: 14px; font-weight: 600;
+}
+/* the stem: a real element with height, not a margin, so the root is visibly connected to the branch */
+.og-root::after {
+  content: '';
+  position: absolute; inset-block-end: -22px; inset-inline-start: 50%;
+  width: 1px; height: 22px; background: var(--as-hairline-strong);
+}
+
+.og-sections {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(240px, 1fr);
+  gap: 18px;
+  position: relative;
+  padding-block-start: 22px;
+}
+.og-section { position: relative; }
+/* Each section draws its own half of the branch inside its own column, so the line starts and ends at
+   the outer branches instead of running past them into empty space. The first and last sections draw
+   only the inner half. */
+.og-section::after {
+  content: '';
+  /* the -9px each side bridges the grid gap, so the branch is one continuous line */
+  position: absolute; inset-block-start: -22px; inset-inline: -9px;
+  height: 1px; background: var(--as-hairline-strong);
+}
+.og-section:first-child::after { inset-inline-start: 50%; }
+.og-section:last-child::after { inset-inline-end: 50%; }
+.og-section:only-child::after { display: none; }
+.og-section::before {
+  content: '';
+  position: absolute; inset-block-start: -22px; inset-inline-start: 50%;
+  width: 1px; height: 22px; background: var(--as-hairline-strong);
+}
+
+.og-section__head {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 10px 12px;
+  background: var(--as-surface-2);
+  border: 1px solid var(--as-hairline);
+  border-radius: 10px;
+}
+.og-section__name { margin: 0; font-size: 15px; font-weight: 600; color: var(--as-ink); }
+.og-section__meta { margin: 2px 0 0; font-size: 12px; color: var(--as-ink-3); display: flex; align-items: center; gap: 6px; }
+.og-section__text { min-width: 0; }
+.og-section__empty { margin: 10px 4px 0; font-size: 12px; color: var(--as-ink-3); }
+
+.og-chip {
+  display: inline-block; padding: 2px 8px; border-radius: 999px;
+  background: var(--as-primary-soft); color: var(--as-primary);
+  font-size: 11px; font-weight: 600;
+}
+.og-chip--quiet { background: var(--as-surface-2); color: var(--as-ink-3); }
+
+.og-units { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.og-unit {
+  position: relative;
+  padding: 10px 12px;
+  background: var(--as-surface);
+  border: 1px solid var(--as-hairline);
+  border-radius: 10px;
+  box-shadow: var(--as-elev-1);
+}
+.og-unit::before {
+  content: '';
+  position: absolute; inset-block-start: -10px; inset-inline-start: 50%;
+  width: 1px; height: 10px; background: var(--as-hairline);
+}
+.og-unit__top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.og-unit__name { margin: 0; font-size: 14px; font-weight: 600; color: var(--as-ink); }
+.og-unit__stage { margin: 2px 0 0; font-size: 12px; color: var(--as-ink-3); }
+.og-unit__leader { margin: 4px 0 0; font-size: 12px; color: var(--as-ink-2); }
+.og-unit__leader.is-missing { color: var(--as-warn-ink, #9a6b12); font-weight: 600; }
+.og-unit__count { display: flex; align-items: center; gap: 6px; margin-block-start: 6px; font-size: 12px; color: var(--as-ink-3); }
+.og-unit__members { font-size: 15px; font-weight: 600; color: var(--as-ink); font-variant-numeric: tabular-nums; }
+.og-bar { flex: 1 1 auto; height: 5px; border-radius: 999px; background: var(--as-surface-2); overflow: hidden; }
+.og-bar > span { display: block; height: 100%; background: var(--as-primary); }
+.og-bar.is-full > span { background: var(--as-warn-ink, #9a6b12); }
+.og-unit__actions { display: flex; gap: 12px; margin-block-start: 8px; }
+
+.og-icon {
+  display: grid; place-items: center; width: 28px; height: 28px;
+  border-radius: 8px; border: 1px solid var(--as-hairline);
+  background: var(--as-surface); color: var(--as-ink-3); cursor: pointer;
+}
+.og-icon:hover { color: var(--as-ink); border-color: var(--as-hairline-strong); }
+.og-link {
+  display: inline-flex; align-items: center; gap: 5px;
+  border: 0; background: none; padding: 2px 0;
+  font: inherit; font-size: 12px; font-weight: 600; color: var(--as-primary); cursor: pointer;
+}
+.og-link:hover { text-decoration: underline; }
+
+.og-empty { border: 1px dashed var(--as-hairline-strong); border-radius: 14px; padding: 40px 24px; text-align: center; }
+.og-empty h2 { margin: 0 0 6px; font-size: 18px; color: var(--as-ink); }
+.og-empty p { margin: 0; font-size: 14px; color: var(--as-ink-3); }
+
+.og-archived { margin-block-start: 18px; }
+.og-archived__title { margin: 0 0 8px; font-size: 14px; font-weight: 600; color: var(--as-ink-2); }
+.og-archived__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.og-archived__row { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--as-ink-2); }
+.og-archived__section { color: var(--as-ink-3); font-size: 12px; }
+
+.og-dialog { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: rgb(12 20 20 / 0.45); padding: 24px; }
+.og-dialog__box { width: min(480px, 100%); background: var(--as-surface); border: 1px solid var(--as-hairline); border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 10px; }
+.og-dialog__title { margin: 0; font-size: 18px; font-weight: 600; color: var(--as-ink); }
+.og-dialog__body { margin: 0; font-size: 14px; color: var(--as-ink-2); }
+.og-dialog__buttons { display: flex; justify-content: flex-end; gap: 8px; margin-block-start: 4px; }
+
+.og-state { padding: 24px; font-size: 15px; color: var(--as-ink-2); }
+.og-state--card { background: var(--as-surface); border: 1px solid var(--as-hairline); border-radius: 14px; padding: 28px; display: flex; flex-direction: column; gap: 10px; }
+.og-state--card h1 { margin: 0; font-size: 22px; color: var(--as-ink); }
+.og-state--card p { margin: 0; font-size: 14px; color: var(--as-ink-2); }
+
+/* On a phone the tree stacks: one column, connectors vertical, no horizontal panning to read it. */
+@media (max-width: 720px) {
+  .og-title__gold { font-size: 30px; line-height: 36px; }
+  .og-sections { grid-auto-flow: row; grid-auto-columns: auto; gap: 14px; }
+  .og-sections::before { display: none; }
+  .og-section::before, .og-section::after, .og-root::after { display: none; }
+  .og-viewport { min-height: 0; }
+  /* the dependency is shown by an indent and a rule down the side of the section's units */
+  .og-units { margin-inline-start: 10px; padding-inline-start: 12px; border-inline-start: 1px solid var(--as-hairline-strong); }
+  .og-unit::before { display: none; }
+  .og-canvas { transform: none !important; padding: 14px; }
+  .og-zoom { display: none; }
+  .og-metrics { gap: 10px; }
+  .og-add { width: 100%; justify-content: center; }
+  /* the shell's bottom navigation is fixed; without this the last cards sit under it */
+  .og-page { padding-block-end: 76px; }
+}

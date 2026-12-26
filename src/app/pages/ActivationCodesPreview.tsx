@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ActivationCodes } from './ActivationCodes';
 import { setActivationRepository, type ActivationCandidate, type ActivationRepository } from '../../core/activation';
+import { NO_ORG_WRITES } from '../../core/org/stub';
 import { setOrgRepository, type OrgRepository, type OrgUnitRow } from '../../core/org';
 
 /**
@@ -36,6 +37,7 @@ const unit = (i: number, stageId: string, stageAr: string, unitAr: string, capac
 
 const ORG_STUB: OrgRepository = {
   isConfigured: true,
+  ...NO_ORG_WRITES,
   async load() {
     return {
       ok: true,

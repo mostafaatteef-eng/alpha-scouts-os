@@ -1,4 +1,4 @@
-import { createHashRouter, Navigate, Outlet } from 'react-router-dom';
+import { createHashRouter, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { Layout } from './Layout';
 import { PortalHome } from './pages/PortalHome';
 import { Dashboard } from './pages/Dashboard';
@@ -8,8 +8,12 @@ import { ApplicationsPreview } from './pages/ApplicationsPreview';
 import { NotFound } from './pages/NotFound';
 import { Login } from './pages/Login';
 import { Activate } from './pages/Activate';
+import { PublicHome } from './pages/PublicHome';
 import { ActivatePreview } from './pages/ActivatePreview';
 import { Organization } from './pages/Organization';
+import { OrganizationPreview } from './pages/OrganizationPreview';
+import { Appointments } from './pages/Appointments';
+import { AppointmentsPreview } from './pages/AppointmentsPreview';
 import { Members } from './pages/Members';
 import { ActivationCodes } from './pages/ActivationCodes';
 import { ActivationCodesPreview } from './pages/ActivationCodesPreview';
@@ -25,6 +29,16 @@ import { RequireSession } from './RequireSession';
  * rules (Cloudflare Pages, a bucket, a file server). It can move to browser
  * routing when the host's SPA rewrite is configured and verified.
  */
+/**
+ * The root is two things depending on where you are: the public page at exactly `/`, and the application
+ * shell everywhere else. A second route on the same path is ambiguous — the router picks one and the
+ * other silently never renders — so the choice is made here, in one place.
+ */
+function RootShell() {
+  const { pathname } = useLocation();
+  return pathname === '/' ? <PublicHome /> : <Layout />;
+}
+
 export const router = createHashRouter([
   { path: '/login', element: <Login /> },
   // Public: a member activating an account has no session yet, so this route sits outside the gate.
@@ -39,7 +53,7 @@ export const router = createHashRouter([
   ...(import.meta.env.DEV ? [{ path: '/dev/activate', element: <ActivatePreview /> }] : []),
   {
     path: '/',
-    element: <Layout />,
+    element: <RootShell />,
     children: [
       { index: true, element: <Navigate to="/admin" replace /> },
       // Short paths a person may type or follow from outside. They resolve to the real
@@ -59,6 +73,7 @@ export const router = createHashRouter([
       { path: 'admin/organization', element: <Organization /> },
       { path: 'admin/members', element: <Members /> },
       { path: 'admin/activation', element: <ActivationCodes /> },
+      { path: 'admin/appointments', element: <Appointments /> },
       { path: 'admin/applications', element: <Applications /> },
       { path: 'admin/activities', element: <Activities /> },
       { path: 'admin/activities/new', element: <ActivityForm /> },
@@ -82,6 +97,8 @@ export const router = createHashRouter([
       ...(import.meta.env.DEV ? [{ path: 'dev/dashboard', element: <DashboardPreview /> }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/members', element: <MembersPreview /> }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/activation', element: <ActivationCodesPreview /> }] : []),
+      ...(import.meta.env.DEV ? [{ path: 'dev/organization', element: <OrganizationPreview /> }] : []),
+      ...(import.meta.env.DEV ? [{ path: 'dev/appointments', element: <AppointmentsPreview /> }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/signed-in', element: <DashboardPreview /> }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/applications', element: <ApplicationsPreview /> }] : []),
       { path: '*', element: <NotFound /> },

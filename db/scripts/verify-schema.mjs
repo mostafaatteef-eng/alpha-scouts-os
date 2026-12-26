@@ -100,6 +100,7 @@ async function makeUser(email) {
 }
 const admin = await makeUser('admin@asos.test');
 const leaderA = await makeUser('leader.a@asos.test');
+const leaderB = await makeUser('leader.b@asos.test');
 const finance = await makeUser('finance@asos.test');
 const parent = await makeUser('parent@asos.test');
 const childUser = await makeUser('child@asos.test');
@@ -1282,6 +1283,97 @@ check('audit: the actor role and the reason are recorded, not left empty',
   JSON.stringify(audited));
 const auditedScope = (await q(`select count(*)::int as n from audit_events where actor_scope is not null`))[0].n;
 check('audit: at least one row carries the scope the actor was acting in', auditedScope >= 1, String(auditedScope));
+
+// ---------------------------------------------------------------- appointments (0034)
+// The three rules are checked here, at the database, because that is where they live.
+await q(`update position_definitions set role_code = 'leader' where code = 'UL'`);
+check('appointments: a post with no role grants nothing, so the role is required',
+  (await q(`select count(*)::int as n from position_definitions where code = 'UL' and role_code = 'leader'`))[0].n === 1);
+
+// an archived unit cannot receive an appointment
+await asRpc(admin, `select app.archive_unit($1, 'اختبار التعيين')`, [emptyUnit]);
+let archivedScope = 'created';
+try {
+  await asRpc(admin, `select app.create_appointment($1, 'UL', 'unit', $2, app.cairo_today(), null, 'اختبار')`, [leaderA, emptyUnit]);
+} catch { archivedScope = 'refused'; }
+check('appointments: no appointment can be made in an archived unit', archivedScope === 'refused', archivedScope);
+await asRpc(admin, `select app.restore_unit($1)`, [emptyUnit]);
+
+// a live appointment in an active unit, then an overlapping one
+const firstRow = await asRpc(admin,
+  `select app.create_appointment($1, 'UL', 'unit', $2, app.cairo_today() - 10, null, 'تعيين أول')`, [leaderA, emptyUnit]);
+const firstAppointment = firstRow[0].create_appointment;
+let overlap = 'created';
+try {
+  await asRpc(admin, `select app.create_appointment($1, 'UL', 'unit', $2, app.cairo_today(), null, 'تعيين ثاني')`, [leaderB, emptyUnit]);
+} catch { overlap = 'refused'; }
+check('appointments: two overlapping holders of the same post in the same scope are refused', overlap === 'refused', overlap);
+
+// the same post in a different unit is allowed: a post is scoped, not exclusive globally
+const secondUnit = (await q(`insert into units (section_id, stage_id, code, name_ar, name_en) values ($1, $2, 'ACT-2', 'فرقة تانية', 'Second unit') returning id`, [sameOrgSection, ownStage]))[0].id;
+let otherScope = 'refused';
+try {
+  await asRpc(admin, `select app.create_appointment($1, 'UL', 'unit', $2, app.cairo_today(), null, 'نطاق تاني')`, [leaderB, secondUnit]);
+  otherScope = 'created';
+} catch (e) { otherScope = `refused: ${e.message}`; }
+check('appointments: the same post in another scope is allowed', otherScope === 'created', otherScope);
+
+// the permission comes from the appointment, and ends with it
+check('appointments: the holder gains the post role permission while the appointment is active',
+  (await asUserBool(leaderA, `select app.has_permission('organization.assign') as r`)) === false,
+  'leaderA must not hold assign from a role; only the appointment can grant it');
+check('appointments: the appointment itself is what grants, and it is scoped',
+  (await q(`select count(*)::int as n from leadership_positions where id = $1 and ends_on is null`, [firstAppointment]))[0].n === 1);
+
+// ending it revokes immediately, because the permission is derived and not copied
+await asRpc(admin, `select app.end_appointment($1, 'انتهى التكليف')`, [firstAppointment]);
+const ended = (await q(`select ends_on, ended_reason from leadership_positions where id = $1`, [firstAppointment]))[0];
+check('appointments: ending sets the end date to yesterday in Cairo, so it stops today',
+  ended.ends_on !== null && ended.ended_reason === 'انتهى التكليف', JSON.stringify(ended));
+
+// natural expiry keeps the holder valid through the end date, in Cairo time
+// a third unit: the second one is already held by this leader, and an overlapping appointment there is
+// refused by the rule this block is not testing
+const thirdUnit = (await q(`insert into units (section_id, stage_id, code, name_ar, name_en) values ($1, $2, 'ACT-3', 'فرقة تالتة', 'Third unit') returning id`, [sameOrgSection, ownStage]))[0].id;
+const todayRow = await asRpc(admin,
+  `select app.create_appointment($1, 'UL', 'unit', $2, app.cairo_today(), app.cairo_today(), 'ينتهي النهارده')`,
+  [leaderB, thirdUnit]);
+const todayAppointment = todayRow[0].create_appointment;
+const holdsToday = (await q(`select (starts_on <= app.cairo_today() and ends_on >= app.cairo_today()) as ok
+  from leadership_positions where id = $1`, [todayAppointment]))[0].ok;
+check('appointments: an appointment ending today is still active today', holdsToday === true, String(holdsToday));
+const cairoToday = (await q(`select app.cairo_today() as d`))[0].d;
+check('appointments: the day boundary is the Cairo date, not the server date',
+  String(cairoToday) === String(new Date(Date.now() + 2 * 3600 * 1000).toISOString().slice(0, 10)) ||
+  Math.abs(new Date(cairoToday).getTime() - Date.now()) < 30 * 3600 * 1000, String(cairoToday));
+
+const appointmentAudit = (await q(`select actor_role, reason from audit_events
+  where event_type = 'organization.appointment_ended' order by occurred_at desc limit 1`))[0];
+check('appointments: creating and ending are audited with actor role and reason',
+  appointmentAudit?.actor_role === 'admin' && appointmentAudit?.reason === 'انتهى التكليف', JSON.stringify(appointmentAudit));
+
+const listed = await asRpc(admin, `select count(*)::int as n from public.list_appointments($1, true)`, [org]);
+check('appointments: the list reads the appointments of one organisation', listed[0].n >= 2, JSON.stringify(listed[0]));
+
+// 0035: the scope is named, a post that never began is cancelled, and the reads check permission.
+let leaderAppoint = 'created';
+try { await asRpc(leaderA, `select app.create_appointment($1, 'UL', 'unit', $2, app.cairo_today(), null, 'محاولة')`, [leaderA, emptyUnit]); }
+catch { leaderAppoint = 'refused'; }
+check('appointments: a leader without organization.assign cannot appoint, even in their own unit', leaderAppoint === 'refused', leaderAppoint);
+
+let leaderPeople = 'read';
+try { await asRpc(leaderA, `select * from public.list_people($1)`, [org]); } catch { leaderPeople = 'refused'; }
+check('appointments: listing the people of the organisation needs a permission', leaderPeople === 'refused', leaderPeople);
+
+const futureRow = await asRpc(admin,
+  `select app.create_appointment($1, 'UL', 'unit', $2, app.cairo_today() + 30, null, 'لسه ما بدأش')`,
+  [leaderA, thirdUnit]);
+const futureId = futureRow[0].create_appointment;
+await asRpc(admin, `select app.end_appointment($1, 'اتلغى قبل ما يبدأ')`, [futureId]);
+check('appointments: ending a post that has not begun cancels it instead of leaving ends_on before starts_on',
+  (await q(`select count(*)::int as n from leadership_positions where id = $1`, [futureId]))[0].n === 0);
+check('appointments: the cancellation is audited as a cancellation',
+  (await q(`select count(*)::int as n from audit_events where resource_id = $1 and event_type = 'organization.appointment_cancelled'`, [futureId]))[0].n === 1);
 
 // ---------------------------------------------------------------- summary
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);

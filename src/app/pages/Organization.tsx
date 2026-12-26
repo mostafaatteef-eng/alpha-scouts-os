@@ -1,301 +1,477 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { Network, TriangleAlert } from 'lucide-react';
+import { Archive, ArchiveRestore, Minus, MoveRight, Plus, UserPlus, ZoomIn, ZoomOut } from 'lucide-react';
 import { formatNumber } from '../../core/format';
 import {
   getOrgRepository,
+  type ChartSection,
+  type ChartUnit,
+  type OrgCapabilities,
+  type OrgChartSnapshot,
   type OrgFailureReason,
-  type OrgSnapshot,
-  type OrgUnitRow,
 } from '../../core/org';
+import './organization.css';
 
-type ViewState =
+type State =
   | { kind: 'loading' }
   | { kind: 'failed'; reason: OrgFailureReason }
-  | { kind: 'ready'; snapshot: OrgSnapshot };
+  | { kind: 'ready'; chart: OrgChartSnapshot; capabilities: OrgCapabilities };
 
-interface StageGroup {
-  stageId: string;
-  stageNameAr: string;
-  stageNameEn: string;
-  stageGender: string;
-  units: OrgUnitRow[];
-}
-
-interface SectionGroup {
-  sectionId: string;
-  sectionNameAr: string;
-  sectionNameEn: string;
-  synthetic: boolean;
-  stages: StageGroup[];
-}
-
-function groupTree(rows: OrgUnitRow[]): SectionGroup[] {
-  const sections = new Map<string, SectionGroup>();
-  for (const row of rows) {
-    let section = sections.get(row.sectionId);
-    if (!section) {
-      section = {
-        sectionId: row.sectionId,
-        sectionNameAr: row.sectionNameAr,
-        sectionNameEn: row.sectionNameEn,
-        synthetic: row.sectionSynthetic,
-        stages: [],
-      };
-      sections.set(row.sectionId, section);
-    }
-    let stage = section.stages.find((s) => s.stageId === row.stageId);
-    if (!stage) {
-      stage = {
-        stageId: row.stageId,
-        stageNameAr: row.stageNameAr,
-        stageNameEn: row.stageNameEn,
-        stageGender: row.stageGender,
-        units: [],
-      };
-      section.stages.push(stage);
-    }
-    stage.units.push(row);
-  }
-  return [...sections.values()];
+interface Pending {
+  kind: 'archive' | 'move' | 'restore';
+  unit?: ChartUnit;
+  section?: ChartSection;
 }
 
 /**
- * The organisational screen.
+ * The organisation, drawn.
  *
- * It draws the hierarchy the database holds, and nothing else: no example chart, no
- * invented reporting line. When there is no backend, no session, or no structure yet,
- * it says exactly that (AGENTS.md rules 7 and 9).
+ * Sections sit across the top, their units hang beneath them, and every node says what it is and how
+ * many people are under it. The drawing is HTML rather than canvas so it stays readable by a screen
+ * reader, and the connectors are CSS, so the same structure reflows into a single column on a phone
+ * instead of being a wide picture squeezed into 390px.
+ *
+ * Nothing here decides who may do what: the capabilities come from the database, and an action is only
+ * offered when the database would accept it. A person without them sees the same tree, read-only.
  */
 export function Organization() {
   const { t, i18n } = useTranslation();
-  const [state, setState] = useState<ViewState>({ kind: 'loading' });
-  const [attempt, setAttempt] = useState(0);
+  const arabic = i18n.language !== 'en';
   const repo = getOrgRepository();
 
-  useEffect(() => {
+  const [state, setState] = useState<State>({ kind: 'loading' });
+  const [pending, setPending] = useState<Pending | null>(null);
+  const [reason, setReason] = useState('');
+  const [targetSection, setTargetSection] = useState<string>('');
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const drag = useRef<{ x: number; y: number; px: number; py: number } | null>(null);
+  const [showCreate, setShowCreate] = useState(false);
+  const [draft, setDraft] = useState({ sectionId: '', stageId: '', code: '', nameAr: '', nameEn: '', capacity: 40 });
+
+  const load = useCallback(() => {
     let alive = true;
     setState({ kind: 'loading' });
-    void repo.load().then((result) => {
+    setProblem(null);
+    void repo.chart().then((result) => {
       if (!alive) return;
-      setState(result.ok ? { kind: 'ready', snapshot: result.snapshot } : { kind: 'failed', reason: result.reason });
+      setState(result.ok ? { kind: 'ready', chart: result.chart, capabilities: result.capabilities } : { kind: 'failed', reason: result.reason });
     });
     return () => {
       alive = false;
     };
-  }, [repo, attempt]);
+  }, [repo]);
 
-  const sections = useMemo(
-    () => (state.kind === 'ready' ? groupTree(state.snapshot.rows) : []),
-    [state],
+  useEffect(() => load(), [load]);
+
+  const sections = state.kind === 'ready' ? state.chart.sections : [];
+  const activeSections = useMemo(() => sections.filter((s) => s.active), [sections]);
+  const archivedSections = useMemo(() => sections.filter((s) => !s.active), [sections]);
+  const totals = useMemo(
+    () => ({
+      units: sections.reduce((n, s) => n + s.units.filter((u) => u.active).length, 0),
+      members: sections.reduce((n, s) => n + s.units.reduce((m, u) => m + u.members, 0), 0),
+      unled: sections.reduce((n, s) => n + s.units.filter((u) => u.active && !u.leaderAr && !u.leaderEn).length, 0),
+    }),
+    [sections],
   );
 
-  const arabic = i18n.language !== 'en';
-  const name = (ar: string, en: string) => (arabic ? ar : en);
+  const name = (ar: string, en: string | null) => (arabic ? ar : (en ?? ar));
+
+  const run = async (fn: () => Promise<{ ok: boolean; message?: string }>) => {
+    setBusy(true);
+    const result = await fn();
+    setBusy(false);
+    if (!result.ok) {
+      setProblem(result.message ?? 'org.writes.error');
+      return false;
+    }
+    setPending(null);
+    setReason('');
+    setShowCreate(false);
+    load();
+    return true;
+  };
 
   if (state.kind === 'loading') {
-    return (
-      <>
-        <div className="as-pagehead">
-          <div className="as-pagehead__text">
-            <h1 className="as-h1">{t('org.title')}</h1>
-          </div>
-        </div>
-        <p className="as-sm as-muted">{t('org.states.loading')}</p>
-      </>
-    );
+    return <p className="og-state">{t('org.states.loading')}</p>;
   }
 
   if (state.kind === 'failed') {
-    const key =
-      state.reason === 'not_configured'
-        ? 'org.states.notConfigured'
-        : state.reason === 'no_session'
-          ? 'org.states.noSession'
-          : 'org.states.error';
+    const key = state.reason;
+    if (key === 'not_configured') {
+      return (
+        <div className="og-state og-state--card">
+          <h1>{t('org.states.notConfigured')}</h1>
+          <p>{t('org.states.notConfiguredBody')}</p>
+        </div>
+      );
+    }
+    if (key === 'no_session') {
+      return (
+        <div className="og-state og-state--card">
+          <h1>{t('org.states.noSession')}</h1>
+          <p>{t('org.states.noSessionBody')}</p>
+          <Link className="as-btn as-btn--primary" to="/login">
+            {t('org.states.goToSignIn')}
+          </Link>
+        </div>
+      );
+    }
     return (
-      <>
-        <div className="as-pagehead">
-          <div className="as-pagehead__text">
-            <h1 className="as-h1">{t('org.title')}</h1>
-          </div>
-        </div>
-        <div className={`as-state${state.reason === 'error' ? ' as-state--error' : ''}`}>
-          <TriangleAlert aria-hidden="true" className="as-state__icon" />
-          <div className="as-state__title">{t(key)}</div>
-          <p className="as-state__body">{t(`${key}Body`)}</p>
-          {state.reason === 'no_session' ? (
-            <Link className="as-btn as-btn--primary" to="/login">
-              {t('org.states.goToSignIn')}
-            </Link>
-          ) : (
-            <button className="as-btn" type="button" onClick={() => setAttempt((n) => n + 1)}>
-              {t('org.states.retry')}
-            </button>
-          )}
-        </div>
-      </>
+      <div className="og-state og-state--card">
+        <h1>{t('org.states.error')}</h1>
+        <p>{t('org.states.errorBody')}</p>
+        <button type="button" className="as-btn" onClick={load}>
+          {t('org.states.retry')}
+        </button>
+      </div>
     );
   }
 
-  const { snapshot } = state;
-  const units = snapshot.rows;
-  const undefinedPositions = snapshot.positions.filter((p) => !p.isDefined);
-  const hasSynthetic = units.some((u) => u.synthetic || u.sectionSynthetic);
-
-  if (!snapshot.organization) {
-    return (
-      <>
-        <div className="as-pagehead">
-          <div className="as-pagehead__text">
-            <h1 className="as-h1">{t('org.title')}</h1>
-          </div>
-        </div>
-        <div className="as-state">
-          <Network aria-hidden="true" className="as-state__icon" />
-          <div className="as-state__title">{t('org.states.noOrganization')}</div>
-          <p className="as-state__body">{t('org.states.noOrganizationBody')}</p>
-        </div>
-      </>
-    );
-  }
+  const { chart, capabilities } = state;
+  const canAct = capabilities.canArchive || capabilities.canAssign || capabilities.canCreate;
 
   return (
-    <>
-      <div className="as-pagehead">
-        <div className="as-pagehead__text">
-          <h1 className="as-h1">{t('org.title')}</h1>
-          <span className="as-sm as-muted">
-            {name(snapshot.organization.nameAr, snapshot.organization.nameEn)}
+    <div className="og-page">
+      <div className="og-head">
+        <p className="og-eyebrow">{t('org.eyebrow')}</p>
+        <h1 className="og-title">
+          <span className="og-title__gold">{t('org.title')}</span>
+          <span className="og-title__sub">
+            {chart.organization ? name(chart.organization.nameAr, chart.organization.nameEn) : t('org.states.noOrganization')}
           </span>
-        </div>
-        {hasSynthetic ? <span className="as-synthetic">{t('org.syntheticBanner')}</span> : null}
+        </h1>
+        <svg className="og-squiggle" viewBox="0 0 260 12" preserveAspectRatio="none" aria-hidden="true">
+          <path
+            d="M2 8C20 2 32 12 52 6s30-4 48 2 34 3 52-3 32 2 50 5 34 1 56-4"
+            fill="none"
+            stroke="var(--as-gold)"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+        </svg>
       </div>
 
-      {units.length === 0 ? (
-        <div className="as-state">
-          <Network aria-hidden="true" className="as-state__icon" />
-          <div className="as-state__title">{t('org.states.empty')}</div>
-          <p className="as-state__body">{t('org.states.emptyBody')}</p>
+      <div className="og-toolbar">
+        <div className="og-metrics">
+          <span className="og-metric">
+            <b>{formatNumber(activeSections.length)}</b> {t('org.metrics.sections')}
+          </span>
+          <span className="og-metric">
+            <b>{formatNumber(totals.units)}</b> {t('org.metrics.units')}
+          </span>
+          <span className="og-metric">
+            <b>{formatNumber(totals.members)}</b> {t('org.metrics.members')}
+          </span>
+          {totals.unled > 0 && (
+            <span className="og-metric og-metric--warn">
+              <b>{formatNumber(totals.unled)}</b> {t('org.metrics.unled')}
+            </span>
+          )}
         </div>
-      ) : (
-        <>
-          <div className="as-metrics" data-testid="org-summary">
-            <div className="as-metric">
-              <span className="as-metric__label">{t('org.metrics.sections')}</span>
-              <span className="as-metric__value">{formatNumber(sections.length)}</span>
-            </div>
-            <div className="as-metric">
-              <span className="as-metric__label">{t('org.metrics.units')}</span>
-              <span className="as-metric__value">{formatNumber(units.length)}</span>
-            </div>
-            <div className="as-metric">
-              <span className="as-metric__label">{t('org.metrics.members')}</span>
-              <span className="as-metric__value">
-                {formatNumber(units.reduce((total, unit) => total + unit.activeMembers, 0))}
-              </span>
-            </div>
-            <div className="as-metric">
-              <span className="as-metric__label">{t('org.metrics.undefinedPositions')}</span>
-              <span className="as-metric__value">{formatNumber(undefinedPositions.length)}</span>
-            </div>
-          </div>
 
-          {sections.map((section) => (
-            <section className="as-card" key={section.sectionId}>
-              <div className="as-card__head">
-                <h2 className="as-h2">{name(section.sectionNameAr, section.sectionNameEn)}</h2>
-                {section.synthetic ? <span className="as-badge as-badge--warning">{t('org.syntheticRow')}</span> : null}
-              </div>
-              <div className="as-card__body">
-                {section.stages.map((stage) => (
-                  <div className="as-stack" key={stage.stageId}>
-                    <h3 className="as-h3">
-                      {name(stage.stageNameAr, stage.stageNameEn)}
-                      <span className="as-xs as-faint"> · {t(`org.gender.${stage.stageGender}`)}</span>
-                    </h3>
-                    <div className="as-tablewrap">
-                      <table className="as-table as-table--compact">
-                        <thead>
-                          <tr>
-                            <th scope="col">{t('org.table.unit')}</th>
-                            <th scope="col">{t('org.table.capacity')}</th>
-                            <th scope="col" data-col="optional">
-                              {t('org.table.subunits')}
-                            </th>
-                            <th scope="col">{t('org.table.status')}</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {stage.units.map((unit) => (
-                            <tr key={unit.unitId}>
-                              <td>
-                                {name(unit.unitNameAr, unit.unitNameEn)}
-                                <span className="as-table__sub"> {unit.unitCode}</span>
-                                {unit.synthetic ? (
-                                  <span className="as-badge as-badge--warning"> {t('org.syntheticRow')}</span>
-                                ) : null}
-                              </td>
-                              <td className="as-num">
-                                {/* bdi keeps "18/24" reading left to right inside an RTL cell:
-                                    without it the slash reorders the two numbers. */}
-                                <bdi dir="ltr">
-                                  {formatNumber(unit.activeMembers)}/{formatNumber(unit.capacity)}
-                                </bdi>
-                              </td>
-                              <td className="as-num" data-col="optional">
-                                {formatNumber(unit.subunits)}
-                              </td>
-                              <td>
-                                {unit.capacityLeft <= 0 ? (
-                                  <span className="as-badge as-badge--danger">{t('org.status.full')}</span>
-                                ) : unit.active ? (
-                                  <span className="as-badge as-badge--success">{t('org.status.open')}</span>
-                                ) : (
-                                  <span className="as-badge as-badge--plain">{t('org.status.closed')}</span>
-                                )}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-          ))}
-        </>
+        <div className="og-zoom" role="group" aria-label={t('org.zoom.label')}>
+          <button type="button" className="og-zoom__btn" onClick={() => setZoom((z) => Math.min(1.6, +(z + 0.1).toFixed(2)))} aria-label={t('org.zoom.in')}>
+            <ZoomIn size={16} aria-hidden="true" />
+          </button>
+          <button type="button" className="og-zoom__btn" onClick={() => setZoom((z) => Math.max(0.6, +(z - 0.1).toFixed(2)))} aria-label={t('org.zoom.out')}>
+            <ZoomOut size={16} aria-hidden="true" />
+          </button>
+          <button type="button" className="og-zoom__btn" onClick={() => { setZoom(1); setPan({ x: 0, y: 0 }); }} aria-label={t('org.zoom.reset')}>
+            <Minus size={16} aria-hidden="true" />
+          </button>
+        </div>
+
+        {capabilities.canCreate && (
+          <button type="button" className="as-btn as-btn--primary og-add" onClick={() => setShowCreate((v) => !v)}>
+            <Plus size={16} aria-hidden="true" />
+            {t('org.actions.createUnit')}
+          </button>
+        )}
+      </div>
+
+      {!canAct && <p className="og-readonly">{t('org.readOnly')}</p>}
+      {problem && (
+        <p className="og-problem" role="alert">
+          {t(problem)}
+        </p>
       )}
 
-      {snapshot.positions.length > 0 ? (
-        <section className="as-card">
-          <div className="as-card__head">
-            <h2 className="as-h2">{t('org.positions.title')}</h2>
-            <span className="as-badge as-badge--warning">
-              {t('org.positions.pending', { count: undefinedPositions.length })}
-            </span>
+      {showCreate && capabilities.canCreate && (
+        <form
+          className="og-create"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void run(() => repo.createUnit(draft));
+          }}
+        >
+          <h2 className="og-create__title">{t('org.actions.createUnit')}</h2>
+          <div className="og-create__grid">
+            <label className="og-field">
+              <span>{t('org.create.section')}</span>
+              <select className="as-input" value={draft.sectionId} onChange={(e) => setDraft({ ...draft, sectionId: e.target.value })} required>
+                <option value="">—</option>
+                {activeSections.map((s) => (
+                  <option key={s.sectionId} value={s.sectionId}>
+                    {name(s.nameAr, s.nameEn)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="og-field">
+              <span>{t('org.create.stage')}</span>
+              <select className="as-input" value={draft.stageId} onChange={(e) => setDraft({ ...draft, stageId: e.target.value })} required>
+                <option value="">—</option>
+                {[...new Map(sections.flatMap((s) => s.units).map((u) => [u.stageId, u])).values()].map((u) => (
+                  <option key={u.stageId} value={u.stageId}>
+                    {name(u.stageNameAr, u.stageNameEn)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="og-field">
+              <span>{t('org.create.code')}</span>
+              <input className="as-input" value={draft.code} onChange={(e) => setDraft({ ...draft, code: e.target.value })} required dir="ltr" />
+            </label>
+            <label className="og-field">
+              <span>{t('org.create.nameAr')}</span>
+              <input className="as-input" value={draft.nameAr} onChange={(e) => setDraft({ ...draft, nameAr: e.target.value })} required />
+            </label>
+            <label className="og-field">
+              <span>{t('org.create.nameEn')}</span>
+              <input className="as-input" value={draft.nameEn} onChange={(e) => setDraft({ ...draft, nameEn: e.target.value })} dir="ltr" />
+            </label>
+            <label className="og-field">
+              <span>{t('org.create.capacity')}</span>
+              <input
+                className="as-input"
+                type="number"
+                min={1}
+                max={500}
+                value={draft.capacity}
+                onChange={(e) => setDraft({ ...draft, capacity: Number(e.target.value) })}
+              />
+            </label>
           </div>
-          <div className="as-card__body">
-            <p className="as-sm as-muted">{t('org.positions.body')}</p>
-            <div className="as-toolbar">
-              {snapshot.positions.map((position) => (
-                <span
-                  key={position.code}
-                  className={position.isDefined ? 'as-chip as-chip--static' : 'as-chip as-chip--static as-chip--muted'}
-                  title={position.isDefined ? (position.source ?? '') : t('org.positions.undefined')}
-                >
-                  {position.code}
-                  {position.isDefined
-                    ? ` — ${name(position.titleAr ?? '', position.titleEn ?? '')}`
-                    : ` · ${t('org.positions.undefined')}`}
-                </span>
+          <div className="og-create__buttons">
+            <button type="button" className="as-btn" onClick={() => setShowCreate(false)}>
+              {t('org.create.cancel')}
+            </button>
+            <button type="submit" className="as-btn as-btn--primary" disabled={busy}>
+              {busy ? t('org.create.saving') : t('org.create.save')}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {activeSections.length === 0 ? (
+        <div className="og-empty">
+          <h2>{t('org.empty.title')}</h2>
+          <p>{t('org.empty.body')}</p>
+        </div>
+      ) : (
+        <div
+          className="og-viewport"
+          onPointerDown={(e) => {
+            if (e.pointerType === 'mouse' && e.button !== 0) return;
+            drag.current = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y };
+            (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+          }}
+          onPointerMove={(e) => {
+            if (!drag.current) return;
+            setPan({ x: drag.current.px + (e.clientX - drag.current.x), y: drag.current.py + (e.clientY - drag.current.y) });
+          }}
+          onPointerUp={() => {
+            drag.current = null;
+          }}
+          onPointerCancel={() => {
+            drag.current = null;
+          }}
+        >
+          <div className="og-canvas" style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}>
+            <div className="og-root">
+              <span className="og-root__label">{chart.organization ? name(chart.organization.nameAr, chart.organization.nameEn) : t('org.states.noOrganization')}</span>
+            </div>
+
+            <div className="og-sections">
+              {activeSections.map((section) => (
+                <section className="og-section" key={section.sectionId} aria-label={name(section.nameAr, section.nameEn)}>
+                  <header className="og-section__head">
+                    <div className="og-section__text">
+                      <h2 className="og-section__name">{name(section.nameAr, section.nameEn)}</h2>
+                      <p className="og-section__meta">
+                        <span className="og-chip">{t('org.node.section')}</span>
+                        <bdi>{formatNumber(section.units.filter((u) => u.active).length)}</bdi> {t('org.node.units')}
+                      </p>
+                    </div>
+                    {capabilities.canAssign && (
+                      <Link
+                        className="og-icon"
+                        to={`/admin/appointments?scope=section:${section.sectionId}`}
+                        aria-label={t('org.actions.appointSection')}
+                        title={t('org.actions.appointSection')}
+                      >
+                        <UserPlus size={15} aria-hidden="true" />
+                      </Link>
+                    )}
+                    {capabilities.canArchive && (
+                      <button
+                        type="button"
+                        className="og-icon"
+                        aria-label={t('org.actions.archiveSection')}
+                        title={t('org.actions.archiveSection')}
+                        onClick={() => { setPending({ kind: 'archive', section }); setReason(''); }}
+                      >
+                        <Archive size={15} aria-hidden="true" />
+                      </button>
+                    )}
+                  </header>
+
+                  {section.units.filter((u) => u.active).length === 0 ? (
+                    <p className="og-section__empty">{t('org.empty.section')}</p>
+                  ) : (
+                    <ul className="og-units">
+                      {section.units.filter((u) => u.active).map((unit) => {
+                        const leader = unit.leaderAr || unit.leaderEn ? name(unit.leaderAr ?? '', unit.leaderEn) : null;
+                        const full = unit.members >= unit.capacity;
+                        return (
+                          <li className="og-unit" key={unit.unitId}>
+                            <div className="og-unit__top">
+                              <h3 className="og-unit__name">{name(unit.nameAr, unit.nameEn)}</h3>
+                              <span className="og-chip og-chip--quiet">{t('org.node.unit')}</span>
+                            </div>
+                            <p className="og-unit__stage">{name(unit.stageNameAr, unit.stageNameEn)}</p>
+                            <p className={`og-unit__leader${leader ? '' : ' is-missing'}`}>
+                              {leader ?? t('org.node.noLeader')}
+                            </p>
+                            <div className="og-unit__count">
+                              <bdi className="og-unit__members">{formatNumber(unit.members)}</bdi>
+                              <span>/ {formatNumber(unit.capacity)}</span>
+                              <span className={`og-bar${full ? ' is-full' : ''}`} aria-hidden="true">
+                                <span style={{ width: `${Math.min(100, Math.round((unit.members / Math.max(1, unit.capacity)) * 100))}%` }} />
+                              </span>
+                            </div>
+                            <div className="og-unit__actions">
+                              {capabilities.canAssign && (
+                                <Link className="og-link" to={`/admin/appointments?scope=unit:${unit.unitId}`}>
+                                  <UserPlus size={13} aria-hidden="true" />
+                                  {t('org.actions.appoint')}
+                                </Link>
+                              )}
+                              {capabilities.canAssign && activeSections.length > 1 && (
+                                <button
+                                  type="button"
+                                  className="og-link"
+                                  onClick={() => { setPending({ kind: 'move', unit }); setReason(''); setTargetSection(''); }}
+                                >
+                                  <MoveRight size={13} aria-hidden="true" />
+                                  {t('org.actions.move')}
+                                </button>
+                              )}
+                              {capabilities.canArchive && (
+                                <button
+                                  type="button"
+                                  className="og-link"
+                                  onClick={() => { setPending({ kind: 'archive', unit }); setReason(''); }}
+                                >
+                                  <Archive size={13} aria-hidden="true" />
+                                  {t('org.actions.archive')}
+                                </button>
+                              )}
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </section>
               ))}
             </div>
           </div>
+        </div>
+      )}
+
+      {archivedSections.length > 0 && (
+        <section className="og-archived">
+          <h2 className="og-archived__title">{t('org.archived.title')}</h2>
+          <ul className="og-archived__list">
+            {archivedSections.flatMap((s) =>
+              s.units.map((u) => (
+                <li key={u.unitId} className="og-archived__row">
+                  <span>{name(u.nameAr, u.nameEn)}</span>
+                  <span className="og-archived__section">{name(s.nameAr, s.nameEn)}</span>
+                  {capabilities.canUpdate && (
+                    <button type="button" className="og-link" onClick={() => void run(() => repo.restoreUnit(u.unitId))}>
+                      <ArchiveRestore size={13} aria-hidden="true" />
+                      {t('org.actions.restore')}
+                    </button>
+                  )}
+                </li>
+              )),
+            )}
+          </ul>
         </section>
-      ) : null}
-    </>
+      )}
+
+      {pending && (
+        <div className="og-dialog" role="dialog" aria-modal="true" aria-labelledby="og-dialog-title">
+          <div className="og-dialog__box">
+            <h2 id="og-dialog-title" className="og-dialog__title">
+              {pending.kind === 'move' ? t('org.dialog.moveTitle') : t('org.dialog.archiveTitle')}
+            </h2>
+            <p className="og-dialog__body">
+              {pending.kind === 'move'
+                ? name(pending.unit?.nameAr ?? '', pending.unit?.nameEn ?? null)
+                : name((pending.unit ?? pending.section)?.nameAr ?? '', (pending.unit ?? pending.section)?.nameEn ?? null)}
+            </p>
+            {pending.kind === 'move' && (
+              <label className="og-field">
+                <span>{t('org.dialog.toSection')}</span>
+                <select className="as-input" value={targetSection} onChange={(e) => setTargetSection(e.target.value)}>
+                  <option value="">—</option>
+                  {activeSections
+                    .filter((s) => s.sectionId !== pending.unit?.unitId)
+                    .map((s) => (
+                      <option key={s.sectionId} value={s.sectionId}>
+                        {name(s.nameAr, s.nameEn)}
+                      </option>
+                    ))}
+                </select>
+              </label>
+            )}
+            <label className="og-field">
+              <span>{t('org.dialog.reason')}</span>
+              <input className="as-input" value={reason} onChange={(e) => setReason(e.target.value)} />
+              <span className="og-hint">{t('org.dialog.reasonHint')}</span>
+            </label>
+            <div className="og-dialog__buttons">
+              <button type="button" className="as-btn" onClick={() => setPending(null)} disabled={busy}>
+                {t('org.dialog.cancel')}
+              </button>
+              <button
+                type="button"
+                className="as-btn as-btn--primary"
+                disabled={busy || reason.trim().length === 0 || (pending.kind === 'move' && !targetSection)}
+                onClick={() => {
+                  if (pending.kind === 'move' && pending.unit) {
+                    void run(() => repo.moveUnit(pending.unit!.unitId, targetSection, reason));
+                  } else if (pending.unit) {
+                    void run(() => repo.archiveUnit(pending.unit!.unitId, reason));
+                  } else if (pending.section) {
+                    void run(() => repo.archiveSection(pending.section!.sectionId, reason));
+                  }
+                }}
+              >
+                {busy ? t('org.dialog.working') : t('org.dialog.confirm')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

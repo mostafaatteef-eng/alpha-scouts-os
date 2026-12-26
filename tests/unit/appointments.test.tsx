@@ -1,0 +1,105 @@
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { initI18n } from '../../src/app/i18n';
+import { Appointments } from '../../src/app/pages/Appointments';
+import {
+  setAppointmentsRepository,
+  type Appointment,
+  type AppointmentsRepository,
+} from '../../src/core/appointments';
+import { setOrgRepository } from '../../src/core/org';
+import { NO_ORG_WRITES } from '../../src/core/org/stub';
+
+const renderPage = () =>
+  render(
+    <MemoryRouter>
+      <Appointments />
+    </MemoryRouter>,
+  );
+
+const appointment = (overrides: Partial<Appointment> = {}): Appointment => ({
+  appointmentId: 'ap-1',
+  profileId: 'p-1',
+  personNameAr: 'أحمد سيد',
+  personNameEn: null,
+  positionCode: 'UL',
+  positionTitleAr: 'قائد وحدة',
+  positionTitleEn: null,
+  roleCode: 'leader',
+  scopeType: 'unit',
+  scopeId: 'u1',
+  scopeNameAr: 'أشبال النور',
+  scopeNameEn: null,
+  startsOn: '2026-09-01',
+  endsOn: null,
+  isActive: true,
+  endedReason: null,
+  ...overrides,
+});
+
+const repo = (rows: Appointment[], canAssign = true): AppointmentsRepository => ({
+  isConfigured: true,
+  async load() {
+    return {
+      ok: true,
+      appointments: rows,
+      people: [{ profileId: 'p-1', nameAr: 'أحمد سيد', nameEn: null, accountStatus: 'active' }],
+      positions: [{ code: 'UL', titleAr: 'قائد وحدة', titleEn: null, roleCode: 'leader', level: 'unit' }],
+      canAssign,
+    };
+  },
+  async create() {
+    return { ok: true };
+  },
+  async end() {
+    return { ok: true };
+  },
+});
+
+afterEach(() => {
+  setAppointmentsRepository(null);
+  setOrgRepository(null);
+});
+
+describe('appointments screen', () => {
+  beforeAll(async () => {
+    await initI18n('ar');
+  });
+
+  it('lists a live appointment with its person, post, scope and period', async () => {
+    setAppointmentsRepository(repo([appointment()]));
+    renderPage();
+    expect(await screen.findByText('أحمد سيد')).toBeInTheDocument();
+    expect(screen.getByText('قائد وحدة')).toBeInTheDocument();
+    expect(screen.getByText('أشبال النور')).toBeInTheDocument();
+    expect(screen.getByText('نشط')).toBeInTheDocument();
+  });
+
+  it('says an appointment is open-ended rather than showing an empty date', async () => {
+    setAppointmentsRepository(repo([appointment({ endsOn: null })]));
+    renderPage();
+    expect(await screen.findByText(/بلا نهاية/)).toBeInTheDocument();
+  });
+
+  it('marks an ended appointment and keeps it out of the action list', async () => {
+    setAppointmentsRepository(repo([appointment({ isActive: false, endsOn: '2026-08-31', endedReason: 'انتهاء' })]));
+    renderPage();
+    expect(await screen.findByText('منتهي')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'إنهاء' })).toBeNull();
+  });
+
+  it('offers no create control and says why when the user cannot appoint', async () => {
+    setAppointmentsRepository(repo([appointment()], false));
+    renderPage();
+    expect(await screen.findByText(/عرض فقط/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /تعيين جديد/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'إنهاء' })).toBeNull();
+  });
+
+  it('shows an honest empty state when nobody holds a post', async () => {
+    setAppointmentsRepository(repo([]));
+    renderPage();
+    expect(await screen.findByText('مفيش تعيينات بعد')).toBeInTheDocument();
+  });
+});

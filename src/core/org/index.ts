@@ -57,9 +57,73 @@ export type OrgResult =
   | { ok: true; snapshot: OrgSnapshot }
   | { ok: false; reason: OrgFailureReason; messageKey: string };
 
+export interface ChartUnit {
+  unitId: string;
+  code: string;
+  nameAr: string;
+  nameEn: string;
+  stageId: string;
+  stageNameAr: string;
+  stageNameEn: string;
+  capacity: number;
+  active: boolean;
+  members: number;
+  subunits: number;
+  leaderAr: string | null;
+  leaderEn: string | null;
+}
+
+export interface ChartSection {
+  sectionId: string;
+  code: string;
+  nameAr: string;
+  nameEn: string;
+  active: boolean;
+  units: ChartUnit[];
+}
+
+export interface OrgChartSnapshot {
+  organization: { id: string; nameAr: string; nameEn: string } | null;
+  sections: ChartSection[];
+}
+
+/**
+ * What this user may do here, read from the database so the screen offers an action only when the
+ * database would accept it. A button that fails with 403 is not a permission model.
+ */
+export interface OrgCapabilities {
+  canCreate: boolean;
+  canArchive: boolean;
+  canAssign: boolean;
+  canUpdate: boolean;
+}
+
+export type ChartResult =
+  | { ok: true; chart: OrgChartSnapshot; capabilities: OrgCapabilities }
+  | { ok: false; reason: OrgFailureReason; messageKey: string };
+
+export type WriteResult =
+  | { ok: true }
+  | { ok: false; reason: 'forbidden' | 'error' | 'not_configured'; message: string };
+
+export interface UnitInput {
+  sectionId: string;
+  stageId: string;
+  code: string;
+  nameAr: string;
+  nameEn: string;
+  capacity: number;
+}
+
 export interface OrgRepository {
   readonly isConfigured: boolean;
   load(): Promise<OrgResult>;
+  chart(): Promise<ChartResult>;
+  createUnit(input: UnitInput): Promise<WriteResult>;
+  archiveUnit(unitId: string, reason: string): Promise<WriteResult>;
+  restoreUnit(unitId: string): Promise<WriteResult>;
+  moveUnit(unitId: string, sectionId: string, reason: string): Promise<WriteResult>;
+  archiveSection(sectionId: string, reason: string): Promise<WriteResult>;
 }
 
 const failure = (reason: OrgFailureReason, messageKey: string): OrgResult => ({ ok: false, reason, messageKey });
@@ -69,6 +133,24 @@ export class UnconfiguredOrgRepository implements OrgRepository {
   readonly isConfigured = false;
   async load(): Promise<OrgResult> {
     return failure('not_configured', 'org.states.notConfigured');
+  }
+  async chart(): Promise<ChartResult> {
+    return { ok: false, reason: 'not_configured', messageKey: 'org.states.notConfigured' };
+  }
+  async createUnit(): Promise<WriteResult> {
+    return NOT_CONFIGURED_WRITE;
+  }
+  async archiveUnit(): Promise<WriteResult> {
+    return NOT_CONFIGURED_WRITE;
+  }
+  async restoreUnit(): Promise<WriteResult> {
+    return NOT_CONFIGURED_WRITE;
+  }
+  async moveUnit(): Promise<WriteResult> {
+    return NOT_CONFIGURED_WRITE;
+  }
+  async archiveSection(): Promise<WriteResult> {
+    return NOT_CONFIGURED_WRITE;
   }
 }
 
@@ -175,7 +257,150 @@ export class SupabaseOrgRepository implements OrgRepository {
       },
     };
   }
+  async chart(): Promise<ChartResult> {
+    const db = getSupabaseClient(this.env);
+    const { data: sessionData } = await db.auth.getSession();
+    if (!sessionData.session) return { ok: false, reason: 'no_session', messageKey: 'org.states.noSession' };
+
+    const { data: org, error: orgError } = await db
+      .from('organizations')
+      .select('id,name_ar,name_en')
+      .order('created_at', { ascending: true })
+      .limit(1)
+      .maybeSingle();
+    if (orgError) return { ok: false, reason: 'error', messageKey: 'org.states.error' };
+    if (!org) return { ok: true, chart: { organization: null, sections: [] }, capabilities: NO_CAPABILITIES };
+
+    const [rows, permissions] = await Promise.all([
+      db.rpc('org_chart', { p_organization: org.id }),
+      db.rpc('my_permissions'),
+    ]);
+    if (rows.error || permissions.error) return { ok: false, reason: 'error', messageKey: 'org.states.error' };
+
+    const granted = new Set(((permissions.data ?? []) as { permission_code: string }[]).map((p) => p.permission_code));
+    const capabilities: OrgCapabilities = {
+      canCreate: granted.has('organization.create'),
+      canArchive: granted.has('organization.archive'),
+      canAssign: granted.has('organization.assign'),
+      canUpdate: granted.has('organization.update'),
+    };
+
+    const sections = new Map<string, ChartSection>();
+    for (const r of (rows.data ?? []) as ChartRow[]) {
+      let section = sections.get(r.section_id);
+      if (!section) {
+        section = {
+          sectionId: r.section_id,
+          code: r.section_code,
+          nameAr: r.section_name_ar,
+          nameEn: r.section_name_en,
+          active: r.section_active,
+          units: [],
+        };
+        sections.set(r.section_id, section);
+      }
+      section.units.push({
+        unitId: r.unit_id,
+        code: r.unit_code,
+        nameAr: r.unit_name_ar,
+        nameEn: r.unit_name_en,
+        stageId: r.stage_id,
+        stageNameAr: r.stage_name_ar,
+        stageNameEn: r.stage_name_en,
+        capacity: r.unit_capacity,
+        active: r.unit_active,
+        members: r.active_members,
+        subunits: r.subunit_count,
+        leaderAr: r.leader_name_ar,
+        leaderEn: r.leader_name_en,
+      });
+    }
+
+    return {
+      ok: true,
+      chart: {
+        organization: { id: org.id as string, nameAr: org.name_ar as string, nameEn: org.name_en as string },
+        sections: [...sections.values()],
+      },
+      capabilities,
+    };
+  }
+
+  private async write(fn: string, args: Record<string, unknown>): Promise<WriteResult> {
+    const db = getSupabaseClient(this.env);
+    const { data: sessionData } = await db.auth.getSession();
+    if (!sessionData.session) return { ok: false, reason: 'not_configured', message: 'org.states.noSession' };
+    const { error } = await db.rpc(fn, args);
+    if (!error) return { ok: true };
+    // The database is the authority on permissions: its refusal is reported as a refusal, not a crash.
+    if (error.code === '42501' || /permission|not allowed/i.test(error.message)) {
+      return { ok: false, reason: 'forbidden', message: 'org.writes.forbidden' };
+    }
+    return { ok: false, reason: 'error', message: error.message };
+  }
+
+  createUnit(input: UnitInput): Promise<WriteResult> {
+    return this.write('create_unit', {
+      p_section: input.sectionId,
+      p_stage: input.stageId,
+      p_code: input.code,
+      p_name_ar: input.nameAr,
+      p_name_en: input.nameEn,
+      p_capacity: input.capacity,
+    });
+  }
+
+  archiveUnit(unitId: string, reason: string): Promise<WriteResult> {
+    return this.write('archive_unit', { p_unit: unitId, p_reason: reason });
+  }
+
+  restoreUnit(unitId: string): Promise<WriteResult> {
+    return this.write('restore_unit', { p_unit: unitId });
+  }
+
+  moveUnit(unitId: string, sectionId: string, reason: string): Promise<WriteResult> {
+    return this.write('move_unit', { p_unit: unitId, p_section: sectionId, p_reason: reason });
+  }
+
+  archiveSection(sectionId: string, reason: string): Promise<WriteResult> {
+    return this.write('archive_section', { p_section: sectionId, p_reason: reason });
+  }
 }
+
+const NO_CAPABILITIES: OrgCapabilities = {
+  canCreate: false,
+  canArchive: false,
+  canAssign: false,
+  canUpdate: false,
+};
+
+const NOT_CONFIGURED_WRITE: WriteResult = {
+  ok: false,
+  reason: 'not_configured',
+  message: 'org.states.notConfigured',
+};
+
+interface ChartRow {
+  section_id: string;
+  section_code: string;
+  section_name_ar: string;
+  section_name_en: string;
+  section_active: boolean;
+  stage_id: string;
+  stage_name_ar: string;
+  stage_name_en: string;
+  unit_id: string;
+  unit_code: string;
+  unit_name_ar: string;
+  unit_name_en: string;
+  unit_capacity: number;
+  unit_active: boolean;
+  active_members: number;
+  subunit_count: number;
+  leader_name_ar: string | null;
+  leader_name_en: string | null;
+}
+
 
 let cached: OrgRepository | null = null;
 

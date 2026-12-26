@@ -1,0 +1,393 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link, useSearchParams } from 'react-router-dom';
+import { CalendarPlus, UserPlus } from 'lucide-react';
+import { formatDate } from '../../core/format';
+import {
+  getAppointmentsRepository,
+  type Appointment,
+  type Person,
+  type Position,
+  type ScopeType,
+} from '../../core/appointments';
+import { getOrgRepository } from '../../core/org';
+import './appointments.css';
+
+type State =
+  | { kind: 'loading' }
+  | { kind: 'failed'; messageKey: string }
+  | {
+      kind: 'ready';
+      appointments: Appointment[];
+      people: Person[];
+      positions: Position[];
+      canAssign: boolean;
+    };
+
+const today = () => new Date().toISOString().slice(0, 10);
+
+/**
+ * Appointments.
+ *
+ * A post is a person, a role and a place, for a period. The list is the record; the form is the act. What
+ * the database refuses — an archived scope, a post that already has a holder, a post with no role — is
+ * shown in the database's own words, because those sentences tell the operator what to change.
+ */
+export function Appointments() {
+  const { t, i18n } = useTranslation();
+  const arabic = i18n.language !== 'en';
+  const repo = getAppointmentsRepository();
+  const [params] = useSearchParams();
+
+  const [state, setState] = useState<State>({ kind: 'loading' });
+  const [includeEnded, setIncludeEnded] = useState(false);
+  const [roleFilter, setRoleFilter] = useState('');
+  const [showForm, setShowForm] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [ending, setEnding] = useState<Appointment | null>(null);
+  const [endReason, setEndReason] = useState('');
+
+  const [sections, setSections] = useState<{ id: string; nameAr: string; nameEn: string }[]>([]);
+  const [units, setUnits] = useState<{ id: string; nameAr: string; nameEn: string; sectionId: string }[]>([]);
+
+  const [draft, setDraft] = useState({
+    profileId: '',
+    positionCode: '',
+    scopeType: 'unit' as ScopeType,
+    scopeId: '',
+    startsOn: today(),
+    endsOn: '',
+    reason: '',
+  });
+
+  const load = useCallback(() => {
+    let alive = true;
+    setState({ kind: 'loading' });
+    void repo.load(includeEnded).then((result) => {
+      if (!alive) return;
+      setState(
+        result.ok
+          ? { kind: 'ready', appointments: result.appointments, people: result.people, positions: result.positions, canAssign: result.canAssign }
+          : { kind: 'failed', messageKey: result.messageKey },
+      );
+    });
+    return () => {
+      alive = false;
+    };
+  }, [repo, includeEnded]);
+
+  useEffect(() => load(), [load]);
+
+  useEffect(() => {
+    let alive = true;
+    void getOrgRepository().chart().then((result) => {
+      if (!alive || !result.ok) return;
+      setSections(result.chart.sections.filter((s) => s.active).map((s) => ({ id: s.sectionId, nameAr: s.nameAr, nameEn: s.nameEn })));
+      setUnits(
+        result.chart.sections
+          .filter((s) => s.active)
+          .flatMap((s) => s.units.filter((u) => u.active).map((u) => ({ id: u.unitId, nameAr: u.nameAr, nameEn: u.nameEn, sectionId: s.sectionId }))),
+      );
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  // arriving from the chart: ?scope=unit:<id> preselects the node the person clicked
+  useEffect(() => {
+    const scope = params.get('scope');
+    if (!scope) return;
+    const [type, id] = scope.split(':');
+    if (type !== 'unit' && type !== 'section') return;
+    setShowForm(true);
+    setDraft((d) => ({ ...d, scopeType: type as ScopeType, scopeId: id ?? '' }));
+  }, [params]);
+
+  const name = (ar: string | null, en: string | null) => (arabic ? (ar ?? en ?? '') : (en ?? ar ?? ''));
+
+  const rows = useMemo(() => {
+    if (state.kind !== 'ready') return [];
+    return roleFilter ? state.appointments.filter((a) => a.roleCode === roleFilter) : state.appointments;
+  }, [state, roleFilter]);
+
+  const run = async (fn: () => Promise<{ ok: boolean; message?: string }>) => {
+    setBusy(true);
+    const result = await fn();
+    setBusy(false);
+    if (!result.ok) {
+      setProblem(result.message ?? 'appointments.writes.error');
+      return;
+    }
+    setProblem(null);
+    setShowForm(false);
+    setEnding(null);
+    setEndReason('');
+    load();
+  };
+
+  if (state.kind === 'loading') return <p className="ap-state">{t('appointments.states.loading')}</p>;
+  if (state.kind === 'failed') {
+    return (
+      <div className="ap-state ap-state--card">
+        <h1>{t(state.messageKey)}</h1>
+        {state.messageKey === 'appointments.states.noSession' && (
+          <Link className="as-btn as-btn--primary" to="/login">
+            {t('appointments.states.goToSignIn')}
+          </Link>
+        )}
+      </div>
+    );
+  }
+
+  const { appointments, people, positions, canAssign } = state;
+  const roleCodes = [...new Set(appointments.map((a) => a.roleCode).filter(Boolean))] as string[];
+
+  return (
+    <div className="ap-page">
+      <div className="ap-head">
+        <p className="ap-eyebrow">{t('appointments.eyebrow')}</p>
+        <h1 className="ap-title">
+          <span className="ap-title__gold">{t('appointments.title')}</span>
+          <span className="ap-title__sub">{t('appointments.subtitle')}</span>
+        </h1>
+      </div>
+
+      <div className="ap-toolbar">
+        <label className="ap-check">
+          <input type="checkbox" checked={includeEnded} onChange={(e) => setIncludeEnded(e.target.checked)} />
+          {t('appointments.includeEnded')}
+        </label>
+        {roleCodes.length > 0 && (
+          <label className="ap-field ap-field--inline">
+            <span>{t('appointments.filterRole')}</span>
+            <select className="as-input" value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)}>
+              <option value="">{t('appointments.allRoles')}</option>
+              {roleCodes.map((r) => (
+                <option key={r} value={r}>
+                  {r}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {canAssign && (
+          <button type="button" className="as-btn as-btn--primary ap-add" onClick={() => setShowForm((v) => !v)}>
+            <UserPlus size={16} aria-hidden="true" />
+            {t('appointments.actions.create')}
+          </button>
+        )}
+      </div>
+
+      {!canAssign && <p className="ap-readonly">{t('appointments.readOnly')}</p>}
+      {problem && (
+        <p className="ap-problem" role="alert" dir="auto">
+          {problem.startsWith('appointments.') ? t(problem) : problem}
+        </p>
+      )}
+
+      {showForm && canAssign && (
+        <form
+          className="ap-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void run(() =>
+              repo.create({
+                profileId: draft.profileId,
+                positionCode: draft.positionCode,
+                scopeType: draft.scopeType,
+                scopeId: draft.scopeType === 'organization' ? null : draft.scopeId,
+                startsOn: draft.startsOn,
+                endsOn: draft.endsOn || null,
+                reason: draft.reason,
+              }),
+            );
+          }}
+        >
+          <h2 className="ap-form__title">{t('appointments.actions.create')}</h2>
+          <div className="ap-form__grid">
+            <label className="ap-field">
+              <span>{t('appointments.form.person')}</span>
+              <select className="as-input" value={draft.profileId} onChange={(e) => setDraft({ ...draft, profileId: e.target.value })} required>
+                <option value="">—</option>
+                {people.map((p) => (
+                  <option key={p.profileId} value={p.profileId}>
+                    {name(p.nameAr, p.nameEn)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="ap-field">
+              <span>{t('appointments.form.position')}</span>
+              <select className="as-input" value={draft.positionCode} onChange={(e) => setDraft({ ...draft, positionCode: e.target.value })} required>
+                <option value="">—</option>
+                {positions.map((p) => (
+                  <option key={p.code} value={p.code}>
+                    {name(p.titleAr, p.titleEn)} — {p.roleCode}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="ap-field">
+              <span>{t('appointments.form.scopeType')}</span>
+              <select
+                className="as-input"
+                value={draft.scopeType}
+                onChange={(e) => setDraft({ ...draft, scopeType: e.target.value as ScopeType, scopeId: '' })}
+              >
+                <option value="organization">{t('appointments.scope.organization')}</option>
+                <option value="section">{t('appointments.scope.section')}</option>
+                <option value="unit">{t('appointments.scope.unit')}</option>
+              </select>
+            </label>
+            {draft.scopeType !== 'organization' && (
+              <label className="ap-field">
+                <span>{draft.scopeType === 'section' ? t('appointments.form.section') : t('appointments.form.unit')}</span>
+                <select className="as-input" value={draft.scopeId} onChange={(e) => setDraft({ ...draft, scopeId: e.target.value })} required>
+                  <option value="">—</option>
+                  {(draft.scopeType === 'section' ? sections : units).map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {name(s.nameAr, s.nameEn)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <label className="ap-field">
+              <span>{t('appointments.form.startsOn')}</span>
+              <input
+                className="as-input"
+                type="text"
+                dir="ltr"
+                inputMode="numeric"
+                placeholder="2026-09-26"
+                pattern="\d{4}-\d{2}-\d{2}"
+                value={draft.startsOn}
+                onChange={(e) => setDraft({ ...draft, startsOn: e.target.value })}
+                required
+              />
+              <span className="ap-hint">
+                {t('appointments.form.dateFormat')} <bdi dir="ltr">2026-09-26</bdi>
+              </span>
+            </label>
+            <label className="ap-field">
+              <span>{t('appointments.form.endsOn')}</span>
+              <input
+                className="as-input"
+                type="text"
+                dir="ltr"
+                inputMode="numeric"
+                placeholder="2027-08-31"
+                pattern="\d{4}-\d{2}-\d{2}"
+                value={draft.endsOn}
+                onChange={(e) => setDraft({ ...draft, endsOn: e.target.value })}
+              />
+            </label>
+            <label className="ap-field ap-field--wide">
+              <span>{t('appointments.form.reason')}</span>
+              <input className="as-input" value={draft.reason} onChange={(e) => setDraft({ ...draft, reason: e.target.value })} />
+            </label>
+          </div>
+          <div className="ap-form__buttons">
+            <button type="button" className="as-btn" onClick={() => setShowForm(false)}>
+              {t('appointments.form.cancel')}
+            </button>
+            <button type="submit" className="as-btn as-btn--primary" disabled={busy}>
+              {busy ? t('appointments.form.saving') : t('appointments.form.save')}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {appointments.length === 0 ? (
+        <div className="ap-empty">
+          <h2>{t('appointments.empty.title')}</h2>
+          <p>{t('appointments.empty.body')}</p>
+        </div>
+      ) : (
+        <div className="ap-card">
+          <table className="ap-table">
+            <thead>
+              <tr>
+                <th>{t('appointments.table.person')}</th>
+                <th>{t('appointments.table.position')}</th>
+                <th>{t('appointments.table.scope')}</th>
+                <th>{t('appointments.table.period')}</th>
+                <th>{t('appointments.table.state')}</th>
+                <th>{t('appointments.table.actions')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((a) => (
+                <tr key={a.appointmentId} className={a.isActive ? undefined : 'is-ended'}>
+                  <td className="ap-table__name">{name(a.personNameAr, a.personNameEn)}</td>
+                  <td>
+                    {name(a.positionTitleAr, a.positionTitleEn) || a.positionCode}
+                    {a.roleCode && <span className="ap-chip">{a.roleCode}</span>}
+                  </td>
+                  <td>{a.scopeType === 'organization' ? t('appointments.scope.organization') : name(a.scopeNameAr, a.scopeNameEn)}</td>
+                  <td className="ap-table__dates">
+                    <bdi>{formatDate(a.startsOn, arabic ? 'ar' : 'en')}</bdi>
+                    {' — '}
+                    {a.endsOn ? <bdi>{formatDate(a.endsOn, arabic ? 'ar' : 'en')}</bdi> : t('appointments.openEnded')}
+                  </td>
+                  <td>
+                    {a.isActive ? (
+                      <span className="ap-badge">{t('appointments.active')}</span>
+                    ) : (
+                      <span className="ap-badge ap-badge--off">{t('appointments.ended')}</span>
+                    )}
+                  </td>
+                  <td className="ap-table__action">
+                    {canAssign && a.isActive && (
+                      <button type="button" className="ap-link" onClick={() => { setEnding(a); setEndReason(''); }}>
+                        {t('appointments.actions.end')}
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {ending && (
+        <div className="ap-dialog" role="dialog" aria-modal="true" aria-labelledby="ap-dialog-title">
+          <div className="ap-dialog__box">
+            <h2 id="ap-dialog-title" className="ap-dialog__title">
+              {t('appointments.end.title')}
+            </h2>
+            <p className="ap-dialog__body">
+              {name(ending.personNameAr, ending.personNameEn)} — {name(ending.positionTitleAr, ending.positionTitleEn) || ending.positionCode}
+            </p>
+            <label className="ap-field">
+              <span>{t('appointments.end.reason')}</span>
+              <input className="as-input" value={endReason} onChange={(e) => setEndReason(e.target.value)} />
+              <span className="ap-hint">{t('appointments.end.hint')}</span>
+            </label>
+            <div className="ap-dialog__buttons">
+              <button type="button" className="as-btn" onClick={() => setEnding(null)} disabled={busy}>
+                {t('appointments.end.cancel')}
+              </button>
+              <button
+                type="button"
+                className="as-btn as-btn--primary"
+                disabled={busy || endReason.trim().length === 0}
+                onClick={() => void run(() => repo.end(ending.appointmentId, endReason))}
+              >
+                {busy ? t('appointments.end.working') : t('appointments.end.confirm')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <p className="ap-footnote">
+        <CalendarPlus size={14} aria-hidden="true" />
+        {t('appointments.footnote')}
+      </p>
+    </div>
+  );
+}

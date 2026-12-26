@@ -1,3 +1,48 @@
+## 2026-12-26 — appointments, and permissions that end with them
+
+- **`0034` makes an appointment mean something.** A post is a person, a role, a place and a period, held
+  in `leadership_positions` — the table that already existed. Three rules now live in the database:
+  no appointment in an archived section or unit; no two overlapping holders of the same post in the same
+  scope (the same post in a *different* scope is allowed, which is how a unit leader works); and a post
+  with no role grants nothing, so the role is required before anyone can be appointed to it.
+- **The permission is derived, not copied.** `app.has_permission` now also reads active appointments, so
+  ending one withdraws the permission on the next check rather than after a sweep. Ending sets the end
+  date to yesterday in Cairo, which is what "ends now" means when the rule is `ends_on >= today`.
+- **The day boundary is Cairo, not UTC.** `app.cairo_today()` is used for every appointment comparison: an
+  appointment that ends today still holds today, and one that ended yesterday does not, whatever the
+  server clock says.
+- **`/admin/appointments`** lists appointments with their person, post, scope and period, filters by role,
+  can include ended ones, and creates and ends them. Every creation and ending is audited with the actor's
+  role and the reason. The database's own refusals — archived, already held, no role — are shown as it
+  words them, because those sentences say what the operator has to change.
+- **The chart hands off to it:** a section or unit node carries «تعيين», which opens the form with that
+  scope already chosen, and only appears for a user holding `organization.assign`.
+- **Dates are typed, not native pickers.** A native date input renders in the browser's locale, which put
+  `12/26/2026` in an Arabic screen; the field now states `YYYY-MM-DD` and the example is wrapped so it does
+  not reorder inside the Arabic sentence.
+- 5 screen tests and 12 database checks cover the rules, the Cairo boundary, the immediate revocation and
+  the audit columns. (80 unit tests, 305 DB checks.)
+
+## 2026-12-26 — the organisation is drawn, and only the actions the database allows are offered
+
+- **`/admin/organization` is the chart, not a table.** Sections across, their units beneath, connectors in
+  CSS so the same structure stacks into one column on a phone instead of being a wide picture squeezed
+  into 390px. Zoom and pan on a pointer device; on a phone the drawing is one column and the zoom
+  controls disappear, because there is nothing to zoom into.
+- **Each node states what it is and what is under it:** section or unit, the stage, the leader, and the
+  members against capacity with a bar that turns amber at full. A unit with no leader says «من غير قائد»
+  in the node, and a section with no units says so instead of drawing an empty box.
+- **Actions come from the database, not from the screen.** `0033` adds `public.my_permissions()`, and the
+  chart offers create, archive, move and restore only for the permissions the caller actually holds —
+  `organization.create`, `organization.archive`, `organization.assign`, `organization.update`. Someone
+  without them sees the same tree with a plain «عرض فقط» line and no controls.
+- **`0033` also gives `org_chart` the unit's leader**, so a gap is visible rather than hidden.
+- Archived sections and units leave the tree and stay in a separate list with a restore control, which is
+  the archive-not-delete rule made visible.
+- 10 screen tests cover the states: no backend, no session, a failed read, a unit with no leader, a section
+  with no units, an organisation with no sections, a viewer with no controls, and a user who holds archive
+  but not assign. (75 unit tests, 293 DB checks.)
+
 ## 2026-12-26 — the edge functions are type-checked from now on
 
 - **`supabase/functions` was never type-checked.** `tsconfig.json` includes `src` only, so a missing import
