@@ -1,22 +1,10 @@
 import { createHashRouter, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { Layout } from './Layout';
 import { PortalHome } from './pages/PortalHome';
-import { DashboardPreview } from './pages/DashboardPreview';
-import { MembersPreview } from './pages/MembersPreview';
-import { ApplicationsPreview } from './pages/ApplicationsPreview';
 import { NotFound } from './pages/NotFound';
 import { lazy, Suspense } from 'react';
 import { AuthReturn } from './AuthReturn';
 import { isProviderReturn } from '../core/auth/urls';
-import { ActivatePreview } from './pages/ActivatePreview';
-import { OrganizationPreview } from './pages/OrganizationPreview';
-import { AppointmentsPreview } from './pages/AppointmentsPreview';
-import { MediaPreview } from './pages/MediaPreview';
-import { ConfigurationPreview } from './pages/ConfigurationPreview';
-import { PublicPreview } from './pages/PublicPreview';
-import { ActivationCodesPreview } from './pages/ActivationCodesPreview';
-import { ActivitiesPreview } from './pages/ActivitiesPreview';
-import { ActivityFormPreview } from './pages/ActivityFormPreview';
 import { RequireSession } from './RequireSession';
 
 /**
@@ -49,10 +37,10 @@ export const router = createHashRouter([
   { path: '/design/exec', element: <Navigate to="/admin" replace /> },
   { path: '/design/*', element: <Navigate to="/admin" replace /> },
   // Development harness: only exists in a dev build, never in a production bundle.
-  ...(import.meta.env.DEV ? [{ path: '/dev/activities', element: <ActivitiesPreview /> }] : []),
-  ...(import.meta.env.DEV ? [{ path: '/dev/activate', element: <ActivatePreview /> }] : []),
+  ...(import.meta.env.DEV ? [{ path: '/dev/activities', lazy: async () => ({ Component: (await import('./pages/ActivitiesPreview')).ActivitiesPreview }) }] : []),
+  ...(import.meta.env.DEV ? [{ path: '/dev/activate', lazy: async () => ({ Component: (await import('./pages/ActivatePreview')).ActivatePreview }) }] : []),
   // The public page lives outside the application shell, so its harness does too.
-  ...(import.meta.env.DEV ? [{ path: '/dev/public', element: <PublicPreview /> }] : []),
+  ...(import.meta.env.DEV ? [{ path: '/dev/public', lazy: async () => ({ Component: (await import('./pages/PublicPreview')).PublicPreview }) }] : []),
   {
     path: '/',
     element: <RootShell />,
@@ -96,17 +84,17 @@ export const router = createHashRouter([
       { path: 'parent/fees', element: <PortalHome portal="parent" /> },
         ],
       },
-      ...(import.meta.env.DEV ? [{ path: 'dev/shell', element: <ActivitiesPreview /> }] : []),
-      ...(import.meta.env.DEV ? [{ path: 'dev/activity-form', element: <ActivityFormPreview /> }] : []),
-      ...(import.meta.env.DEV ? [{ path: 'dev/dashboard', element: <DashboardPreview /> }] : []),
-      ...(import.meta.env.DEV ? [{ path: 'dev/members', element: <MembersPreview /> }] : []),
-      ...(import.meta.env.DEV ? [{ path: 'dev/activation', element: <ActivationCodesPreview /> }] : []),
-      ...(import.meta.env.DEV ? [{ path: 'dev/organization', element: <OrganizationPreview /> }] : []),
-      ...(import.meta.env.DEV ? [{ path: 'dev/appointments', element: <AppointmentsPreview /> }] : []),
-      ...(import.meta.env.DEV ? [{ path: 'dev/media', element: <MediaPreview /> }] : []),
-      ...(import.meta.env.DEV ? [{ path: 'dev/configuration', element: <ConfigurationPreview /> }] : []),
-      ...(import.meta.env.DEV ? [{ path: 'dev/signed-in', element: <DashboardPreview /> }] : []),
-      ...(import.meta.env.DEV ? [{ path: 'dev/applications', element: <ApplicationsPreview /> }] : []),
+      ...(import.meta.env.DEV ? [{ path: 'dev/shell', lazy: async () => ({ Component: (await import('./pages/ActivitiesPreview')).ActivitiesPreview }) }] : []),
+      ...(import.meta.env.DEV ? [{ path: 'dev/activity-form', lazy: async () => ({ Component: (await import('./pages/ActivityFormPreview')).ActivityFormPreview }) }] : []),
+      ...(import.meta.env.DEV ? [{ path: 'dev/dashboard', lazy: async () => ({ Component: (await import('./pages/DashboardPreview')).DashboardPreview }) }] : []),
+      ...(import.meta.env.DEV ? [{ path: 'dev/members', lazy: async () => ({ Component: (await import('./pages/MembersPreview')).MembersPreview }) }] : []),
+      ...(import.meta.env.DEV ? [{ path: 'dev/activation', lazy: async () => ({ Component: (await import('./pages/ActivationCodesPreview')).ActivationCodesPreview }) }] : []),
+      ...(import.meta.env.DEV ? [{ path: 'dev/organization', lazy: async () => ({ Component: (await import('./pages/OrganizationPreview')).OrganizationPreview }) }] : []),
+      ...(import.meta.env.DEV ? [{ path: 'dev/appointments', lazy: async () => ({ Component: (await import('./pages/AppointmentsPreview')).AppointmentsPreview }) }] : []),
+      ...(import.meta.env.DEV ? [{ path: 'dev/media', lazy: async () => ({ Component: (await import('./pages/MediaPreview')).MediaPreview }) }] : []),
+      ...(import.meta.env.DEV ? [{ path: 'dev/configuration', lazy: async () => ({ Component: (await import('./pages/ConfigurationPreview')).ConfigurationPreview }) }] : []),
+      ...(import.meta.env.DEV ? [{ path: 'dev/signed-in', lazy: async () => ({ Component: (await import('./pages/DashboardPreview')).DashboardPreview }) }] : []),
+      ...(import.meta.env.DEV ? [{ path: 'dev/applications', lazy: async () => ({ Component: (await import('./pages/ApplicationsPreview')).ApplicationsPreview }) }] : []),
       { path: '*', element: <NotFound /> },
     ],
   },
