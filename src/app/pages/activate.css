@@ -1,0 +1,65 @@
+/* The public activation page. It is the one screen a person meets before they have any relationship
+   with the system, so it carries the kit's language and nothing else: no navigation, no dashboard,
+   one card, three fields. */
+
+.av-page {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 32px 20px 48px;
+  background:
+    radial-gradient(circle at 85% -10%, var(--as-primary-soft) 0%, transparent 55%),
+    var(--as-paper, #f6f1e8);
+}
+
+.av-card {
+  width: min(460px, 100%);
+  background: var(--as-surface);
+  border: 1px solid var(--as-hairline);
+  border-radius: 18px;
+  box-shadow: var(--as-elev-2);
+  padding: 28px 28px 24px;
+}
+
+.av-head { display: flex; flex-direction: column; gap: 4px; margin-block-end: 20px; }
+.av-badge {
+  display: inline-grid; place-items: center;
+  width: 36px; height: 36px; border-radius: 999px;
+  background: var(--as-primary-soft); color: var(--as-primary);
+  margin-block-end: 8px;
+}
+.av-eyebrow { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: var(--as-ink-3); }
+.av-title { margin: 0; display: flex; flex-direction: column; gap: 2px; }
+.av-title__gold { font-size: 30px; line-height: 36px; font-weight: 600; color: var(--as-gold-ink); }
+[data-theme="dark"] .av-title__gold { color: var(--as-gold); }
+.av-title__sub { font-size: 14px; line-height: 21px; font-weight: 500; color: var(--as-ink-2); }
+
+.av-form { display: flex; flex-direction: column; gap: 14px; }
+.av-field { display: flex; flex-direction: column; gap: 6px; }
+.av-label { font-size: 13px; font-weight: 600; color: var(--as-ink-2); }
+.av-hint { font-size: 12px; line-height: 17px; color: var(--as-ink-3); }
+.av-input--code { font-size: 20px; letter-spacing: 0.12em; font-weight: 600; text-align: center; }
+
+.av-error {
+  margin: 0; padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--as-warn-soft, #fdf1d8);
+  border: 1px solid var(--as-hairline);
+  font-size: 13px; line-height: 19px; color: var(--as-ink);
+}
+
+.av-submit { width: 100%; margin-block-start: 4px; }
+.av-note { margin: 6px 0 0; font-size: 12px; line-height: 18px; color: var(--as-ink-3); }
+.av-back { margin: 0; font-size: 13px; }
+.av-back a { color: var(--as-primary); font-weight: 600; }
+
+.av-done { display: flex; flex-direction: column; gap: 10px; }
+.av-done__title { margin: 0; font-size: 20px; line-height: 26px; font-weight: 600; color: var(--as-ink); }
+.av-done__body { margin: 0; font-size: 14px; line-height: 21px; color: var(--as-ink-2); }
+.av-done__link { align-self: flex-start; margin-block-start: 6px; text-decoration: none; }
+
+@media (max-width: 480px) {
+  .av-page { padding: 20px 14px 32px; align-items: start; }
+  .av-card { padding: 22px 18px 20px; border-radius: 14px; }
+  .av-title__gold { font-size: 25px; line-height: 31px; }
+}

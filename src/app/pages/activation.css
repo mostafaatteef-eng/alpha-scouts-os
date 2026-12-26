@@ -1,0 +1,153 @@
+/* Issuing activation codes. The kit's header, then a registry table that is read row by row, then a
+   print sheet that has to survive a black-and-white school printer: the code is the loudest thing on
+   the slip, and the gold is replaced by a rule, because gold photocopies as grey. */
+
+.ac-page { display: flex; flex-direction: column; }
+
+.ac-head { display: flex; flex-direction: column; }
+.ac-eyebrow { margin: 0 0 6px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: var(--as-ink-3); }
+.ac-title { margin: 0; display: flex; flex-direction: column; gap: 2px; }
+.ac-title__gold { font-size: 40px; line-height: 46px; font-weight: 600; letter-spacing: -0.01em; color: var(--as-gold-ink); }
+[data-theme="dark"] .ac-title__gold { color: var(--as-gold); }
+.ac-title__sub { font-size: 16px; line-height: 22px; font-weight: 500; color: var(--as-ink-2); max-width: 62ch; }
+.ac-squiggle { display: block; width: 260px; max-width: 55%; height: 12px; margin-block: 6px 0; align-self: flex-start; }
+
+/* ---- scope ---- */
+.ac-toolbar { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-block: 18px 12px; }
+.ac-field { display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 600; color: var(--as-ink-3); }
+.ac-field .as-input { min-width: 180px; }
+.ac-field--inline { flex-direction: row; align-items: center; gap: 8px; }
+.ac-field--inline .as-input { min-width: 120px; }
+.ac-search { display: flex; align-items: center; gap: 8px; flex: 1 1 260px; min-width: 0; }
+.ac-search .as-input { flex: 1 1 auto; min-width: 0; }
+
+.ac-problem {
+  margin: 0 0 12px; padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--as-warn-soft, #fdf1d8);
+  border: 1px solid var(--as-hairline);
+  color: var(--as-ink);
+  font-size: 14px;
+}
+
+.ac-count { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; margin-block-end: 8px; font-size: 14px; color: var(--as-ink-3); }
+.ac-count b { font-size: 20px; line-height: 24px; font-weight: 600; color: var(--as-ink); font-variant-numeric: tabular-nums; }
+.ac-count__note { font-size: 12px; color: var(--as-ink-3); }
+
+/* ---- table ---- */
+.ac-card { background: var(--as-surface); border: 1px solid var(--as-hairline); border-radius: 12px; box-shadow: var(--as-elev-1); overflow: hidden; }
+.ac-table { width: 100%; border-collapse: collapse; }
+.ac-table thead th {
+  padding: 10px 16px; background: var(--as-surface-2); border-block-end: 1px solid var(--as-hairline);
+  font-size: 12px; font-weight: 600; color: var(--as-ink-3); text-align: start; white-space: nowrap;
+}
+.ac-table tbody td { padding: 12px 16px; border-block-end: 1px solid var(--as-hairline); font-size: 14px; color: var(--as-ink); }
+.ac-table tbody tr:last-child td { border-block-end: 0; }
+.ac-table tbody tr.is-blocked td { color: var(--as-ink-3); }
+.ac-table__check { width: 40px; }
+.ac-table__check input { width: 16px; height: 16px; accent-color: var(--as-primary); }
+.ac-table__name { font-weight: 600; }
+.ac-table__action { text-align: end; white-space: nowrap; }
+.ac-table__empty { padding: 32px 16px; text-align: center; color: var(--as-ink-3); font-size: 14px; }
+.ac-mono { font-variant-numeric: tabular-nums; letter-spacing: 0.02em; color: var(--as-ink-2); }
+
+.ac-badge {
+  display: inline-block; padding: 3px 10px; border-radius: 999px;
+  border: 1px solid var(--as-hairline); background: var(--as-surface-2);
+  font-size: 12px; font-weight: 600; color: var(--as-ink-2);
+}
+.ac-badge--live { border-color: var(--as-primary-soft-2); background: var(--as-primary-soft); color: var(--as-primary); }
+.ac-badge--off { color: var(--as-ink-3); }
+
+.ac-link {
+  display: inline-flex; align-items: center; gap: 6px;
+  border: 0; background: none; padding: 4px 2px;
+  font: inherit; font-size: 13px; font-weight: 600; color: var(--as-primary);
+  cursor: pointer;
+}
+.ac-link:hover { text-decoration: underline; }
+.ac-link:disabled { opacity: 0.5; cursor: default; }
+
+/* ---- action bar ---- */
+.ac-bar {
+  position: sticky; inset-block-end: 0;
+  display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+  margin-block-start: 12px; padding: 12px 16px;
+  background: var(--as-surface); border: 1px solid var(--as-hairline); border-radius: 12px;
+  box-shadow: var(--as-elev-1);
+}
+.ac-bar__count { font-size: 14px; font-weight: 600; color: var(--as-ink); }
+.ac-bar .as-btn--primary { margin-inline-start: auto; }
+
+/* ---- confirmation ---- */
+.ac-confirm { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: rgb(12 20 20 / 0.45); padding: 24px; }
+.ac-confirm__box { width: min(520px, 100%); background: var(--as-surface); border-radius: 16px; border: 1px solid var(--as-hairline); box-shadow: var(--as-elev-2); padding: 24px; }
+.ac-confirm__title { margin: 0 0 8px; font-size: 20px; line-height: 26px; font-weight: 600; color: var(--as-ink); }
+.ac-confirm__body { margin: 0 0 10px; font-size: 14px; line-height: 21px; color: var(--as-ink-2); }
+.ac-confirm__warn { margin: 0 0 18px; padding: 10px 12px; border-radius: 10px; background: var(--as-warn-soft, #fdf1d8); font-size: 13px; line-height: 19px; color: var(--as-ink); }
+.ac-confirm__buttons { display: flex; justify-content: flex-end; gap: 10px; }
+
+/* ---- the print sheet ---- */
+.ac-page--sheet { gap: 20px; }
+.ac-sheet-actions { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.ac-sheet-actions__buttons { display: flex; gap: 10px; }
+
+.ac-slips { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(260px, 340px)); justify-content: start; }
+.ac-slip {
+  background: #fff; color: #10191a;
+  border: 1px solid #c9cfcd; border-radius: 10px;
+  padding: 14px 16px;
+  display: flex; flex-direction: column; gap: 6px;
+  break-inside: avoid;
+}
+.ac-slip__brand { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; border-block-end: 2px solid #0c5158; padding-block-end: 6px; }
+.ac-slip__org { font-size: 13px; font-weight: 700; color: #0c5158; }
+.ac-slip__kind { font-size: 11px; font-weight: 600; color: #5b6a68; }
+.ac-slip__name { font-size: 16px; font-weight: 700; }
+.ac-slip__row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 12px; color: #38474a; }
+.ac-slip__label { font-size: 11px; font-weight: 600; color: #6b7a78; }
+.ac-slip__code { font-variant-numeric: tabular-nums; font-weight: 600; }
+.ac-slip__code-box { display: flex; flex-direction: column; gap: 2px; margin-block: 4px; padding: 8px 10px; border: 1px dashed #0c5158; border-radius: 8px; }
+.ac-slip__secret { font-size: 24px; line-height: 28px; font-weight: 700; letter-spacing: 0.14em; font-variant-numeric: tabular-nums; color: #10191a; }
+.ac-slip__how { margin: 4px 0 0; font-size: 11px; line-height: 16px; color: #4a5856; }
+.ac-slip__url { display: block; margin-block-start: 2px; font-size: 12px; font-weight: 700; color: #0c5158; }
+
+/* Printing: only the slips reach the paper. Gold and teal are flattened to black and a rule, because
+   a school printer has one colour. */
+@media print {
+  @page { margin: 12mm; }
+  body * { visibility: hidden; }
+  .ac-slips, .ac-slips * { visibility: visible; }
+  .ac-slips { position: absolute; inset-inline-start: 0; inset-block-start: 0; width: 100%; grid-template-columns: repeat(2, 1fr); gap: 8mm; }
+  .ac-slip { border: 1px solid #000; box-shadow: none; }
+  .ac-slip__brand { border-block-end-color: #000; }
+  .ac-slip__org, .ac-slip__kind, .ac-slip__how, .ac-slip__label { color: #000; }
+  .ac-slip__code-box { border-color: #000; }
+}
+
+/* Narrow screens: the table becomes one card per member. A six-column table at 390px either
+   overflows or squeezes a reason into a column three characters wide, and a reason nobody can read
+   is worse than no table. */
+@media (max-width: 640px) {
+  .ac-title__gold { font-size: 30px; line-height: 36px; }
+  .ac-field { flex: 1 1 100%; }
+  .ac-field .as-input { min-width: 0; width: 100%; }
+  .ac-bar { position: static; }
+  /* The shell's bottom navigation is fixed; without this the last rows sit under it. */
+  .ac-page { padding-block-end: 72px; }
+  .ac-slips { grid-template-columns: 1fr; }
+
+  .ac-table thead { display: none; }
+  .ac-table, .ac-table tbody, .ac-table tr, .ac-table td { display: block; width: 100%; }
+  .ac-table tbody tr { position: relative; padding: 14px 16px 12px; border-block-end: 1px solid var(--as-hairline); }
+  .ac-table tbody tr:last-child { border-block-end: 0; }
+  .ac-table tbody td { border: 0; padding: 2px 0; }
+  /* The checkbox is the first line of the card, not a corner ornament: on a phone a 16px box
+     floating over a rounded corner is a target people miss. */
+  .ac-table__check { position: static; width: auto; height: auto; padding: 0 0 8px; }
+  .ac-table__check input { margin: 0; width: 18px; height: 18px; }
+  .ac-table__name { padding-inline-end: 0; font-size: 15px; }
+  .ac-table__action { text-align: start; padding-block-start: 6px; }
+  .ac-badge { white-space: normal; text-align: start; }
+  .ac-mono { font-size: 13px; }
+}

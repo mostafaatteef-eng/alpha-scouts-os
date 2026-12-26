@@ -21,15 +21,6 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import * as bcrypt from 'https://deno.land/x/bcrypt@v0.4.1/mod.ts';
 import { constantTimeEqual, isWellFormed, normaliseCode } from '../_shared/activation.ts';
 
-// A fixed, valid bcrypt hash used only to spend the same work as a real comparison when there is
-// nothing to compare against. Without it, a call for a membership number that does not exist returns
-// before any bcrypt work and answers measurably faster, which is an oracle for which numbers exist.
-// The cost factor matches the hashes activation-generate writes.
-const DUMMY_HASH = '$2b$10$.G.lwSzBi8WfzP1Zmg4hZ.5fO0NpIPEDIEt3mXN58FrY7LR0UagpG';
-const burnCompare = async (code: string) => {
-  await bcrypt.compare(code, DUMMY_HASH).catch(() => false);
-};
-
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -42,6 +33,12 @@ const WINDOW_MS = 10 * 60 * 1000;
 const MAX_PER_IDENTIFIER = 5;   // the limit that protects an account
 const MAX_PER_ADDRESS = 200;    // a flood ceiling, not a per-person limit: a whole group shares one address
 const hits = new Map<string, number[]>();
+
+let placeholder: string | null = null;
+async function placeholderHash(): Promise<string> {
+  placeholder ??= await bcrypt.hash('00000000', 10);
+  return placeholder;
+}
 
 function limited(key: string, max: number): boolean {
   const now = Date.now();
@@ -79,31 +76,31 @@ Deno.serve(async (req: Request) => {
     auth: { persistSession: false },
   });
 
-  // Resolve the member, then their live code. Nothing in the response says which step failed.
+  // Every refusal takes the same time as a success up to this point. A response that is merely worded
+  // the same is not enough: if "no such number" returns in 33ms and a real number in 41ms, anyone with a
+  // stopwatch can tell which membership numbers exist. So the work is done either way — the member
+  // lookup always runs, the code lookup always runs against a placeholder id, and a real bcrypt compare
+  // always runs against a placeholder hash.
+  const NO_MEMBER = '00000000-0000-0000-0000-000000000000';
+
   const { data: member } = await admin
     .from('members')
     .select('id, scout_code, first_name_ar, last_name_ar, first_name_en, last_name_en, status')
     .ilike('scout_code', number)
     .maybeSingle();
-  if (!member || !constantTimeEqual(String(member.scout_code), number)) {
-    await burnCompare(code);
-    return json({ ok: false, error: 'invalid' }, 400);
-  }
 
   const { data: live } = await admin
     .from('activation_codes')
     .select('id, code_hash')
-    .eq('member_id', member.id)
+    .eq('member_id', member?.id ?? NO_MEMBER)
     .eq('state', 'issued')
     .maybeSingle();
-  if (!live) {
-    await burnCompare(code);
-    return json({ ok: false, error: 'invalid' }, 400);
-  }
 
-  // bcrypt.compare is constant-time against the hash; the plain comparison above uses constantTimeEqual
-  // so a timing difference never distinguishes "wrong number" from "wrong code".
-  if (!(await bcrypt.compare(code, live.code_hash as string))) {
+  const hashToTest = (live?.code_hash as string | undefined) ?? (await placeholderHash());
+  const codeMatches = await bcrypt.compare(code, hashToTest);
+  const numberMatches = member ? constantTimeEqual(String(member.scout_code), number) : false;
+
+  if (!member || !live || !numberMatches || !codeMatches) {
     return json({ ok: false, error: 'invalid' }, 400);
   }
 

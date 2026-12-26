@@ -21,7 +21,8 @@
     "consents": "Consents",
     "fees": "Fees",
     "organization": "Organisation",
-    "applications": "Applications"
+    "applications": "Applications",
+    "activation": "Activation codes"
   },
   "page": {
     "title": "Dashboard",
@@ -489,6 +490,112 @@
       "notConfigured": "The server is not connected yet",
       "noSession": "Sign-in required",
       "error": "The group's figures could not be read"
+    }
+  },
+  "activation": {
+    "eyebrow": "Identity and access",
+    "title": "Issue activation codes",
+    "subtitle": "Pick a stage or unit, check who gets a code and why the others do not, then print the sheet. A code is shown once.",
+    "filters": {
+      "stage": "Stage",
+      "unit": "Unit",
+      "allStages": "All stages",
+      "allUnits": "All units",
+      "searchPlaceholder": "Name or membership number",
+      "search": "Search"
+    },
+    "states": {
+      "loading": "Loading…",
+      "empty": "No member in this scope.",
+      "notConfigured": "No database is connected, so no code can be issued.",
+      "noSession": "Sign in first. Issuing runs with your own permissions.",
+      "error": "The request could not be completed. Try again.",
+      "unauthorized": "Your permissions do not allow issuing codes.",
+      "notEligible": "This member is not eligible right now. The reason is in the table."
+    },
+    "count": {
+      "eligible": "eligible",
+      "blocked": "{{n}} not eligible, each with its reason"
+    },
+    "table": {
+      "selectAll": "Select all",
+      "name": "Name",
+      "code": "Membership no.",
+      "unit": "Unit",
+      "state": "Code state",
+      "liveCode": "Live code until {{date}}",
+      "noCode": "No code",
+      "newCode": "New code",
+      "issueOne": "Issue code"
+    },
+    "reasons": {
+      "ok": "Eligible",
+      "too_young": "Under the account age limit; the guardian holds the account",
+      "has_account": "Already has an active account",
+      "status": "This status cannot be issued a code",
+      "statusWith": "Status is {{status}}; no code is issued for it"
+    },
+    "bar": {
+      "selected": "{{n}} selected",
+      "validFor": "Valid for",
+      "days": "{{n}} days",
+      "generate": "Issue codes"
+    },
+    "confirm": {
+      "title": "Issue {{n}} codes?",
+      "body": "One code per selected member. Any live code those members already have is revoked.",
+      "warn": "The codes appear once, on the print sheet. They are not stored in the browser and cannot be shown again — if the sheet is lost, issue a new code.",
+      "cancel": "Back",
+      "go": "Issue",
+      "working": "Issuing…"
+    },
+    "sheet": {
+      "eyebrow": "Print sheet",
+      "title": "The print sheet is ready",
+      "subtitle": "{{n}} codes on the sheet. Print it and cut the cards; once you close it, the codes are gone from the screen.",
+      "print": "Print",
+      "done": "Done, close the sheet",
+      "kind": "Activation code",
+      "codeLabel": "Activation code",
+      "validUntil": "Valid until",
+      "how": "Open the activation page on the site, enter the membership number and the code, and choose your own password:"
+    },
+    "memberStatus": {
+      "applicant": "applicant",
+      "active": "active",
+      "suspended": "suspended",
+      "alumni": "alumni",
+      "withdrawn": "withdrawn"
+    }
+  },
+  "activate": {
+    "eyebrow": "Account activation",
+    "title": "Activate your account",
+    "subtitle": "Enter the membership number and the code from your sheet, and choose a password of your own.",
+    "fields": {
+      "number": "Membership number",
+      "numberHint": "AS-1001",
+      "code": "Activation code",
+      "codeHint": "Eight characters; the dash is optional.",
+      "password": "Password",
+      "passwordHint": "At least eight characters, chosen by you — not generated for you.",
+      "confirm": "Confirm password"
+    },
+    "submit": "Activate account",
+    "submitting": "Activating…",
+    "note": "The password is never sent to anyone, and it is never stored anywhere we can read it.",
+    "back": "Back to sign in",
+    "done": {
+      "title": "Account activated",
+      "body": "You can now sign in with your membership number and the password you chose.",
+      "signIn": "Sign in"
+    },
+    "errors": {
+      "invalid": "The membership number or the code is not correct. Check the sheet and try again.",
+      "rate_limited": "Too many attempts in a short time. Wait ten minutes and try again.",
+      "mismatch": "The two passwords do not match.",
+      "not_configured": "The service is not available right now. Try later.",
+      "error": "Something went wrong. Try again."
     }
   }
 }

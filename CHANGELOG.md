@@ -1,3 +1,28 @@
+## 2026-12-26 — activation codes: issued from a screen, printed once, activated from one public path
+
+- **The activation functions are two, not one.** `activation-generate` runs with `verify_jwt` enabled:
+  the gateway refuses an anonymous caller before the code runs, and the permission check inside is the
+  second layer. `activation-activate` is the only path in the product reachable without a session, so it
+  is hardened instead: a per-membership-number limit first (5 per 10 minutes), a far higher per-address
+  ceiling second (200 per 10 minutes) because a scout group often shares one network, and one message
+  for every failure.
+- **Every refusal in `activate` costs the same work as a success (`placeholderHash`).** A response that
+  is merely worded the same is not enough: the member lookup always runs, the code lookup always runs
+  against a placeholder id, and a real bcrypt compare always runs. Activation builds three rows that must
+  agree — profile, account, and the link on the member — instead of an auth user with no profile.
+- **`0030_activation_candidates.sql` decides eligibility once.** The screen lists what the database will
+  accept: stage age floor, no existing account, an applicant or active status, each with its reason. The
+  function is invoker, so row level security on `members` still decides who is visible.
+- **`/admin/activation`** issues in bulk: scope by stage or unit, see who is eligible and why the rest are
+  not, confirm the number, then print. The sheet is one card per member, readable in black and white, and
+  the codes exist only on that sheet — not in storage, not in a log. A per-member "new code" control
+  replaces a member's live code through the same path.
+- **Codes are tested for what actually breaks.** 100 generated codes must all differ and be well formed,
+  and 2,000 characters must reach every symbol of the alphabet, so a counter or a seeded constant fails
+  the build. (65 unit tests, 262 DB checks.)
+- `import * as bcrypt` in both functions: `deno.land/x/bcrypt` has no default export, which is the class
+  of bug that passes Vitest and fails on Deno.
+
 ## 2026-12-26 — the dashboard becomes the real screen, and the records it shows get their name and their bands
 
 - **The dashboard at `/admin` is now the real dashboard.** It reads the organisation tree, the

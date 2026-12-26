@@ -61,4 +61,23 @@ describe('activation codes', () => {
     expect(constantTimeEqual('', '')).toBe(true);
     expect(constantTimeEqual('A', '')).toBe(false);
   });
+
+  it('never issues the same code twice, and every code is well formed', () => {
+    // A collision is the failure that matters: one code opening two accounts. 100 is small enough to
+    // run on every build and large enough that a broken generator (a counter, a fixed string, a
+    // seeded constant) shows up immediately.
+    const codes = Array.from({ length: 100 }, () => generateCode());
+    expect(new Set(codes).size).toBe(100);
+    for (const code of codes) {
+      expect(code).toHaveLength(CODE_LENGTH);
+      expect(isWellFormed(code)).toBe(true);
+    }
+  });
+
+  it('draws from the whole alphabet, not a corner of it', () => {
+    // Every symbol the sheet can print must be reachable; a generator that only ever produces the
+    // first few characters would still pass a uniqueness check while shrinking the space.
+    const seen = new Set(generateCode(2000).split(''));
+    for (const ch of ALPHABET) expect(seen.has(ch)).toBe(true);
+  });
 });

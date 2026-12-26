@@ -7,8 +7,12 @@ import { MembersPreview } from './pages/MembersPreview';
 import { ApplicationsPreview } from './pages/ApplicationsPreview';
 import { NotFound } from './pages/NotFound';
 import { Login } from './pages/Login';
+import { Activate } from './pages/Activate';
+import { ActivatePreview } from './pages/ActivatePreview';
 import { Organization } from './pages/Organization';
 import { Members } from './pages/Members';
+import { ActivationCodes } from './pages/ActivationCodes';
+import { ActivationCodesPreview } from './pages/ActivationCodesPreview';
 import { Applications } from './pages/Applications';
 import { Activities } from './pages/Activities';
 import { ActivitiesPreview } from './pages/ActivitiesPreview';
@@ -23,6 +27,8 @@ import { RequireSession } from './RequireSession';
  */
 export const router = createHashRouter([
   { path: '/login', element: <Login /> },
+  // Public: a member activating an account has no session yet, so this route sits outside the gate.
+  { path: '/activate', element: <Activate /> },
   // Design review surface: a development page, outside the session gate and outside the portals.
   // The design comparison surfaces are gone: the dashboard is the real /admin screen now, and a
   // second copy of a screen is how the two drift apart. The old links still land somewhere real.
@@ -30,6 +36,7 @@ export const router = createHashRouter([
   { path: '/design/*', element: <Navigate to="/admin" replace /> },
   // Development harness: only exists in a dev build, never in a production bundle.
   ...(import.meta.env.DEV ? [{ path: '/dev/activities', element: <ActivitiesPreview /> }] : []),
+  ...(import.meta.env.DEV ? [{ path: '/dev/activate', element: <ActivatePreview /> }] : []),
   {
     path: '/',
     element: <Layout />,
@@ -51,6 +58,7 @@ export const router = createHashRouter([
       { path: 'admin', element: <Dashboard /> },
       { path: 'admin/organization', element: <Organization /> },
       { path: 'admin/members', element: <Members /> },
+      { path: 'admin/activation', element: <ActivationCodes /> },
       { path: 'admin/applications', element: <Applications /> },
       { path: 'admin/activities', element: <Activities /> },
       { path: 'admin/activities/new', element: <ActivityForm /> },
@@ -73,6 +81,7 @@ export const router = createHashRouter([
       ...(import.meta.env.DEV ? [{ path: 'dev/activity-form', element: <ActivityFormPreview /> }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/dashboard', element: <DashboardPreview /> }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/members', element: <MembersPreview /> }] : []),
+      ...(import.meta.env.DEV ? [{ path: 'dev/activation', element: <ActivationCodesPreview /> }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/signed-in', element: <DashboardPreview /> }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/applications', element: <ApplicationsPreview /> }] : []),
       { path: '*', element: <NotFound /> },
