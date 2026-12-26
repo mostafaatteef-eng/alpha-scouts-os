@@ -159,7 +159,9 @@ export function Layout() {
             className="as-btn as-btn--sm"
             type="button"
             onClick={toggleTheme}
-            aria-label={t('actions.themeChange')}
+            // The accessible name starts with the visible text: a label that replaces what the button says
+            // ("ليلي" read as "تغيير الوضع") is a label that does not match its own control.
+            aria-label={`${t(THEME_LABEL[preference])} — ${t('actions.themeChange')}`}
             data-theme-preference={preference}
             title={t('actions.themeChange')}
           >

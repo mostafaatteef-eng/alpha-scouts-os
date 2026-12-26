@@ -62,7 +62,16 @@ test('the language switch flips direction and the theme switch applies dark mode
   await page.goto('/#/admin');
   await page.getByRole('button', { name: 'English' }).click();
   await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
-  await page.getByRole('button', { name: 'Dark mode' }).click();
+  // The theme button's accessible name is "<mode in force> — Change theme", so the name carries the visible text
+  // (Label in Name) and the stable half is what the test matches on, whichever mode is in force.
+  const theme = page.getByRole('button', { name: /Change theme/ });
+  await expect(theme).toHaveAttribute('data-theme-preference', 'system');
+  // The cycle is light → dark → follow the device → light, so from the default it takes two presses to reach dark.
+  await theme.click();
+  await expect(theme).toHaveAttribute('data-theme-preference', 'light');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await theme.click();
+  await expect(theme).toHaveAttribute('data-theme-preference', 'dark');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });
 
