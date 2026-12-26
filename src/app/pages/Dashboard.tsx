@@ -77,6 +77,8 @@ export function Dashboard() {
           applications: applications.rows,
         },
       });
+    }).catch(() => {
+      if (alive) setState({ kind: 'failed', reason: 'error' });
     });
     return () => {
       alive = false;
