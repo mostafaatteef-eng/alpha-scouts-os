@@ -34,3 +34,26 @@ export function getSupabaseClient(env: AuthEnv): SupabaseClient {
 export function resetSupabaseClient(): void {
   cached = null;
 }
+
+/** Share only concurrent organization reads, never retain results across requests or users.
+ * RLS remains authoritative. The user ID isolates overlapping account transitions.
+ */
+async function readOrganization(db: SupabaseClient) {
+  return await db.from('organizations').select('id,code,name_ar,name_en')
+    .order('created_at', { ascending: true }).limit(1).maybeSingle();
+}
+const organizationReads = new WeakMap<SupabaseClient, Map<string, ReturnType<typeof readOrganization>>>();
+export function getOrganizationInFlight(db: SupabaseClient, userId: string): ReturnType<typeof readOrganization> {
+  let reads = organizationReads.get(db);
+  if (!reads) {
+    reads = new Map();
+    organizationReads.set(db, reads);
+  }
+  const existing = reads.get(userId);
+  if (existing) return existing;
+  const pending = readOrganization(db);
+  reads.set(userId, pending);
+  const clear = () => { if (reads.get(userId) === pending) reads.delete(userId); };
+  void pending.then(clear, clear);
+  return pending;
+}
