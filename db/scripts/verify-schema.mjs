@@ -400,6 +400,39 @@ check('RLS: a guardian sees no unit groups', subunitParent === 0, `saw ${subunit
 const positionsRead = await asUser(childUser, async () => (await q(`select count(*)::int n from position_definitions`))[0].n);
 check('RLS: the position catalogue is readable by any signed-in user', positionsRead >= 1, `saw ${positionsRead}`);
 
+
+// ---------------------------------------------------------------- members registry
+const numberOne = (await asUser(admin, async () => q(`select app.next_membership_number($1) as n`, [org])))[0].n;
+const numberTwo = (await asUser(admin, async () => q(`select app.next_membership_number($1) as n`, [org])))[0].n;
+check('registry: membership numbers are allocated in sequence', /^AS-\d{4}$/.test(numberOne) && numberOne !== numberTwo,
+  `${numberOne}, ${numberTwo}`);
+const numberDenied = await asUser(childUser, async () => {
+  try { await q(`select app.next_membership_number($1)`, [org]); return 'allowed'; } catch { return 'denied'; }
+});
+check('registry: allocating a number requires the members permission', numberDenied === 'denied', numberDenied);
+await expectError('registry: an issued membership number cannot be rewritten',
+  `update members set scout_code = 'S-999' where id = $1`, [mA]);
+
+const adminSearch = await asUser(admin, async () => q(`select scout_code, total_count from app.search_members($1)`, [org]));
+check('registry: an administrator sees the whole registry with a total',
+  adminSearch.length >= 4 && adminSearch[0].total_count === adminSearch.length, `${adminSearch.length} rows`);
+const leaderSearch = await asUser(leaderA, async () => q(`select scout_code from app.search_members($1)`, [org]));
+check('registry: a unit leader sees only their unit',
+  leaderSearch.length === 1 && leaderSearch[0].scout_code === 'S-001', JSON.stringify(leaderSearch));
+const applicantSearch = await asUser(admin, async () =>
+  q(`select scout_code from app.search_members($1, null, null, null, 'applicant')`, [org]));
+check('registry: the status filter narrows the result', applicantSearch.every((r) => r.scout_code === 'S-102'), JSON.stringify(applicantSearch));
+const byName = await asUser(admin, async () => q(`select scout_code from app.search_members($1, 'أحمد')`, [org]));
+check('registry: search matches an Arabic name', byName.some((r) => r.scout_code === 'S-001'), JSON.stringify(byName));
+
+const card = await asUser(admin, async () => (await q(`select * from app.member_card($1)`, [mA]))[0]);
+check('registry: the member card carries the unit, the stage and the guardians',
+  card.unit_code === 'A' && card.stage_code === 'cub' && card.guardians.length === 1, JSON.stringify(card.guardians));
+check('registry: the member card carries no health field',
+  !Object.keys(card).some((k) => /health|allerg|condition|medic/i.test(k)), Object.keys(card).join(','));
+const cardDenied = await asUser(leaderA, async () => q(`select * from app.member_card($1)`, [mB]));
+check('registry: a leader cannot read a member card outside their unit', cardDenied.length === 0);
+
 // ---------------------------------------------------------------- summary
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {

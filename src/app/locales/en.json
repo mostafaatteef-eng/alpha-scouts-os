@@ -129,5 +129,47 @@
       "empty": "No units yet",
       "emptyBody": "The official chart has not arrived, and no section or unit was invented. Real units are imported when the chart does."
     }
+  },
+  "members": {
+    "title": "Members",
+    "subtitle": "What you see is limited by your permissions: a leader sees their unit, a guardian sees their own children",
+    "searchPlaceholder": "Search by name or membership number",
+    "search": "Search",
+    "filterLabel": "Filter by status",
+    "showing": "Showing {{shown}} of {{total}}",
+    "synthetic": "Example",
+    "table": {
+      "name": "Name",
+      "code": "Membership no.",
+      "stage": "Stage",
+      "unit": "Unit",
+      "status": "Status"
+    },
+    "filters": {
+      "all": "All",
+      "active": "Active",
+      "applicant": "Applicant",
+      "suspended": "Suspended",
+      "alumni": "Alumni"
+    },
+    "status": {
+      "applicant": "Applicant",
+      "active": "Active",
+      "suspended": "Suspended",
+      "alumni": "Alumni",
+      "withdrawn": "Withdrawn"
+    },
+    "states": {
+      "loading": "Loading the registry…",
+      "notConfigured": "No backend connected",
+      "notConfiguredBody": "There is no database in this build, so no registry is shown. No names are invented.",
+      "noSession": "Sign-in required",
+      "noSessionBody": "The registry is read with your own permissions. Sign in to see who you are entitled to see.",
+      "goToSignIn": "Go to sign in",
+      "error": "The registry could not be loaded",
+      "errorBody": "The database did not return the registry. Try again.",
+      "empty": "No members yet",
+      "emptyBody": "The registry is genuinely empty: no member was imported and no name was invented. Adding members arrives with the enrolment module."
+    }
   }
 }

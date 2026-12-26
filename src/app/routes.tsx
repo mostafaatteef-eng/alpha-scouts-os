@@ -4,6 +4,7 @@ import { PortalHome } from './pages/PortalHome';
 import { NotFound } from './pages/NotFound';
 import { Login } from './pages/Login';
 import { Organization } from './pages/Organization';
+import { Members } from './pages/Members';
 
 /**
  * Hash routing keeps the static build deployable on any host without rewrite
@@ -19,7 +20,7 @@ export const router = createHashRouter([
       { index: true, element: <Navigate to="/admin" replace /> },
       { path: 'admin', element: <PortalHome portal="admin" /> },
       { path: 'admin/organization', element: <Organization /> },
-      { path: 'admin/members', element: <PortalHome portal="admin" /> },
+      { path: 'admin/members', element: <Members /> },
       { path: 'admin/activities', element: <PortalHome portal="admin" /> },
       { path: 'admin/finance', element: <PortalHome portal="admin" /> },
       { path: 'admin/permissions', element: <PortalHome portal="admin" /> },

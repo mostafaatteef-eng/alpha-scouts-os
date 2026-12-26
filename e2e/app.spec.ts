@@ -74,3 +74,10 @@ test('the organisational screen is reachable from the admin navigation', async (
   await page.getByRole('link', { name: 'الهيكل التنظيمي' }).first().click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('الهيكل التنظيمي');
 });
+
+test('the members registry reports its real state and invents no names', async ({ page }) => {
+  await page.goto('/#/admin/members');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('سجل الأعضاء');
+  await expect(page.getByText(/الخادم غير موصول|يلزم تسجيل الدخول|لا يوجد أعضاء بعد/)).toBeVisible();
+  await expect(page.getByTestId('members-count')).toHaveCount(0);
+});

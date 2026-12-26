@@ -120,7 +120,7 @@ export function Organization() {
             <h1 className="as-h1">{t('org.title')}</h1>
           </div>
         </div>
-        <div className="as-state as-state--error">
+        <div className={`as-state${state.reason === 'error' ? ' as-state--error' : ''}`}>
           <TriangleAlert aria-hidden="true" className="as-state__icon" />
           <div className="as-state__title">{t(key)}</div>
           <p className="as-state__body">{t(`${key}Body`)}</p>

@@ -439,3 +439,31 @@ layout was accepted: `/downloads/asos-shots/org-desktop.png`, `org-desktop-en.pn
 `org-mobile.png`. The screenshots show a fixed snapshot injected by a temporary harness
 outside the repository, because no real structure exists yet; every row in them is
 labelled as an example, exactly as the screen does with real synthetic rows.
+
+
+---
+
+## 18. Members registry (migration 0015) — executed 2026-12-26
+
+**Database: 108 passed, 0 failed** (97 carried, 11 new).
+
+| Check | Result |
+|---|---|
+| Membership numbers allocate in sequence and differ (`AS-0001`, `AS-0002`) | pass |
+| Allocating a number needs the members permission | refused for a member without it |
+| An issued membership number cannot be rewritten | refused |
+| An administrator reads the whole registry with a matching total | 4 rows, total 4 |
+| A unit leader reads only their unit | 1 row (`S-001`) |
+| The status filter narrows the result | only applicants |
+| Search matches an Arabic name | `S-001` |
+| The member card carries unit, stage and guardians | 1 guardian, correct unit and stage |
+| The member card carries no health field | no matching key |
+| A leader cannot read a card outside their unit | 0 rows |
+
+**Application: unit 35/35** (4 new for the registry screen), **end-to-end 22/22** (1 new:
+the registry states its real condition and shows no invented names).
+
+**Screenshots reviewed:** `/downloads/asos-shots/members-desktop.png` and
+`members-mobile.png`, both in the honest not-connected state (no backend in the test build).
+One styling defect was found and fixed during that review: a configuration state was
+rendered with the red error styling on both the registry and the organisation screens.

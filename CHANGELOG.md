@@ -4,6 +4,25 @@ Format follows Keep a Changelog. Versions are stages; the project is pre-release
 
 ---
 
+## [Stage 3] — 2026-12-26 — members registry (read side)
+
+### Added
+- `supabase/migrations/0015_members_registry.sql`: `app.next_membership_number(org)` (a
+  sequence, so numbers are never reused; the prefix is configuration), a trigger that
+  refuses to rewrite an issued membership number, `app.search_members(...)` and
+  `app.member_card(member)` - both invoker-rights, so row level security still decides.
+- The member card deliberately carries no health field: a registry row is not a medical record.
+- `src/core/members/` repository (Supabase implementation + refusing stub + test seam).
+- `/admin/members`: search, status filters, real total, example labels, and honest
+  not-connected / sign-in / empty states. No "add member" control until enrolment exists.
+- Four unit tests and one end-to-end test.
+
+### Verified
+- Typecheck 0 errors, unit **35/35**, database **108/108** (11 new), build and secret guard
+  clean, end-to-end **22/22**.
+
+---
+
 ## [Stage 2] — 2026-12-26 — organisational module + deployable repository
 
 ### Changed
