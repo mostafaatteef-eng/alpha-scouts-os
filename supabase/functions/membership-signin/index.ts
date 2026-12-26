@@ -6,9 +6,9 @@
 // broken, never that someone typed the wrong password: otherwise every failed attempt looks
 // like an outage and a real outage hides among them.
 //
-// The two helper functions live in the `app` schema. PostgREST exposes only `public`, and
-// widening that exposure to `app` would hand the whole helper surface to every client, so
-// the calls name the schema explicitly instead.
+// PostgREST exposes only the `public` schema, and widening that exposure to `app` would hand the
+// whole helper surface to every client. Migration 0019 therefore publishes two narrow wrappers in
+// `public`, executable by service_role alone; this function calls those.
 //
 // Deploy: supabase functions deploy membership-signin
 // Required secrets (set in the Supabase dashboard, never in this repository):
@@ -49,9 +49,10 @@ Deno.serve(async (request: Request) => {
 
   // 1. Rate limit and resolve server-side. Null for an unknown number, a
   //    suspended account and an exhausted attempt budget alike.
-  const { data: resolved, error: resolveError } = await admin
-    .schema('app')
-    .rpc('resolve_membership_login', { p_code: membershipNumber, p_ip: ip });
+  const { data: resolved, error: resolveError } = await admin.rpc('resolve_membership_login', {
+    p_code: membershipNumber,
+    p_ip: ip,
+  });
   if (resolveError) {
     // Not a credential problem: the resolution itself failed. Log it here, and tell the
     // caller only that the server failed, so no attempt reveals why it failed.
@@ -61,7 +62,7 @@ Deno.serve(async (request: Request) => {
 
   const userId = resolved as string | null;
   if (!userId) {
-    await admin.schema('app').rpc('record_login_attempt', {
+    await admin.rpc('record_login_attempt', {
       p_identifier: membershipNumber,
       p_ip: ip,
       p_succeeded: false,
@@ -73,7 +74,7 @@ Deno.serve(async (request: Request) => {
   const { data: userData, error: userError } = await admin.auth.admin.getUserById(userId);
   const email = userData?.user?.email;
   if (userError || !email) {
-    await admin.schema('app').rpc('record_login_attempt', {
+    await admin.rpc('record_login_attempt', {
       p_identifier: membershipNumber,
       p_ip: ip,
       p_succeeded: false,
@@ -88,7 +89,7 @@ Deno.serve(async (request: Request) => {
   });
 
   if (!tokenResponse.ok) {
-    await admin.schema('app').rpc('record_login_attempt', {
+    await admin.rpc('record_login_attempt', {
       p_identifier: membershipNumber,
       p_ip: ip,
       p_succeeded: false,
@@ -97,7 +98,7 @@ Deno.serve(async (request: Request) => {
   }
 
   const session = (await tokenResponse.json()) as { access_token: string; refresh_token: string };
-  await admin.schema('app').rpc('record_login_attempt', {
+  await admin.rpc('record_login_attempt', {
     p_identifier: membershipNumber,
     p_ip: ip,
     p_succeeded: true,

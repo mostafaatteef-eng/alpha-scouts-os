@@ -1,5 +1,6 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render as rtlRender, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import userEvent from '@testing-library/user-event';
 import { initI18n } from '../../src/app/i18n';
 import { Login } from '../../src/app/pages/Login';
@@ -7,6 +8,10 @@ import { getAuthProvider, setAuthProvider } from '../../src/core/auth';
 import { UnconfiguredAuthProvider } from '../../src/core/auth/unconfigured';
 import { SupabaseAuthProvider } from '../../src/core/auth/supabase';
 import { isAuthConfigured, readAuthEnv } from '../../src/core/auth/env';
+
+// The login screen reads the router (it navigates after a successful sign-in), so every render
+// goes through a router.
+const render = (ui: React.ReactElement) => rtlRender(<MemoryRouter>{ui}</MemoryRouter>);
 
 // The suite must pass with and without real credentials in the environment, so
 // every test states which provider it exercises instead of relying on the env.

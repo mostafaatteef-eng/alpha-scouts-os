@@ -208,3 +208,16 @@ Stage 0 decisions were all open. **ADR-021 to ADR-023 were made in stage 1**, an
 **Why:** the base path differs between local work (`/`) and Pages (`/alpha-scouts-os/`), so it cannot be a constant. The hash router means Pages never sees a route, so no rewrite rule is needed and a refresh cannot 404 — `404.html` is insurance for a future move to the History API. PKCE is required because the implicit flow returns tokens in the fragment, which this router reads as a route.
 **Consequence:** GitHub Pages cannot set custom response headers, so the CSP and HSTS prepared for a host with header support do not apply on the live URL. The workflow file is owned by the provider-side agent; the repository ships the build, not a second pipeline.
 **Reversal cost:** low for the base path and the router; the header gap is a hosting decision.
+
+### ADR-029 — tokens.json is the source of truth; tokens.css is generated
+**Status:** confirmed · 2026-12-26 (the owner asked for exactly this)
+**Decision:** every colour, type, space, radius and elevation value lives in `design-system/tokens.json`. `scripts/build-tokens.mjs` renders `design-system/tokens.css` from it, and `--check` fails the build when the two drift.
+**Why:** the design prompt calls its own palette provisional while the owner confirmed the measured one (#0C5158 / #FBC854 / #E5DDD5). If he switches, that is one JSON edit and a regeneration, not a hunt through screens. A unit test asserts the stylesheet is exactly what the JSON generates.
+**Consequence:** edit the JSON, run `node scripts/build-tokens.mjs`; never hand-edit the CSS.
+**Reversal cost:** none.
+
+### ADR-030 — measured contrast, not judgement, decides a text colour
+**Status:** confirmed · 2026-12-26
+**Decision:** `--as-ink-3` moved from `#6f7d7a` to `#556460`, and form controls use a new `--as-field-line` (`#847a6e` light, `#5d7476` dark).
+**Why:** measured — `#6f7d7a` is 3.20:1 on paper and 4.29:1 on white, both under AA for small text, and it is used in eleven user-facing places. `#556460` measures 4.63 and 6.22. The old input border (`--as-line-strong`) was 1.50:1, under the 3:1 that WCAG 1.4.11 requires for a control boundary; `#847a6e` measures 3.13 on paper, 4.21 on white and 3.62 on the tinted surface.
+**Reversal cost:** none.

@@ -1,8 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { LockKeyhole } from 'lucide-react';
 import { getAuthProvider } from '../core/auth';
+import { rememberReturnRoute, takeReturnRoute } from '../core/auth/urls';
 
 type Gate = 'checking' | 'open' | 'signed_out';
 
@@ -19,6 +20,8 @@ type Gate = 'checking' | 'open' | 'signed_out';
  */
 export function RequireSession({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
+  const navigate = useNavigate();
+  const location = useLocation();
   const [gate, setGate] = useState<Gate>('checking');
 
   useEffect(() => {
@@ -29,12 +32,24 @@ export function RequireSession({ children }: { children: ReactNode }) {
     }
     let alive = true;
     void provider.getSession().then((session) => {
-      if (alive) setGate(session ? 'open' : 'signed_out');
+      if (!alive) return;
+      if (!session) {
+        // Remember where the visitor was, so signing in returns them here, not to the home page.
+        rememberReturnRoute(`#${location.pathname}${location.search}`);
+        setGate('signed_out');
+        return;
+      }
+      // Coming back from the provider: restore the route the visitor originally wanted.
+      const intended = takeReturnRoute();
+      if (intended && intended !== location.pathname) {
+        navigate(intended, { replace: true });
+      }
+      setGate('open');
     });
     return () => {
       alive = false;
     };
-  }, []);
+  }, [location.pathname, location.search, navigate]);
 
   if (gate === 'checking') {
     return <p className="as-sm as-muted">{t('gate.checking')}</p>;

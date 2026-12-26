@@ -78,7 +78,7 @@ a { color: var(--as-primary); text-underline-offset: 3px; }
 .as-input, .as-select, .as-textarea {
   width: 100%; min-height: 38px; padding-inline: var(--as-3); padding-block: var(--as-2);
   background: var(--as-surface); color: var(--as-ink);
-  border: 1px solid var(--as-line-strong); border-radius: var(--as-radius);
+  border: 1px solid var(--as-field-line); border-radius: var(--as-radius);
   font-size: var(--as-text-body);
 }
 .as-input::placeholder { color: var(--as-ink-3); }
@@ -261,9 +261,11 @@ a { color: var(--as-primary); text-underline-offset: 3px; }
     position: sticky; inset-block-end: 0; z-index: 30;
     background: var(--as-surface); border-block-start: 1px solid var(--as-line);
     padding: var(--as-2) var(--as-3);
+    /* Every destination stays reachable on a phone: the bar scrolls rather than dropping items. */
+    overflow-x: auto; scrollbar-width: thin;
   }
   .as-mobilebar a {
-    flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px;
+    flex: 0 0 auto; min-width: 64px; display: flex; flex-direction: column; align-items: center; gap: 2px;
     font-size: 10px; color: var(--as-ink-3); text-decoration: none; padding: var(--as-1);
     border-radius: var(--as-radius-sm);
   }

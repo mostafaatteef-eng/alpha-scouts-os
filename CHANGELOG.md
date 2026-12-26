@@ -4,6 +4,47 @@ Format follows Keep a Changelog. Versions are stages; the project is pre-release
 
 ---
 
+## [Stage 9] — 2026-12-26 — public wrappers for the sign-in path; provisioning over a direct connection
+
+### Fixed
+- **`.schema('app')` was not enough.** PostgREST sees only the exposed schemas, so a request naming
+  an unexposed schema fails the same way the original call did. `0019_authn_wrappers.sql` publishes
+  exactly two wrappers in `public` — `resolve_membership_login` and `record_login_attempt` — each
+  SECURITY DEFINER with `set search_path = app, public`, with execute revoked from PUBLIC, `anon`
+  and `authenticated` and granted to `service_role` alone. `app` stays unexposed. The Edge Function
+  now calls the wrappers.
+
+### Changed
+- `db/scripts/bootstrap-synthetic-member.mjs` connects to Postgres directly (`pg`) instead of going
+  through PostgREST. It calls `app.*` as they are, so no general wrapper exists for a script that
+  runs once. The connection string, the project URL and the service role key are read from the
+  environment, never printed, and the script refuses to run without them. Auth users are still
+  created through GoTrue's own admin API, which owns password hashing.
+
+### Verified
+- Database **141/141** (migration 0019 applies). `node --check` passes; the script exits 2 without
+  its environment variables.
+
+---
+
+## [Stage 8] — 2026-12-26 — service_role grants as a migration; the seed holds reference data only
+
+### Added
+- `supabase/migrations/0018_service_role_grants.sql`: the provisioning script's privileges, written
+  down instead of applied by hand. Deliberately narrow, because `service_role` bypasses row level
+  security and every granted table is fully open to it: usage on `public` and `app`; select/insert/
+  update on `profiles`, `user_roles`, `accounts`, `applications`, `members`; select-only on the
+  reference tables the script reads; usage/select on the two sequences it consumes; execute on the
+  seven functions it calls. No attendance, no finance, no health, no documents, no audit log.
+- `db/scripts/seed.mjs` now fails if `supabase/seed.sql` ever gains an operational row: applications,
+  attendance, money, guardians or units must all be zero after the reference seed.
+
+### Verified
+- Database **140/140** (migration 0018 applies; grants do not disturb the RLS suite) and seed
+  **16/16**, including the five new reference-only guards.
+
+---
+
 ## [Stage 7] — 2026-12-26 — membership-signin: schema-qualified calls and uniform 401
 
 ### Fixed

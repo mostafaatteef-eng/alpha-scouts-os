@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import { getAuthProvider } from '../../core/auth';
+import { appBaseUrl, rememberReturnRoute } from '../../core/auth/urls';
 import type { AuthFailureReason } from '../../core/auth/provider';
 
 const schema = z.object({
@@ -16,6 +18,8 @@ const schema = z.object({
  */
 export function Login() {
   const { t } = useTranslation();
+  const navigate = useNavigate();
+  const location = useLocation();
   const [membershipNumber, setMembershipNumber] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -41,7 +45,13 @@ export function Login() {
     setBusy(true);
     const result = await provider.signInWithMembershipNumber(parsed.data);
     setBusy(false);
-    if (!result.ok) setFailure(result.reason);
+    if (!result.ok) {
+      setFailure(result.reason);
+      return;
+    }
+    // A successful sign-in used to leave the visitor on the login screen.
+    const from = (location.state as { from?: string } | null)?.from;
+    navigate(from && from.startsWith('/') ? from : '/admin', { replace: true });
   }
 
   return (
@@ -112,7 +122,11 @@ export function Login() {
                 type="button"
                 disabled={!provider.isConfigured || busy}
                 onClick={() => {
-                  void provider.signInWithGoogle(window.location.origin + '/#/admin');
+                  // The return URL is the deployment base, not the origin: on a sub-path deploy the
+                  // origin alone lands on the domain root and 404s. The intended route is remembered
+                  // locally and restored by the session gate.
+                  rememberReturnRoute(location.hash || '#/admin');
+                  void provider.signInWithGoogle(appBaseUrl());
                 }}
               >
                 {t('auth.google')}

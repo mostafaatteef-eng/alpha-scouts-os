@@ -47,6 +47,18 @@ check('seed: exactly one current season', seasons[0].n === 1);
 
 const members = await q(`select count(*)::int n from members`);
 check('seed: no member data is seeded', members[0].n === 0);
+// Reference data only: a real database receives the organisation and its configuration, never
+// operational records. This guard fails the moment someone adds a sample record to seed.sql.
+for (const [table, label] of [
+  ['applications', 'applications'],
+  ['attendance', 'attendance'],
+  ['transactions', 'money'],
+  ['guardians', 'guardians'],
+  ['units', 'units'],
+]) {
+  const rows = await q(`select count(*)::int n from ${table}`);
+  check(`seed: no operational ${label} rows in the reference seed`, rows[0].n === 0, `${rows[0].n} rows`);
+}
 
 if (withSynthetic) {
   await run(path.join(root, 'supabase/seed/dev-synthetic.sql'));

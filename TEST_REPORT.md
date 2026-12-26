@@ -547,3 +547,23 @@ function, and approval is its own record.
 **Verified here:** the source is fixed, `node --check` passes, and the bootstrap script refuses to run
 without the service role key (`exit 2`). **Not verified here:** the deployed behaviour, because the
 function must be redeployed and then called twice; that belongs to the provider-side agent.
+
+
+---
+
+## 23. service_role grants and a reference-only seed (2026-12-26)
+
+| Check | Result |
+|---|---|
+| Migration 0018 applies on a database without the `service_role` role | created if missing, then granted |
+| The RLS suite is unaffected by the new grants | 140/140 |
+| `supabase/seed.sql` contains no applications | 0 rows |
+| ... no attendance | 0 rows |
+| ... no money rows | 0 rows |
+| ... no guardians | 0 rows |
+| ... no units | 0 rows |
+| The reference seed still lands | 9 stages, 3 group types, 15 position codes, 1 season, 1 organisation |
+
+`supabase/seed.sql` already held reference data only; the guards now make that a property the
+build checks rather than a claim. Development examples stay in `supabase/seed/dev-synthetic.sql`,
+which no automatic step loads.

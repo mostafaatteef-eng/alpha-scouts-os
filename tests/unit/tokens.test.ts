@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { renderTokensCss } from '../../scripts/build-tokens.mjs';
 
 // jsdom gives import.meta.url an http scheme, so resolve from the project root.
 const css = readFileSync(resolve(process.cwd(), 'design-system/tokens.css'), 'utf8');
@@ -49,5 +50,24 @@ describe('brand palette contrast (WCAG 2.2 AA)', () => {
 
   it('danger text on its soft surface passes AA', () => {
     expect(contrast(token('as-danger'), token('as-danger-soft'))).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+
+describe('token source of truth', () => {
+  it('tokens.css is exactly what tokens.json generates', () => {
+    const spec = JSON.parse(readFileSync(resolve(process.cwd(), 'design-system/tokens.json'), 'utf8'));
+    const generated = readFileSync(resolve(process.cwd(), 'design-system/tokens.css'), 'utf8');
+    expect(generated).toBe(renderTokensCss(spec));
+  });
+
+  it('the confirmed palette is the one in the source file', () => {
+    const spec = JSON.parse(readFileSync(resolve(process.cwd(), 'design-system/tokens.json'), 'utf8'));
+    const light = spec.body.find((item: { selector?: string }) => item.selector === ':root');
+    const value = (name: string) =>
+      light.entries.find((entry: { name?: string }) => entry.name === name)?.value;
+    expect(value('--as-primary')).toBe('#0c5158');
+    expect(value('--as-gold')).toBe('#fbc854');
+    expect(value('--as-paper')).toBe('#e5ddd5');
   });
 });

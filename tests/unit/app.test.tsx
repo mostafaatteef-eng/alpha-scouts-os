@@ -56,6 +56,19 @@ describe('application shell and portal routes', () => {
     expect(screen.queryByText('قاعدة البيانات غير متحققة')).toBeNull();
   });
 
+  it('keeps every portal destination in the mobile bar', () => {
+    renderAt('/admin', 'admin');
+    for (const label of ['لوحة المتابعة', 'الهيكل التنظيمي', 'طلبات الانضمام', 'الأعضاء', 'الأنشطة', 'المالية', 'الصلاحيات', 'الإعدادات']) {
+      expect(screen.getAllByRole('link', { name: label }).length).toBeGreaterThan(0);
+    }
+  });
+
+  it('renders no control that has no behaviour', () => {
+    renderAt('/admin', 'admin');
+    expect(screen.queryByRole('searchbox')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'الإدارة والتنفيذيون' })).toBeNull();
+  });
+
   it('renders a not-found page for an unknown route', () => {
     renderAt('/does-not-exist', null);
     expect(screen.getByText('الصفحة غير موجودة')).toBeInTheDocument();

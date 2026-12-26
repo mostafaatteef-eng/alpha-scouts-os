@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Bell, Menu, Search } from 'lucide-react';
+
 import { applyDocumentLocale, type Locale } from './i18n';
 import { PORTALS, type PortalId } from './portals';
 
@@ -58,13 +58,9 @@ export function Layout() {
 
       <div className="as-main">
         <header className="as-topbar">
-          <button className="as-btn as-btn--icon as-btn--ghost" type="button" aria-label={t(portal.labelKey)}>
-            <Menu width={18} height={18} aria-hidden="true" />
-          </button>
-          <div className="as-search">
-            <Search width={16} height={16} aria-hidden="true" />
-            <input className="as-input" placeholder={t('nav.members')} aria-label={t('nav.members')} />
-          </div>
+          {/* No menu button, no global search field and no notification bell: none of them did
+              anything, and a control that looks live but is not is worse than no control. They
+              return when the behaviour behind them exists. */}
           <span className="as-topbar__spacer" />
           <button className="as-btn as-btn--sm" type="button" onClick={toggleLocale}>
             {locale === 'ar' ? t('actions.toggleLanguage') : t('actions.toggleLanguageAr')}
@@ -72,15 +68,14 @@ export function Layout() {
           <button className="as-btn as-btn--sm" type="button" onClick={toggleTheme}>
             {theme === 'light' ? t('actions.toggleTheme') : t('actions.toggleThemeLight')}
           </button>
-          <button className="as-btn as-btn--icon" type="button" aria-label={t('app.name')}>
-            <Bell width={18} height={18} aria-hidden="true" />
-          </button>
         </header>
         <main className="as-content">
           <Outlet />
         </main>
         <nav className="as-mobilebar" aria-label={t(portal.labelKey)}>
-          {portal.nav.slice(0, 4).map((item) => {
+          {/* Every item of the portal, not the first four: on a phone the bar scrolls
+              horizontally, so nothing becomes unreachable. */}
+          {portal.nav.map((item) => {
             const Icon = item.icon;
             return (
               <NavLink key={item.key} to={item.path} end>

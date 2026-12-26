@@ -1,0 +1,43 @@
+/**
+ * URLs the auth flow needs, built from the deployment base — never from the origin alone.
+ *
+ * The application is served from `/` locally and from `/alpha-scouts-os/` on GitHub Pages.
+ * `window.location.origin` drops that path, so an OAuth return built from the origin lands on
+ * the domain root and 404s. `import.meta.env.BASE_URL` carries the base Vite built with.
+ */
+export function appBaseUrl(): string {
+  const base = import.meta.env.BASE_URL || '/';
+  return new URL(base, window.location.origin).toString();
+}
+
+const RETURN_KEY = 'asos.returnTo';
+
+/** Remembers the route the visitor was on, so the gate can put them back after sign-in. */
+export function rememberReturnRoute(route: string): void {
+  try {
+    if (route.startsWith('#/')) sessionStorage.setItem(RETURN_KEY, route);
+  } catch {
+    /* storage can be unavailable; the flow then simply returns to the portal home */
+  }
+}
+
+/** Returns the remembered route as a router path, or null. Clears it as it reads. */
+export function takeReturnRoute(): string | null {
+  try {
+    const value = sessionStorage.getItem(RETURN_KEY);
+    sessionStorage.removeItem(RETURN_KEY);
+    return toRouterPath(value);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Converts a stored hash route to a router path, and refuses anything that is not an in-app
+ * route: a value that could redirect elsewhere is an open redirect, so it is dropped.
+ */
+export function toRouterPath(value: string | null): string | null {
+  if (!value || !value.startsWith('#/')) return null;
+  const path = value.slice(1);
+  return path.startsWith('/') && !path.startsWith('//') ? path : null;
+}
