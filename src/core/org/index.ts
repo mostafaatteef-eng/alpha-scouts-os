@@ -5,7 +5,7 @@
  * when there is no database or no session it says so instead of drawing a chart.
  * Row level security decides what comes back; this layer only maps it.
  */
-import { getSupabaseClient } from '../supabase/client';
+import { getSupabaseClient, getOrganizationInFlight } from '../supabase/client';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 import { getPermissionRepository, type PermissionScope } from '../permissions';
 
@@ -197,12 +197,7 @@ export class SupabaseOrgRepository implements OrgRepository {
     const { data: sessionData } = await db.auth.getSession();
     if (!sessionData.session) return failure('no_session', 'org.states.noSession');
 
-    const { data: org, error: orgError } = await db
-      .from('organizations')
-      .select('id,code,name_ar,name_en')
-      .order('created_at', { ascending: true })
-      .limit(1)
-      .maybeSingle();
+    const { data: org, error: orgError } = await getOrganizationInFlight(db, sessionData.session.user.id);
     if (orgError) return failure('error', 'org.states.error');
     if (!org) return { ok: true, snapshot: { organization: null, rows: [], positions: [] } };
 
@@ -271,12 +266,7 @@ export class SupabaseOrgRepository implements OrgRepository {
     const { data: sessionData } = await db.auth.getSession();
     if (!sessionData.session) return { ok: false, reason: 'no_session', messageKey: 'org.states.noSession' };
 
-    const { data: org, error: orgError } = await db
-      .from('organizations')
-      .select('id,name_ar,name_en')
-      .order('created_at', { ascending: true })
-      .limit(1)
-      .maybeSingle();
+    const { data: org, error: orgError } = await getOrganizationInFlight(db, sessionData.session.user.id);
     if (orgError) return { ok: false, reason: 'error', messageKey: 'org.states.error' };
     if (!org) return { ok: true, chart: { organization: null, sections: [] }, capabilities: NO_CAPABILITIES };
 
