@@ -651,3 +651,22 @@ Screenshots: `/downloads/asos-shots/config/` — `configuration-1440.png`, `conf
 `configuration-proposeonly-1440.png`, `form-kind-1440.png`, `form-kind-390.png`,
 `form-kind-notpublished-1440.png`. Every one is the real component with a fixed repository: **a harness,
 not live data.**
+
+## 26. Two fixes found by the live acceptance test (2026-12-26)
+
+The provisioning agent ran the live check on the deployed site: a temporary type was published from the live
+screen, it appeared as a seventh option in the activity form after a reload, and a rollback restored the six.
+Final state: 3 versions, 1 published, 0 activities touched. Two defects came out of that run, plus one in the
+deploy itself.
+
+| Defect | Fix | Test |
+|---|---|---|
+| The rollback reason was English prose inside an Arabic table: `rollback to revision 1: …` | `0045` stores the origin in `restored_from_version_id` and keeps only the person's words in `change_reason`; the screen builds the sentence from the fact in the reader's language | The rollback stores the reason exactly as typed, with no generated prefix; the origin column points at the source version; the backfill reads the origin out of a pre-0045 reason and is idempotent |
+| The history counter said "3 منهم اتنشروا", which counted every version ever published | The counter reports the versions total and how many are live now: "الإصدارات: 3 · المنشور حاليًا: 1" | Read from the rendered screen, both widths |
+| After the deploy the site served the previous bundle for up to ten minutes: the new route read as "not found" and the navigation was short | The build emits `version.json` with its own id; the page fetches it with `cache: 'no-store'` and reloads once when the id differs, guarded by a session flag so a persistent mismatch cannot loop. No service worker and no cache storage — an earlier worker-based attempt was rejected in review because it could keep serving an old build | `version.json` is in the build output with the id the bundle carries; the reload path itself is **not** covered by an automated test — the first deploy that carries it is the check |
+
+Numbers after this batch: **405 DB checks passed, 0 failed** (396 before, +6 for 0045 and +3 for the backfill's refusals); Vitest **110/110**;
+tsc 0 errors; build and bundle guard clean; `sw.js` stamped with the build hash; doc checks **68/68**.
+
+The stale-HTML window is still open on the live site until a deploy carries the version check. After that
+deploy a browser holding old HTML reloads itself once, on the first load where the ids differ.

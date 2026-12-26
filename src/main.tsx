@@ -15,6 +15,44 @@ if (import.meta.env.DEV && window.location.hash.startsWith('#/dev/signed-in')) {
   installDevSession();
 }
 
+declare const __BUILD_ID__: string;
+
+/**
+ * A deploy has to reach the browser on the next load, not ten minutes later.
+ *
+ * GitHub Pages sends index.html with a ten-minute cache and the repository cannot change that header, so the
+ * page that arrives can be the previous build. There is no cache layer here: `version.json` is fetched with
+ * `cache: 'no-store'` and compared with the id compiled into this bundle. If they differ, the page reloads
+ * once — a stale page is then at most one load old — and the reload is guarded so a mismatch that somehow
+ * persists cannot loop.
+ *
+ * Nothing is stored, nothing is served from a cache, and if the fetch fails (offline, blocked) the page simply
+ * carries on: the worst case is that the stale copy lives until the next load, which is where it started.
+ */
+if (import.meta.env.PROD && typeof __BUILD_ID__ === 'string') {
+  const RELOADED = 'asos:build-reload';
+  const check = async () => {
+    try {
+      const response = await fetch(`${import.meta.env.BASE_URL}version.json`, { cache: 'no-store' });
+      if (!response.ok) return;
+      const { build } = (await response.json()) as { build?: string };
+      if (!build) return;
+      if (build === __BUILD_ID__) {
+        sessionStorage.removeItem(RELOADED);
+        return;
+      }
+      if (sessionStorage.getItem(RELOADED)) return;
+      sessionStorage.setItem(RELOADED, '1');
+      window.location.reload();
+    } catch {
+      // Offline, or the file is unreachable: the page works, and the next load checks again.
+    }
+  };
+  window.addEventListener('load', () => {
+    void check();
+  });
+}
+
 const rootElement = document.getElementById('root');
 if (!rootElement) throw new Error('Root element #root is missing from index.html');
 

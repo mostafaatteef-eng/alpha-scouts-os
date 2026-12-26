@@ -1712,6 +1712,69 @@ check('configuration: a rollback publishes the earlier payload as a new version'
 check('configuration: the rolled-back version is superseded, not deleted',
   (await q(`select status::text as s from configuration_versions where id = $1`, [secondConfigVersion]))[0].s === 'superseded');
 
+
+// 0045: the origin of a restore is a column, and the reason is the person's own words.
+// 0043 wrote English prose into the reason ("rollback to revision 1: ...") and that text was shown inside an
+// Arabic history table. The database now stores the fact; the screen writes the sentence in the reader's
+// language.
+const rollbackRow = (await q(
+  `select change_reason, restored_from_version_id from configuration_versions where id = $1`, [rolledBack]))[0];
+check('configuration: a rollback stores the reason exactly as typed, with no generated prefix',
+  rollbackRow.change_reason === 'رجوع للتجربة', JSON.stringify(rollbackRow.change_reason));
+check('configuration: a rollback records the version it was restored from',
+  rollbackRow.restored_from_version_id === draft, `${rollbackRow.restored_from_version_id} vs ${draft}`);
+
+// Rows written before 0045 still carry the old prefix. The backfill reads the origin out of that text once, and
+// it is idempotent: a second run changes nothing.
+const legacyRevision = (await q(
+  `select coalesce(max(revision), 0) + 1 as n from configuration_versions
+    where definition_id = (select definition_id from configuration_versions where id = $1)`, [draft]))[0].n;
+const legacyRow = (await q(
+  `insert into configuration_versions (definition_id, revision, payload, status, change_reason, author_id)
+   select definition_id, $2, payload, 'validated', 'rollback to revision 1: سبب قديم', null
+     from configuration_versions where id = $1 returning id`, [draft, legacyRevision]))[0].id;
+await q(`select app.backfill_rollback_origin()`);
+const legacyAfter = (await q(
+  `select restored_from_version_id as origin from configuration_versions where id = $1`, [legacyRow]))[0];
+check('configuration: the backfill reads the origin out of a pre-0045 reason',
+  legacyAfter.origin === draft, `${legacyAfter.origin} vs ${draft}`);
+const backfillAgain = (await q(`select app.backfill_rollback_origin() as n`))[0].n;
+check('configuration: the backfill is idempotent — a second run fills nothing', backfillAgain === 0, String(backfillAgain));
+
+// A reason that starts with the old prefix but cannot be proved stays unlinked. Linking the wrong version is
+// worse than leaving the row alone: the screen still reads it correctly, it just does not name an origin.
+const probeDefinition = (await q(
+  `select definition_id from configuration_versions where id = $1`, [draft]))[0].definition_id;
+const nextRevision = async () =>
+  (await q(`select coalesce(max(revision), 0) + 1 as n from configuration_versions where definition_id = $1`,
+    [probeDefinition]))[0].n;
+const insertLegacy = async (reason, payloadSql) =>
+  (await q(`insert into configuration_versions (definition_id, revision, payload, status, change_reason)
+    values ($1, $2, ${payloadSql}, 'validated', $3) returning id`,
+    [probeDefinition, await nextRevision(), reason]))[0].id;
+
+// a target whose payload is not the same is not the version this row came from
+const differentPayload = await insertLegacy('rollback to revision 1: سبب مختلف',
+  `'{"items":[{"code":"camp","label_ar":"معسكر"}]}'::jsonb`);
+// a target that is not older than the row cannot be where it came from
+const futureTarget = await insertLegacy('rollback to revision 999: إصدار لسه مش موجود',
+  `(select payload from configuration_versions where id = '${draft}')`);
+// a revision number too long to be a revision: matched as text, so it links nothing and breaks nothing
+const longNumber = await insertLegacy('rollback to revision 999999999999999999999: رقم طويل',
+  `(select payload from configuration_versions where id = '${draft}')`);
+await q(`select app.backfill_rollback_origin()`);
+const unproved = await q(`select id, restored_from_version_id as origin from configuration_versions
+  where id = any($1::uuid[])`, [[differentPayload, futureTarget, longNumber]]);
+check('configuration: a pre-0045 reason whose target payload differs is left unlinked',
+  unproved.find((r) => r.id === differentPayload)?.origin === null, JSON.stringify(unproved));
+check('configuration: a pre-0045 reason naming a version that does not exist is left unlinked',
+  unproved.find((r) => r.id === futureTarget)?.origin === null, JSON.stringify(unproved));
+check('configuration: a revision number too long to be a revision links nothing and does not fail the run',
+  unproved.find((r) => r.id === longNumber)?.origin === null, JSON.stringify(unproved));
+const originColumn = await q(`select column_name from information_schema.columns
+  where table_name = 'configuration_versions' and column_name = 'restored_from_version_id'`);
+check('configuration: restored_from_version_id exists on configuration_versions', originColumn.length === 1, `${originColumn.length} columns`);
+
 // requires_approval: the author cannot publish their own change
 await q(`update configuration_definitions set requires_approval = true where domain = 'activity' and config_key = 'config_probe'`);
 const ownDraft = await asUser(configEditor, async () =>

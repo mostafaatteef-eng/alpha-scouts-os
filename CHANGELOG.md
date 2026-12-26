@@ -1,5 +1,22 @@
 # CHANGELOG.md — ALPHA SCOUTS OS (ASOS)
 
+## 2026-12-26 — a rollback says where it came from, in the reader's language; and a deploy stops serving yesterday's HTML
+
+- **`0045`**: `configuration_versions.restored_from_version_id` records the origin of a restored revision, and
+  `change_reason` holds only what the person typed. `0043` had written `rollback to revision 1: …` as English
+  prose into the reason, which is a sentence shown inside an Arabic table; the interface now builds that
+  sentence from the fact, in Arabic or English. Rows written before this keep their text — history is not
+  rewritten — and `app.backfill_rollback_origin()` reads the origin out of the old prefix once, idempotently.
+- **The history counter counts what is true now**: "الإصدارات: 3 · المنشور حاليًا: 1", not "3 منهم اتنشروا",
+  which counted every version that had ever been published and read as if three were live.
+- **A deploy no longer shows the previous bundle, and nothing new sits between the browser and the page.**
+  GitHub Pages sends `index.html` with `cache-control: max-age=600` and ignores `_headers`, so after a deploy the
+  browser could keep the old HTML, and with it the old bundle's file names: the new route read as "not found"
+  and the navigation was missing entries. The build now emits `version.json` with the id of the build it just
+  made, and the page fetches it with `cache: 'no-store'` on load and reloads once if the ids differ. No service
+  worker, no cache storage: there is no layer that could serve an old build, and the worst case is one extra
+  reload. A first attempt used a service worker and was rejected in review for exactly that risk.
+
 ## 2026-12-26 — the form reads the configuration, and the configuration has a screen
 
 - **The activity form reads `config_value('activity', 'activity_types')`** instead of a constant in the

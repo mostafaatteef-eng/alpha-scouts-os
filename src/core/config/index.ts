@@ -41,6 +41,8 @@ export interface ConfigVersion {
   createdAt: string;
   payload: { items?: ConfigItem[] };
   isActive: boolean;
+  /** Set when this revision was created by restoring an earlier one: the version it came from. */
+  restoredFromVersionId: string | null;
 }
 
 export interface ConfigAdminState {
@@ -146,6 +148,7 @@ interface VersionRow {
   published_at: string | null;
   created_at: string;
   payload: unknown;
+  restored_from_version_id: string | null;
 }
 
 export class SupabaseConfigRepository implements ConfigRepository {
@@ -185,7 +188,9 @@ export class SupabaseConfigRepository implements ConfigRepository {
 
     const { data: versions, error } = await db
       .from('configuration_versions')
-      .select('id, revision, status, change_reason, author_id, approved_by, published_at, created_at, payload')
+      .select(
+        'id, revision, status, change_reason, author_id, approved_by, published_at, created_at, payload, restored_from_version_id',
+      )
       .eq('definition_id', definition.id)
       .order('revision', { ascending: false });
     if (error) return { ok: false as const, reason: 'error' as const, messageKey: 'config.states.error' };
@@ -208,6 +213,7 @@ export class SupabaseConfigRepository implements ConfigRepository {
           createdAt: row.created_at,
           payload: { items: readItems(row.payload) },
           isActive: row.id === definition.active_version_id,
+          restoredFromVersionId: row.restored_from_version_id ?? null,
         })),
         canPropose,
         canPublish,

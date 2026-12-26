@@ -927,7 +927,7 @@
     },
     "history": {
       "title": "Version history",
-      "count": "{{count}} versions · {{published}} published",
+      "count": "Versions: {{count}} · Currently published: {{active}}",
       "revision": "Revision",
       "change": "What changed",
       "reason": "Reason",
@@ -944,7 +944,8 @@
       "reordered": "order changed",
       "same": "same content as the one before",
       "on": "shown",
-      "off": "hidden"
+      "off": "hidden",
+      "restoredFrom": "Rollback to revision"
     },
     "status": {
       "draft": "Draft",

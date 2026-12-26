@@ -32,14 +32,24 @@ const proposed = [
 
 const versions: ConfigVersion[] = [
   {
-    id: 'v2', revision: 2, status: 'validated', changeReason: 'ضم ورشة، وتوضيح اسم المعسكر والخدمة',
-    authorId: '9f3c1a2e-0000-4000-8000-000000000002', approvedBy: null, publishedAt: null,
-    createdAt: '2026-12-26T19:10:00Z', payload: { items: proposed }, isActive: false,
+    // The shape production is in after the live acceptance test: a restore published as a new revision,
+    // carrying the person's own words and the version it came from.
+    id: 'v3', revision: 3, status: 'published', changeReason: 'اختبار قبول — الرجوع للستة',
+    authorId: '9f3c1a2e-0000-4000-8000-000000000001', approvedBy: '9f3c1a2e-0000-4000-8000-000000000001',
+    publishedAt: '2026-12-26T19:20:00Z', createdAt: '2026-12-26T19:19:00Z', payload: { items },
+    isActive: true, restoredFromVersionId: 'v1',
   },
   {
-    id: 'v1', revision: 1, status: 'published', changeReason: 'القائمة الأولى بعد تحويل الأنواع لإعداد',
+    id: 'v2', revision: 2, status: 'superseded', changeReason: 'ضم ورشة، وتوضيح اسم المعسكر والخدمة',
+    authorId: '9f3c1a2e-0000-4000-8000-000000000002', approvedBy: null, publishedAt: '2026-12-26T19:15:00Z',
+    createdAt: '2026-12-26T19:10:00Z', payload: { items: proposed }, isActive: false, restoredFromVersionId: null,
+  },
+  {
+    // Published once, then superseded by the restore — the state publish_configuration leaves behind.
+    id: 'v1', revision: 1, status: 'superseded', changeReason: 'القائمة الأولى بعد تحويل الأنواع لإعداد',
     authorId: '9f3c1a2e-0000-4000-8000-000000000001', approvedBy: '9f3c1a2e-0000-4000-8000-000000000001',
-    publishedAt: '2026-12-26T18:40:00Z', createdAt: '2026-12-26T18:39:00Z', payload: { items }, isActive: true,
+    publishedAt: '2026-12-26T18:40:00Z', createdAt: '2026-12-26T18:39:00Z', payload: { items }, isActive: false,
+    restoredFromVersionId: null,
   },
 ];
 
@@ -51,7 +61,7 @@ const fixture = (canPublish: boolean): ConfigRepository => ({
   async admin(domain: string, key: string) {
     return {
       ok: true as const,
-      state: { domain, key, definitionId: 'def-1', activeVersionId: 'v1', versions, canPropose: true, canPublish },
+      state: { domain, key, definitionId: 'def-1', activeVersionId: 'v3', versions, canPropose: true, canPublish },
     };
   },
   async propose() {

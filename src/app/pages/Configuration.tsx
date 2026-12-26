@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { ArrowDown, ArrowUp, Check, EyeOff, History, Plus, Send, Trash2, Undo2 } from 'lucide-react';
@@ -206,7 +206,30 @@ export function Configuration() {
   }
 
   const { state } = load;
-  const published = state.versions.filter((v) => v.status === 'published' || v.status === 'superseded');
+
+  /**
+   * A revision's reason as the person should read it.
+   *
+   * The origin of a restored revision is stored as a fact (`restored_from_version_id`), not as English prose
+   * inside the reason, so the sentence is built here in the reader's language. Rows written before 0045 still
+   * carry the old English prefix in their text; it is stripped on the way out and replaced by the same
+   * localized sentence, because rewriting stored history to fix a label is the wrong direction.
+   */
+  const LEGACY_ROLLBACK = /^rollback to revision [0-9]+:\s*/;
+  const reasonOf = (version: ConfigVersion): ReactNode => {
+    const text = version.changeReason.replace(LEGACY_ROLLBACK, '');
+    if (!version.restoredFromVersionId) return text;
+    const source = state.versions.find((candidate) => candidate.id === version.restoredFromVersionId);
+    return (
+      <>
+        {t('config.history.restoredFrom')}{' '}
+        <bdi dir="ltr">{formatNumber(source ? source.revision : 0)}</bdi>
+        {': '}
+        {text}
+      </>
+    );
+  };
+  const activeCount = state.versions.filter((v) => v.isActive).length;
   const latest = state.versions[0] ?? null;
 
   /** What a revision changed against the one before it. Computed from the two payloads, not stored. */
@@ -284,7 +307,7 @@ export function Configuration() {
               </div>
               <div className="cf-meta__cell">
                 <dt>{t('config.active.reason')}</dt>
-                <dd>{activeVersion.changeReason}</dd>
+                <dd>{reasonOf(activeVersion)}</dd>
               </div>
             </dl>
             <ul className="cf-live__items">
@@ -494,7 +517,7 @@ export function Configuration() {
             <History size={15} /> {t('config.history.title')}
           </h2>
           <p className="cf-history__count">
-            {t('config.history.count', { count: state.versions.length, published: published.length })}
+            {t('config.history.count', { count: state.versions.length, active: activeCount })}
           </p>
         </div>
 
@@ -521,7 +544,9 @@ export function Configuration() {
                       {version.isActive && <span className="cf-table__live">{t('config.history.active')}</span>}
                     </td>
                     <td className="cf-table__change" data-label={t('config.history.change')}>{describeChange(version)}</td>
-                    <td className="cf-table__reason" data-label={t('config.history.reason')}>{version.changeReason}</td>
+                    <td className="cf-table__reason" data-label={t('config.history.reason')}>
+                      {reasonOf(version)}
+                    </td>
                     <td data-label={t('config.history.status')}>
                       <span className={`cf-chip cf-chip--${version.status}`}>{t(`config.status.${version.status}`)}</span>
                     </td>

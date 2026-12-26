@@ -14,8 +14,8 @@ and 97 checks against a tree holding 45 and 396).
 
 | Fact | Value | Where it comes from |
 |---|---|---|
-| Migrations | **45** (`0001` … `0044`) | `ls supabase/migrations` |
-| Database checks | **396 passed, 0 failed** | `node db/scripts/verify-schema.mjs` |
+| Migrations | **46** (`0001` … `0045`) | `ls supabase/migrations` |
+| Database checks | **405 passed, 0 failed** | `node db/scripts/verify-schema.mjs` |
 | Unit tests (Vitest) | **110 passed, 0 failed**, 15 files | `npx vitest run` |
 | Type check | **0 errors**, application and functions | `tsc -p tsconfig.json --noEmit`, `tsc -p tsconfig.functions.json` |
 | Production build | clean; bundle credential guard clean | `npm run verify` |
@@ -117,7 +117,8 @@ nothing.
 | Repository | local git, 73 commits, no remote from this side (the provisioning agent pushes) |
 | Database | remote project migrated by the provisioning agent through `0044`; `config_value('activity','activity_types')` returns the six types in order; `activities` holds zero rows |
 | Static site | GitHub Pages URL exists from an earlier deploy; **the configuration screen and the form change are not on it yet** |
-| Live verification of the configuration screen | **NOT DONE** — the screen has run only against the harness. Its database calls are covered by the 0043/0044 checks; its browser path is not |
+| Live verification of the configuration screen | **DONE 2026-12-26, 10:05pm** by the provisioning agent on the deployed site: a temporary type was published from the live screen, appeared as a seventh option in the form after a reload, and a rollback restored the six. Final state: 3 versions, 1 published, 0 activities touched |
+| Stale HTML after a deploy | **Fixed in code, not yet deployed.** GitHub Pages serves `index.html` with `cache-control: max-age=600` and a repository cannot set headers, so a deploy showed the previous bundle for up to ten minutes — the new route read as "not found" and the navigation was short. The build now emits `version.json` with its own id and the page compares it on load (`cache: 'no-store'`), reloading once when it differs. No service worker, no cache storage. **Until the deploy that carries this is live, a hard refresh is still needed after a deploy.** |
 
 ---
 
