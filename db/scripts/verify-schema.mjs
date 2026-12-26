@@ -2018,6 +2018,125 @@ try {
 } finally { await db.exec('rollback'); }
 
 // ---------------------------------------------------------------- summary
+// ---------------------------------------------------------------- 0049: roles and permissions
+
+// Roles are authorization data, edited directly behind their own permission. The lock the screen promises has to be
+// a refusal here, or it is only a hidden button.
+
+const rolesPerms = await q(`select role_code, permission_code from role_permissions
+  where permission_code like 'roles.%' order by permission_code`);
+check('roles: only the administrator holds the role-management permissions',
+  rolesPerms.every((r) => r.role_code === 'admin') && rolesPerms.length === 2, JSON.stringify(rolesPerms));
+
+// A role created through the one call the screen makes, with its whole permission set at once.
+const savedRole = await asUser(admin, async () =>
+  (await q(`select public.save_role('unit_editor','محرر وحدة','Unit editor','يدير بيانات وحدته',null,20,null,
+      array['members.view','activities.create']) as result`))[0].result);
+check('roles: a role is created with its whole permission set in one call',
+  savedRole?.code === 'unit_editor' && savedRole.permissions === 2, JSON.stringify(savedRole));
+check('roles: the impact names the people who hold it, not only a count',
+  Array.isArray(savedRole?.holders) && savedRole.active_assignments === 0, JSON.stringify(savedRole?.holders));
+
+// Replacing the set is a replacement, not an addition.
+const replaced = await asUser(admin, async () =>
+  (await q(`select public.save_role('unit_editor','محرر وحدة','Unit editor',null,null,20,null,
+      array['members.view']) as result`))[0].result);
+check('roles: saving a permission set replaces it rather than adding to it',
+  replaced.permissions === 1 && replaced.permission_codes.length === 1, JSON.stringify(replaced));
+
+// An unknown permission is refused before anything is written.
+let unknownPerm = 'accepted';
+try {
+  await asUser(admin, async () => {
+    await q(`select public.save_role('unit_editor','محرر وحدة','Unit editor',null,null,20,null, array['members.view','not.a.permission'])`);
+  });
+} catch (e) { unknownPerm = e.code; }
+check('roles: an unknown permission code is refused with 22023', unknownPerm === '22023', String(unknownPerm));
+
+// The lock: the last holder of roles.manage cannot be stripped of it.
+const beforeLock = (await q(`select count(*)::int n from role_permissions where permission_code = 'roles.manage'`))[0].n;
+let selfLock = 'accepted';
+try {
+  await asUser(admin, async () => {
+    await q(`select public.save_role('admin','مدير','Administrator',null,null,10,null,
+      (select array_agg(permission_code) from role_permissions where role_code = 'admin' and permission_code <> 'roles.manage'))`);
+  });
+} catch (e) { selfLock = e.code; }
+check('roles: removing the last roles.manage grant is refused with 42501', selfLock === '42501', String(selfLock));
+const afterLock = (await q(`select count(*)::int n from role_permissions where permission_code = 'roles.manage'`))[0].n;
+check('roles: the refused change left the grant exactly where it was', beforeLock === afterLock, `${beforeLock} -> ${afterLock}`);
+
+// Archiving a role people hold needs the explicit flag.
+await q(`insert into user_roles (user_id, role_code) values ($1, 'unit_editor')`, [admin]);
+const impactWithHolder = await asUser(admin, async () =>
+  (await q(`select public.role_impact('unit_editor') as r`))[0].r);
+check('roles: the impact counts a live assignment', impactWithHolder.active_assignments === 1, JSON.stringify(impactWithHolder));
+let archiveRefused = 'archived';
+try { await asUser(admin, async () => { await q(`select public.archive_role('unit_editor')`); }); }
+catch (e) { archiveRefused = e.code; }
+check('roles: archiving a role people hold is refused with 22023 unless forced', archiveRefused === '22023', String(archiveRefused));
+await asUser(admin, async () => { await q(`select public.archive_role('unit_editor', true)`); });
+check('roles: an archived role is archived, and the audit says it was forced',
+  (await q(`select archived_at from roles where code = 'unit_editor'`))[0].archived_at !== null
+  && (await q(`select count(*)::int n from audit_events where event_type = 'roles.archived'`))[0].n >= 1);
+let systemArchive = 'archived';
+try { await asUser(admin, async () => { await q(`select public.archive_role('admin', true)`); }); }
+catch (e) { systemArchive = e.code; }
+check('roles: a system role cannot be archived even with the flag', systemArchive === '22023', String(systemArchive));
+
+// A person without roles.manage cannot change roles, whatever the screen shows.
+let leaderSave = 'accepted';
+try { await asUser(leaderA, async () => { await q(`select public.save_role('unit_editor','x','x',null,null,20,null,array['members.view'])`); }); }
+catch (e) { leaderSave = e.code; }
+check('roles: a leader cannot save a role (42501)', leaderSave === '42501', String(leaderSave));
+
+// The simulator explains the decision it makes, and it is the same decision.
+const explanation = await asUser(admin, async () =>
+  (await q(`select public.explain_permission($1, 'roles.manage', null) as r`, [admin]))[0].r);
+check('roles: the explanation agrees with the decision', explanation.allowed === true, JSON.stringify(explanation.decided_by));
+check('roles: the explanation names the grant that decided it',
+  Array.isArray(explanation.role_grants) && explanation.role_grants.length >= 1, JSON.stringify(explanation.role_grants));
+
+await q(`insert into permission_overrides (user_id, permission_code, effect, scope_type, reason)
+  values ($1, 'roles.manage', 'deny', 'organization', 'اختبار')`, [admin]);
+const denied = await asUser(admin, async () =>
+  (await q(`select public.explain_permission($1, 'roles.manage', null) as r`, [admin]))[0].r);
+check('roles: an explicit deny is named as the reason for a refusal',
+  denied.allowed === false && /deny/i.test(denied.decided_by), JSON.stringify(denied));
+await q(`delete from permission_overrides where reason = 'اختبار'`);
+
+// This migration adds and does not redefine the product's decision point: another workstream owns
+// `app.has_permission`, and two files replacing it means the last one to run wins silently.
+const hasPermDef = (await q(`select pg_get_functiondef('app.has_permission(text,uuid)'::regprocedure) as def`))[0].def;
+check('roles: app.has_permission is left exactly as it was', !/has_permission_for/.test(hasPermDef),
+  hasPermDef.split('\n').slice(0, 3).join(' '));
+
+// And the twin answers what the product answers, so the simulator cannot drift from the decision.
+const twinAdmin = await asUser(admin, async () => (await q(
+  `select app.has_permission('roles.manage') as product,
+          app.has_permission_for(app.current_user_id(), 'roles.manage') as twin`))[0]);
+check('roles: the twin agrees with the product function for the administrator',
+  twinAdmin.product === true && twinAdmin.twin === true, JSON.stringify(twinAdmin));
+const twinLeader = await asUser(leaderA, async () => (await q(
+  `select app.has_permission('roles.manage') as product,
+          app.has_permission_for(app.current_user_id(), 'roles.manage') as twin`))[0]);
+check('roles: the twin agrees with the product function for a leader',
+  twinLeader.product === false && twinLeader.twin === false, JSON.stringify(twinLeader));
+
+// ---------------------------------------------------------------- 0050: the permission catalogue
+
+// The matrix needs every permission with its module; `permissions` is not granted to clients, so the reader is the
+// only path and it sits behind the same permission as the screen.
+const catalog = await asUser(admin, async () =>
+  q(`select code, module from public.list_permissions() order by module, code`));
+check('permissions: the administrator reads the catalogue with its modules',
+  catalog.length > 0 && catalog.every((r) => r.code && r.module), `${catalog.length} rows`);
+
+let leaderCatalog = 'accepted';
+try { await asUser(leaderA, async () => { await q(`select * from public.list_permissions()`); }); }
+catch (e) { leaderCatalog = e.code; }
+check('permissions: a leader cannot read the catalogue (42501)', leaderCatalog === '42501', String(leaderCatalog));
+
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {
   console.log('\nFailures:');

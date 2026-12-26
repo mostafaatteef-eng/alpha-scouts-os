@@ -43,6 +43,7 @@ export const PORTALS: Record<PortalId, Portal> = {
       { key: 'activities', path: '/admin/activities', labelKey: 'nav.activities', icon: CalendarCheck, screen: true },
       { key: 'media', path: '/admin/media', labelKey: 'nav.media', icon: Images, screen: true },
       { key: 'configuration', path: '/admin/configuration', labelKey: 'nav.configuration', icon: SlidersHorizontal, screen: true },
+      { key: 'roles', path: '/admin/roles', labelKey: 'nav.roles', icon: ShieldCheck, screen: true },
       { key: 'finance', path: '/admin/finance', labelKey: 'nav.finance', icon: Wallet, screen: false },
       { key: 'permissions', path: '/admin/permissions', labelKey: 'nav.permissions', icon: ShieldCheck, screen: false },
       { key: 'settings', path: '/admin/settings', labelKey: 'nav.settings', icon: Settings, screen: false },

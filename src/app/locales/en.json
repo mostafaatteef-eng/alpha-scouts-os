@@ -25,7 +25,8 @@
     "activation": "Activation codes",
     "appointments": "Appointments",
     "media": "Media",
-    "configuration": "Configuration"
+    "configuration": "Configuration",
+    "roles": "Roles"
   },
   "page": {
     "title": "Dashboard",
@@ -985,6 +986,83 @@
       "proposed": "The version is saved and waiting to be published.",
       "published": "The version is published, and the form reads from it now.",
       "rolledBack": "The restore was published as a new version."
+    }
+  },
+  "roles": {
+    "eyebrow": "Authority",
+    "title": "Roles and permissions",
+    "subtitle": "Who may do what. Changing it here changes real permissions on the server, not hidden buttons in the interface.",
+    "listLabel": "Roles",
+    "editorLabel": "Edit role",
+    "count": "{{count}} active · {{archived}} archived",
+    "new": "New role",
+    "archived": "Archived",
+    "pick": "Pick a role from the list, or start a new one.",
+    "fields": {
+      "nameAr": "Arabic name",
+      "nameEn": "English name",
+      "code": "Code",
+      "codeHint": "The code is fixed once created: permissions and assignments point at it. The name is what changes.",
+      "order": "Order",
+      "descriptionAr": "Arabic description",
+      "descriptionEn": "English description"
+    },
+    "impact": {
+      "title": "If you save this",
+      "permissions": "permissions",
+      "holders": "active assignments",
+      "raci": "RACI tasks",
+      "coveredBy": "Roles that cover the same permissions: {{roles}}",
+      "carriesAuthority": "This role carries the ability to change authority. Taking it away is a different decision.",
+      "moreHolders": "and {{count}} more",
+      "noHolders": "Nobody is assigned this role right now."
+    },
+    "matrix": {
+      "search": "Find a permission…",
+      "module": "Module",
+      "allModules": "All modules",
+      "copyFrom": "Copy from a role…",
+      "selected": "{{count}} selected"
+    },
+    "actions": {
+      "save": "Save",
+      "saving": "Saving…",
+      "cancel": "Cancel",
+      "archive": "Archive"
+    },
+    "sim": {
+      "title": "Permission simulator",
+      "hint": "It asks the same function the product uses, and says what decided the answer.",
+      "person": "Choose a person",
+      "permission": "Choose a permission",
+      "run": "Ask",
+      "allowed": "Allowed",
+      "refused": "Refused",
+      "noHolders": "Nobody holds this role right now."
+    },
+    "notices": {
+      "saved": "The role is saved.",
+      "archived": "The role is archived."
+    },
+    "errors": {
+      "names": "Both names are required.",
+      "locked": "This change would remove your own ability to manage roles, or leave the organisation with nobody who can. The database refused it.",
+      "held": "People hold this role right now. Archiving it needs an explicit decision.",
+      "error": "Something went wrong."
+    },
+    "states": {
+      "loading": "Reading roles…",
+      "noSession": "The session ended. Sign in again.",
+      "forbidden": "This account does not manage roles.",
+      "notConfigured": "This build has no database.",
+      "error": "Reading roles failed.",
+      "goToSignIn": "Sign in"
+    },
+    "confirm": {
+      "title": "People hold this role",
+      "body": "{{name}} is assigned to {{count}} active people. Archiving stops it being assigned again; it does not erase who held it.",
+      "yes": "Archive anyway",
+      "no": "Keep it"
     }
   }
 }
