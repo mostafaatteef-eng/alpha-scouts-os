@@ -4,9 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { ArrowLeft, CalendarDays, ClipboardCheck, LayoutGrid, Users } from 'lucide-react';
 import { formatDate, formatNumber, formatTime } from '../../core/format';
 import { getOrgRepository, type OrgSnapshot } from '../../core/org';
-import { getMembersRepository, type MemberRow } from '../../core/members';
-import { getActivitiesRepository, type ActivityRow } from '../../core/activities';
-import { getEnrollmentRepository, type ApplicationRow } from '../../core/enrollment';
+import { getDashboardSummary, type DashboardSummary } from '../../core/dashboard';
 import './dashboard.css';
 
 /**
@@ -24,10 +22,7 @@ import './dashboard.css';
 
 interface Data {
   org: OrgSnapshot;
-  members: MemberRow[];
-  memberTotal: number;
-  activities: ActivityRow[];
-  applications: ApplicationRow[];
+  summary: DashboardSummary;
 }
 
 type State =
@@ -39,53 +34,33 @@ type State =
 export function Dashboard() {
   const { t, i18n } = useTranslation();
   const [state, setState] = useState<State>({ kind: 'loading' });
+  const [attempt, setAttempt] = useState(0);
   const [loadedAt, setLoadedAt] = useState<Date | null>(null);
   const arabic = i18n.language !== 'en';
 
   useEffect(() => {
     let alive = true;
     const orgRepo = getOrgRepository();
-    const membersRepo = getMembersRepository();
-    const activitiesRepo = getActivitiesRepository();
-    const enrollmentRepo = getEnrollmentRepository();
-
-    void Promise.all([
-      orgRepo.load(),
-      membersRepo.search({ limit: 500 }),
-      activitiesRepo.list(),
-      enrollmentRepo.list('submitted'),
-    ]).then(([org, members, activities, applications]) => {
+    setState({ kind: 'loading' });
+    setLoadedAt(null);
+    void Promise.all([orgRepo.load(), getDashboardSummary()]).then(([org, summary]) => {
       if (!alive) return;
-      if (!org.ok || !members.ok || !activities.ok || !applications.ok) {
-        const reason =
-          (!org.ok && org.reason) ||
-          (!members.ok && members.reason) ||
-          (!activities.ok && activities.reason) ||
-          (!applications.ok && applications.reason) ||
-          'error';
-        setState({ kind: 'failed', reason: reason === 'not_configured' ? 'not_configured' : reason === 'no_session' ? 'no_session' : 'error' });
+      if (!org.ok || !summary.ok) {
+        const reason = (!org.ok && org.reason) || (!summary.ok && summary.reason) || 'error';
+        setState({ kind: 'failed', reason });
         return;
       }
       setLoadedAt(new Date());
-      setState({
-        kind: 'ready',
-        data: {
-          org: org.snapshot,
-          members: members.page.rows,
-          memberTotal: members.page.total,
-          activities: activities.page.rows,
-          applications: applications.rows,
-        },
-      });
+      setState({ kind: 'ready', data: { org: org.snapshot, summary: summary.data } });
     }).catch(() => {
       if (alive) setState({ kind: 'failed', reason: 'error' });
     });
     return () => {
       alive = false;
     };
-  }, []);
+  }, [attempt]);
 
-  const name = state.kind === 'ready' ? state.data.org.organization?.nameAr ?? t('app.name') : t('app.name');
+  const name = state.kind === 'ready' ? (arabic ? state.data.org.organization?.nameAr : state.data.org.organization?.nameEn) ?? t('app.name') : t('app.name');
 
   return (
     <div className="dsh">
@@ -121,6 +96,7 @@ export function Dashboard() {
                 ? t('dashboard.states.noSession')
                 : t('dashboard.states.error')}
           </div>
+          {state.reason === 'error' ? <button type="button" className="as-btn" onClick={() => setAttempt(n => n + 1)}>{t('dashboard.retry')}</button> : null}
         </div>
       ) : null}
 
@@ -132,53 +108,27 @@ export function Dashboard() {
 function Body({ data, arabic }: { data: Data; arabic: boolean }) {
   const { t } = useTranslation();
 
-  const activeMembers = data.members.filter((member) => member.status === 'active');
-  const units = data.org.rows;
+  const { activeTotal, memberTotal, stages, upcoming, upcomingTotal, draftTotal, applicationTotal } = data.summary;
+  const units = data.org.rows.filter(unit => unit.active);
   const seatsLeft = units.reduce((sum, unit) => sum + Math.max(0, unit.capacityLeft), 0);
-  const now = Date.now();
-  const upcoming = data.activities
-    .filter((activity) => new Date(activity.startsAt).getTime() >= now && activity.status !== 'cancelled')
-    .sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime());
-  const drafts = data.activities.filter((activity) => activity.status === 'draft');
-
-  // The order the stages are drawn in comes from the organisation tree, which is ordered by the
-  // stage's own sort_order in the database. A list of stage codes written here would go stale the
-  // moment a stage is added, renamed or reordered — and it would silently drop the ones it does
-  // not know, which is exactly how a real stage goes missing from a chart.
-  const stageOrder = new Map<string, number>();
-  for (const row of data.org.rows) {
-    if (!stageOrder.has(row.stageCode)) stageOrder.set(row.stageCode, stageOrder.size);
-  }
-
-  // Distribution by stage, counted from the rows that were read. A stage with no members is not
-  // drawn: an empty bar reads as zero of something that may simply not be in use.
-  const byStage = new Map<string, { nameAr: string; count: number }>();
-  for (const member of activeMembers) {
-    const entry = byStage.get(member.stageCode) ?? { nameAr: member.stageNameAr, count: 0 };
-    entry.count += 1;
-    byStage.set(member.stageCode, entry);
-  }
-  const stages = [...byStage.entries()]
-    .sort((a, b) => (stageOrder.get(a[0]) ?? Number.MAX_SAFE_INTEGER) - (stageOrder.get(b[0]) ?? Number.MAX_SAFE_INTEGER))
-    .map(([, value]) => value);
   const maxStage = Math.max(1, ...stages.map((stage) => stage.count));
 
   const decisions: { key: string; icon: typeof ClipboardCheck; title: string; meta: string; to: string; action: string }[] = [];
-  if (data.applications.length > 0) {
+  if (applicationTotal > 0) {
     decisions.push({
       key: 'applications',
       icon: ClipboardCheck,
-      title: t('dashboard.todo.applications', { count: formatNumber(data.applications.length) }),
+      title: t('dashboard.todo.applications', { count: formatNumber(applicationTotal) }),
       meta: t('dashboard.todo.applicationsMeta'),
       to: '/admin/applications',
       action: t('dashboard.todo.review'),
     });
   }
-  if (drafts.length > 0) {
+  if (draftTotal > 0) {
     decisions.push({
       key: 'drafts',
       icon: CalendarDays,
-      title: t('dashboard.todo.drafts', { count: formatNumber(drafts.length) }),
+      title: t('dashboard.todo.drafts', { count: formatNumber(draftTotal) }),
       meta: t('dashboard.todo.draftsMeta'),
       to: '/admin/activities',
       action: t('dashboard.todo.open'),
@@ -192,9 +142,9 @@ function Body({ data, arabic }: { data: Data; arabic: boolean }) {
           <div className="dsh-kpi__label">{t('dashboard.kpi.members')}</div>
           <div className="dsh-hero">
             <div className="dsh-arch">
-              <b>{formatNumber(activeMembers.length)}</b>
+              <b>{formatNumber(activeTotal)}</b>
             </div>
-            <span className="dsh-hero__unit">{t('dashboard.kpi.membersUnit', { total: formatNumber(data.memberTotal) })}</span>
+            <span className="dsh-hero__unit">{t('dashboard.kpi.membersUnit', { total: formatNumber(memberTotal) })}</span>
           </div>
           <p className="dsh-kpi__note">{t('dashboard.kpi.membersNote')}</p>
         </article>
@@ -213,7 +163,7 @@ function Body({ data, arabic }: { data: Data; arabic: boolean }) {
             <CalendarDays size={14} aria-hidden="true" />
             {t('dashboard.kpi.upcoming')}
           </div>
-          <div className="dsh-kpi__value">{formatNumber(upcoming.length)}</div>
+          <div className="dsh-kpi__value">{formatNumber(upcomingTotal)}</div>
           <p className="dsh-kpi__note">
             {upcoming.length > 0
               ? t('dashboard.kpi.nextIs', { date: formatDate(upcoming[0].startsAt, arabic ? 'ar' : 'en') })
@@ -226,9 +176,9 @@ function Body({ data, arabic }: { data: Data; arabic: boolean }) {
             <Users size={14} aria-hidden="true" />
             {t('dashboard.kpi.applications')}
           </div>
-          <div className="dsh-kpi__value">{formatNumber(data.applications.length)}</div>
+          <div className="dsh-kpi__value">{formatNumber(applicationTotal)}</div>
           <p className="dsh-kpi__note">
-            {data.applications.length > 0 ? t('dashboard.kpi.applicationsNote') : t('dashboard.kpi.applicationsNone')}
+            {applicationTotal > 0 ? t('dashboard.kpi.applicationsNote') : t('dashboard.kpi.applicationsNone')}
           </p>
         </article>
       </section>
@@ -237,15 +187,15 @@ function Body({ data, arabic }: { data: Data; arabic: boolean }) {
         <section className="dsh-card dsh-panel" aria-labelledby="dsh-stages">
           <header className="dsh-panel__head">
             <h2 id="dsh-stages">{t('dashboard.stages.title')}</h2>
-            <span className="dsh-panel__meta">{t('dashboard.stages.meta', { count: formatNumber(activeMembers.length) })}</span>
+            <span className="dsh-panel__meta">{t('dashboard.stages.meta', { count: formatNumber(activeTotal) })}</span>
           </header>
           {stages.length === 0 ? (
             <p className="dsh-empty">{t('dashboard.stages.empty')}</p>
           ) : (
             <ul className="dsh-bars">
               {stages.map((stage) => (
-                <li key={stage.nameAr}>
-                  <span className="dsh-bars__name">{stage.nameAr}</span>
+                <li key={stage.id}>
+                  <span className="dsh-bars__name">{arabic ? stage.nameAr : stage.nameEn}</span>
                   <span className="dsh-bars__track">
                     <span
                       className={`dsh-bars__fill${stage.count === maxStage ? ' is-top' : ''}`}
@@ -274,7 +224,7 @@ function Body({ data, arabic }: { data: Data; arabic: boolean }) {
               {upcoming.slice(0, 5).map((activity) => (
                 <li key={activity.activityId}>
                   <span className={`ac-status ac-status--${activity.status}`}>{t(`activities.status.${activity.status}`)}</span>
-                  <span className="dsh-list__title">{activity.titleAr}</span>
+                  <span className="dsh-list__title">{arabic ? activity.titleAr : activity.titleEn ?? activity.titleAr}</span>
                   <span className="dsh-list__date">{formatDate(activity.startsAt, arabic ? 'ar' : 'en')}</span>
                   {/* Numbers reorder inside Arabic text, so the pair is isolated: the count, then
                       the capacity, with no "من" for the bidi algorithm to move around. */}
