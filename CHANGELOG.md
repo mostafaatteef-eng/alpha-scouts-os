@@ -1,5 +1,24 @@
 # CHANGELOG.md — ALPHA SCOUTS OS (ASOS)
 
+## 2026-12-27 — the browser suite runs before a push, and the leader portal is tested as itself
+
+- **`npm run verify:full`** is `verify` plus Playwright on both viewports, and `AGENTS.md` now says a push requires it.
+  `verify` never ran the browser suite, so a green `verify` had never seen a rendered page: the end-to-end suite was
+  failing while every other gate was green, and `main` moved ahead of production on that basis.
+- **The leader portal is asserted as its real screen**: the end-to-end test still expected the old landing page
+  («بوابة القائد», no navigation, "not connected yet") for `/#/leader`, which has been the leader centre since
+  slice A. It now asserts the centre's own title, its navigation, and the state it reports in an unconfigured build,
+  and it asserts that the landing-page notice is absent.
+- **The guard for unfinished portals is general**: a list of portals whose screen is real, and a list of the ones
+  still landing pages. Opening the next portal moves one line between the lists; the guard does not get deleted with
+  the first portal that becomes real.
+- **The navigation assertion asks for a visible link.** The first version matched the desktop sidebar, which is hidden
+  at 390 — the mobile run failed on a hidden element, which is not evidence that the navigation is there.
+- **The leader centre keeps its title in every state.** A screen that replaces its heading with an error message loses
+  the one thing that tells a reader where they are, and a person arriving from a link cannot tell a broken screen from
+  one that is working and has nothing to show. The state is now a card under the title, the same shape as the
+  "no units" state.
+
 ## 2026-12-27 — the date field says `16:37`, not `16/37`
 
 - **The separator belongs to the position, not to a second expression**: `{0:'/', 1:'/', 2:' ', 3:':'}` — a slash

@@ -89,15 +89,27 @@ export function LeaderCentre() {
     await reload();
   };
 
-  if (load.kind === 'loading') return <p className="lc-state">{t('centre.states.loading')}</p>;
-  if (load.kind === 'failed') {
+  // The screen keeps its title in every state. A page that replaces its own heading with an error message loses the
+  // one thing that tells the reader where they are — and a person who lands here from a link cannot tell a broken
+  // screen from a screen that is working and has nothing to show yet.
+  if (load.kind === 'loading' || load.kind === 'failed') {
     return (
-      <div className="lc-state lc-state--card">
-        <h1>{t(load.messageKey)}</h1>
-        {load.reason === 'no_session' && (
-          <Link className="as-btn as-btn--primary" to="/login">
-            {t('centre.states.goToSignIn')}
-          </Link>
+      <div className="lc-page">
+        <header className="lc-head">
+          <p className="lc-eyebrow">{t('centre.eyebrow')}</p>
+          <h1 className="lc-title">{t('centre.title')}</h1>
+        </header>
+        {load.kind === 'loading' ? (
+          <p className="lc-state">{t('centre.states.loading')}</p>
+        ) : (
+          <div className="lc-state lc-state--card">
+            <h2>{t(load.messageKey)}</h2>
+            {load.reason === 'no_session' && (
+              <Link className="as-btn as-btn--primary" to="/login">
+                {t('centre.states.goToSignIn')}
+              </Link>
+            )}
+          </div>
         )}
       </div>
     );

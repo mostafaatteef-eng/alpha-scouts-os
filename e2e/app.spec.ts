@@ -33,11 +33,43 @@ test('an empty sign-in attempt is refused by validation, not by the network', as
   await expect(page.getByText('كلمة المرور 8 أحرف على الأقل')).toBeVisible();
 });
 
-for (const [route, heading] of [
-    ['/#/leader', 'بوابة القائد'],
+/**
+ * The portals whose screen is real. When another portal's screen is built it moves from the list below to this one —
+ * one line — and the guard below keeps working for the portals that are still landing pages.
+ *
+ * A real screen is asserted as itself: its own title, its own navigation, and the state it reports in this build. The
+ * landing-page notice must not appear, because that notice belongs to a portal with nothing behind it.
+ */
+const REAL_PORTALS = [
+  {
+    route: '/#/leader',
+    heading: 'مركز القائد',
+    // This suite runs on a build with no backend, so the centre reports exactly that. A configured build shows the
+    // empty state for "no units" instead; what holds in both is the title, the navigation, and a named state.
+    state: 'النسخة دي مش متصلة بقاعدة البيانات.',
+  },
+] as const;
+
+/** Portals whose screens do not exist yet: a landing page, no navigation links, and the honest notice. */
+const STUB_PORTALS = [
   ['/#/member', 'بوابة العضو'],
   ['/#/parent', 'بوابة الوالدين'],
-] as const) {
+] as const;
+
+for (const portal of REAL_PORTALS) {
+  test(`the ${portal.route} portal is its real screen, with its own navigation`, async ({ page }) => {
+    await page.goto(portal.route);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(portal.heading);
+    // The navigation the viewport shows: the sidebar on a desktop, the bottom bar on a phone. Asserting the first
+    // `nav a` matched the desktop sidebar, which is hidden at 390 — a passing assertion on a hidden element is not
+    // evidence that the navigation is there.
+    await expect(page.locator('nav a:visible').first()).toBeVisible();
+    await expect(page.getByText(portal.state)).toBeVisible();
+    await expect(page.getByText('لم يتم توصيل الخادم بعد')).toHaveCount(0);
+  });
+}
+
+for (const [route, heading] of STUB_PORTALS) {
   test(`the ${route} portal renders its own heading without unfinished navigation links`, async ({ page }) => {
     await page.goto(route);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);

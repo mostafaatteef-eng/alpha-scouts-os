@@ -964,3 +964,29 @@ whitespace check clean (249 files).
 The separator is now one table keyed by position (`{0:'/', 1:'/', 2:' ', 3:':'}`), so a box added later cannot
 inherit the separator of the box before it. The placeholders (`YYYY`, `DD`, `MM`) are gone: they were Latin letters in
 an Arabic field, and the label and the hint already say what each box holds.
+
+---
+
+## 41. The browser suite, run before a push — 2026-12-27
+
+`npm run verify` ran the type check, the unit tests, the database checks, the build and the bundle guard. It did not
+run Playwright, so a green `verify` had never loaded a page. `e2e/app.spec.ts` was failing on `main` while every one
+of those gates was green: the test still expected `/#/leader` to be an empty landing page, and it has been the leader
+centre since slice A.
+
+| Check | Result |
+|---|---|
+| `npm run verify` on this tree | 169 unit tests, 503 DB checks, tsc 0, build clean, bundle guard clean, whitespace 248 files |
+| `npx playwright test` (desktop 1440 + mobile 390) | **32 passed, 0 failed** (16 tests × 2 viewports) |
+| `/#/leader` is asserted as the leader centre: its own title, a visible navigation link, its own state | PASS |
+| The landing-page notice («لم يتم توصيل الخادم بعد») is asserted absent on `/#/leader` | PASS |
+| `/#/member` and `/#/parent` still asserted as landing pages: own heading, no navigation links, honest notice | PASS |
+| `verify:full` exists and runs `verify` then Playwright | PASS |
+
+**What changed and why it could fail locally:** nothing ran the browser suite, so nothing caught it. `verify:full` is
+now the gate `AGENTS.md` names for a push, and the portal guard is a list of real screens plus a list of landing
+pages, so the next portal that becomes real moves one line instead of deleting the guard.
+
+**Not done in this round:** the end-to-end suite still runs on a build with no backend. Sign-in, cross-unit isolation
+and the safeguarding boundary remain uncovered there (they need a configured test backend and synthetic sessions),
+which is why the register's save path is covered by unit tests against a fake repository rather than in the browser.

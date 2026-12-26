@@ -152,6 +152,11 @@ The application contains no model calls, no generated text, no recommendations, 
 - Every migration is additive-first; destructive changes require a backup and an explicit note in `CHANGELOG.md`.
 - Nothing is pushed to a remote until the owner authorizes the repository and the access route (`BLOCKERS.md` B-01).
 - No dependency is added without a reason recorded in `DECISIONS.md` when it is not obvious.
+- **A push requires `npm run verify:full`, not `npm run verify`.** `verify` runs the type check, the unit and
+  database tests, the build and the bundle guard; it does not run the browser suite. A green `verify` has therefore
+  never seen a rendered page, which is how a failing end-to-end test reached `main` while `main` moved ahead of
+  production (2026-12-27). `verify:full` is `verify` plus Playwright on both viewports, and it is the only result
+  that may be described as ready to push.
 - The application must run from a clean checkout with a documented setup command.
 
 ---
