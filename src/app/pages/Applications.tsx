@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { ClipboardList, TriangleAlert } from 'lucide-react';
 import { formatCode } from '../../core/format';
 import { getOrgRepository } from '../../core/org';
+import './applications.css';
 import {
   getEnrollmentRepository,
   type ApplicationInput,
@@ -115,11 +116,22 @@ export function Applications() {
   }
 
   const header = (
-    <div className="as-pagehead">
-      <div className="as-pagehead__text">
-        <h1 className="as-h1">{t('applications.title')}</h1>
-        <span className="as-sm as-muted">{t('applications.subtitle')}</span>
-      </div>
+    <div className="ap-head">
+      <p className="ap-eyebrow">{t('applications.eyebrow')}</p>
+      <h1 className="ap-title">
+        <span className="ap-title__gold">{t('applications.title')}</span>
+        <span className="ap-title__sub">{t('applications.subtitle')}</span>
+      </h1>
+      <svg className="ap-squiggle" viewBox="0 0 260 12" preserveAspectRatio="none" aria-hidden="true">
+        <path
+          d="M2 8C20 2 32 12 52 6s30-4 48 2 34 3 52-3 32 2 50 5 34 1 56-4"
+          fill="none"
+          stroke="var(--as-gold)"
+          strokeWidth="2"
+          strokeLinecap="round"
+          opacity="0.8"
+        />
+      </svg>
     </div>
   );
 
@@ -157,7 +169,7 @@ export function Applications() {
         </p>
       ) : null}
 
-      <div className="as-toolbar" role="group" aria-label={t('applications.filterLabel')}>
+      <div className="ap-chips" role="group" aria-label={t('applications.filterLabel')}>
         {[
           { key: 'submitted', label: 'applications.filters.pending' },
           { key: 'approved', label: 'applications.filters.approved' },
@@ -166,14 +178,14 @@ export function Applications() {
           <button
             key={filter.key}
             type="button"
-            className="as-chip"
+            className={`ap-chip${status === filter.key ? ' is-active' : ''}`}
             aria-pressed={status === filter.key}
             onClick={() => setStatus(filter.key as ApplicationStatus)}
           >
             {t(filter.label)}
           </button>
         ))}
-        <button type="button" className="as-chip" aria-pressed={status === null} onClick={() => setStatus(null)}>
+        <button type="button" className={`ap-chip${status === null ? ' is-active' : ''}`} aria-pressed={status === null} onClick={() => setStatus(null)}>
           {t('applications.filters.all')}
         </button>
       </div>
@@ -187,22 +199,22 @@ export function Applications() {
           <p className="as-state__body">{t('applications.states.emptyBody')}</p>
         </div>
       ) : (
-        <div className="as-stack">
+        <div className="ap-list">
           {state.rows.map((application) => (
-            <section className="as-card" key={application.applicationId}>
-              <div className="as-card__head">
-                <h2 className="as-h3">
-                  {application.nameAr} <bdi dir="ltr" className="as-xs as-faint">{formatCode(application.reference)}</bdi>
-                </h2>
-                <span
-                  className={`as-badge as-badge--${
-                    application.status === 'approved' ? 'success' : application.status === 'rejected' ? 'danger' : 'warning'
-                  }`}
-                >
+            <section className="ap-card" key={application.applicationId}>
+              <div className="ap-card__head">
+                <span className="ap-arch" aria-hidden="true">
+                  {application.nameAr.trim().slice(0, 1)}
+                </span>
+                <div className="ap-card__id">
+                  <h2 className="ap-card__name">{application.nameAr}</h2>
+                  <bdi dir="ltr" className="ap-card__ref">{formatCode(application.reference)}</bdi>
+                </div>
+                <span className={`ap-status ap-status--${application.status}`}>
                   {t(`applications.status.${application.status}`)}
                 </span>
               </div>
-              <div className="as-card__body">
+              <div className="ap-card__body">
                 <p className="as-sm as-muted">
                   {t('applications.requested', {
                     stage: application.stageNameAr ?? t('applications.none'),
@@ -256,7 +268,7 @@ export function Applications() {
         </div>
         <div className="as-card__body">
           <p className="as-sm as-muted">{t('applications.form.body')}</p>
-          <form className="as-stack" onSubmit={(event) => void submit(event)}>
+          <form className="as-stack ap-form" onSubmit={(event) => void submit(event)}>
             <label className="as-label" htmlFor="first_name_ar">{t('applications.form.firstName')}</label>
             <input id="first_name_ar" className="as-input" required value={form.firstNameAr}
               onChange={(e) => setForm({ ...form, firstNameAr: e.target.value })} />
@@ -298,8 +310,12 @@ export function Applications() {
             <input id="guardian_phone" className="as-input" required dir="ltr" value={form.guardianPhone}
               onChange={(e) => setForm({ ...form, guardianPhone: e.target.value })} />
             <label className="as-label" htmlFor="guardian_relation">{t('applications.form.guardianRelation')}</label>
-            <input id="guardian_relation" className="as-input" required value={form.guardianRelation}
-              onChange={(e) => setForm({ ...form, guardianRelation: e.target.value })} />
+            <select id="guardian_relation" className="as-input" required value={form.guardianRelation}
+              onChange={(e) => setForm({ ...form, guardianRelation: e.target.value })}>
+              <option value="father">{t('applications.form.relations.father')}</option>
+              <option value="mother">{t('applications.form.relations.mother')}</option>
+              <option value="guardian">{t('applications.form.relations.guardian')}</option>
+            </select>
             <button className="as-btn as-btn--primary" type="submit" disabled={submitting}>
               {submitting ? t('applications.form.saving') : t('applications.form.save')}
             </button>

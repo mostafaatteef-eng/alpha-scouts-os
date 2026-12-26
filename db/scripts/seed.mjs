@@ -35,9 +35,16 @@ check('seed: البراعم is one shared stage', stages.filter((s) => s.gender 
 check('seed: four male and four female stages',
   stages.filter((s) => s.gender === 'male').length === 4 && stages.filter((s) => s.gender === 'female').length === 4);
 
-const positions = await q(`select code, is_defined from position_definitions order by sort_order`);
-check('seed: fifteen position codes', positions.length === 15, `${positions.length} rows`);
-check('seed: no position is defined without a source', positions.every((p) => p.is_defined === false));
+const positions = await q(`select code, is_defined, definition_source, title_ar, title_en, level from position_definitions order by sort_order`);
+// Fifteen positions plus ACT, which is a contextual code for one activity, not a position.
+const positionRows = positions.filter((p) => p.code !== 'ACT');
+check('seed: fifteen position codes', positionRows.length === 15, `${positionRows.length} positions`);
+check('seed: ACT is present as a contextual code', positions.some((p) => p.code === 'ACT'), String(positions.length));
+// The owner supplied the catalogue on 2026-12-26: every code is defined, carries both titles and a
+// level, and says where its definition came from.
+check('seed: every position is defined with both titles and a source',
+  positions.every((p) => p.is_defined && p.title_ar && p.title_en && p.level && p.definition_source === 'owner 2026-12-26'),
+  JSON.stringify(positions.filter((p) => !p.is_defined || !p.title_ar || !p.title_en || !p.level).map((p) => p.code)));
 
 const types = await q(`select code from subunit_types order by sort_order`);
 check('seed: three group types', types.map((t) => t.code).join(',') === 'patrol,six,raht', types.map((t) => t.code).join(','));

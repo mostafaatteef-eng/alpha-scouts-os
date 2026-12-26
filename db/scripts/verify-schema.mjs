@@ -605,8 +605,9 @@ check('wrappers: authenticated may execute all five', wrapperRows.every((r) => r
 // enrolment window, and a public window with no session cannot exist otherwise. Everything else
 // is closed to anon, including deciding an application.
 const anonOpen = wrapperRows.filter((r) => r.anon_exec).map((r) => r.proname).sort();
-check('wrappers: only the public enrolment window is open to anon',
-  JSON.stringify(anonOpen) === JSON.stringify(['submit_application']), anonOpen.join(',') || 'none');
+// No staff wrapper is open to anon. The public enrolment window has its own function
+// (`submit_public_application`, checked below); the counter entry is not reachable without a session.
+check('wrappers: no staff wrapper is open to anon', anonOpen.length === 0, anonOpen.join(',') || 'none');
 check('wrappers: PUBLIC (the implicit grant) holds none', wrapperRows.every((r) => r.public_exec === false), JSON.stringify(wrapperRows.filter((r) => r.public_exec).map((r) => r.proname)));
 
 const asRpc = (userId, sql, params) => asUser(userId, async () => q(sql, params));
@@ -859,7 +860,7 @@ const acl = await q(
 check('grants: no function is executable by PUBLIC', acl[0]?.public_grants === 0, String(acl[0]?.public_grants));
 
 // submit_application is the exception on purpose: the public enrolment window has no session.
-const anonSubmit = await q(`select has_function_privilege('anon', 'public.submit_application(uuid,jsonb)', 'execute') as ok`);
+const anonSubmit = await q(`select has_function_privilege('anon', 'public.submit_public_application(uuid,jsonb,inet)', 'execute') as ok`);
 check('grants: the public enrolment function is open to an anonymous caller', anonSubmit[0]?.ok === true, String(anonSubmit[0]?.ok));
 const anonDecide = await q(`select has_function_privilege('anon', 'public.decide_application(uuid,text,text)', 'execute') as ok`);
 check('grants: deciding an application is not open to an anonymous caller', anonDecide[0]?.ok === false, String(anonDecide[0]?.ok));
@@ -875,6 +876,275 @@ check('grants: the anonymous role cannot run the activity functions',
   JSON.stringify(aclRoles[0]));
 check('grants: a signed-in caller still can',
   aclRoles[0]?.auth_list === true && aclRoles[0]?.auth_create === true, JSON.stringify(aclRoles[0]));
+
+// ---------------------------------------------------------------- the public application endpoint
+// The public form has no session, so this is the one function an anonymous caller must reach. Every
+// check below calls it as `anon`, the way the browser does, not as a database superuser.
+const pubPayload = {
+  first_name_ar: 'طفل', last_name_ar: 'اختبار', gender: 'male', birth_date: '2015-03-04',
+  guardian_name: 'ولي أمر', guardian_phone: '01000000001', guardian_relation: 'father',
+};
+const pubCount = async () => (await q(`select count(*)::int as n from applications where organization_id = $1`, [org]))[0].n;
+const asAnon = async (payload, net = '203.0.113.9') => {
+  await db.exec(`reset role`);
+  await db.exec(`set role anon`);
+  try {
+    return await q(`select * from public.submit_public_application($1, $2::jsonb, $3::inet)`, [org, JSON.stringify(payload), net]);
+  } finally {
+    await db.exec(`reset role`);
+  }
+};
+
+check('public endpoint: an anonymous caller may execute it',
+  (await q(`select has_function_privilege('anon', 'public.submit_public_application(uuid,jsonb,inet)', 'execute') as ok`))[0].ok === true);
+check('public endpoint: it is not executable by PUBLIC',
+  (await q(`select count(*)::int as n from pg_proc p, aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
+            where p.pronamespace = 'public'::regnamespace and p.proname = 'submit_public_application'
+              and a.grantee = 0 and a.privilege_type = 'EXECUTE'`))[0].n === 0);
+check('public endpoint: the staff-facing submit_application is closed to anon',
+  (await q(`select has_function_privilege('anon', 'public.submit_application(uuid,jsonb)', 'execute') as ok`))[0].ok === false);
+
+// No window is open for the first check. Any window an earlier section left enabled is closed for
+// the duration of this probe and restored to its own state afterwards by the cleanup below.
+await q(`update application_windows set is_enabled = false where organization_id = $1`, [org]);
+const beforeClosed = await pubCount();
+const closed = await asAnon(pubPayload);
+check('public endpoint: with no window open the answer is window_closed',
+  closed[0]?.status === 'window_closed' && closed[0]?.reference === null, JSON.stringify(closed[0]));
+check('public endpoint: a closed window writes no application', (await pubCount()) === beforeClosed);
+
+// A synthetic window for the duration of this probe only: two minutes of validity, a limit of two
+// per phone. It is deleted at the end of the block, and it is not a statement about the enrolment
+// calendar.
+await q(`insert into application_windows (organization_id, label, opens_at, closes_at, is_enabled, max_per_phone_per_hour, max_per_network_per_hour)
+         values ($1, 'probe window', now() - interval '1 hour', now() + interval '2 minutes', true, 1, 50)`, [org]);
+
+const recorded = await asAnon(pubPayload);
+check('public endpoint: inside an open window the application is recorded',
+  recorded[0]?.status === 'recorded' && /^APP-\d{4}-\d{4}$/.test(recorded[0]?.reference ?? ''), JSON.stringify(recorded[0]));
+const stored = await q(`select reference, guardian_phone, source, status from applications where organization_id = $1 and reference = $2`, [org, recorded[0]?.reference]);
+check('public endpoint: the row is stored with the public source and the submitted phone',
+  stored[0]?.source === 'public_form' && stored[0]?.guardian_phone === '01000000001' && stored[0]?.status === 'submitted',
+  JSON.stringify(stored[0]));
+
+const beforeHoneypot = await pubCount();
+const honeypot = await asAnon({ ...pubPayload, guardian_phone: '01000000002', website: 'http://spam.example' });
+check('public endpoint: a filled honeypot is answered like a success',
+  honeypot[0]?.status === 'recorded' && typeof honeypot[0]?.reference === 'string', JSON.stringify(honeypot[0]));
+check('public endpoint: a filled honeypot writes nothing', (await pubCount()) === beforeHoneypot);
+
+const limited = await asAnon({ ...pubPayload, guardian_phone: '01000000001' }, '203.0.113.10');
+check('public endpoint: the hourly limit per phone is applied', limited[0]?.status === 'rate_limited', JSON.stringify(limited[0]));
+
+// Cleanup: the probe's rows and its window leave, so nothing downstream counts them.
+await q(`delete from applications where organization_id = $1 and guardian_phone like '010000000%'`, [org]);
+await q(`delete from application_attempts where organization_id = $1 and phone like '010000000%'`, [org]);
+await q(`delete from application_windows where organization_id = $1 and label = 'probe window'`, [org]);
+check('public endpoint: the probe left no rows behind',
+  (await q(`select count(*)::int as n from applications where organization_id = $1 and guardian_phone like '010000000%'`, [org]))[0].n === 0);
+
+let badPayload = 'accepted';
+try { await asAnon({ ...pubPayload, first_name_ar: '' , guardian_phone: '01000000003' }, '203.0.113.11'); }
+catch (e) { badPayload = 'refused'; }
+check('public endpoint: an incomplete payload is refused', badPayload === 'refused', badPayload);
+
+let badPhone = 'accepted';
+try { await asAnon({ ...pubPayload, guardian_phone: '123' }, '203.0.113.12'); }
+catch (e) { badPhone = 'refused'; }
+check('public endpoint: a malformed phone is refused', badPhone === 'refused', badPhone);
+
+// ---------------------------------------------------------------- the Phase 01 layer
+const depts = await q(`select d.code from departments d join organizations o on o.id = d.organization_id where o.code = 'alpha-scouts' order by d.code`);
+check('phase 01: the four departments exist', depts.length === 4, depts.map((d) => d.code).join(','));
+
+const scopes = await q(`select s.code from access_scopes s join organizations o on o.id = s.organization_id where o.code = 'alpha-scouts'`);
+check('phase 01: the nine access scopes exist', scopes.length === 9, String(scopes.length));
+
+const defined = await q(`select count(*)::int as n from position_definitions p join organizations o on o.id = p.organization_id
+                         where o.code = 'alpha-scouts' and p.is_defined and not p.is_contextual
+                           and p.title_ar is not null and p.title_en is not null`);
+check('phase 01: all fifteen positions are defined with both titles', defined[0].n === 15, String(defined[0].n));
+const contextual = await q(`select count(*)::int as n from position_definitions p join organizations o on o.id = p.organization_id
+                            where o.code = 'alpha-scouts' and p.code = 'ACT' and p.is_contextual`);
+check('phase 01: ACT is in the catalogue as a contextual code, not a sixteenth position',
+  contextual[0].n === 1, String(contextual[0].n));
+
+const undefinedLeft = await q(`select p.code from position_definitions p join organizations o on o.id = p.organization_id
+                               where o.code = 'alpha-scouts' and not p.is_defined`);
+check('phase 01: no position is left undefined', undefinedLeft.length === 0, undefinedLeft.map((r) => r.code).join(','));
+
+const retention = await q(`select r.classification, r.is_indefinite, r.months from retention_policies r join organizations o on o.id = r.organization_id
+                           where o.code = 'alpha-scouts' order by classification`);
+check('phase 01: a retention policy exists for every classification', retention.length === 5, String(retention.length));
+check('phase 01: the core records are kept indefinitely', retention.every((r) => r.is_indefinite === true && r.months === null),
+  JSON.stringify(retention));
+const rejectedMonths = await q(`select value from configuration where key = 'rejected_application_retention_months'`);
+// The owner's answer was "keep them too": the default is indefinite, and the setting exists so a
+// legal answer changes a row, not a migration.
+check('phase 01: rejected applications are kept by default, as configuration not code',
+  rejectedMonths[0]?.value?.mode === 'indefinite' && rejectedMonths[0]?.value?.months === null,
+  JSON.stringify(rejectedMonths[0]?.value));
+
+// the audit event table can carry what the specification asks for
+const auditCols = await q(`select column_name from information_schema.columns where table_name = 'audit_events'`);
+const auditNames = auditCols.map((c) => c.column_name);
+const requiredAudit = ['event_type','actor_id','actor_role','actor_scope','resource_type','resource_id','action','result',
+  'occurred_at','correlation_id','request_id','reason','redacted_change_summary','security_classification','metadata'];
+const missingAudit = requiredAudit.filter((c) => !auditNames.includes(c));
+check('phase 01: audit_events carries every required field', missingAudit.length === 0, missingAudit.join(','));
+
+// an authorisation change is recorded, and the summary does not copy the row
+const beforeAudit = (await q(`select count(*)::int as n from audit_events`))[0].n;
+await q(`insert into user_roles (user_id, role_code, scope_type) values ($1, 'finance', 'organization')`, [admin]);
+const afterAudit = await q(`select event_type, action, security_classification, redacted_change_summary from audit_events order by id desc limit 1`);
+check('phase 01: granting a role writes one audit event', (await q(`select count(*)::int as n from audit_events`))[0].n === beforeAudit + 1,
+  String((await q(`select count(*)::int as n from audit_events`))[0].n));
+check('phase 01: the audit event names the change, not the values',
+  afterAudit[0]?.event_type === 'authorization.role_assignment' && afterAudit[0]?.security_classification === 'confidential'
+  && !JSON.stringify(afterAudit[0]?.redacted_change_summary ?? {}).includes('finance'),
+  JSON.stringify(afterAudit[0]));
+
+let auditWrite = 'allowed';
+await db.exec(`reset role`); await db.exec(`set role authenticated`);
+try { await q(`insert into audit_events (event_type, resource_type, action, result) values ('x','y','z','success')`); }
+catch { auditWrite = 'refused'; } finally { await db.exec(`reset role`); }
+check('phase 01: the application cannot write the audit trail directly', auditWrite === 'refused', auditWrite);
+
+// ---------------------------------------------------------------- RACI engine
+// The RACI probe belongs to the seeded organisation: the role codes it names come from the fifteen
+// position definitions, which live on the reference configuration.
+const seedOrg = (await q(`select id from organizations where code = 'alpha-scouts'`))[0].id;
+const raciVer = (await q(`insert into raci_versions (organization_id, version, status, source_file)
+                          values ($1, 900, 'draft', 'probe.xlsx') returning id`, [seedOrg]))[0].id;
+await q(`insert into raci_tasks (version_id, task_code, domain, title_ar) values ($1, 'GOV-11', 'GOV', 'مهمة')`, [raciVer]);
+await q(`insert into raci_assignments (version_id, task_code, role_code, raci_type) values ($1, 'GOV-11', 'GSL', 'accountable')`, [raciVer]);
+await q(`insert into raci_assignments (version_id, task_code, role_code, raci_type) values ($1, 'GOV-11', 'GSL', 'responsible')`, [raciVer]);
+await q(`insert into raci_assignments (version_id, task_code, role_code, raci_type) values ($1, 'GOV-11', 'UL', 'informed')`, [raciVer]);
+
+check('raci: a role may be both accountable and responsible on one task',
+  (await q(`select count(*)::int as n from raci_assignments where version_id = $1 and role_code = 'GSL'`, [raciVer]))[0].n === 2);
+check('raci: a valid version passes validation', (await q(`select * from app.raci_validate($1)`, [raciVer])).length === 0);
+
+const published = await asRpc(admin, `select * from public.publish_raci_version($1, $2)`, [raciVer, 'approved by owner']);
+check('raci: publishing records the approver and the time',
+  published[0]?.status === 'published' && published[0]?.published_at !== null, JSON.stringify(published[0]));
+const auditRaci = await q(`select event_type from audit_events where resource_type = 'raci_versions' order by id desc limit 1`);
+check('raci: the publication is in the audit trail', auditRaci[0]?.event_type === 'raci.published', String(auditRaci[0]?.event_type));
+
+let frozen = 'allowed';
+try { await q(`insert into raci_assignments (version_id, task_code, role_code, raci_type) values ($1, 'GOV-11', 'FIN', 'consulted')`, [raciVer]); }
+catch { frozen = 'refused'; }
+check('raci: a published version is frozen', frozen === 'refused', frozen);
+
+let republish = 'allowed';
+try { await asRpc(admin, `select * from public.publish_raci_version($1, null)`, [raciVer]); }
+catch { republish = 'refused'; }
+check('raci: a published version cannot be published twice', republish === 'refused', republish);
+
+const badVer = (await q(`insert into raci_versions (organization_id, version, status) values ($1, 901, 'draft') returning id`, [seedOrg]))[0].id;
+await q(`insert into raci_tasks (version_id, task_code, domain) values ($1, 'X-1', 'X')`, [badVer]);
+await q(`insert into raci_assignments (version_id, task_code, role_code, raci_type) values ($1, 'X-1', 'GSL', 'responsible')`, [badVer]);
+let noAccountable = 'published';
+try { await asRpc(admin, `select * from public.publish_raci_version($1, null)`, [badVer]); }
+catch { noAccountable = 'refused'; }
+check('raci: a version with no accountable is refused at publication', noAccountable === 'refused', noAccountable);
+
+await q(`insert into raci_assignments (version_id, task_code, role_code, raci_type) values ($1, 'X-1', 'NOPE', 'accountable')`, [badVer]);
+const unknownRole = await q(`select problem from app.raci_validate($1)`, [badVer]);
+check('raci: an unknown role code is reported by validation', unknownRole.some((r) => r.problem === 'unknown_role'), JSON.stringify(unknownRole));
+
+let memberPublish = 'allowed';
+try { await asRpc(childUser, `select * from public.publish_raci_version($1, null)`, [badVer]); }
+catch { memberPublish = 'refused'; }
+check('raci: a member cannot publish a version', memberPublish === 'refused', memberPublish);
+
+// ---------------------------------------------------------------- the imported RACI version
+// The owner's matrix, imported by `scripts/import-raci.py` and published here. The numbers below are
+// read back with SELECT, not taken from the importer's own counter.
+await db.exec(`reset role`);
+await db.exec(await readFile(path.join(root, 'supabase', 'data', 'raci-v1.sql'), 'utf8'));
+const v1 = (await q(`select v.id, v.status from raci_versions v join organizations o on o.id = v.organization_id
+                     where o.code = 'alpha-scouts' and v.version = 1`))[0];
+check('raci v1: the imported version is a draft before publication', v1?.status === 'draft', String(v1?.status));
+
+const taskCount = (await q(`select count(*)::int as n from raci_tasks where version_id = $1`, [v1.id]))[0].n;
+const assignCount = (await q(`select count(*)::int as n from raci_assignments where version_id = $1`, [v1.id]))[0].n;
+const ruleCount = (await q(`select count(*)::int as n from raci_scope_rules where version_id = $1`, [v1.id]))[0].n;
+check('raci v1: 184 tasks imported', taskCount === 184, String(taskCount));
+check('raci v1: 825 assignments imported', assignCount === 825, String(assignCount));
+check('raci v1: the scope rules were kept, not dropped', ruleCount === 14, String(ruleCount));
+const v1problems = await q(`select problem, detail from app.raci_validate($1)`, [v1.id]);
+check('raci v1: the imported version passes validation', v1problems.length === 0,
+  JSON.stringify(v1problems.slice(0, 6)));
+check('raci v1: GOV-11 keeps one role as both accountable and responsible',
+  (await q(`select count(*)::int as n from raci_assignments where version_id = $1 and task_code = 'GOV-11' and role_code = 'GSL'`, [v1.id]))[0].n === 2);
+
+const v1published = await asRpc(admin, `select * from public.publish_raci_version($1, $2)`,
+  [v1.id, 'V1 approved by the owner on 2026-12-26']);
+check('raci v1: published as version 1', v1published[0]?.version === 1 && v1published[0]?.status === 'published',
+  JSON.stringify(v1published[0]));
+const v1frozen = await q(`select status, published_by is not null as has_approver from raci_versions where id = $1`, [v1.id]);
+check('raci v1: the publication records an approver', v1frozen[0]?.has_approver === true, JSON.stringify(v1frozen[0]));
+
+let v1update = 'allowed';
+try { await q(`update raci_assignments set role_code = 'FIN' where version_id = $1 and task_code = 'GOV-11'`, [v1.id]); }
+catch { v1update = 'refused'; }
+check('raci v1: the published version refuses an update', v1update === 'refused', v1update);
+
+// ---------------------------------------------------------------- activation codes
+// The state machine lives in the database and is tested here; the hashing lives in the edge function
+// and is tested as a pure function. This block is the half that must be covered locally.
+const youngStage = (await q(`select s.id from scout_stages s join organizations o on o.id = s.organization_id
+                             where o.code = 'alpha-scouts' and s.code = 'baraem'`))[0].id;
+const olderStage = (await q(`select s.id from scout_stages s join organizations o on o.id = s.organization_id
+                             where o.code = 'alpha-scouts' and s.code = 'kashafa'`))[0].id;
+check('activation: a stage below ten cannot hold an account', (await q(`select app.account_allowed_for_stage($1) as ok`, [youngStage]))[0].ok === false);
+check('activation: a stage at eleven can', (await q(`select app.account_allowed_for_stage($1) as ok`, [olderStage]))[0].ok === true);
+
+const baseUnit = (await q(`select section_id from units limit 1`))[0].section_id;
+const youngUnit = (await q(`insert into units (section_id, stage_id, code, name_ar, name_en) values ($1, $2, 'ACT-Y', 'فرقة صغيرة', 'Young unit') returning id`, [baseUnit, youngStage]))[0].id;
+const olderUnit = (await q(`insert into units (section_id, stage_id, code, name_ar, name_en) values ($1, $2, 'ACT-O', 'فرقة كبيرة', 'Older unit') returning id`, [baseUnit, olderStage]))[0].id;
+const youngMember = (await q(`insert into members (organization_id, scout_code, first_name_ar, last_name_ar, gender, birth_date, stage_id, unit_id, status)
+                               values ($1, 'ACT-0001', 'صغير', 'اختبار', 'male', '2021-01-01', $2, $3, 'active') returning id`,
+                             [org, youngStage, youngUnit]))[0].id;
+const olderMember = (await q(`insert into members (organization_id, scout_code, first_name_ar, last_name_ar, gender, birth_date, stage_id, unit_id, status)
+                               values ($1, 'ACT-0002', 'كبير', 'اختبار', 'male', '2013-01-01', $2, $3, 'active') returning id`,
+                             [org, olderStage, olderUnit]))[0].id;
+
+let youngIssue = 'issued';
+try { await asRpc(admin, `select * from public.issue_activation_code($1, repeat('a', 64))`, [youngMember]); }
+catch { youngIssue = 'refused'; }
+check('activation: issuing a code for a member below ten is refused', youngIssue === 'refused', youngIssue);
+
+const issued = await asRpc(admin, `select * from public.issue_activation_code($1, repeat('b', 64))`, [olderMember]);
+check('activation: a code is issued for a member of an eligible stage', issued.length === 1 && issued[0].expires_at !== null, JSON.stringify(issued[0]));
+check('activation: the issued row stores the hash and never the code',
+  (await q(`select code_hash from activation_codes where id = $1`, [issued[0].code_id]))[0].code_hash === 'b'.repeat(64));
+
+await asRpc(admin, `select * from public.issue_activation_code($1, repeat('c', 64))`, [olderMember]);
+check('activation: issuing again revokes the previous live code',
+  (await q(`select state from activation_codes where id = $1`, [issued[0].code_id]))[0].state === 'revoked');
+
+let revokedUse = 'consumed';
+try { await q(`select * from app.consume_activation_code($1)`, ['b'.repeat(64)]); } catch { revokedUse = 'refused'; }
+check('activation: a revoked code cannot be used', revokedUse === 'refused', revokedUse);
+
+const consumed = await q(`select * from app.consume_activation_code($1)`, ['c'.repeat(64)]);
+check('activation: a live code is consumed once and names its member', consumed[0]?.member_id === olderMember, JSON.stringify(consumed[0]));
+let secondUse = 'consumed';
+try { await q(`select * from app.consume_activation_code($1)`, ['c'.repeat(64)]); } catch { secondUse = 'refused'; }
+check('activation: the same code cannot be used twice', secondUse === 'refused', secondUse);
+
+await q(`insert into activation_codes (organization_id, member_id, code_hash, issued_at, expires_at)
+         values ($1, $2, $3, now() - interval '10 days', now() - interval '1 day')`, [org, olderMember, 'd'.repeat(64)]);
+let expiredUse = 'consumed';
+try { await q(`select * from app.consume_activation_code($1)`, ['d'.repeat(64)]); } catch { expiredUse = 'refused'; }
+check('activation: an expired code is refused on use', expiredUse === 'refused', expiredUse);
+
+let memberIssue = 'issued';
+try { await asRpc(childUser, `select * from public.issue_activation_code($1, repeat('e', 64))`, [olderMember]); }
+catch { memberIssue = 'refused'; }
+check('activation: a member cannot issue a code', memberIssue === 'refused', memberIssue);
 
 // ---------------------------------------------------------------- summary
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);

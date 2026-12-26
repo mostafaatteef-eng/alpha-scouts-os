@@ -4,3 +4,12 @@ project_id = "alpha-scouts-os"
 
 [functions.membership-signin]
 verify_jwt = false  # the caller is not signed in yet, by definition
+
+# The two activation functions, with the JWT setting each needs. Issuing codes is staff-only: the
+# platform refuses an anonymous caller before the code runs. Activation must accept a caller with no
+# session, so it is hardened instead (per-identifier limit first, one generic failure message).
+[functions.activation-generate]
+verify_jwt = true
+
+[functions.activation-activate]
+verify_jwt = false

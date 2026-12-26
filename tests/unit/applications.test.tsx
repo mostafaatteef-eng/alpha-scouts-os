@@ -80,7 +80,7 @@ describe('applications screen', () => {
     renderPage();
     expect(await screen.findByText('لا توجد طلبات')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'تسجيل طلب جديد' })).toBeInTheDocument();
-    expect(screen.getByText('من داخل المركز فقط')).toBeInTheDocument();
+    expect(screen.getByText('تسجيل مباشر من الموظفين')).toBeInTheDocument();
   });
 
   it('refuses a decision without a reason and reports it', async () => {

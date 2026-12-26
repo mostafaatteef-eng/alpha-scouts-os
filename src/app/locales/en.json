@@ -181,7 +181,7 @@
   },
   "applications": {
     "title": "Applications",
-    "subtitle": "An application is recorded here only. There is no public form, and a decision is its own record of who decided, when and why.",
+    "subtitle": "Applications arrive two ways: the public form while the enrolment window is open, and direct entry by staff. The decision is a separate record of who decided, when and why.",
     "filterLabel": "Filter by status",
     "filters": {
       "pending": "Pending",
@@ -213,7 +213,7 @@
     },
     "form": {
       "title": "Record an application",
-      "counterOnly": "Counter entry only",
+      "counterOnly": "Direct entry by staff",
       "body": "The application as it arrived on paper. The membership number is not entered here: it is issued on approval.",
       "firstName": "First name",
       "lastName": "Family name",
@@ -229,7 +229,12 @@
       "guardianPhone": "Guardian phone",
       "guardianRelation": "Relation",
       "save": "Record the application",
-      "saving": "Recording…"
+      "saving": "Recording…",
+      "relations": {
+        "father": "Father",
+        "mother": "Mother",
+        "guardian": "Guardian"
+      }
     },
     "states": {
       "loading": "Loading applications…",
@@ -242,7 +247,8 @@
       "errorBody": "The database did not return the applications. Try again.",
       "empty": "No applications",
       "emptyBody": "Nothing in this state right now. A recorded application appears here immediately."
-    }
+    },
+    "eyebrow": "Enrolment"
   },
   "gate": {
     "checking": "Checking the session…",

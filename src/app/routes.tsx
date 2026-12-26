@@ -4,6 +4,7 @@ import { PortalHome } from './pages/PortalHome';
 import { Dashboard } from './pages/Dashboard';
 import { DashboardPreview } from './pages/DashboardPreview';
 import { MembersPreview } from './pages/MembersPreview';
+import { ApplicationsPreview } from './pages/ApplicationsPreview';
 import { NotFound } from './pages/NotFound';
 import { Login } from './pages/Login';
 import { Organization } from './pages/Organization';
@@ -73,6 +74,7 @@ export const router = createHashRouter([
       ...(import.meta.env.DEV ? [{ path: 'dev/dashboard', element: <DashboardPreview /> }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/members', element: <MembersPreview /> }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/signed-in', element: <DashboardPreview /> }] : []),
+      ...(import.meta.env.DEV ? [{ path: 'dev/applications', element: <ApplicationsPreview /> }] : []),
       { path: '*', element: <NotFound /> },
     ],
   },
