@@ -2266,6 +2266,110 @@ check('fields: the reader answers with the enabled definitions and every stored 
   JSON.stringify({ fields: readBack.fields.map((f) => f.code), values: readBack.values }));
 
 
+
+// ---------------------------------------------------------------- 0052: the activity workflow is configuration
+
+// Which move exists, who may make it, and whether a person may approve their own work are published data. The only
+// rules in code are that no edge means no transition and that every transition is audited.
+
+const newFlowActivity = async (title) => (await asRpc(admin, `select * from public.create_activity($1, $2::jsonb)`,
+  [org, { kind: 'trip', title_ar: title, starts_at: '2027-06-01T07:00:00Z' }]))[0].activity_id;
+
+const flowActivity = await newFlowActivity('نشاط وركفلو');
+
+let noWorkflow = 'accepted';
+try { await asUser(admin, async () => { await q(`select public.transition_activity($1::uuid, 'approved', 'بدون وركفلو')`, [flowActivity]); }); }
+catch (e) { noWorkflow = e.code; }
+check('workflow: with nothing published, no activity can change status (22023)', noWorkflow === '22023', String(noWorkflow));
+
+const badWorkflows = [
+  ['an edge that starts at an unknown status', { edges: [{ from: 'new', to: 'approved', permission: 'configuration.publish' }] }],
+  ['an edge with no permission', { edges: [{ from: 'draft', to: 'approved' }] }],
+  ['an edge that starts and ends in the same place', { edges: [{ from: 'draft', to: 'draft', permission: 'configuration.publish' }] }],
+  ['the same edge twice', { edges: [
+    { from: 'draft', to: 'approved', permission: 'configuration.publish' },
+    { from: 'draft', to: 'approved', permission: 'configuration.publish' }] }],
+  ['a switch that is not true or false', { edges: [{ from: 'draft', to: 'approved', permission: 'configuration.publish' }], self_approval_allowed: 'yes' }],
+];
+for (const [label, payload] of badWorkflows) {
+  let code = 'accepted';
+  try { await asUser(admin, async () => { await q(`select public.propose_activity_workflow($1::jsonb, $2::text)`, [JSON.stringify(payload), 'اختبار']); }); }
+  catch (e) { code = e.code; }
+  check(`workflow: ${label} is refused (22023)`, code === '22023', String(code));
+}
+
+const workflowV1 = {
+  edges: [
+    { from: 'draft', to: 'approved', permission: 'configuration.publish', label_ar: 'اعتماد' },
+    { from: 'approved', to: 'open', permission: 'activities.create', label_ar: 'فتح التسجيل' },
+    { from: 'open', to: 'closed', permission: 'activities.create', label_ar: 'إغلاق' },
+    { from: 'open', to: 'cancelled', permission: 'configuration.publish', label_ar: 'إلغاء' },
+  ],
+  self_approval_allowed: false,
+  auto_close: { enabled: true, days_after_end: 2 },
+};
+const workflowDraft = await asUser(admin, async () =>
+  (await q(`select public.propose_activity_workflow($1::jsonb, $2::text) as id`, [JSON.stringify(workflowV1), 'أول وركفلو'])).at(0).id);
+await asUser(admin, async () => { await q(`select public.publish_configuration($1)`, [workflowDraft]); });
+check('workflow: a valid workflow is published and readable',
+  (await q(`select app.activity_workflow() as w`))[0].w?.edges?.length === 4);
+
+let unknownEdge = 'accepted';
+try { await asUser(admin, async () => { await q(`select public.transition_activity($1::uuid, 'closed', 'قفزة')`, [flowActivity]); }); }
+catch (e) { unknownEdge = e.code; }
+check('workflow: a move the workflow does not contain is refused (22023)', unknownEdge === '22023', String(unknownEdge));
+
+let selfApproval = 'accepted';
+try { await asUser(admin, async () => { await q(`select public.transition_activity($1::uuid, 'approved', 'أعتمد شغلي')`, [flowActivity]); }); }
+catch (e) { selfApproval = e.code; }
+check('workflow: with self-approval off, approving your own activity is refused (42501)', selfApproval === '42501', String(selfApproval));
+
+// Someone else who holds the permission the edge names. `configEditor` proposes but does not publish, so the
+// permission is granted for the length of this block and taken back at its end.
+await q(`insert into permission_overrides (user_id, permission_code, effect, scope_type, reason)
+  values ($1, 'configuration.publish', 'allow', 'organization', 'اختبار الوركفلو')`, [configEditor]);
+const approvedMove = await asUser(configEditor, async () =>
+  (await q(`select public.transition_activity($1::uuid, 'approved', 'اعتماد من غير صاحب النشاط') as r`, [flowActivity]))[0].r);
+check('workflow: another person holding the edge permission can make the move',
+  approvedMove?.changed === true && approvedMove?.status === 'approved', JSON.stringify(approvedMove));
+
+const auditRows = (await q(`select count(*)::int n from audit_events
+  where event_type = 'activity.transitioned' and resource_id = $1`, [flowActivity]))[0].n;
+check('workflow: the transition is written to the audit', auditRows >= 1, String(auditRows));
+
+const again = await asUser(configEditor, async () =>
+  (await q(`select public.transition_activity($1::uuid, 'approved', 'تاني') as r`, [flowActivity]))[0].r);
+const auditAfter = (await q(`select count(*)::int n from audit_events
+  where event_type = 'activity.transitioned' and resource_id = $1`, [flowActivity]))[0].n;
+check('workflow: the same move twice is not an error and not a second audit entry',
+  again?.changed === false && auditAfter === auditRows, `${JSON.stringify(again)} / ${auditRows} -> ${auditAfter}`);
+
+// A leader without the edge permission cannot make the move, even though the edge exists.
+const leaderTarget = await newFlowActivity('نشاط للقائد');
+let leaderMove = 'accepted';
+try { await asUser(leaderA, async () => { await q(`select public.transition_activity($1::uuid, 'approved', 'اعتماد')`, [leaderTarget]); }); }
+catch (e) { leaderMove = e.code; }
+check('workflow: a move whose edge names a permission the caller lacks is refused (42501)', leaderMove === '42501', String(leaderMove));
+
+// The switch is data: turning it on changes the answer without a migration.
+const workflowV2 = { ...workflowV1, self_approval_allowed: true };
+const workflowDraft2 = await asUser(admin, async () =>
+  (await q(`select public.propose_activity_workflow($1::jsonb, $2::text) as id`, [JSON.stringify(workflowV2), 'السماح بالاعتماد الذاتي'])).at(0).id);
+await asUser(admin, async () => { await q(`select public.publish_configuration($1)`, [workflowDraft2]); });
+
+const secondActivity = await newFlowActivity('نشاط تاني');
+const selfNow = await asUser(admin, async () =>
+  (await q(`select public.transition_activity($1::uuid, 'approved', 'أعتمد شغلي بعد ما الإعداد اتفتح') as r`, [secondActivity]))[0].r);
+check('workflow: with self-approval on, the same person may approve their own activity',
+  selfNow?.changed === true && selfNow?.status === 'approved', JSON.stringify(selfNow));
+
+const moves = await asUser(admin, async () =>
+  (await q(`select public.activity_workflow_for($1::uuid) as r`, [secondActivity]))[0].r);
+await q(`delete from permission_overrides where reason = 'اختبار الوركفلو'`);
+check('workflow: the screen is told only the moves this person may actually make',
+  moves.published === true && Array.isArray(moves.moves) && moves.moves.every((m) => m.permission),
+  JSON.stringify(moves.moves));
+
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {
   console.log('\nFailures:');

@@ -846,3 +846,33 @@ fixed repository), not live data.
 
 Not done: uploading a file for a `file` field (the definition and the stored path are checked; the bucket and the
 picker are the media work), and the member/leader-facing read of the values beyond the activity form.
+
+---
+
+## 35. The activity workflow (0052) — 2026-12-27
+
+| Check | Result |
+|---|---|
+| With nothing published, no activity can change status (`22023`) | PASS |
+| An edge from an unknown status is refused (`22023`) | PASS |
+| An edge with no permission is refused (`22023`) | PASS |
+| An edge to itself is refused (`22023`) | PASS |
+| A duplicate edge is refused (`22023`) | PASS |
+| A switch that is not true or false is refused (`22023`) | PASS |
+| A valid workflow is published and readable | PASS |
+| A move the workflow does not contain is refused (`22023`) | PASS |
+| With self-approval off, approving your own activity is refused (`42501`) | PASS |
+| Another person holding the edge permission can make the move | PASS |
+| The transition is written to the audit | PASS |
+| The same move twice is not an error and not a second audit entry | PASS |
+| A move whose edge names a permission the caller lacks is refused (`42501`) | PASS |
+| With self-approval on, the same person may approve their own activity | PASS |
+| The screen is told only the moves this person may actually make | PASS |
+
+Totals: **488 DB checks passed, 0 failed**; Vitest 149/149; tsc 0 errors; build clean; bundle guard clean;
+whitespace 230 files.
+
+Not done in this round: the settings screen for the workflow (propose/publish/rollback exists and is tested; the
+screen does not), the transition buttons in the activity screen, and the automatic close itself (the switch and its
+`days_after_end` are validated and published, but nothing runs on a schedule yet — a scheduled job is its own
+decision, because it spends server time and writes without a person).

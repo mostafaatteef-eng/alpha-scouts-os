@@ -212,3 +212,21 @@ only two of the five had public wrappers (the sign-in pair in 0019).
 the scope of a leader, a guardian, a member and an administrator, and `anon` refused 5/5.
 **Still needed:** `supabase db push` from the owner's machine, then one live pass through the five
 screens. The remote is never touched from here.
+
+## B-26 — Uploading a file for a `file` custom field (deferred by decision, 2026-12-27)
+
+**What works:** the field type exists in the published definition, and the database refuses anything that is not a
+non-empty stored path (`app.validate_activity_custom_fields`, 0051). A value that names a path is stored and read
+back like any other.
+
+**What does not exist:** the upload itself. There is no picker in the activity form, no bucket for activity files, and
+no rule about who may read a file once it is stored. Today a `file` field can only be filled by something that already
+has a path — which, in practice, means it cannot be filled from the form.
+
+**Why it is not done here:** the bucket, the private/public copy and the signed-read rules are the media work
+(0046 and the `media-publish` edge function). Building a second upload path inside the activity form would be a second
+way to store files, which is exactly what the architecture avoids.
+
+**What it needs, when it is picked up:** a decision on the bucket (one for activity files, or the existing media bucket
+with a prefix), the same private-by-default rule, and a picker in the form that calls the existing publish function
+rather than a new one.

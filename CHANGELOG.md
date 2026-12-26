@@ -1,5 +1,20 @@
 # CHANGELOG.md — ALPHA SCOUTS OS (ASOS)
 
+## 2026-12-27 — the activity workflow is configuration (0052)
+
+- **The workflow is published configuration** (`domain = 'activity'`, `config_key = 'workflow'`): the edges, the
+  permission each edge needs, whether a person may approve their own activity, and whether an activity closes itself
+  after it ends — all of it data, changed from the settings screen without a migration.
+- **Only two rules live in code**: no edge means no transition (an organisation with nothing published can move
+  nothing, rather than falling back to a rule this file remembers), and every transition is written to the audit. An
+  audit that can be switched off is not an audit.
+- **`app.transition_activity(id, to, reason)`** asks, in order: does this move exist, may this person make it, is this
+  person approving their own work when the configuration forbids it, and is it already there. The same move twice is
+  not an error and not a second audit entry.
+- **`app.validate_activity_workflow`** refuses an edge from an unknown status, an edge with no permission, an edge to
+  itself, a duplicate edge, and a switch that is not a boolean.
+- **`public.activity_workflow_for(activity)`** tells the screen only the moves this person may actually make.
+
 ## 2026-12-27 — the field screen, and the form that fills it (0051 unchanged)
 
 - **`/admin/activity-fields`**: the published field list, the editor, and the versions side by side. Editing is a
