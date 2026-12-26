@@ -217,8 +217,10 @@ export function Configuration() {
    */
   const LEGACY_ROLLBACK = /^rollback to revision [0-9]+:\s*/;
   const reasonOf = (version: ConfigVersion): ReactNode => {
+    // An unlinked row is shown exactly as it was stored. Stripping a prefix from a reason that was never
+    // proved to be a restore would change what it says; an English prefix is only a matter of appearance.
+    if (!version.restoredFromVersionId) return version.changeReason;
     const text = version.changeReason.replace(LEGACY_ROLLBACK, '');
-    if (!version.restoredFromVersionId) return text;
     const source = state.versions.find((candidate) => candidate.id === version.restoredFromVersionId);
     return (
       <>

@@ -225,6 +225,43 @@ The provider is not yet chosen (`BLOCKERS.md` B-02, B-03). The three credible fr
 
 ---
 
+### 11a. Media storage: two copies, and what that costs
+
+Every published picture exists twice: the original in the private bucket and the approved copy in the public
+bucket. That is deliberate — an unpublish must be able to take the public file down without destroying the
+only copy the organisation has — but it doubles the space a picture occupies.
+
+The free plan allows **1 GB of file storage and 5 GB of egress** (`supabase.com/pricing`, read 2026-12-26).
+At the 5 MB per-file limit the screens enforce, that is roughly 200 pictures stored twice, or about 100
+published pictures, before the plan is full. The five pictures the organisation has today use a negligible
+part of it; the limit becomes real at a few hundred.
+
+So, before the gallery grows past a couple of hundred pictures, one of these has to be decided:
+
+| Option | What it costs | What it changes |
+|---|---|---|
+| Stay on the free plan and prune | nothing | withdrawn pictures must be deleted from both buckets after a retention window, which means a scheduled job and a decision about how long a withdrawn picture is kept |
+| Move to the paid plan | $25/month, 100 GB | nothing in the product; the limit stops being the constraint |
+| Serve the public copy from somewhere else | depends on the provider | a second storage provider, and the publish step writes to two places |
+
+Until one is chosen, the rule is: **do not delete the original**, and keep the per-file limit where it is.
+
+**Where publishing happens.** Publishing and withdrawing a picture run in one edge function, `media-publish`, not
+in the browser. Copying a file between buckets and updating a row is a transaction across two systems, and a
+browser cannot make one: every sequence it runs has a moment in the middle where a copy exists without a row or a
+row without a copy, and each review of that design found another way to fail halfway. The function checks the
+caller's permission with the caller's own token, reads the original, writes the copy straight to its final path,
+and only then updates the row — undoing its own half if the row refuses. Withdrawing deletes the copy, confirms it
+is gone, and marks the row; if the row update fails, the copy is written back from the original, which is the
+reason the original is never deleted.
+
+Two rules the server enforces, not the screen:
+
+| Rule | How |
+|---|---|
+| A client may add to the private bucket and may not delete from it | no DELETE policy on `media-private` for any client role |
+| Nobody may list the public bucket | no SELECT policy on `media-public` for `anon`; the bucket is public, so a URL still serves the file |
+
 ## 12. Scaling path to 5,000 members
 
 - Data volume at 5,000 members: ~5,000 member rows, ~150,000 attendance rows per year, ~50,000 finance rows over five years, tens of gigabytes of documents. This is small for PostgreSQL.

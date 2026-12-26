@@ -43,4 +43,3 @@ language sql stable security definer set search_path = public, app as $$
       where mg.member_id = p_member and g.user_id = app.current_user_id()
     )
 $$;
-

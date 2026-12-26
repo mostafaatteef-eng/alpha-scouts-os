@@ -8,8 +8,11 @@ import type { AuthEnv } from '../auth/env';
  * security is the boundary. The service role key never appears in this codebase.
  */
 let cached: { key: string; client: SupabaseClient } | null = null;
+/** Test seam: a client installed here is returned instead of building one from the environment. */
+let override: SupabaseClient | null = null;
 
 export function getSupabaseClient(env: AuthEnv): SupabaseClient {
+  if (override) return override;
   if (!env.VITE_SUPABASE_URL || !env.VITE_SUPABASE_ANON_KEY) {
     throw new Error('getSupabaseClient requires a URL and an anon key');
   }
@@ -33,6 +36,12 @@ export function getSupabaseClient(env: AuthEnv): SupabaseClient {
 /** Test seam: drop the memoized client. */
 export function resetSupabaseClient(): void {
   cached = null;
+  override = null;
+}
+
+/** Test seam: answer every call with this client, so an orchestration can be checked without a network. */
+export function setSupabaseClient(client: SupabaseClient | null): void {
+  override = client;
 }
 
 /** Share only concurrent organization reads, never retain results across requests or users.

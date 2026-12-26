@@ -76,7 +76,10 @@ export function Media() {
     const result = await fn();
     setBusy(false);
     if (!result.ok) {
-      setProblem(result.message ?? 'media.writes.error');
+      const key = result.message ?? 'media.writes.error';
+      // A message from the repository is a key; a message from the server is prose. Show whichever it is.
+      const translated = t(key);
+      setProblem(translated === key ? key : translated);
       return false;
     }
     setProblem(null);
@@ -97,7 +100,14 @@ export function Media() {
       setProblem(t(uploaded.message) === uploaded.message ? uploaded.message : t(uploaded.message));
       return;
     }
-    const saved = await run(() => repo.create({ ...draft, storagePath: uploaded.storagePath }));
+    const saved = await run(() =>
+      repo.create({
+        ...draft,
+        storagePath: uploaded.storagePath,
+        byteSize: uploaded.byteSize,
+        contentSha256: uploaded.contentSha256,
+      }),
+    );
     if (!saved) return;
     setNotice(t('media.notices.saved'));
     setShowForm(false);
@@ -108,7 +118,7 @@ export function Media() {
 
   const publish = (row: MediaRow) =>
     run(async () => {
-      const result = await repo.publish(row.id);
+      const result = await repo.publish(row);
       if (result.ok) load();
       return result.ok ? { ok: true } : { ok: false, message: result.message };
     });
@@ -116,7 +126,7 @@ export function Media() {
   const unpublish = async () => {
     if (!unpublishing) return;
     const done = await run(async () => {
-      const result = await repo.unpublish(unpublishing.id, reason);
+      const result = await repo.unpublish(unpublishing, reason);
       return result.ok ? { ok: true } : { ok: false, message: result.message };
     });
     if (!done) return;
@@ -272,7 +282,13 @@ export function Media() {
               {rows.map((row) => (
                 <tr key={row.id} className={row.status === 'published' ? '' : 'is-draft'}>
                   <td>
-                    <img className="md-thumb" src={row.publicUrl} alt={name(row.altAr, row.altEn)} loading="lazy" />
+                    {row.publicUrl ? (
+                      <img className="md-thumb" src={row.publicUrl} alt={name(row.altAr, row.altEn)} loading="lazy" />
+                    ) : (
+                      // A draft has an original in the private bucket and no public copy yet, so there is no
+                      // picture to show here — an empty <img> would be a broken one.
+                      <span className="md-thumb md-thumb--empty">{t('media.table.notPublicYet')}</span>
+                    )}
                   </td>
                   <td>
                     <span className="md-table__name">{name(row.titleAr, row.titleEn)}</span>

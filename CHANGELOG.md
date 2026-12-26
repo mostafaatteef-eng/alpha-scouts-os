@@ -1,5 +1,96 @@
 # CHANGELOG.md — ALPHA SCOUTS OS (ASOS)
 
+## 2026-12-26 — four findings from the review of the new flow
+
+- **The public read asked for columns a visitor is not granted.** `PUBLIC_COLUMNS` included `private_path` and
+  `byte_size`; `anon` was granted neither in 0036, so the whole query would have failed with `42501` and the page
+  would have shown no pictures at all. The public select now asks only for the granted columns, the staff list
+  carries the two staff facts, and a database check pins both as unreadable by a visitor — the grant is not widened,
+  because the path of the original is not the visitor's business.
+- **A copy that could not be deleted after a refused publish was dropped silently.** It is recorded through
+  `record_media_orphan`, and the answer is `copy_left_behind` — a state someone has to clear, not a generic failure.
+- **The copy's content type was hard-coded to `image/jpeg`.** It now comes from the object itself, so a PNG is served
+  as a PNG.
+- The withdrawal path restores with the original's own type too.
+
+## 2026-12-26 — publishing moves to a server-side function (0046, third design)
+
+Three reviews rejected the browser-orchestrated flow, each finding a different way for it to stop halfway. The
+reason was structural: copying a file between buckets and updating a row is a transaction across two systems, and a
+browser cannot make one. Repairing the sequence again would have produced a fourth finding.
+
+- **`media-publish` is an edge function** (`verify_jwt` on). It checks the caller's permission with the caller's own
+  token, reads the original from the private bucket, writes the copy **straight to its final path** — no temporary
+  key, so no half-written file in a public bucket — then updates the row, and undoes its own half if the row
+  refuses. Withdrawing deletes the copy, confirms it is gone, marks the row, and writes the copy back from the
+  original if that last step fails.
+- **The screen makes one call.** `publish` and `unpublish` invoke the function and map its answer; no storage call
+  happens in the browser at all, and a test asserts exactly that.
+- **The server enforces the two rules the screen used to promise:** no DELETE policy on `media-private` for any
+  client role, so a client can add an original and cannot remove one; and no SELECT policy on `media-public` for
+  `anon`, so a public URL still serves a file but nobody can list the bucket.
+- **`public.media_may_publish()`** is the one narrow wrapper the function uses to ask that question with the
+  caller's credentials, rather than widening the `app` schema to PostgREST.
+
+## 2026-12-26 — the four review findings on 0046
+
+- **The public RPC the screen calls was gone.** The migration dropped `public.create_media_publication` with the old
+  signature and only created the `app` one, so an upload would succeed and saving the draft would fail. The public
+  function exists again with the 14 parameters, and the check that proves it now creates a row **through that
+  call**, not with an `INSERT`.
+- **The staff list did not carry the original or the size**, so a reopened draft looked like it had no original and
+  publishing it would be refused. `list_media_publications` returns `private_path` and `byte_size`.
+- **Withdrawal order.** The row was marked withdrawn before its file was deleted; a failed delete left a withdrawn
+  row still serving a public URL. The file is removed first, with three attempts, and the row is marked only once
+  it is really gone. A copy that will not delete is recorded in `media_orphan_objects` rather than swallowed.
+- **A row with no recorded original cannot be withdrawn** (`22023`): deleting the only copy would leave nothing to
+  publish again. The five rows written before 0046 are in that state until their originals are copied in.
+- **One place decides the public path.** `app.media_public_target(id)` is used by the database when it publishes and
+  by the screen when it copies, and a pre-0046 row keeps its existing path, so the URLs already on the site never
+  change. The temporary key is random rather than the row id, and the trade-off (a public bucket has no private
+  area) is written down in `ARCHITECTURE.md` §11a instead of being implied.
+
+## 2026-12-26 — uploads go to a private bucket, and only an approved copy becomes public (0046)
+
+- **The hole:** the screen uploaded straight into `media-public`, a public bucket, before the row was a draft
+  and before anyone approved publishing. Nothing had leaked — no unpublished rows, no orphan files — but any
+  uploaded file was readable at a public path whether or not it was ever published.
+- **Two buckets now.** `media-private` (private) holds the original; `media-public` (still public, because the
+  page reads it without a session) holds only approved copies, and only `media.approve` can write there. The
+  uploader's permission no longer reaches the public bucket at all.
+- **The copy is written atomically.** `storage.copy` works within one bucket, so publishing signs a short URL
+  for the original, writes the bytes to a temporary key inside the public bucket, then moves it to the final
+  path. A move is atomic: a partial upload is never at the path the page would read.
+- **The database verifies before it believes.** `publish_media` refuses with `23514` unless the copy exists,
+  and refuses again if the copy's size differs from the size recorded at upload. A row is only marked published
+  after both pass; if the update fails, the copy that attempt made is removed.
+- **Retrying is safe.** A copy already at the final path is not written again, and publishing a row that is
+  already published with the same path returns quietly. The checks run before that return, so a retry cannot
+  skip them.
+- **A row whose file is missing reads as not published.** The public read policy requires the copy to exist, so
+  a broken image cannot reach the page: the row simply is not shown.
+- **The original is never deleted** — not on publish, not on unpublish, not on retry. Withdrawing marks the row
+  first (the page drops it) and only then deletes the public copy.
+- **Uploads are downscaled as well as stripped.** Re-encoding at full resolution was the real storage lever: a
+  12-megapixel phone photo stays megabytes at any quality. The long edge is now 1600 at quality 0.82, which
+  takes a 3 MB photo to roughly 300 KB with no visible difference at the size the page shows it.
+
+## 2026-12-26 — whitespace is checked, not hand-fixed
+
+- `scripts/check-whitespace.mjs` runs inside `npm run verify` and refuses trailing whitespace, more than one
+  newline at the end of a file, and CRLF. It reads `git ls-files`, and falls back to walking the tree when
+  there is no `.git` — a build copy must not pass this step by having nothing to check. Two issues had already
+  been fixed by hand at deploy time and came back: a blank line at the end of `TEST_REPORT.md` and one trailing
+  space in `verify-schema.mjs`. It also caught a second trailing newline in `0004b_helpers.sql`.
+
+## 2026-12-26 — an unlinked reason is shown exactly as stored
+
+- `reasonOf()` stripped the old `rollback to revision N:` prefix from **any** reason that matched it, before
+  checking whether the row was actually linked to a restore. A reason that merely started with those words, or
+  a row the backfill deliberately left unlinked, was then displayed with part of its text missing — which
+  changes what it says, where an English prefix only looks wrong. The prefix is now removed only when
+  `restored_from_version_id` is set.
+
 ## 2026-12-26 — a rollback says where it came from, in the reader's language; and a deploy stops serving yesterday's HTML
 
 - **`0045`**: `configuration_versions.restored_from_version_id` records the origin of a restored revision, and

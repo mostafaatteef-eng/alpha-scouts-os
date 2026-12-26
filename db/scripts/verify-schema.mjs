@@ -38,6 +38,26 @@ async function expectError(label, sql, params) {
   }
 }
 
+// ---------------------------------------------------------------- storage stand-in
+// A Supabase project has a `storage` schema; the in-process database does not. Without it every storage block
+// in the migrations is skipped, which means the media bucket rules and the "is the public copy really there"
+// check would never run here. A minimal shape of the two tables the migrations touch is enough to exercise them.
+await db.exec(`
+  create schema if not exists storage;
+  create table if not exists storage.buckets (
+    id text primary key, name text not null, public boolean not null default false,
+    file_size_limit bigint, allowed_mime_types text[]
+  );
+  create table if not exists storage.objects (
+    id uuid primary key default gen_random_uuid(),
+    bucket_id text not null references storage.buckets(id),
+    name text not null,
+    metadata jsonb,
+    unique (bucket_id, name)
+  );
+  alter table storage.objects enable row level security;
+`);
+
 // ---------------------------------------------------------------- migrations
 await db.exec(await readFile(path.join(supportDir, '00-auth-shim.sql'), 'utf8'));
 const files = (await readdir(migrationsDir)).filter((f) => f.endsWith('.sql')).sort();
@@ -53,6 +73,13 @@ for (const f of files) {
 
 // Captured before any fixture exists: with no organisation, 0044 must create nothing. The branch is asserted
 // later, in the activity-types block, so the early return is tested as its own case.
+// The five publications that shipped before 0046 have their files in the public bucket. The storage stand-in
+// has to hold them, or every later check reads a page that is correctly empty.
+await db.exec(`insert into storage.objects (bucket_id, name, metadata)
+  select 'media-public', storage_path, jsonb_build_object('size', 4096)
+  from media_publications where storage_path is not null
+  on conflict (bucket_id, name) do nothing;`);
+
 const configDefinitionsAfterMigrations = (await q(`select count(*)::int n from configuration_definitions`))[0].n;
 
 // The seed is what ships as reference configuration, so it has to load on top of the migrations.
@@ -1442,6 +1469,10 @@ try { await asUser(admin, async () => { await q(`select public.unpublish_media($
 catch { unpublishNoReason = 'refused'; }
 check('media: unpublishing without a reason is refused', unpublishNoReason === 'refused', unpublishNoReason);
 
+// The runbook's order, in the same steps: the original is recorded first, then the public copy goes, then the row
+// is withdrawn. Withdrawing is refused while the copy is still there and while there is no recorded original.
+await q(`update media_publications set private_path = storage_path where id = $1`, [firstPublished.id]);
+await q(`delete from storage.objects where bucket_id = 'media-public' and name = $1`, [firstPublished.storage_path]);
 await asUser(admin, async () => { await q(`select public.unpublish_media($1, 'طلب ولي أمر')`, [firstPublished.id]); });
 const withdrawn = (await q(`select status, unpublished_reason from media_publications where id=$1`, [firstPublished.id]))[0];
 check('media: withdrawing keeps the row and its reason',
@@ -1456,7 +1487,90 @@ const anonAfterWithdraw = await (async () => {
 check('media: a withdrawn publication disappears from the public list', anonAfterWithdraw === 4, `saw ${anonAfterWithdraw}`);
 
 // put it back so the count the page reads is the five it shipped with
+await q(`insert into storage.objects (bucket_id, name, metadata) values ('media-public', $1, '{"size":4096}'::jsonb)
+  on conflict (bucket_id, name) do nothing`, [firstPublished.storage_path]);
 await asUser(admin, async () => { await q(`select public.publish_media($1)`, [firstPublished.id]); });
+
+// ---------------------------------------------------------------- 0046: the private bucket and the approved copy
+const buckets = await q(`select id, public from storage.buckets order by id`);
+check('media: uploads land in a private bucket', buckets.find((b) => b.id === 'media-private')?.public === false, JSON.stringify(buckets));
+check('media: the public bucket stays public, because the page reads it without a session',
+  buckets.find((b) => b.id === 'media-public')?.public === true, JSON.stringify(buckets));
+
+// A row whose file was never copied to the public bucket cannot be published: the copy is the publication.
+// The row is created through the same public RPC the screen calls, with the same 14 arguments — an INSERT here
+// would not prove that the call the screen makes still exists or still works.
+const withConsent = await asUser(admin, async () =>
+  (await q(`select public.create_media_publication(
+      'upload-a.jpg','image','بلا نسخة عامة',null,null,null,'صورة',null,910,
+      'organization_owner','Mostafa Atef','2026-12-26',4096,null) as id`))[0].id);
+let noCopy = 'published';
+try { await asUser(admin, async () => { await q(`select public.publish_media($1)`, [withConsent]); }); }
+catch (e) { noCopy = e.code; }
+check('media: publishing without the approved copy in the public bucket is refused with 23514', noCopy === '23514', String(noCopy));
+
+// The copy arrives: the derived path, and the row can be published.
+// The screen asks the database where the copy belongs; the test asks the same function.
+const copyPath = await asUser(admin, async () =>
+  (await q(`select public.media_public_target($1) as p`, [withConsent]))[0].p);
+await q(`insert into storage.objects (bucket_id, name, metadata) values ('media-public', $1, '{"size":4096}'::jsonb)`, [copyPath]);
+await asUser(admin, async () => { await q(`select public.publish_media($1)`, [withConsent]); });
+const publishedRow = (await q(`select status, storage_path from media_publications where id = $1`, [withConsent]))[0];
+check('media: publishing sets the approved copy path and the row becomes published',
+  publishedRow.status === 'published' && publishedRow.storage_path === copyPath, JSON.stringify(publishedRow));
+
+// The staff list the screen reads must carry both paths and the size, or a reopened draft looks like it has no
+// original and publishing it is refused.
+const listedRow = await asUser(admin, async () =>
+  (await q(`select private_path, byte_size from public.list_media_publications() where id = $1`, [withConsent]))[0]);
+check('media: the staff list returns the original path and the size the screen needs',
+  listedRow?.private_path === 'upload-a.jpg' && Number(listedRow?.byte_size) === 4096, JSON.stringify(listedRow));
+
+// A row with no recorded original cannot be withdrawn: there would be nothing left to publish again.
+const noOriginal = (await q(`select id from media_publications where private_path is null and status = 'published' limit 1`))[0];
+let legacyWithdraw = 'accepted';
+try { await asUser(admin, async () => { await q(`select public.unpublish_media($1, 'سبب')`, [noOriginal.id]); }); }
+catch (e) { legacyWithdraw = e.code; }
+check('media: withdrawing a row with no recorded original is refused with 22023', legacyWithdraw === '22023', String(legacyWithdraw));
+
+// And a withdrawal is refused while the public copy is still there: the file goes first.
+let copyFirst = 'accepted';
+try { await asUser(admin, async () => { await q(`select public.unpublish_media($1, 'سبب')`, [withConsent]); }); }
+catch (e) { copyFirst = e.code; }
+check('media: withdrawing while the public copy still exists is refused with 55000', copyFirst === '55000', String(copyFirst));
+
+// Retrying is safe: the same call again changes nothing and does not fail.
+let retry = 'ok';
+try { await asUser(admin, async () => { await q(`select public.publish_media($1)`, [withConsent]); }); }
+catch (e) { retry = String(e.message).slice(0, 40); }
+const afterRetry = (await q(`select count(*)::int n from storage.objects where bucket_id = 'media-public' and name = $1`, [copyPath]))[0].n;
+check('media: publishing twice is not an error and does not duplicate the copy', retry === 'ok' && afterRetry === 1, `${retry} / ${afterRetry}`);
+
+// A partial copy is not a publication: the row knows what the file weighs.
+await q(`update media_publications set byte_size = 9999 where id = $1`, [withConsent]);
+let wrongSize = 'published';
+try { await asUser(admin, async () => { await q(`select public.publish_media($1)`, [withConsent]); }); }
+catch (e) { wrongSize = e.code; }
+check('media: a copy whose size does not match the upload is refused with 23514', wrongSize === '23514', String(wrongSize));
+await q(`update media_publications set byte_size = 4096 where id = $1`, [withConsent]);
+
+// The page never shows a row whose file is missing: the anon policy checks the copy.
+await q(`delete from storage.objects where bucket_id = 'media-public' and name = $1`, [copyPath]);
+const anonSeesMissing = await (async () => {
+  await db.exec(`reset role`); await db.exec(`set role anon`);
+  try { return (await q(`select count(*)::int n from media_publications where id = $1`, [withConsent]))[0].n; }
+  finally { await db.exec(`reset role`); }
+})();
+check('media: a published row whose file is missing reads as not published to a visitor', anonSeesMissing === 0, String(anonSeesMissing));
+
+// The public page asks for columns, not `*`: if it ever asks for one `anon` was not granted, the whole query fails
+// with 42501 and the page shows no pictures at all. This pins the two that must never be in a visitor's select.
+const anonColumns = await q(`select
+    has_column_privilege('anon','media_publications','private_path','select') as private_path,
+    has_column_privilege('anon','media_publications','byte_size','select') as byte_size`);
+check('media: a visitor cannot read the original path or the file size',
+  anonColumns[0].private_path === false && anonColumns[0].byte_size === false, JSON.stringify(anonColumns[0]));
+
 
 
 // ---------------------------------------------------------------- 0037: permissions carry their scope

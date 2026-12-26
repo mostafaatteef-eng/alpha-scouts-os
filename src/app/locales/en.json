@@ -800,7 +800,8 @@
       "order": "Order",
       "status": "Status",
       "consent": "Consent",
-      "actions": "Action"
+      "actions": "Action",
+      "notPublicYet": "Not public yet"
     },
     "consent": {
       "organization_owner": "Organisation decision (owner)",
@@ -833,7 +834,15 @@
     "errors": {
       "file": "Choose a picture first.",
       "title": "The Arabic title is required.",
-      "image": "That file is not a readable image."
+      "image": "That file is not a readable image.",
+      "signedUrl": "Could not prepare a temporary link for the picture.",
+      "copy": "Copying the picture to the public copy failed.",
+      "publishCopy": "Publishing was refused, and the copy it wrote was removed.",
+      "orphanLeftBehind": "The public file could not be removed. It has been recorded for someone to clear.",
+      "noOriginal": "This row has no recorded original, so withdrawing it would leave only one copy. Record the original first.",
+      "target": "Could not work out where the public copy belongs.",
+      "forbidden": "You do not have permission to approve media.",
+      "copyLeftBehind": "A public file was written and could not be removed. It has been recorded for someone to clear."
     },
     "notices": {
       "saved": "Saved as a draft. Publish it when it is ready."

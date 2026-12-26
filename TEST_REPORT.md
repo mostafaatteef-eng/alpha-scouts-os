@@ -670,3 +670,92 @@ tsc 0 errors; build and bundle guard clean; `sw.js` stamped with the build hash;
 
 The stale-HTML window is still open on the live site until a deploy carries the version check. After that
 deploy a browser holding old HTML reloads itself once, on the first load where the ids differ.
+
+## 27. The private bucket and the approved copy (0046) — 2026-12-26
+
+| Check | Result |
+|---|---|
+| Uploads land in a bucket that is not public | PASS (`media-private`, public = false) |
+| The public bucket stays public, because the page reads it without a session | PASS (`media-public`, public = true) |
+| Publishing without the copy in the public bucket is refused | PASS (`23514`) |
+| Publishing sets the approved copy path and the row becomes published | PASS |
+| Publishing twice is not an error and does not duplicate the copy | PASS |
+| A copy whose size does not match the upload is refused | PASS (`23514`) |
+| A published row whose file is missing reads as not published to a visitor | PASS |
+| The storage policies on the private bucket and the public bucket are created | PASS (they run in the harness now: it has a `storage` schema) |
+| A draft is created through `public.create_media_publication` with the 14 arguments the screen sends | PASS |
+| `public.list_media_publications` returns the original path and the size the screen needs | PASS |
+| `public.media_public_target` answers where the copy belongs, and a pre-0046 row keeps its existing path | PASS |
+| Withdrawing a row with no recorded original is refused | PASS (`22023`) |
+| Withdrawing while the public copy still exists is refused | PASS (`55000`) |
+| A public copy that will not delete after a refused publish is recorded, and the answer says so | PASS (`record_media_orphan`, then `copy_left_behind` rather than a generic failure) |
+| A visitor cannot read the original path or the file size | PASS (`has_column_privilege` false for both) |
+
+Totals: **417 DB checks passed, 0 failed**; Vitest **117/117** (7 of them the publish and withdraw orchestration,
+driven through the same calls the screen makes); tsc 0 errors; build and bundle guard clean; whitespace clean.
+
+**The client half is one call**, and the tests (`tests/unit/media-publish.test.ts`, 7) assert that: publishing
+invokes `media-publish` with `{action:'publish', id}` and touches no storage at all; withdrawing sends the reason;
+a 409 with `no_original` reads as a refusal a person can act on, a 403 as forbidden; a row with no recorded
+original is refused before any call. The sequence itself — copy, verify, update, undo — now lives in the function,
+where a failure can be reversed before the caller is answered. What no test here can prove is that a real bucket
+behaves the way the function assumes; that is the live run. The production run is therefore ordered: one test row first, its public path checked, and
+only then the five existing pictures, with the current state kept if any step fails.
+
+The five pictures that exist today are 107–165 KB each (702 KB in total), because they were prepared small.
+The 5 MB per-file ceiling is not what decides the storage bill; the resolution of what is uploaded does, which
+is why the re-encode now caps the long edge at 1600 pixels.
+
+## 28. Runbook for applying 0046 to the live project (2026-12-26)
+
+For the provisioning agent. Every step names what to check and what counts as failure. The rule above all of
+them: the public page must never be broken, and the original of a picture is never deleted.
+
+### Before applying anything
+
+| Check | Query | Failure means |
+|---|---|---|
+| Five publications are live | `select count(*) from media_publications where status='published'` = 5 | do not continue |
+| Every published row has its file | `select m.id, m.storage_path from media_publications m where m.status='published' and not exists (select 1 from storage.objects o where o.bucket_id='media-public' and o.name = m.storage_path)` → **0 rows** | that row is already a broken picture on the page today; report it before changing anything |
+| The public bucket holds them | `select count(*) from storage.objects where bucket_id='media-public'` ≥ 5 | as above |
+
+### The one question before applying: do the five survive the new read policy?
+
+The new policy is `status='published' and storage_path is not null and app.media_public_copy_exists(storage_path)`.
+For the five, the first two hold today; the third holds exactly when the object is in `media-public` at the path
+the row records — which is the same condition the page depends on now. **So no row disappears unless its file is
+already missing**, which the pre-flight query above rules out.
+
+That is also what the test harness shows: with the five rows and their objects present, an `anon` read returns
+**5** (`media: an anonymous visitor reads published rows only — saw 5`), and the same read returns **0** for a
+published row whose object was removed (`media: a published row whose file is missing reads as not published to a
+visitor`). If the pre-flight query returns 0 rows, applying 0046 does not change what the page shows.
+
+### Applying
+
+1. Apply `0046`. Then:
+   - `select id, public from storage.buckets where id in ('media-private','media-public')` → `media-private` false, `media-public` true.
+   - `select column_name from information_schema.columns where table_name='media_publications' and column_name in ('private_path','byte_size','content_sha256')` → 3 rows.
+   - `select qual from pg_policies where schemaname='public' and policyname='media_publications_public_read'` → mentions `media_public_copy_exists`.
+   - **Load the public page and count the pictures: 5, each rendered.** A number on the page is not enough.
+2. Upload one neutral test picture (not a child, not an activity) through the media screen.
+   - `select status, private_path, storage_path, byte_size from media_publications where title_ar = '<test title>'` → `draft`, `private_path` set, `storage_path` null.
+   - the object is in `media-private`; **no** object exists at `published/<private_path>` yet.
+3. Publish it from the screen.
+   - object at `published/<private_path>`, `metadata->>'size'` equal to the row's `byte_size`.
+   - row `published`, `storage_path = 'published/<private_path>'`.
+   - open the public URL in a browser and **look at the picture**.
+   - a refusal with `23514` means the copy or its size is wrong: do not force it, report it.
+4. Publish it again straight away (the retry case, before anything is withdrawn).
+   - it succeeds, exactly one object at the final path, and the page shows the picture once, not twice.
+5. Withdraw it with a reason.
+   - row `unpublished` with the reason; the public object is gone; **the private object is still there**.
+6. Only after the test row has been published, republished and withdrawn, the five: copy each file into
+   `media-private` under its own name and set `private_path = storage_path`. Check the public page after each one:
+   5 pictures, all rendered.
+7. Withdraw the test row from the page — it must stop appearing — and **leave its original in the private
+   bucket**. No deletion of an original, not even a test one: the rule has no exception, and an exception written
+   into a runbook is the one that gets copied later. The page shows exactly 5 again.
+
+Any failure: stop at that step. Nothing has been deleted, the public bucket is untouched, and the state is
+recoverable by withdrawing the test row.

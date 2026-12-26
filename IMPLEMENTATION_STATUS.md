@@ -14,9 +14,9 @@ and 97 checks against a tree holding 45 and 396).
 
 | Fact | Value | Where it comes from |
 |---|---|---|
-| Migrations | **46** (`0001` … `0045`) | `ls supabase/migrations` |
-| Database checks | **405 passed, 0 failed** | `node db/scripts/verify-schema.mjs` |
-| Unit tests (Vitest) | **110 passed, 0 failed**, 15 files | `npx vitest run` |
+| Migrations | **47** (`0001` … `0046`) | `ls supabase/migrations` |
+| Database checks | **417 passed, 0 failed** | `node db/scripts/verify-schema.mjs` |
+| Unit tests (Vitest) | **117 passed, 0 failed**, 16 files | `npx vitest run` |
 | Type check | **0 errors**, application and functions | `tsc -p tsconfig.json --noEmit`, `tsc -p tsconfig.functions.json` |
 | Production build | clean; bundle credential guard clean | `npm run verify` |
 | Screens that exist | **15** (below), 47 route entries | `src/app/pages/*.tsx`, `src/app/routes.tsx` |
