@@ -301,3 +301,7 @@ a { color: var(--as-primary); text-underline-offset: 3px; }
   .as-table--compact th,
   .as-table--compact td { padding-inline: var(--as-2); }
 }
+
+/* The navigation's headings: the product's shape, not decoration. Room above a heading, none before the first. */
+.as-nav__group { margin: var(--as-3) 0 2px; }
+.as-nav__group:first-child { margin-block-start: 0; }

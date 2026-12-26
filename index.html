@@ -21,6 +21,25 @@
       marker in sessionStorage makes a loop impossible; the application removes it after it mounts, so a later
       deploy can recover again.
     -->
+    <!--
+      The theme is applied here, before the first paint, for the same reason the guard below is here: the bundle
+      arrives after the browser has already drawn a page, and a theme applied from the bundle is a white flash on
+      every visit for anyone who chose dark. This reads the same key `src/core/theme` writes.
+    -->
+    <script>
+      (function () {
+        try {
+          var stored = localStorage.getItem('asos:theme');
+          var dark =
+            stored === 'dark' ||
+            ((stored === null || stored === 'system') &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+        } catch (e) {
+          /* storage disabled: the default in the html attribute stands */
+        }
+      })();
+    </script>
     <script>
       (function () {
         var KEY = 'asos:asset-reload';

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
+import { Monitor, Moon, Sun } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { getAuthProvider } from '../core/auth';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
@@ -6,8 +7,23 @@ import { useTranslation } from 'react-i18next';
 
 import { applyDocumentLocale, type Locale } from './i18n';
 import { PORTALS, type PortalId } from './portals';
+import {
+  applyTheme,
+  nextPreference,
+  readThemePreference,
+  resolveTheme,
+  systemPrefersDark,
+  writeThemePreference,
+  type ThemePreference,
+} from '../core/theme';
 
-export type Theme = 'light' | 'dark';
+export type { ResolvedTheme as Theme } from '../core/theme';
+
+const THEME_LABEL: Record<ThemePreference, string> = {
+  light: 'actions.themeLight',
+  dark: 'actions.themeDark',
+  system: 'actions.themeSystem',
+};
 
 function portalForPath(pathname: string): PortalId {
   if (pathname.startsWith('/leader')) return 'leader';
@@ -20,16 +36,30 @@ function portalForPath(pathname: string): PortalId {
 export function Layout() {
   const { t, i18n } = useTranslation();
   const location = useLocation();
-  const [theme, setTheme] = useState<Theme>('light');
+  const [preference, setPreference] = useState<ThemePreference>(() => readThemePreference(window.localStorage));
+  const [deviceIsDark, setDeviceIsDark] = useState(() => systemPrefersDark(window));
+  const theme = resolveTheme(preference, deviceIsDark);
   const navigate = useNavigate();
   const [account, setAccount] = useState<{ email: string | null; name: string | null } | null>(null);
   const auth = getAuthProvider();
   const locale: Locale = i18n.language === 'en' ? 'en' : 'ar';
   const portal = PORTALS[portalForPath(location.pathname)];
 
+  // The document gets the resolved theme, and the browser's own chrome follows it, so a phone's address bar is not
+  // white above a dark page.
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
-  }, [theme]);
+    applyTheme(document, theme);
+    writeThemePreference(window.localStorage, preference);
+  }, [theme, preference]);
+
+  // "Follow the device" has to keep following it: a laptop that switches at sunset should switch the page too.
+  useEffect(() => {
+    const query = window.matchMedia?.('(prefers-color-scheme: dark)');
+    if (!query?.addEventListener) return;
+    const onChange = (event: MediaQueryListEvent) => setDeviceIsDark(event.matches);
+    query.addEventListener('change', onChange);
+    return () => query.removeEventListener('change', onChange);
+  }, []);
 
   // Who is signed in, and a way out. Without this the header never showed an identity, so a
   // visitor could not tell whether they were signed in, or as whom.
@@ -77,7 +107,7 @@ export function Layout() {
     });
   }, [auth, navigate]);
 
-  const toggleTheme = useCallback(() => setTheme((c) => (c === 'light' ? 'dark' : 'light')), []);
+  const toggleTheme = useCallback(() => setPreference((current) => nextPreference(current)), []);
   const toggleLocale = useCallback(() => {
     const next: Locale = locale === 'ar' ? 'en' : 'ar';
     void i18n.changeLanguage(next);
@@ -95,15 +125,22 @@ export function Layout() {
           </div>
         </div>
         <nav className="as-nav" aria-label={t(portal.labelKey)}>
-          {portal.nav.filter((item) => item.screen).map((item) => {
-            const Icon = item.icon;
-            return (
-              <NavLink key={item.key} to={item.path} end className="as-nav__item">
-                <Icon aria-hidden="true" />
-                {t(item.labelKey)}
-              </NavLink>
-            );
-          })}
+          {portal.nav
+            .filter((item) => item.screen)
+            .map((item, index, items) => {
+              const Icon = item.icon;
+              // A heading is emitted where the group changes, and never twice in a row.
+              const heading = item.group && item.group !== items[index - 1]?.group ? item.group : null;
+              return (
+                <Fragment key={item.key}>
+                  {heading && <div className="as-nav__group">{t(heading)}</div>}
+                  <NavLink to={item.path} end className="as-nav__item">
+                    <Icon aria-hidden="true" />
+                    {t(item.labelKey)}
+                  </NavLink>
+                </Fragment>
+              );
+            })}
         </nav>
       </aside>
 
@@ -116,8 +153,20 @@ export function Layout() {
           <button className="as-btn as-btn--sm" type="button" onClick={toggleLocale}>
             {locale === 'ar' ? t('actions.toggleLanguage') : t('actions.toggleLanguageAr')}
           </button>
-          <button className="as-btn as-btn--sm" type="button" onClick={toggleTheme}>
-            {theme === 'light' ? t('actions.toggleTheme') : t('actions.toggleThemeLight')}
+          {/* The button says which mode is in force, including "follow the device", and the icon says what the
+              next press will do. A two-state button cannot express the third state, so it never names it. */}
+          <button
+            className="as-btn as-btn--sm"
+            type="button"
+            onClick={toggleTheme}
+            aria-label={t('actions.themeChange')}
+            data-theme-preference={preference}
+            title={t('actions.themeChange')}
+          >
+            {preference === 'system' ? <Monitor size={14} aria-hidden="true" /> : null}
+            {preference === 'light' ? <Sun size={14} aria-hidden="true" /> : null}
+            {preference === 'dark' ? <Moon size={14} aria-hidden="true" /> : null}
+            {t(THEME_LABEL[preference])}
           </button>
           {account ? (
             <div className="as-toolbar" style={{ gap: 'var(--as-2)' }} data-testid="account">

@@ -26,7 +26,14 @@
     "appointments": "Appointments",
     "media": "Media",
     "configuration": "Configuration",
-    "roles": "Roles"
+    "roles": "Roles",
+    "group": {
+      "oversight": "Oversight",
+      "people": "People and structure",
+      "programme": "Programme",
+      "governance": "Governance",
+      "money": "Money"
+    }
   },
   "page": {
     "title": "Dashboard",
@@ -46,7 +53,11 @@
     "toggleThemeLight": "Light mode",
     "toggleLanguage": "العربية",
     "toggleLanguageAr": "English",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "themeSystem": "System",
+    "themeChange": "Change theme: light, dark, or follow the device"
   },
   "table": {
     "member": "Member",

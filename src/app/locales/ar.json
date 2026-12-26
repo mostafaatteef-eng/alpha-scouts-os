@@ -26,7 +26,14 @@
     "appointments": "التعيينات",
     "media": "الميديا",
     "configuration": "الإعداد",
-    "roles": "الأدوار"
+    "roles": "الأدوار",
+    "group": {
+      "oversight": "المتابعة",
+      "people": "الأعضاء والهيكل",
+      "programme": "البرنامج",
+      "governance": "الحوكمة والإعداد",
+      "money": "المال"
+    }
   },
   "page": {
     "title": "لوحة المتابعة",
@@ -46,7 +53,11 @@
     "toggleThemeLight": "الوضع النهاري",
     "toggleLanguage": "English",
     "toggleLanguageAr": "العربية",
-    "signOut": "خروج"
+    "signOut": "خروج",
+    "themeLight": "نهاري",
+    "themeDark": "ليلي",
+    "themeSystem": "حسب الجهاز",
+    "themeChange": "تغيير الوضع: نهاري، ليلي، أو حسب الجهاز"
   },
   "table": {
     "member": "العضو",

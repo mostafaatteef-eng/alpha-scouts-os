@@ -11,6 +11,11 @@ export interface PortalNavItem {
   labelKey: string;
   icon: LucideIcon;
   /**
+   * The heading this item sits under, as an i18n key. An eleven-item flat list is a wall; the headings are what make
+   * the shape of the product readable at a glance. Items without a group render directly under the previous heading.
+   */
+  group?: string;
+  /**
    * Whether a screen actually exists at this path.
    *
    * A menu entry that leads to a placeholder promises something the product cannot do, and the person
@@ -33,20 +38,22 @@ export const PORTALS: Record<PortalId, Portal> = {
     id: 'admin',
     labelKey: 'portal.admin',
     home: '/admin',
+    // Ordered by the headings, not alphabetically: a grouped menu whose items jump between groups is worse than a
+    // flat one, because the headings then lie about the shape of the list.
     nav: [
-      { key: 'dashboard', path: '/admin', labelKey: 'nav.dashboard', icon: LayoutDashboard, screen: true },
-      { key: 'organization', path: '/admin/organization', labelKey: 'nav.organization', icon: Network, screen: true },
-      { key: 'applications', path: '/admin/applications', labelKey: 'nav.applications', icon: FilePlus2, screen: true },
-      { key: 'members', path: '/admin/members', labelKey: 'nav.members', icon: Users, screen: true },
-      { key: 'activation', path: '/admin/activation', labelKey: 'nav.activation', icon: KeyRound, screen: true },
-      { key: 'appointments', path: '/admin/appointments', labelKey: 'nav.appointments', icon: UserCog, screen: true },
-      { key: 'activities', path: '/admin/activities', labelKey: 'nav.activities', icon: CalendarCheck, screen: true },
-      { key: 'media', path: '/admin/media', labelKey: 'nav.media', icon: Images, screen: true },
-      { key: 'configuration', path: '/admin/configuration', labelKey: 'nav.configuration', icon: SlidersHorizontal, screen: true },
-      { key: 'roles', path: '/admin/roles', labelKey: 'nav.roles', icon: ShieldCheck, screen: true },
-      { key: 'finance', path: '/admin/finance', labelKey: 'nav.finance', icon: Wallet, screen: false },
-      { key: 'permissions', path: '/admin/permissions', labelKey: 'nav.permissions', icon: ShieldCheck, screen: false },
-      { key: 'settings', path: '/admin/settings', labelKey: 'nav.settings', icon: Settings, screen: false },
+      { key: 'dashboard', path: '/admin', labelKey: 'nav.dashboard', icon: LayoutDashboard, screen: true, group: 'nav.group.oversight' },
+      { key: 'applications', path: '/admin/applications', labelKey: 'nav.applications', icon: FilePlus2, screen: true, group: 'nav.group.oversight' },
+      { key: 'organization', path: '/admin/organization', labelKey: 'nav.organization', icon: Network, screen: true, group: 'nav.group.people' },
+      { key: 'members', path: '/admin/members', labelKey: 'nav.members', icon: Users, screen: true, group: 'nav.group.people' },
+      { key: 'appointments', path: '/admin/appointments', labelKey: 'nav.appointments', icon: UserCog, screen: true, group: 'nav.group.people' },
+      { key: 'activation', path: '/admin/activation', labelKey: 'nav.activation', icon: KeyRound, screen: true, group: 'nav.group.people' },
+      { key: 'activities', path: '/admin/activities', labelKey: 'nav.activities', icon: CalendarCheck, screen: true, group: 'nav.group.programme' },
+      { key: 'media', path: '/admin/media', labelKey: 'nav.media', icon: Images, screen: true, group: 'nav.group.programme' },
+      { key: 'configuration', path: '/admin/configuration', labelKey: 'nav.configuration', icon: SlidersHorizontal, screen: true, group: 'nav.group.governance' },
+      { key: 'roles', path: '/admin/roles', labelKey: 'nav.roles', icon: ShieldCheck, screen: true, group: 'nav.group.governance' },
+      { key: 'permissions', path: '/admin/permissions', labelKey: 'nav.permissions', icon: ShieldCheck, screen: false, group: 'nav.group.governance' },
+      { key: 'finance', path: '/admin/finance', labelKey: 'nav.finance', icon: Wallet, screen: false, group: 'nav.group.money' },
+      { key: 'settings', path: '/admin/settings', labelKey: 'nav.settings', icon: Settings, screen: false, group: 'nav.group.governance' },
     ],
   },
   leader: {
