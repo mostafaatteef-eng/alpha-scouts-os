@@ -21,6 +21,15 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import * as bcrypt from 'https://deno.land/x/bcrypt@v0.4.1/mod.ts';
 import { constantTimeEqual, isWellFormed, normaliseCode } from '../_shared/activation.ts';
 
+// A fixed, valid bcrypt hash used only to spend the same work as a real comparison when there is
+// nothing to compare against. Without it, a call for a membership number that does not exist returns
+// before any bcrypt work and answers measurably faster, which is an oracle for which numbers exist.
+// The cost factor matches the hashes activation-generate writes.
+const DUMMY_HASH = '$2b$10$.G.lwSzBi8WfzP1Zmg4hZ.5fO0NpIPEDIEt3mXN58FrY7LR0UagpG';
+const burnCompare = async (code: string) => {
+  await bcrypt.compare(code, DUMMY_HASH).catch(() => false);
+};
+
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -77,6 +86,7 @@ Deno.serve(async (req: Request) => {
     .ilike('scout_code', number)
     .maybeSingle();
   if (!member || !constantTimeEqual(String(member.scout_code), number)) {
+    await burnCompare(code);
     return json({ ok: false, error: 'invalid' }, 400);
   }
 
@@ -86,7 +96,10 @@ Deno.serve(async (req: Request) => {
     .eq('member_id', member.id)
     .eq('state', 'issued')
     .maybeSingle();
-  if (!live) return json({ ok: false, error: 'invalid' }, 400);
+  if (!live) {
+    await burnCompare(code);
+    return json({ ok: false, error: 'invalid' }, 400);
+  }
 
   // bcrypt.compare is constant-time against the hash; the plain comparison above uses constantTimeEqual
   // so a timing difference never distinguishes "wrong number" from "wrong code".
