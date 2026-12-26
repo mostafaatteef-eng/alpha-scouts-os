@@ -118,7 +118,7 @@ nothing.
 | Database | remote project migrated by the provisioning agent through `0044`; `config_value('activity','activity_types')` returns the six types in order; `activities` holds zero rows |
 | Static site | GitHub Pages URL exists from an earlier deploy; **the configuration screen and the form change are not on it yet** |
 | Live verification of the configuration screen | **DONE 2026-12-26, 10:05pm** by the provisioning agent on the deployed site: a temporary type was published from the live screen, appeared as a seventh option in the form after a reload, and a rollback restored the six. Final state: 3 versions, 1 published, 0 activities touched |
-| Stale HTML after a deploy | **Fixed in code, not yet deployed.** GitHub Pages serves `index.html` with `cache-control: max-age=600` and a repository cannot set headers, so a deploy showed the previous bundle for up to ten minutes — the new route read as "not found" and the navigation was short. The build now emits `version.json` with its own id and the page compares it on load (`cache: 'no-store'`), reloading once when it differs. No service worker, no cache storage. **Until the deploy that carries this is live, a hard refresh is still needed after a deploy.** |
+| Stale HTML after a deploy | **Fixed.** GitHub Pages serves `index.html` with `cache-control: max-age=600`, so after a deploy a browser can ask for bundle files that no longer exist: 404, and a blank page with no styling. An inline guard in `index.html` (not in the bundle, which is what fails to load) reloads once with `?r=<timestamp>`; a session marker makes a loop impossible and the application clears it on mount. Proven against the built `dist` in a real browser (`e2e/asset-guard.spec.ts`, 4 passing). |
 
 ---
 

@@ -11,6 +11,47 @@
       href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap"
     />
     <title>مجموعات ألفا الكشفية والإرشادية</title>
+    <!--
+      The guard has to live here, in the HTML, and not in the bundle.
+
+      After a deploy the browser may still hold the previous index.html for up to ten minutes. That HTML asks for
+      bundle files that the new deploy removed, they answer 404, and the page is blank with no styling — and no
+      code in the bundle can recover, because the bundle is what failed to load. This script runs before any module
+      script, notices that a script or module did not load, and reloads once with a cache-breaking parameter. The
+      marker in sessionStorage makes a loop impossible; the application removes it after it mounts, so a later
+      deploy can recover again.
+    -->
+    <script>
+      (function () {
+        var KEY = 'asos:asset-reload';
+        var reloading = false;
+        function recover() {
+          if (reloading || sessionStorage.getItem(KEY)) return;
+          reloading = true;
+          sessionStorage.setItem(KEY, '1');
+          var url = new URL(window.location.href);
+          url.searchParams.set('r', String(Date.now()));
+          window.location.replace(url.toString());
+        }
+        // Resource errors do not bubble, so the listener has to be in the capture phase.
+        window.addEventListener(
+          'error',
+          function (event) {
+            var target = event.target;
+            if (target && target.tagName === 'SCRIPT') recover();
+          },
+          true,
+        );
+        // A module that fails to load surfaces as a rejection in some browsers.
+        window.addEventListener('unhandledrejection', function (event) {
+          var reason = event && event.reason ? String(event.reason.message || event.reason) : '';
+          if (/Importing a module script failed|Failed to fetch dynamically imported module|error loading dynamically imported module/i.test(reason)) {
+            recover();
+          }
+        });
+      })();
+    </script>
+
   </head>
   <body>
     <div id="root"></div>

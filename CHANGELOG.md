@@ -1,5 +1,19 @@
 # CHANGELOG.md — ALPHA SCOUTS OS (ASOS)
 
+## 2026-12-26 — a cached page recovers itself when a deploy removed the bundle it asks for
+
+- **What happened:** after a deploy, a browser holding the previous `index.html` requested bundle files the new
+  deploy had removed. They answered 404, nothing rendered, and the page was blank with no styling — on
+  `/#/admin`, in front of the user.
+- **Why the version check did not help:** it lives in the bundle, and the bundle was the thing that failed to load.
+  A guard against this has to be in the HTML, because the HTML is what is cached.
+- **The guard is an inline script in `index.html`, before any module script.** It listens for `error` in the capture
+  phase (resource errors do not bubble) and reloads once with `?r=<timestamp>`; a marker in `sessionStorage` makes a
+  loop impossible, and the application removes the marker after it mounts, so the next deploy can recover again.
+- **Tested against the built `dist` in a real browser:** `e2e/asset-guard.spec.ts` intercepts the main module and
+  answers 404 once, then asserts exactly one recovery navigation with the parameter, no second one, and the marker
+  cleared — desktop and mobile, 4 passing.
+
 ## 2026-12-26 — four findings from the review of the new flow
 
 - **The public read asked for columns a visitor is not granted.** `PUBLIC_COLUMNS` included `private_path` and

@@ -56,6 +56,14 @@ if (import.meta.env.PROD && typeof __BUILD_ID__ === 'string') {
 const rootElement = document.getElementById('root');
 if (!rootElement) throw new Error('Root element #root is missing from index.html');
 
+// The page is alive: the inline guard in index.html can be armed again for the next deploy. If this never runs,
+// the bundle did not load — and the guard is what reloads the page, once.
+try {
+  sessionStorage.removeItem('asos:asset-reload');
+} catch {
+  // A browser with storage disabled still works; the guard simply cannot repeat, which is the safe direction.
+}
+
 void initI18n('ar').then(() => {
   createRoot(rootElement).render(
     <StrictMode>

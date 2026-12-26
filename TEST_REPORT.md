@@ -759,3 +759,23 @@ visitor`). If the pre-flight query returns 0 rows, applying 0046 does not change
 
 Any failure: stop at that step. Nothing has been deleted, the public bucket is untouched, and the state is
 recoverable by withdrawing the test row.
+
+## 29. A cached page and a deploy that removed its bundle (2026-12-26)
+
+The failure, as it happened: a browser holding the previous `index.html` asked for bundle files the new deploy had
+removed, received 404, and showed a blank page with no styling. The version check added earlier could not help — it
+lives inside the bundle that failed to load.
+
+| Check | Result |
+|---|---|
+| A page whose main module answers 404 reloads itself once | PASS (`e2e/asset-guard.spec.ts`, built `dist`, real Chrome) |
+| The recovery navigation carries `?r=<timestamp>` | PASS |
+| There is exactly one recovery navigation, not a loop | PASS (one distinct URL with the parameter; total navigations bounded) |
+| The marker is cleared after the application mounts, so a later deploy can recover again | PASS |
+| A page where everything loads does not reload | PASS |
+
+Run: `npx playwright test e2e/asset-guard.spec.ts` against `dist`, 4 passing (desktop and mobile).
+
+The guard is an inline script in `index.html` and not in the bundle, because the HTML is the file that is cached. It
+listens in the capture phase — resource errors do not bubble — and only a failed `<script>` or a module-load
+rejection triggers it, so an ordinary runtime error in the application never causes a reload.
