@@ -80,10 +80,10 @@ function Calendar({
     monthOffset === 0 && day === today.getDate();
 
   return (
-    <div className="ac-cal">
-      <div className="ac-cal__bar">
-        <div className="ac-cal__title">{monthLabel}</div>
-        <div className="ac-cal__nav">
+    <div className="atv-cal">
+      <div className="atv-cal__bar">
+        <div className="atv-cal__title">{monthLabel}</div>
+        <div className="atv-cal__nav">
           <button type="button" onClick={() => setMonthOffset(monthOffset - 1)} aria-label={t('activities.calendar.previous')}>
             <ChevronRight size={16} aria-hidden="true" />
           </button>
@@ -93,29 +93,29 @@ function Calendar({
           </button>
         </div>
       </div>
-      <div className="ac-cal__grid">
+      <div className="atv-cal__grid">
         {weekdays.map((day) => (
-          <div className="ac-cal__weekday" key={day}>{day}</div>
+          <div className="atv-cal__weekday" key={day}>{day}</div>
         ))}
         {cells.map((day, index) => (
-          <div className={`ac-cal__cell${day ? '' : ' is-empty'}${day && isToday(day) ? ' is-today' : ''}`} key={index}>
-            {day ? <span className="ac-cal__day">{formatNumber(day)}</span> : null}
+          <div className={`atv-cal__cell${day ? '' : ' is-empty'}${day && isToday(day) ? ' is-today' : ''}`} key={index}>
+            {day ? <span className="atv-cal__day">{formatNumber(day)}</span> : null}
             {day
               ? (byDay.get(day) ?? []).slice(0, 2).map((activity) => (
-                  <span className={`ac-cal__chip ac-cal__chip--${activity.status}`} key={activity.activityId}>
-                    <span className="ac-cal__chip-dot" aria-hidden="true" />
+                  <span className={`atv-cal__chip atv-cal__chip--${activity.status}`} key={activity.activityId}>
+                    <span className="atv-cal__chip-dot" aria-hidden="true" />
                     {activity.titleAr}
                   </span>
                 ))
               : null}
             {day && (byDay.get(day)?.length ?? 0) > 2 ? (
-              <span className="ac-cal__more">{t('activities.calendar.more', { count: formatNumber((byDay.get(day)?.length ?? 0) - 2) })}</span>
+              <span className="atv-cal__more">{t('activities.calendar.more', { count: formatNumber((byDay.get(day)?.length ?? 0) - 2) })}</span>
             ) : null}
           </div>
         ))}
       </div>
       {rows.length === 0 || byDay.size === 0 ? (
-        <p className="ac-cal__empty">{t('activities.calendar.empty')}</p>
+        <p className="atv-cal__empty">{t('activities.calendar.empty')}</p>
       ) : null}
     </div>
   );
@@ -163,17 +163,17 @@ export function Activities() {
 
   return (
     <>
-      <div className="ac-head">
-        <div className="ac-head__text">
-        <h1 className="ac-title">
-          <span className="ac-title__gold">{t('activities.title')}</span>
-          <span className="ac-title__sub">
+      <div className="atv-head">
+        <div className="atv-head__text">
+        <h1 className="atv-title">
+          <span className="atv-title__gold">{t('activities.title')}</span>
+          <span className="atv-title__sub">
             {state.kind === 'ready'
               ? t('activities.subtitleWithCount', { count: formatNumber(total) })
               : t('activities.subtitle')}
           </span>
         </h1>
-        <svg className="ac-squiggle" viewBox="0 0 260 12" preserveAspectRatio="none" aria-hidden="true">
+        <svg className="atv-squiggle" viewBox="0 0 260 12" preserveAspectRatio="none" aria-hidden="true">
           <path
             d="M2 8C20 2 32 12 52 6s30-4 48 2 34 3 52-3 32 2 50 5 34 1 56-4"
             fill="none"
@@ -184,7 +184,7 @@ export function Activities() {
           />
         </svg>
         </div>
-        <div className="ac-head__actions">
+        <div className="atv-head__actions">
           <button type="button" className="as-btn as-btn--primary" onClick={() => navigate('/admin/activities/new')}>
             <Plus size={16} aria-hidden="true" />
             {t('activities.form.actions.newActivity')}
@@ -192,8 +192,8 @@ export function Activities() {
         </div>
       </div>
 
-      <div className="ac-toolbar">
-        <div className="ac-chips" role="group" aria-label={t('activities.filters.label')}>
+      <div className="atv-toolbar">
+        <div className="atv-chips" role="group" aria-label={t('activities.filters.label')}>
           {FILTERS.map((filter) => {
             const active = filter === status;
             const label = filter ? t(`activities.status.${filter}`) : t('activities.filters.all');
@@ -201,18 +201,18 @@ export function Activities() {
               <button
                 key={filter ?? 'all'}
                 type="button"
-                className={`ac-chip${active ? ' is-active' : ''}`}
+                className={`atv-chip${active ? ' is-active' : ''}`}
                 aria-pressed={active}
                 onClick={() => setStatus(filter)}
               >
                 {label}
-                {filter && counts.get(filter) ? <span className="ac-chip__n">{formatNumber(counts.get(filter) ?? 0)}</span> : null}
+                {filter && counts.get(filter) ? <span className="atv-chip__n">{formatNumber(counts.get(filter) ?? 0)}</span> : null}
               </button>
             );
           })}
         </div>
 
-        <div className="ac-seg" role="group" aria-label={t('activities.views.label')}>
+        <div className="atv-seg" role="group" aria-label={t('activities.views.label')}>
           <button type="button" aria-pressed={view === 'list'} onClick={() => setView('list')}>
             <LayoutList size={16} aria-hidden="true" />
             {t('activities.views.list')}
@@ -237,9 +237,9 @@ export function Activities() {
       ) : null}
 
       {state.kind === 'ready' && rows.length === 0 && view !== 'calendar' ? (
-        <div className="ac-empty">
-          <div className="ac-empty__title">{t('activities.states.empty')}</div>
-          <p className="ac-empty__body">{t('activities.states.emptyBody')}</p>
+        <div className="atv-empty">
+          <div className="atv-empty__title">{t('activities.states.empty')}</div>
+          <p className="atv-empty__body">{t('activities.states.emptyBody')}</p>
           <button type="button" className="as-btn as-btn--primary" onClick={() => navigate('/admin/activities/new')}>
             <Plus size={16} aria-hidden="true" />
             {t('activities.form.actions.newActivity')}
@@ -248,8 +248,8 @@ export function Activities() {
       ) : null}
 
       {state.kind === 'ready' && rows.length > 0 && view === 'list' ? (
-        <div className="ac-table" role="table" aria-label={t('activities.title')}>
-          <div className="ac-table__head" role="row">
+        <div className="atv-table" role="table" aria-label={t('activities.title')}>
+          <div className="atv-table__head" role="row">
             <span role="columnheader">{t('activities.cols.activity')}</span>
             <span role="columnheader">{t('activities.cols.date')}</span>
             <span role="columnheader">{t('activities.cols.leader')}</span>
@@ -258,46 +258,46 @@ export function Activities() {
             <span role="columnheader">{t('activities.cols.next')}</span>
           </div>
           {rows.map((row) => (
-            <div className="ac-row" role="row" key={row.activityId}>
-              <span className="ac-row__title" role="cell">
-                <span className="ac-row__name">{row.titleAr}</span>
-                <span className="ac-row__meta">
+            <div className="atv-row" role="row" key={row.activityId}>
+              <span className="atv-row__title" role="cell">
+                <span className="atv-row__name">{row.titleAr}</span>
+                <span className="atv-row__meta">
                   {row.location ? (
                     <>
                       <MapPin size={14} aria-hidden="true" />
                       {row.location}
                     </>
                   ) : null}
-                  {row.costMinor > 0 ? <span className="ac-dot" /> : null}
+                  {row.costMinor > 0 ? <span className="atv-dot" /> : null}
                   {row.costMinor > 0 ? formatMoneyMinor(row.costMinor) : null}
                 </span>
               </span>
-              <span className="ac-row__date" role="cell">{dateRange(row)}</span>
-              <span className="ac-row__leader" role="cell">
+              <span className="atv-row__date" role="cell">{dateRange(row)}</span>
+              <span className="atv-row__leader" role="cell">
                 {row.responsibleName ? (
                   <>
-                    <span className={`ac-arch${row.status === 'open' ? '' : ' is-gold'}`} aria-hidden="true">
+                    <span className={`atv-arch${row.status === 'open' ? '' : ' is-gold'}`} aria-hidden="true">
                       {row.responsibleName.replace(/^أ\.\s*/, '').slice(0, 1)}
                     </span>
                     {row.responsibleName}
                   </>
                 ) : (
-                  <span className="ac-row__none">{t('activities.noLeader')}</span>
+                  <span className="atv-row__none">{t('activities.noLeader')}</span>
                 )}
               </span>
-              <span className="ac-row__fill" role="cell">
-                <span className="ac-meter">
-                  <span className="ac-meter__track">
+              <span className="atv-row__fill" role="cell">
+                <span className="atv-meter">
+                  <span className="atv-meter__track">
                     <span
-                      className={`ac-meter__fill${row.capacity && row.registered >= row.capacity ? ' is-full' : ''}`}
+                      className={`atv-meter__fill${row.capacity && row.registered >= row.capacity ? ' is-full' : ''}`}
                       style={{ width: `${row.capacity ? Math.min(100, Math.round((row.registered / row.capacity) * 100)) : 0}%` }}
                     />
                   </span>
-                  <span className="ac-meter__num">
+                  <span className="atv-meter__num">
                     {row.capacity ? (
                       <>
                         <bdi>{formatNumber(row.registered)}</bdi>
-                        <span className="ac-meter__of"> {t('activities.registeredOfWord')} </span>
+                        <span className="atv-meter__of"> {t('activities.registeredOfWord')} </span>
                         <bdi>{formatNumber(row.capacity)}</bdi>
                       </>
                     ) : (
@@ -307,9 +307,9 @@ export function Activities() {
                 </span>
               </span>
               <span role="cell">
-                <span className={`ac-status ac-status--${row.status}`}>{t(`activities.status.${row.status}`)}</span>
+                <span className={`atv-status atv-status--${row.status}`}>{t(`activities.status.${row.status}`)}</span>
               </span>
-              <span className="ac-row__next" role="cell">{t(NEXT_STEP[row.status])}</span>
+              <span className="atv-row__next" role="cell">{t(NEXT_STEP[row.status])}</span>
             </div>
           ))}
         </div>
@@ -321,14 +321,14 @@ export function Activities() {
       ) : null}
 
       {state.kind === 'ready' && rows.length > 0 && view === 'cards' ? (
-        <div className="ac-cards">
+        <div className="atv-cards">
           {rows.map((row) => (
-            <article className="ac-card" key={row.activityId}>
-              <header className="ac-card__head">
-                <h2 className="ac-card__title">{row.titleAr}</h2>
-                <span className={`ac-status ac-status--${row.status}`}>{t(`activities.status.${row.status}`)}</span>
+            <article className="atv-card" key={row.activityId}>
+              <header className="atv-card__head">
+                <h2 className="atv-card__title">{row.titleAr}</h2>
+                <span className={`atv-status atv-status--${row.status}`}>{t(`activities.status.${row.status}`)}</span>
               </header>
-              <dl className="ac-card__facts">
+              <dl className="atv-card__facts">
                 <div>
                   <dt>{t('activities.cols.date')}</dt>
                   <dd>{dateRange(row)}</dd>
@@ -343,7 +343,7 @@ export function Activities() {
                     {row.capacity ? (
                       <>
                         <bdi>{formatNumber(row.registered)}</bdi>
-                        <span className="ac-meter__of"> {t('activities.registeredOfWord')} </span>
+                        <span className="atv-meter__of"> {t('activities.registeredOfWord')} </span>
                         <bdi>{formatNumber(row.capacity)}</bdi>
                       </>
                     ) : (
@@ -352,8 +352,8 @@ export function Activities() {
                   </dd>
                 </div>
               </dl>
-              <footer className="ac-card__foot">
-                <span className="ac-card__next">{t(NEXT_STEP[row.status])}</span>
+              <footer className="atv-card__foot">
+                <span className="atv-card__next">{t(NEXT_STEP[row.status])}</span>
               </footer>
             </article>
           ))}

@@ -266,7 +266,7 @@ export function ActivityForm() {
             <div>
               <dt>{t('activities.form.done.status')}</dt>
               <dd>
-                <span className={`ac-status ac-status--${created.status}`}>{t(`activities.status.${created.status}`)}</span>
+                <span className={`atv-status atv-status--${created.status}`}>{t(`activities.status.${created.status}`)}</span>
               </dd>
             </div>
           </dl>

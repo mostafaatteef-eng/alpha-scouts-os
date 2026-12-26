@@ -12,6 +12,7 @@
  */
 import { getSupabaseClient } from '../supabase/client';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
+import { getPermissionRepository } from '../permissions';
 
 export type MediaKind = 'image' | 'poster';
 export type MediaStatus = 'draft' | 'published' | 'unpublished';
@@ -188,12 +189,11 @@ export class SupabaseMediaRepository implements MediaRepository {
     const { data: sessionData } = await db.auth.getSession();
     if (!sessionData.session) return { ok: false as const, reason: 'no_session' as const, messageKey: 'media.states.noSession' };
 
-    const [rows, permissions] = await Promise.all([db.rpc('list_media_publications'), db.rpc('my_permissions')]);
+    const [rows, permissions] = await Promise.all([db.rpc('list_media_publications'), getPermissionRepository().load()]);
     if (rows.error) {
       if (rows.error.code === '42501') return { ok: false as const, reason: 'forbidden' as const, messageKey: 'media.states.forbidden' };
       return { ok: false as const, reason: 'error' as const, messageKey: 'media.states.error' };
     }
-    const granted = new Set(((permissions.data ?? []) as { permission_code: string }[]).map((p) => p.permission_code));
     return {
       ok: true as const,
       rows: ((rows.data ?? []) as AdminRow[]).map((r) => ({
@@ -205,8 +205,8 @@ export class SupabaseMediaRepository implements MediaRepository {
         publishedAt: r.published_at,
         unpublishedReason: r.unpublished_reason,
       })),
-      canCreate: granted.has('media.create'),
-      canApprove: granted.has('media.approve'),
+      canCreate: permissions.canAnywhere('media.create'),
+      canApprove: permissions.canAnywhere('media.approve'),
     };
   }
 

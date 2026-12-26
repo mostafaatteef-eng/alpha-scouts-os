@@ -63,7 +63,7 @@ const ROWS: Appointment[] = [
   }),
 ];
 
-const repository = (opts: { rows: Appointment[]; canAssign: boolean }): AppointmentsRepository => ({
+const repository = (opts: { rows: Appointment[]; canAssign: boolean; positions?: boolean }): AppointmentsRepository => ({
   isConfigured: true,
   async load() {
     return {
@@ -74,10 +74,13 @@ const repository = (opts: { rows: Appointment[]; canAssign: boolean }): Appointm
         { profileId: 'p-2', nameAr: 'منى سعيد', nameEn: 'Mona Said', accountStatus: 'active' },
         { profileId: 'p-3', nameAr: 'يوسف طارق', nameEn: 'Youssef Tarek', accountStatus: 'active' },
       ],
-      positions: [
-        { code: 'GSL', titleAr: 'قائد عام', titleEn: 'Group Scout Leader', roleCode: 'admin', level: 'organization' },
-        { code: 'UL', titleAr: 'قائد وحدة', titleEn: 'Unit leader', roleCode: 'leader', level: 'unit' },
-      ],
+      positions:
+        opts.positions === false
+          ? []
+          : [
+              { code: 'GSL', titleAr: 'قائد عام', titleEn: 'Group Scout Leader', roleCode: 'admin', level: 'organization' },
+              { code: 'UL', titleAr: 'قائد وحدة', titleEn: 'Unit leader', roleCode: 'leader', level: 'unit' },
+            ],
       canAssign: opts.canAssign,
     };
   },
@@ -94,9 +97,11 @@ export function AppointmentsPreview() {
   const params = new URLSearchParams(window.location.hash.split('?')[1] ?? '');
   const viewer = params.get('viewer') === '1';
   const empty = params.get('empty') === '1';
+  // `?nopositions=1` is the state the live database is actually in: no post catalogue at all.
+  const noPositions = params.get('nopositions') === '1';
 
   useEffect(() => {
-    setAppointmentsRepository(repository({ rows: empty ? [] : ROWS, canAssign: !viewer }));
+    setAppointmentsRepository(repository({ rows: empty ? [] : ROWS, canAssign: !viewer, positions: !noPositions }));
     setOrgRepository({
       isConfigured: true,
       load: async () => ({ ok: false, reason: 'not_configured', messageKey: 'org.states.notConfigured' }),

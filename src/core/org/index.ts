@@ -7,6 +7,7 @@
  */
 import { getSupabaseClient } from '../supabase/client';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
+import { getPermissionRepository } from '../permissions';
 
 export type StageGender = 'male' | 'female' | 'mixed';
 export type PositionLevel = 'organization' | 'section' | 'unit';
@@ -273,16 +274,18 @@ export class SupabaseOrgRepository implements OrgRepository {
 
     const [rows, permissions] = await Promise.all([
       db.rpc('org_chart', { p_organization: org.id }),
-      db.rpc('my_permissions'),
+      getPermissionRepository().load(),
     ]);
-    if (rows.error || permissions.error) return { ok: false, reason: 'error', messageKey: 'org.states.error' };
+    if (rows.error) return { ok: false, reason: 'error', messageKey: 'org.states.error' };
 
-    const granted = new Set(((permissions.data ?? []) as { permission_code: string }[]).map((p) => p.permission_code));
+    // Phase A: the same questions as before, asked through the scoped API. These are "held anywhere"
+    // checks because the screen has not chosen a node yet; the database still refuses an action on a
+    // node the caller does not hold, so no behaviour changes here.
     const capabilities: OrgCapabilities = {
-      canCreate: granted.has('organization.create'),
-      canArchive: granted.has('organization.archive'),
-      canAssign: granted.has('organization.assign'),
-      canUpdate: granted.has('organization.update'),
+      canCreate: permissions.canAnywhere('organization.create'),
+      canArchive: permissions.canAnywhere('organization.archive'),
+      canAssign: permissions.canAnywhere('organization.assign'),
+      canUpdate: permissions.canAnywhere('organization.update'),
     };
 
     const sections = new Map<string, ChartSection>();

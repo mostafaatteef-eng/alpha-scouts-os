@@ -172,7 +172,9 @@ export function Appointments() {
             </select>
           </label>
         )}
-        {canAssign && (
+        {/* No post catalogue means no appointment to make: the button would open a form whose only
+            choice is empty. It comes back as soon as the posts exist. */}
+        {canAssign && positions.length > 0 && (
           <button type="button" className="as-btn as-btn--primary ap-add" onClick={() => setShowForm((v) => !v)}>
             <UserPlus size={16} aria-hidden="true" />
             {t('appointments.actions.create')}
@@ -301,9 +303,22 @@ export function Appointments() {
       )}
 
       {appointments.length === 0 ? (
+        // Two different problems, two different sentences. "Nobody holds a post" is a state of the
+        // organisation; "no posts are defined at all" is a missing catalogue, and telling an operator to
+        // appoint someone when there is nothing to appoint them to sends them looking for a button that
+        // cannot work.
         <div className="ap-empty">
-          <h2>{t('appointments.empty.title')}</h2>
-          <p>{t('appointments.empty.body')}</p>
+          {positions.length === 0 ? (
+            <>
+              <h2>{t('appointments.empty.noPositionsTitle')}</h2>
+              <p>{t('appointments.empty.noPositionsBody')}</p>
+            </>
+          ) : (
+            <>
+              <h2>{t('appointments.empty.title')}</h2>
+              <p>{t('appointments.empty.body')}</p>
+            </>
+          )}
         </div>
       ) : (
         <div className="ap-card">

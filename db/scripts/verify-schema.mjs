@@ -1451,6 +1451,104 @@ check('media: a withdrawn publication disappears from the public list', anonAfte
 // put it back so the count the page reads is the five it shipped with
 await asUser(admin, async () => { await q(`select public.publish_media($1)`, [firstPublished.id]); });
 
+
+// ---------------------------------------------------------------- 0037: permissions carry their scope
+const orgScopes = await asUser(admin, async () => (await q(`select scope_type::text, count(*)::int n from public.my_permission_scopes() group by 1 order by 1`)));
+check('permissions: an administrator holds organisation-wide grants', orgScopes.some((r) => r.scope_type === 'organization' && r.n > 0), JSON.stringify(orgScopes));
+
+const unitScopes = await asUser(leaderA, async () => (await q(`select permission_code, scope_type::text, scope_id from public.my_permission_scopes()`)));
+const unitOnly = new Set(unitScopes.filter((r) => r.scope_type === 'unit' && r.scope_id === uA).map((r) => r.permission_code));
+const orgWide = new Set(unitScopes.filter((r) => r.scope_type === 'organization').map((r) => r.permission_code));
+const onlyUnit = [...unitOnly].filter((code) => !orgWide.has(code));
+check('permissions: a unit leader holds grants scoped to their unit alone',
+  unitOnly.size > 0 && onlyUnit.length > 0, `unit-only: ${onlyUnit.slice(0, 4).join(', ')}`);
+
+// a section-scoped grant, made the way the system makes one: a role assignment on a section
+await q(`insert into user_roles (user_id, role_code, scope_type, scope_id) values ($1,'leader','section',$2) on conflict do nothing`, [leaderB, sameOrgSection]);
+const sectionScopes = await asUser(leaderB, async () => (await q(`select distinct scope_type::text, scope_id from public.my_permission_scopes()`)));
+check('permissions: a section grant reports the section as its scope',
+  sectionScopes.some((r) => r.scope_type === 'section' && r.scope_id === sameOrgSection), JSON.stringify(sectionScopes));
+
+// an activity-scoped grant: the scope type exists for the activity lead post, and a grant on it is
+// reported with the activity's id rather than flattened into the organisation
+const activityRow = (await q(`insert into activities (organization_id, unit_id, kind, title_ar, status, starts_at, ends_at, responsible_user_id)
+  values ($1, $2, 'meeting', 'نشاط للفحص', 'draft', now(), now() + interval '2 hours', $3) returning id`, [org, uA, admin]))[0].id;
+await q(`insert into permission_overrides (user_id, permission_code, effect, scope_type, scope_id, reason) values ($1,'activities.update','allow','activity',$2,'فحص النطاق') on conflict do nothing`, [leaderB, activityRow]);
+const activityScopes = await asUser(leaderB, async () => (await q(`select scope_type::text, scope_id from public.my_permission_scopes() where permission_code='activities.update'`)));
+check('permissions: an activity grant keeps the activity as its scope',
+  activityScopes.some((r) => r.scope_type === 'activity' && r.scope_id === activityRow), JSON.stringify(activityScopes));
+
+const flatStillWorks = await asUser(admin, async () => (await q(`select count(*)::int n from public.my_permissions()`))[0].n);
+check('permissions: the deprecated flat list still answers, so a deployed client keeps working', flatStillWorks > 0, String(flatStillWorks));
+
+const anywhereCheck = await asUser(leaderA, async () => (await q(`select app.has_permission_anywhere('organization.assign') as a, app.has_permission_anywhere('media.approve') as b`))[0]);
+check('permissions: has_permission_anywhere answers per permission', anywhereCheck.a === false && anywhereCheck.b === false, JSON.stringify(anywhereCheck));
+
+// 0038: the three functional roles exist in the repository, so a database built from it matches production
+const functional = await q(`select r.code, count(rp.permission_code)::int n from roles r
+  left join role_permissions rp on rp.role_code = r.code
+  where r.code in ('gsl','unit_leader','activity_lead') group by r.code order by r.code`);
+check('roles: the three functional roles are versioned with their grants',
+  functional.length === 3 && functional.every((r) => r.n > 0), JSON.stringify(functional));
+check('roles: the activity lead holds fewer grants than the group scout leader',
+  (functional.find((r) => r.code === 'activity_lead')?.n ?? 0) < (functional.find((r) => r.code === 'gsl')?.n ?? 0), JSON.stringify(functional));
+
+
+// ---------------------------------------------------------------- 0039: ending revokes now; the list sees appointments
+const revokeUnit = (await q(`insert into units (section_id, stage_id, code, name_ar, name_en)
+  values ($1, $2, 'REV-1', 'فرقة السحب', 'Revoke unit') returning id`, [sameOrgSection, ownStage]))[0].id;
+const apptUnitOld = (await q(`insert into units (section_id, stage_id, code, name_ar, name_en)
+  values ($1, $2, 'REV-2', 'فرقة قديمة', 'Older unit') returning id`, [sameOrgSection, ownStage]))[0].id;
+const revokeAppt = (await asRpc(admin,
+  `select app.create_appointment($1, 'UL', 'unit', $2, app.cairo_today(), null, 'للإلغاء')`,
+  [leaderB, revokeUnit]))[0].create_appointment;
+
+const holdsBefore = await asUser(leaderB, async () =>
+  (await q(`select app.has_permission('members.view', $1) as ok`, [revokeUnit]))[0].ok);
+check('appointments: the appointment grants its permission while it is active', holdsBefore === true, String(holdsBefore));
+
+await asRpc(admin, `select app.end_appointment($1, 'انتهى التكليف')`, [revokeAppt]);
+const holdsAfter = await asUser(leaderB, async () =>
+  (await q(`select app.has_permission('members.view', $1) as ok`, [revokeUnit]))[0].ok);
+check('appointments: ending revokes the permission immediately, on the same day', holdsAfter === false, String(holdsAfter));
+
+const endedRow = (await q(`select starts_on, ends_on, ended_at from leadership_positions where id = $1`, [revokeAppt]))[0];
+const yesterday = (await q(`select (app.cairo_today() - 1) as d`))[0].d;
+// A post that began today ends today: its dates say it lasted one day, and `ended_at` says it stopped
+// this instant. A post that began earlier ends yesterday, so the date range itself stops it.
+check('appointments: a same-day post ends on its own start date, not before it',
+  String(endedRow.ends_on).slice(0, 10) === String(endedRow.starts_on).slice(0, 10),
+  `${String(endedRow.ends_on).slice(0, 10)} vs start ${String(endedRow.starts_on).slice(0, 10)}`);
+
+const olderAppt = (await asRpc(admin,
+  `select app.create_appointment($1, 'UL', 'unit', $2, app.cairo_today() - 30, null, 'قديم')`,
+  [leaderB, apptUnitOld]))[0].create_appointment;
+await asRpc(admin, `select app.end_appointment($1, 'انتهى')`, [olderAppt]);
+const olderRow = (await q(`select ends_on from leadership_positions where id = $1`, [olderAppt]))[0];
+check('appointments: a post that began earlier ends yesterday in Cairo, compared as a date',
+  String(olderRow.ends_on).slice(0, 10) === String(yesterday).slice(0, 10),
+  `${String(olderRow.ends_on).slice(0, 10)} vs ${String(yesterday).slice(0, 10)}`);
+check('appointments: ending records the instant, which is what revokes a same-day post',
+  endedRow.ended_at !== null, String(endedRow.ended_at));
+
+// a person whose only authority is an appointment: the server allows it, so the list has to show it
+const apptOnly = await makeUser('appt.only@asos.test');
+const apptOnlyUnit = (await q(`insert into units (section_id, stage_id, code, name_ar, name_en)
+  values ($1, $2, 'AP-1', 'فرقة التعيين', 'Appointment unit') returning id`, [sameOrgSection, ownStage]))[0].id;
+await asRpc(admin, `select app.create_appointment($1, 'UL', 'unit', $2, app.cairo_today(), null, 'تعيين فقط')`, [apptOnly, apptOnlyUnit]);
+
+const apptOnlyList = await asUser(apptOnly, async () => (await q(`select permission_code from public.my_permissions()`)).map((r) => r.permission_code));
+check('permissions: my_permissions sees what an appointment grants', apptOnlyList.length > 0, `${apptOnlyList.length} codes`);
+
+const apptOnlyScopes = await asUser(apptOnly, async () =>
+  (await q(`select distinct scope_type::text, scope_id from public.my_permission_scopes()`)));
+check('permissions: the appointment grant is reported at the unit it was appointed to',
+  apptOnlyScopes.length > 0 && apptOnlyScopes.every((r) => r.scope_type === 'unit' && r.scope_id === apptOnlyUnit), JSON.stringify(apptOnlyScopes));
+
+const disagreement = await asUser(apptOnly, async () =>
+  (await q(`select count(*)::int n from public.my_permissions() p where not app.has_permission(p.permission_code, null)`))[0].n);
+check('permissions: the list never reports a permission the server refuses', disagreement === 0, String(disagreement));
+
 // ---------------------------------------------------------------- summary
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {

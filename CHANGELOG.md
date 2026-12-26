@@ -1,3 +1,20 @@
+## 2026-12-26 — scoped permissions (phase A), and two permission defects (migrations 0041, 0042)
+
+- **`my_permission_scopes()` (0042)** returns `(permission_code, scope_type, scope_id, source)`; the old
+  `my_permissions()` keeps its signature and is marked deprecated. `app.has_permission_anywhere()` gives the
+  explicit "held anywhere" answer. `app.scope_type` gains `activity`, the scope an activity lead is
+  appointed to.
+- **`src/core/permissions`**: one `can(code, scope)`, one `canAnywhere(code)`, one `scopeFor(code)`, cached
+  per session. A scoped question with no scope answers **false** — the flat check never wears a scope's
+  clothes. The three repositories now ask through it with **no condition changed**; a database without 0042
+  falls back to the flat list, so no screen loses a button before the migration lands.
+- **Ending an appointment now revokes it the same day (0042).** `ends_on = greatest(cairo_today()-1,
+  starts_on)` kept today's date for a post that began today, so the holder kept the permission until
+  tomorrow. `leadership_positions.ended_at` records the instant, and both permission paths ignore ended rows.
+  A post that began earlier still ends yesterday; a same-day post ends on its start date.
+- **`my_permissions()` saw nothing from an appointment (0042).** It projected `effective_permissions`, which
+  predates appointments: the server allowed `attendance.manage` while the screen was handed an empty list.
+  The scoped read is now derived from `has_permission` itself, so the list cannot disagree with the server.
 ## 2026-12-26 — media publications, and the provider return
 
 - **Media is a record, not a file.** `0036_media_publications.sql` adds `media_publications`: storage path,

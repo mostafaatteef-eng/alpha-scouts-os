@@ -7,6 +7,7 @@
  */
 import { getSupabaseClient } from '../supabase/client';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
+import { getPermissionRepository } from '../permissions';
 
 export type ScopeType = 'organization' | 'section' | 'unit';
 
@@ -131,12 +132,11 @@ export class SupabaseAppointmentsRepository implements AppointmentsRepository {
       db.rpc('list_appointments', { p_organization: org.id, p_include_ended: includeEnded }),
       db.rpc('list_people', { p_organization: org.id }),
       db.rpc('appointable_positions', { p_organization: org.id }),
-      db.rpc('my_permissions'),
+      getPermissionRepository().load(),
     ]);
-    if (list.error || people.error || positions.error || permissions.error) {
+    if (list.error || people.error || positions.error) {
       return { ok: false, reason: 'error', messageKey: 'appointments.states.error' };
     }
-    const granted = new Set(((permissions.data ?? []) as { permission_code: string }[]).map((p) => p.permission_code));
 
     return {
       ok: true,
@@ -164,7 +164,8 @@ export class SupabaseAppointmentsRepository implements AppointmentsRepository {
       positions: ((positions.data ?? []) as { code: string; title_ar: string | null; title_en: string | null; role_code: string; level: string | null }[]).map(
         (p) => ({ code: p.code, titleAr: p.title_ar, titleEn: p.title_en, roleCode: p.role_code, level: p.level }),
       ),
-      canAssign: granted.has('organization.assign'),
+      // "Held anywhere": the form's target scope is checked by the database (app.can_assign).
+      canAssign: permissions.canAnywhere('organization.assign'),
     };
   }
 

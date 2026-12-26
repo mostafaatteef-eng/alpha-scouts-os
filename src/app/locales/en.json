@@ -702,7 +702,9 @@
     },
     "empty": {
       "title": "No appointments yet",
-      "body": "Nobody holds a post right now. The first one comes from \"New appointment\"."
+      "body": "Nobody holds a post right now. The first one comes from \"New appointment\".",
+      "noPositionsTitle": "No posts are defined yet",
+      "noPositionsBody": "The post catalogue is empty, so there is nothing to appoint anyone to. Define the posts first; the appointments screen follows from them."
     },
     "end": {
       "title": "End the appointment",
