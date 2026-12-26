@@ -9,7 +9,7 @@ type State =
   | { kind: 'form' }
   | { kind: 'busy' }
   | { kind: 'done' }
-  | { kind: 'failed'; reason: 'invalid' | 'rate_limited' | 'not_configured' | 'error' };
+  | { kind: 'failed'; reason: 'invalid' | 'rate_limited' | 'weak_password' | 'not_configured' | 'error' };
 
 /**
  * The public activation page. One member, one code, one password of their own.
@@ -37,6 +37,10 @@ export function Activate() {
       return;
     }
     setMismatch(false);
+    if (!/^(?=.*[A-Za-z])(?=.*\d).{8,}$/.test(password)) {
+      setState({ kind: 'failed', reason: 'weak_password' });
+      return;
+    }
     setState({ kind: 'busy' });
     const result = await repo.activate({ membershipNumber: number, code, password });
     if (result.ok) {
@@ -145,6 +149,7 @@ export function Activate() {
               {state.kind === 'busy' ? t('activate.submitting') : t('activate.submit')}
             </button>
 
+            <p className="av-lost">{t('activate.lostCode')}</p>
             <p className="av-note">{t('activate.note')}</p>
             <p className="av-back">
               <Link to="/login">{t('activate.back')}</Link>

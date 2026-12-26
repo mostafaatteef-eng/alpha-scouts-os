@@ -68,7 +68,10 @@ Deno.serve(async (req: Request) => {
   if (limited(`id:${number || 'blank'}`, MAX_PER_IDENTIFIER) || limited(`ip:${address}`, MAX_PER_ADDRESS)) {
     return json({ ok: false, error: 'rate_limited' }, 429);
   }
-  if (!number || !isWellFormed(code) || password.length < 8) {
+  // The page states the rule as "8 characters, including a letter and a number". The function applies
+  // exactly that, so the sentence and the refusal can never disagree.
+  const strongEnough = password.length >= 8 && /[A-Za-z]/.test(password) && /\d/.test(password);
+  if (!number || !isWellFormed(code) || !strongEnough) {
     return json({ ok: false, error: 'invalid' }, 400);
   }
 

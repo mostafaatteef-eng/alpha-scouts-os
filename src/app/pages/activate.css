@@ -49,6 +49,7 @@
 }
 
 .av-submit { width: 100%; margin-block-start: 4px; }
+.av-lost { margin: 8px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--as-surface-2); border: 1px solid var(--as-hairline); font-size: 13px; line-height: 19px; color: var(--as-ink); }
 .av-note { margin: 6px 0 0; font-size: 12px; line-height: 18px; color: var(--as-ink-3); }
 .av-back { margin: 0; font-size: 13px; }
 .av-back a { color: var(--as-primary); font-weight: 600; }

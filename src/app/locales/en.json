@@ -578,7 +578,7 @@
       "code": "Activation code",
       "codeHint": "Eight characters; the dash is optional.",
       "password": "Password",
-      "passwordHint": "At least eight characters, chosen by you — not generated for you.",
+      "passwordHint": "At least 8 characters, including at least one letter and one number.",
       "confirm": "Confirm password"
     },
     "submit": "Activate account",
@@ -595,7 +595,9 @@
       "rate_limited": "Too many attempts in a short time. Wait ten minutes and try again.",
       "mismatch": "The two passwords do not match.",
       "not_configured": "The service is not available right now. Try later.",
-      "error": "Something went wrong. Try again."
-    }
+      "error": "Something went wrong. Try again.",
+      "weak_password": "The password needs at least 8 characters, including a letter and a number."
+    },
+    "lostCode": "If you lost your code, ask your unit leader and they will issue a new one."
   }
 }
