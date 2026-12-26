@@ -46,27 +46,31 @@ export function RequireSession({ children }: { children: ReactNode }) {
     }
     let alive = true;
     const returning = isProviderReturn();
+    let generation = 0;
+    const signedOut = () => {
+      if (!returning && !hasReturnRoute()) rememberReturnRoute(`#${openedAt.current}`);
+      setGate('signed_out');
+    };
 
-    void provider.getSession().then((session) => {
+    const unsubscribe = provider.onSessionChange((session) => {
       if (!alive) return;
+      generation += 1;
       if (session) {
         restore();
         setGate('open');
-        return;
+      } else {
+        signedOut();
       }
-      // Remember where the visitor was - but never overwrite an already remembered route, and
-      // never on a provider return: that first pass lands on the portal root before the session
-      // exists, and writing there is what replaced the intended page with /admin.
-      if (!returning && !hasReturnRoute()) {
-        rememberReturnRoute(`#${openedAt.current}`);
-      }
-      setGate('signed_out');
     });
-
-    const unsubscribe = provider.onSessionChange((session) => {
-      if (!alive || !session) return;
-      restore();
-      setGate('open');
+    const initialGeneration = generation;
+    void provider.getSession().then((session) => {
+      if (!alive || generation !== initialGeneration) return;
+      if (session) {
+        restore();
+        setGate('open');
+      } else signedOut();
+    }).catch(() => {
+      if (alive && generation === initialGeneration) signedOut();
     });
 
     return () => {
