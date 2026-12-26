@@ -36,21 +36,36 @@ export function Layout() {
   useEffect(() => {
     if (!auth.isConfigured) return;
     let alive = true;
-    const load = () => {
-      void auth.getAccount?.().then((value) => {
-        if (alive) setAccount(value ?? null);
-      });
+    let generation = 0;
+    let currentUser: string | null | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const observe = (session: Awaited<ReturnType<typeof auth.getSession>>) => {
+      if (!alive || currentUser === (session?.userId ?? null)) return;
+      currentUser = session?.userId ?? null;
+      const version = ++generation;
+      clearTimeout(timer);
+      setAccount(null);
+      if (!session) return;
+      // Defer SDK calls until the auth callback has returned; it may hold the auth lock.
+      timer = setTimeout(() => {
+        void auth.getAccount?.().then((value) => {
+          if (alive && version === generation) setAccount(value ?? null);
+        }).catch(() => {
+          if (alive && version === generation) {
+            currentUser = undefined;
+            setAccount(null);
+          }
+        });
+      }, 0);
     };
+    const unsubscribe = auth.onSessionChange(observe);
+    const initialGeneration = generation;
     void auth.getSession().then((session) => {
-      if (alive && session) load();
-    });
-    const unsubscribe = auth.onSessionChange((session) => {
-      if (!alive) return;
-      if (session) load();
-      else setAccount(null);
-    });
+      if (generation === initialGeneration) observe(session);
+    }).catch(() => { /* the session gate handles authentication failures */ });
     return () => {
       alive = false;
+      clearTimeout(timer);
       unsubscribe();
     };
   }, [auth]);
