@@ -5,7 +5,7 @@
  * records who decided, when and why, and issues the membership number on the server. This
  * module cannot choose a number and cannot write a decision record directly.
  */
-import { getSupabaseClient } from '../supabase/client';
+import { getSupabaseClient, getOrganizationInFlight } from '../supabase/client';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 
 export type ApplicationStatus = 'submitted' | 'under_review' | 'approved' | 'rejected' | 'withdrawn';
@@ -116,7 +116,9 @@ export class SupabaseEnrollmentRepository implements EnrollmentRepository {
     const db = getSupabaseClient(this.env);
     const { data: sessionData } = await db.auth.getSession();
     if (!sessionData.session) return { ok: false, reason: 'no_session', messageKey: 'applications.states.noSession' };
-    const orgId = await this.organizationId();
+    const { data: organization, error: orgError } = await getOrganizationInFlight(db, sessionData.session.user.id);
+    if (orgError) return { ok: false, reason: 'error', messageKey: 'applications.states.error' };
+    const orgId = organization?.id;
     if (!orgId) return { ok: true, rows: [] };
 
     const { data, error } = await db.rpc('pending_applications', { p_organization: orgId, p_status: status });
