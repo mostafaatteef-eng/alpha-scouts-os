@@ -15,7 +15,7 @@
 // Secrets: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (platform-provided).
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import bcrypt from 'https://deno.land/x/bcrypt@v0.4.1/mod.ts';
+import * as bcrypt from 'https://deno.land/x/bcrypt@v0.4.1/mod.ts';
 import { generateCode, normaliseCode } from '../_shared/activation.ts';
 
 const CORS = {
