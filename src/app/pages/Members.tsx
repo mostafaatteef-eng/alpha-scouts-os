@@ -9,6 +9,7 @@ import {
   type MembersFailureReason,
   type MembersPage,
 } from '../../core/members';
+import './members.css';
 
 type ViewState =
   | { kind: 'loading' }
@@ -53,10 +54,23 @@ export function Members() {
   const name = (ar: string, en: string | null) => (arabic ? ar : (en ?? ar));
 
   const header = (
-    <div className="as-pagehead">
-      <div className="as-pagehead__text">
-        <h1 className="as-h1">{t('members.title')}</h1>
-        <span className="as-sm as-muted">{t('members.subtitle')}</span>
+    <div className="mb-head">
+      <div className="mb-head__text">
+        <p className="mb-eyebrow">{t('members.eyebrow')}</p>
+        <h1 className="mb-title">
+          <span className="mb-title__gold">{t('members.title')}</span>
+          <span className="mb-title__sub">{t('members.subtitle')}</span>
+        </h1>
+        <svg className="mb-squiggle" viewBox="0 0 260 12" preserveAspectRatio="none" aria-hidden="true">
+          <path
+            d="M2 8C20 2 32 12 52 6s30-4 48 2 34 3 52-3 32 2 50 5 34 1 56-4"
+            fill="none"
+            stroke="var(--as-gold)"
+            strokeWidth="2"
+            strokeLinecap="round"
+            opacity="0.8"
+          />
+        </svg>
       </div>
     </div>
   );
@@ -89,37 +103,39 @@ export function Members() {
     <>
       {header}
 
-      <form
-        className="as-toolbar"
-        onSubmit={(event) => {
-          event.preventDefault();
-          setApplied(search);
-        }}
-      >
-        <input
-          className="as-input"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          placeholder={t('members.searchPlaceholder')}
-          aria-label={t('members.searchPlaceholder')}
-        />
-        <button className="as-btn as-btn--primary" type="submit">
-          {t('members.search')}
-        </button>
-      </form>
-
-      <div className="as-toolbar" role="group" aria-label={t('members.filterLabel')}>
-        {FILTERS.map((filter) => (
-          <button
-            key={filter.key}
-            type="button"
-            className="as-chip"
-            aria-pressed={status === filter.status}
-            onClick={() => setStatus(filter.status)}
-          >
-            {t(`members.filters.${filter.key}`)}
+      <div className="mb-toolbar">
+        <form
+          className="mb-search"
+          onSubmit={(event) => {
+            event.preventDefault();
+            setApplied(search);
+          }}
+        >
+          <input
+            className="as-input"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder={t('members.searchPlaceholder')}
+            aria-label={t('members.searchPlaceholder')}
+          />
+          <button className="as-btn as-btn--primary" type="submit">
+            {t('members.search')}
           </button>
-        ))}
+        </form>
+
+        <div className="mb-chips" role="group" aria-label={t('members.filterLabel')}>
+          {FILTERS.map((filter) => (
+            <button
+              key={filter.key}
+              type="button"
+              className={`mb-chip${status === filter.status ? ' is-active' : ''}`}
+              aria-pressed={status === filter.status}
+              onClick={() => setStatus(filter.status)}
+            >
+              {t(`members.filters.${filter.key}`)}
+            </button>
+          ))}
+        </div>
       </div>
 
       {state.kind === 'loading' ? (
@@ -132,16 +148,24 @@ export function Members() {
         </div>
       ) : (
         <>
-          <p className="as-xs as-faint" data-testid="members-count">
-            <bdi dir="ltr">
-              {t('members.showing', {
-                shown: formatNumber(state.page.rows.length),
-                total: formatNumber(state.page.total),
-              })}
-            </bdi>
-          </p>
-          <div className="as-tablewrap">
-            <table className="as-table as-table--compact">
+          <div className="mb-count" data-testid="members-count">
+            {state.page.rows.length === state.page.total ? (
+              <>
+                <b>{formatNumber(state.page.total)}</b>
+                <span>{t('members.countLabel')}</span>
+              </>
+            ) : (
+              <span>
+                {t('members.showingShort', {
+                  shown: formatNumber(state.page.rows.length),
+                  total: formatNumber(state.page.total),
+                })}
+              </span>
+            )}
+          </div>
+
+          <div className="mb-card">
+            <table className="as-table mb-table">
               <thead>
                 <tr>
                   <th scope="col">{t('members.table.name')}</th>
@@ -157,18 +181,27 @@ export function Members() {
                 {state.page.rows.map((member) => (
                   <tr key={member.memberId}>
                     <td>
-                      {name(member.nameAr, member.nameEn)}
-                      {member.synthetic ? (
-                        <span className="as-badge as-badge--warning"> {t('members.synthetic')}</span>
-                      ) : null}
+                      <span className="mb-person">
+                        <span className={`mb-arch${member.status === 'active' ? '' : ' is-gold'}`} aria-hidden="true">
+                          {member.nameAr.trim().replace(/^[أا]\.\s*/, '').slice(0, 1)}
+                        </span>
+                        <span className="mb-person__name">{name(member.nameAr, member.nameEn)}</span>
+                        {member.synthetic ? (
+                          <span className="as-badge as-badge--warning">{t('members.synthetic')}</span>
+                        ) : null}
+                      </span>
                     </td>
                     <td>
-                      <bdi dir="ltr">{formatCode(member.scoutCode)}</bdi>
+                      <bdi dir="ltr" className="mb-code">
+                        {formatCode(member.scoutCode)}
+                      </bdi>
                     </td>
-                    <td data-col="optional">{name(member.stageNameAr, member.stageNameEn)}</td>
-                    <td>{name(member.unitNameAr, member.unitNameEn)}</td>
+                    <td data-col="optional">
+                      <span className="mb-stage">{name(member.stageNameAr, member.stageNameEn)}</span>
+                    </td>
+                    <td className="mb-unit">{name(member.unitNameAr, member.unitNameEn)}</td>
                     <td>
-                      <span className={`as-badge as-badge--${member.status === 'active' ? 'success' : 'plain'}`}>
+                      <span className={`mb-status mb-status--${member.status}`}>
                         {t(`members.status.${member.status}`)}
                       </span>
                     </td>

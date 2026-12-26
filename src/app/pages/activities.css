@@ -262,6 +262,7 @@
 .ac-cal__chip--open .ac-cal__chip-dot { background: var(--as-primary); }
 .ac-cal__chip--approved .ac-cal__chip-dot { background: var(--as-gold); }
 .ac-cal__more { font-size: 12px; font-weight: 500; color: var(--as-ink-3); }
+.ac-meter__of { color: var(--as-ink-3); }
 .ac-cal__empty {
   margin: 12px 0 0;
   padding: 10px 12px;

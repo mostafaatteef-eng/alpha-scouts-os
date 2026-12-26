@@ -294,12 +294,15 @@ export function Activities() {
                     />
                   </span>
                   <span className="ac-meter__num">
-                    {row.capacity
-                      ? t('activities.registeredOf', {
-                          registered: formatNumber(row.registered),
-                          capacity: formatNumber(row.capacity),
-                        })
-                      : formatNumber(row.registered)}
+                    {row.capacity ? (
+                      <>
+                        <bdi>{formatNumber(row.registered)}</bdi>
+                        <span className="ac-meter__of"> {t('activities.registeredOfWord')} </span>
+                        <bdi>{formatNumber(row.capacity)}</bdi>
+                      </>
+                    ) : (
+                      formatNumber(row.registered)
+                    )}
                   </span>
                 </span>
               </span>
@@ -337,12 +340,15 @@ export function Activities() {
                 <div>
                   <dt>{t('activities.cols.registered')}</dt>
                   <dd>
-                    {row.capacity
-                      ? t('activities.registeredOf', {
-                          registered: formatNumber(row.registered),
-                          capacity: formatNumber(row.capacity),
-                        })
-                      : formatNumber(row.registered)}
+                    {row.capacity ? (
+                      <>
+                        <bdi>{formatNumber(row.registered)}</bdi>
+                        <span className="ac-meter__of"> {t('activities.registeredOfWord')} </span>
+                        <bdi>{formatNumber(row.capacity)}</bdi>
+                      </>
+                    ) : (
+                      formatNumber(row.registered)
+                    )}
                   </dd>
                 </div>
               </dl>

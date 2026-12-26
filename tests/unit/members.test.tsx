@@ -63,7 +63,9 @@ describe('members registry screen', () => {
     renderPage();
     expect(await screen.findByText('أحمد علي')).toBeInTheDocument();
     expect(screen.getByText('AS-0001')).toBeInTheDocument();
-    expect(screen.getByText('عرض 1 من 1')).toBeInTheDocument();
+    // When every row fits on the page the count is the registry total; "showing 1 of 1" next to
+    // "1 member in the registry" said the same thing twice.
+    expect(screen.getByTestId('members-count')).toHaveTextContent(/1\s*عضوًا في السجل/);
     expect(screen.getByText('تجريبي')).toBeInTheDocument();
     // "نشط" appears twice by design: once as a filter chip and once as the row's status.
     expect(screen.getAllByText('نشط').length).toBe(2);

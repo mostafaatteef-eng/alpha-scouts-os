@@ -174,7 +174,10 @@
       "errorBody": "The database did not return the registry. Try again.",
       "empty": "No members yet",
       "emptyBody": "The registry is genuinely empty: no member was imported and no name was invented. Adding members arrives with the enrolment module."
-    }
+    },
+    "eyebrow": "Registry",
+    "countLabel": "members in the registry",
+    "showingShort": "Showing {{shown}} of {{total}} in the registry"
   },
   "applications": {
     "title": "Applications",
@@ -433,7 +436,8 @@
         "noSession": "Sign-in required",
         "notConfigured": "The server is not connected yet"
       }
-    }
+    },
+    "registeredOfWord": "of"
   },
   "dashboard": {
     "title": "Dashboard",

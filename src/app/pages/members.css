@@ -1,0 +1,130 @@
+/* The members registry. The kit's language at the top of the page, then a clean table: a registry
+   is read row by row, so the rows stay quiet and the identity gets the arch. */
+
+.mb-head { display: flex; flex-direction: column; }
+.mb-eyebrow { margin: 0 0 6px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: var(--as-ink-3); }
+.mb-title { margin: 0; display: flex; flex-direction: column; gap: 2px; }
+.mb-title__gold { font-size: 40px; line-height: 46px; font-weight: 600; letter-spacing: -0.01em; color: var(--as-gold-ink); }
+[data-theme="dark"] .mb-title__gold { color: var(--as-gold); }
+.mb-title__sub { font-size: 16px; line-height: 22px; font-weight: 500; color: var(--as-ink-2); max-width: 62ch; }
+.mb-squiggle { display: block; width: 260px; max-width: 55%; height: 12px; margin-block: 6px 0; }
+
+/* ---- toolbar ---- */
+.mb-toolbar {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  margin-block: 18px 12px;
+}
+.mb-search { display: flex; align-items: center; gap: 8px; flex: 1 1 280px; min-width: 0; }
+.mb-search .as-input { flex: 1 1 auto; min-width: 0; }
+.mb-chips { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin-inline-start: auto; }
+.mb-chip {
+  height: 32px; padding-inline: 12px;
+  border-radius: 999px;
+  border: 1px solid var(--as-hairline);
+  background: var(--as-surface);
+  color: var(--as-ink-2);
+  font: inherit; font-size: 14px; font-weight: 500;
+  cursor: pointer;
+}
+.mb-chip:hover { border-color: var(--as-hairline-strong); }
+.mb-chip.is-active {
+  background: var(--as-primary-soft);
+  border-color: var(--as-primary-soft-2);
+  color: var(--as-primary);
+  font-weight: 600;
+}
+.mb-chip:focus-visible { outline: 2px solid var(--as-focus); outline-offset: 2px; }
+
+/* ---- the count line ---- */
+.mb-count {
+  display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap;
+  margin-block-end: 8px;
+  font-size: 14px; font-weight: 500; color: var(--as-ink-3);
+}
+.mb-count b { font-size: 20px; line-height: 24px; font-weight: 600; color: var(--as-ink); font-variant-numeric: tabular-nums; }
+.mb-count__note { font-size: 12px; color: var(--as-ink-3); }
+
+/* ---- the table ---- */
+.mb-card {
+  background: var(--as-surface);
+  border: 1px solid var(--as-hairline);
+  border-radius: 12px;
+  box-shadow: var(--as-elev-1);
+  overflow: hidden;
+}
+.mb-table { width: 100%; border-collapse: collapse; }
+.mb-table thead th {
+  padding: 10px 16px;
+  background: var(--as-surface-2);
+  border-block-end: 1px solid var(--as-hairline);
+  font-size: 12px; font-weight: 600; color: var(--as-ink-3);
+  text-align: start;
+  white-space: nowrap;
+}
+.mb-table tbody td {
+  padding: 10px 16px;
+  border-block-end: 1px solid var(--as-line-soft);
+  font-size: 14px; color: var(--as-ink);
+  vertical-align: middle;
+}
+.mb-table tbody tr:last-child td { border-block-end: 0; }
+.mb-table tbody tr:hover td { background: var(--as-surface-2); }
+
+/* identity: the arch frames the person, as it does everywhere else in the product */
+.mb-person { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
+.mb-arch {
+  display: inline-grid; place-items: center;
+  flex: 0 0 auto;
+  width: 32px; height: 37px;
+  border-radius: 50% 50% 5px 5px / 42% 42% 0 0;
+  background: var(--as-primary);
+  color: var(--as-on-primary);
+  font-size: 14px; font-weight: 600;
+}
+.mb-arch.is-gold { background: var(--as-gold); color: var(--as-on-gold); }
+.mb-person__name { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mb-code { font-size: 13px; color: var(--as-ink-2); font-variant-numeric: tabular-nums; }
+.mb-stage {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--as-canvas-2);
+  border: 1px solid var(--as-hairline);
+  font-size: 12px; font-weight: 500; color: var(--as-ink-2);
+  white-space: nowrap;
+}
+.mb-unit { color: var(--as-ink-2); }
+
+/* status: a dot and a word, one colour per state */
+.mb-status {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 13px; font-weight: 500;
+  color: var(--as-ink-2);
+  white-space: nowrap;
+}
+.mb-status::before {
+  content: "";
+  width: 7px; height: 7px; border-radius: 999px;
+  background: var(--as-ink-3);
+}
+.mb-status--active { color: var(--as-success); }
+.mb-status--active::before { background: var(--as-success); }
+.mb-status--applicant { color: var(--as-warning); }
+.mb-status--applicant::before { background: var(--as-warning); }
+.mb-status--suspended { color: var(--as-danger); }
+.mb-status--suspended::before { background: var(--as-danger); }
+
+@media (max-width: 900px) {
+  .mb-title__gold { font-size: 30px; line-height: 36px; }
+  .mb-chips { margin-inline-start: 0; }
+  /* The stage is the first column to go: it is the one a phone reader can live without. */
+  .mb-table thead th:nth-child(3), .mb-table tbody td:nth-child(3) { display: none; }
+  .mb-table thead th, .mb-table tbody td { padding: 10px 12px; }
+}
+
+@media (max-width: 640px) {
+  /* Then the unit, so the status column is never pushed off the edge of the card. */
+  .mb-table thead th:nth-child(4), .mb-table tbody td:nth-child(4) { display: none; }
+  .mb-person__name { max-width: 42vw; }
+  .mb-card { overflow-x: auto; }
+}

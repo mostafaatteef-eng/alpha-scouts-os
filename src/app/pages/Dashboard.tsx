@@ -35,7 +35,6 @@ type State =
   | { kind: 'ready'; data: Data }
   | { kind: 'failed'; reason: 'not_configured' | 'no_session' | 'error' };
 
-const STAGE_ORDER = ['baraem', 'ashbal', 'kashafa', 'kashaf-motaqadem', 'jawala', 'zahrat', 'murshidat', 'murshidat-motaqadem', 'rowad'];
 
 export function Dashboard() {
   const { t, i18n } = useTranslation();
@@ -89,12 +88,11 @@ export function Dashboard() {
   return (
     <div className="dsh">
       <header className="dsh-head">
+        <div className="dsh-head__text">
         <p className="dsh-eyebrow">{name}</p>
         <h1 className="dsh-title">
           <span className="dsh-title__gold">{t('dashboard.title')}</span>
-          <span className="dsh-title__sub">
-            {loadedAt ? t('dashboard.updatedAt', { time: formatTime(loadedAt) }) : t('dashboard.subtitle')}
-          </span>
+          <span className="dsh-title__sub">{t('dashboard.subtitle')}</span>
         </h1>
         <svg className="dsh-squiggle" viewBox="0 0 300 12" preserveAspectRatio="none" aria-hidden="true">
           <path
@@ -106,6 +104,8 @@ export function Dashboard() {
             opacity="0.8"
           />
         </svg>
+        </div>
+        {loadedAt ? <p className="dsh-stamp">{t('dashboard.updatedAt', { time: formatTime(loadedAt) })}</p> : null}
       </header>
 
       {state.kind === 'loading' ? <p className="as-sm as-muted">{t('dashboard.states.loading')}</p> : null}
@@ -139,6 +139,15 @@ function Body({ data, arabic }: { data: Data; arabic: boolean }) {
     .sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime());
   const drafts = data.activities.filter((activity) => activity.status === 'draft');
 
+  // The order the stages are drawn in comes from the organisation tree, which is ordered by the
+  // stage's own sort_order in the database. A list of stage codes written here would go stale the
+  // moment a stage is added, renamed or reordered — and it would silently drop the ones it does
+  // not know, which is exactly how a real stage goes missing from a chart.
+  const stageOrder = new Map<string, number>();
+  for (const row of data.org.rows) {
+    if (!stageOrder.has(row.stageCode)) stageOrder.set(row.stageCode, stageOrder.size);
+  }
+
   // Distribution by stage, counted from the rows that were read. A stage with no members is not
   // drawn: an empty bar reads as zero of something that may simply not be in use.
   const byStage = new Map<string, { nameAr: string; count: number }>();
@@ -148,7 +157,7 @@ function Body({ data, arabic }: { data: Data; arabic: boolean }) {
     byStage.set(member.stageCode, entry);
   }
   const stages = [...byStage.entries()]
-    .sort((a, b) => STAGE_ORDER.indexOf(a[0]) - STAGE_ORDER.indexOf(b[0]))
+    .sort((a, b) => (stageOrder.get(a[0]) ?? Number.MAX_SAFE_INTEGER) - (stageOrder.get(b[0]) ?? Number.MAX_SAFE_INTEGER))
     .map(([, value]) => value);
   const maxStage = Math.max(1, ...stages.map((stage) => stage.count));
 
@@ -279,31 +288,31 @@ function Body({ data, arabic }: { data: Data; arabic: boolean }) {
         </section>
       </div>
 
+      {decisions.length === 0 ? (
+        <p className="dsh-allclear">{t('dashboard.todo.empty')}</p>
+      ) : (
       <section className="dsh-card dsh-panel" aria-labelledby="dsh-todo">
         <header className="dsh-panel__head">
           <h2 id="dsh-todo">{t('dashboard.todo.title')}</h2>
         </header>
-        {decisions.length === 0 ? (
-          <p className="dsh-empty">{t('dashboard.todo.empty')}</p>
-        ) : (
-          <ul className="dsh-todo">
-            {decisions.map((item) => (
-              <li key={item.key}>
-                <span className="dsh-todo__icon" aria-hidden="true">
-                  <item.icon size={16} />
-                </span>
-                <span className="dsh-todo__text">
-                  <span className="dsh-todo__title">{item.title}</span>
-                  <span className="dsh-todo__meta">{item.meta}</span>
-                </span>
-                <Link className="dsh-todo__action" to={item.to}>
-                  {item.action}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
+        <ul className="dsh-todo">
+          {decisions.map((item) => (
+            <li key={item.key}>
+              <span className="dsh-todo__icon" aria-hidden="true">
+                <item.icon size={16} />
+              </span>
+              <span className="dsh-todo__text">
+                <span className="dsh-todo__title">{item.title}</span>
+                <span className="dsh-todo__meta">{item.meta}</span>
+              </span>
+              <Link className="dsh-todo__action" to={item.to}>
+                {item.action}
+              </Link>
+            </li>
+          ))}
+        </ul>
       </section>
+      )}
 
       <p className="dsh-foot">{t('dashboard.foot')}</p>
     </>
