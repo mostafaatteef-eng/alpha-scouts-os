@@ -3,8 +3,8 @@ import { expect, test } from '@playwright/test';
 /**
  * Critical journeys that can be verified without a completed sign-in.
  * Sign-in, cross-unit isolation and the safeguarding boundary are NOT covered
- * here: they need a live database and a real session, and they are covered by
- * the database-level suite (69 checks) until the remote project is migrated.
+ * here: they require a configured test backend and authorized synthetic sessions.
+ * This suite runs on a deliberately unconfigured, isolated build; it does not certify RLS.
  */
 
 test('the login screen is Arabic, RTL, and offers Google', async ({ page }) => {
@@ -34,18 +34,24 @@ test('an empty sign-in attempt is refused by validation, not by the network', as
 });
 
 for (const [route, heading] of [
-  ['/#/admin', 'الإدارة والتنفيذيون'],
-  ['/#/leader', 'بوابة القائد'],
+    ['/#/leader', 'بوابة القائد'],
   ['/#/member', 'بوابة العضو'],
   ['/#/parent', 'بوابة الوالدين'],
 ] as const) {
-  test(`the ${route} portal renders its own heading and navigation`, async ({ page }) => {
+  test(`the ${route} portal renders its own heading without unfinished navigation links`, async ({ page }) => {
     await page.goto(route);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
-    await expect(page.getByRole('navigation')).toBeVisible();
+    await expect(page.locator('nav a')).toHaveCount(0);
     await expect(page.getByText('لم يتم توصيل الخادم بعد')).toBeVisible();
   });
 }
+
+test('the admin portal renders its current dashboard and working navigation', async ({ page }) => {
+  await page.goto('/#/admin');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('لوحة المتابعة');
+  await expect(page.getByRole('link', { name: 'الهيكل التنظيمي' }).first()).toBeVisible();
+  await expect(page.getByText('لم يتم توصيل الخادم بعد', { exact: true })).toBeVisible();
+});
 
 test('an unknown route renders the not-found page', async ({ page }) => {
   await page.goto('/#/does-not-exist');
@@ -62,30 +68,31 @@ test('the language switch flips direction and the theme switch applies dark mode
 
 test('the organisational screen states its real condition and shows no invented figures', async ({ page }) => {
   await page.goto('/#/admin/organization');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('الهيكل التنظيمي');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('الخادم غير موصول');
   // Either there is no backend in this build, or there is one and no session: both are
   // reported honestly. What must never appear is a summary of numbers that came from nowhere.
-  await expect(page.getByText(/الخادم غير موصول|يلزم تسجيل الدخول|لا توجد منظمة مسجّلة/)).toBeVisible();
+  await expect(page.locator('.og-state--card')).toContainText('الشاشة لا ترسم مخططًا وهميًا');
   await expect(page.getByTestId('org-summary')).toHaveCount(0);
 });
 
 test('the organisational screen is reachable from the admin navigation', async ({ page }) => {
   await page.goto('/#/admin');
   await page.getByRole('link', { name: 'الهيكل التنظيمي' }).first().click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('الهيكل التنظيمي');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('الخادم غير موصول');
 });
 
 test('the members registry reports its real state and invents no names', async ({ page }) => {
   await page.goto('/#/admin/members');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('سجل الأعضاء');
-  await expect(page.getByText(/الخادم غير موصول|يلزم تسجيل الدخول|لا يوجد أعضاء بعد/)).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('سجل الأعضاء');
+  await expect(page.getByText('الخادم غير موصول', { exact: true })).toBeVisible();
   await expect(page.getByTestId('members-count')).toHaveCount(0);
 });
 
-test('the applications screen offers counter entry and no public form', async ({ page }) => {
+test('the applications screen reports an unavailable backend without a submission form', async ({ page }) => {
   await page.goto('/#/admin/applications');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('طلبات الانضمام');
-  await expect(page.getByText(/الخادم غير موصول|يلزم تسجيل الدخول/)).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('طلبات الانضمام');
+  await expect(page.getByText('الخادم غير موصول', { exact: true })).toBeVisible();
+  await expect(page.locator('form')).toHaveCount(0);
 });
 
 test('a protected route without a session asks for sign-in instead of claiming 404', async ({ page }) => {
@@ -98,6 +105,7 @@ test('a protected route without a session asks for sign-in instead of claiming 4
 
 test('the admin dashboard measures its state instead of printing a permanent FAIL card', async ({ page }) => {
   await page.goto('/#/admin');
-  await expect(page.getByTestId('stage-note')).toBeVisible();
+  await expect(page.getByText('لم يتم توصيل الخادم بعد', { exact: true })).toBeVisible();
+  await expect(page.locator('.dsh-kpis')).toHaveCount(0);
   await expect(page.getByText('قاعدة البيانات غير متحقق منها')).toHaveCount(0);
 });
