@@ -15,7 +15,10 @@ export const NO_ORG_WRITES: Pick<
     return {
       ok: true,
       chart: { organization: null, sections: [] },
-      capabilities: { canCreate: false, canArchive: false, canAssign: false, canUpdate: false },
+      capabilities: {
+        canCreate: false, canArchive: false, canAssign: false, canUpdate: false,
+        archive: () => false, assign: () => false, update: () => false,
+      },
     };
   },
   async createUnit() {

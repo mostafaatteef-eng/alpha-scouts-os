@@ -24,7 +24,8 @@
     "applications": "Applications",
     "activation": "Activation codes",
     "appointments": "Appointments",
-    "media": "Media"
+    "media": "Media",
+    "configuration": "Configuration"
   },
   "page": {
     "title": "Dashboard",
@@ -500,6 +501,11 @@
         "generic": "The save did not happen — try again",
         "noSession": "Sign-in required",
         "notConfigured": "The server is not connected yet"
+      },
+      "kindSource": {
+        "not_published": "You are seeing the default list: the configuration has not been published yet.",
+        "error": "You are seeing the default list: reading the configuration failed.",
+        "not_configured": "You are seeing the default list: this build has no database connection."
       }
     },
     "registeredOfWord": "of"
@@ -685,7 +691,8 @@
       "save": "Save",
       "saving": "Saving…",
       "cancel": "Cancel",
-      "dateFormat": "Year-month-day, e.g."
+      "dateFormat": "Year-month-day, e.g.",
+      "outOfScope": "You do not hold the permission to appoint in this scope. Choose a scope you hold, or ask for a grant on it."
     },
     "scope": {
       "organization": "Whole organisation",
@@ -851,5 +858,117 @@
     "action": "Go to sign in",
     "timeout": "The session did not arrive in time. The code may have expired.",
     "notConfigured": "The identity provider is not configured in this build."
+  },
+  "config": {
+    "eyebrow": "Configuration",
+    "title": "Activity types",
+    "subtitle": "The list a leader chooses from when creating an activity. Changing it here reaches the form without a new release of the product.",
+    "states": {
+      "loading": "Reading the configuration…",
+      "noSession": "The session ended. Sign in again to see the configuration.",
+      "forbidden": "This account does not edit configuration. If it should, the permission has to be granted to it.",
+      "notConfigured": "This build has no database, so there is no configuration to read.",
+      "error": "Reading the configuration failed.",
+      "goToSignIn": "Sign in",
+      "why": {
+        "no_session": "The page needs a session to know who is changing what.",
+        "forbidden": "The page needs the propose or publish configuration permission.",
+        "not_configured": "This build has no database connection.",
+        "error": "The server returned an error. Reload the page."
+      }
+    },
+    "active": {
+      "title": "In effect now",
+      "badge": "Published version",
+      "badgeNone": "Nothing published",
+      "revision": "Revision",
+      "publishedAt": "Published",
+      "reason": "Change reason",
+      "none": "No published list",
+      "noneBody": "The form shows the default list that ships with the product (trip, camp, meeting, service, training, other) and tells the person it is the default. The first version you publish here replaces it."
+    },
+    "items": {
+      "order": "Order",
+      "labelAr": "Arabic name",
+      "labelEn": "English name",
+      "code": "Code",
+      "enabled": "Shown?",
+      "on": "Shown",
+      "off": "Hidden",
+      "disabled": "Hidden"
+    },
+    "actions": {
+      "propose": "New version",
+      "publish": "Publish",
+      "publishLatest": "Publish latest",
+      "rollback": "Restore",
+      "cancel": "Cancel",
+      "save": "Save as version",
+      "saving": "Saving…"
+    },
+    "editor": {
+      "title": "New version",
+      "hint": "Edit the list as you want it to appear in the form. Saving creates a new version in the validated state; it reaches people only when you publish it.",
+      "add": "Add a type",
+      "remove": "Remove this type",
+      "up": "Move up",
+      "down": "Move down",
+      "reason": "Change reason",
+      "reasonHint": "Required: a version without a reason cannot be explained later.",
+      "saveNote": "Saving is not publishing. The form keeps reading what is published until you publish the new version.",
+      "errors": {
+        "empty": "The list is empty. It needs at least one type.",
+        "labelAr": "Every type needs an Arabic name.",
+        "code": "A code starts with a lowercase letter, then lowercase letters, digits or _.",
+        "duplicate": "The code {{code}} is used more than once.",
+        "sort": "Order must be a number.",
+        "reason": "Write the change reason."
+      }
+    },
+    "history": {
+      "title": "Version history",
+      "count": "{{count}} versions · {{published}} published",
+      "revision": "Revision",
+      "change": "What changed",
+      "reason": "Reason",
+      "status": "Status",
+      "publishedAt": "Published",
+      "actions": "Actions",
+      "active": "In effect",
+      "none": "No versions yet.",
+      "first": "First version",
+      "added": "added: {{list}}",
+      "removed": "removed: {{list}}",
+      "renamed": "renamed: {{list}}",
+      "toggled": "visibility: {{list}}",
+      "reordered": "order changed",
+      "same": "same content as the one before",
+      "on": "shown",
+      "off": "hidden"
+    },
+    "status": {
+      "draft": "Draft",
+      "validated": "Validated",
+      "in_review": "In review",
+      "approved": "Approved",
+      "published": "Published",
+      "superseded": "Superseded",
+      "archived": "Archived",
+      "rejected": "Rejected"
+    },
+    "rollback": {
+      "title": "Restore an earlier version",
+      "body": "This creates a new version with the content of revision {{revision}} and publishes it. The versions after it stay in the history as they are.",
+      "reason": "Reason for restoring",
+      "confirm": "Restore and publish",
+      "cancel": "Cancel"
+    },
+    "readOnly": "You cannot change configuration, so there is no propose button here.",
+    "readOnlyPublish": "You can propose a version; publishing needs the publish configuration permission.",
+    "notices": {
+      "proposed": "The version is saved and waiting to be published.",
+      "published": "The version is published, and the form reads from it now.",
+      "rolledBack": "The restore was published as a new version."
+    }
   }
 }

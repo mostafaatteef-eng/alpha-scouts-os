@@ -1,3 +1,76 @@
+# CHANGELOG.md — ALPHA SCOUTS OS (ASOS)
+
+## 2026-12-26 — the form reads the configuration, and the configuration has a screen
+
+- **The activity form reads `config_value('activity', 'activity_types')`** instead of a constant in the
+  component, and says which list it is showing. `not_published`, `error` and `not_configured` are three
+  different sentences above the list, because they are three different situations with three different next
+  steps; `published` shows nothing, since there is nothing to explain.
+- **A kind already stored on a draft is never hidden.** The published list governs what a *new* activity may
+  choose from; a draft holding a kind the organisation has since disabled or dropped still shows it. Hiding it
+  would rewrite the record on the next save, which is the opposite of what a configuration change should do.
+  `withStoredKind` is that rule, and it is tested for the disabled case and the removed case separately.
+- **`/admin/configuration` is the screen that changes it.** It shows the version in effect with its revision,
+  publication time and reason, the list in the order people see it, the full history with what each revision
+  changed against the one before it, and two actions: propose a version and publish one. Publishing is a
+  button only for a holder of `configuration.publish`; a propose-only user sees the same screen with no
+  publish button at all rather than a button that always fails. Rolling back is presented as what it is: a
+  new revision carrying the old payload, published, with the versions after it left in the history.
+- **The change summary is computed from the two payloads**, not stored: added, removed, renamed, reordered,
+  shown or hidden. A revision that changed nothing says so.
+- **No author name is shown.** The version rows carry `author_id` and `approved_by`, and there is no profiles
+  read wired to turn those into names; printing a UUID, or a name guessed from it, would both be worse than
+  leaving it out. That is the one thing this screen is missing.
+
+## 2026-12-26 — activity types become configuration (0044)
+
+- **The six types are a published configuration**, same codes and order as the array that was in the form.
+  `0044` seeds them when an organisation exists; `supabase/seed.sql` carries the same payload for a database
+  whose organisation is created later. Both are guarded and idempotent: an existing definition is never
+  overwritten, and a version waiting for an approver is published on a later run rather than duplicated.
+- **No activity row is read or written.** An activity whose stored `kind` is not in the list keeps its own
+  text — checked by storing one (`jamboree`) and reading it back.
+- **The approver is decided in the same statement, and it is a real one.** `config_published_needs_approver`
+  is checked at insert time, not deferred, so the row is inserted either as `published` with the actual holder
+  of `configuration.publish` and `published_at`, or as `validated` with no approver at all — never published
+  with a placeholder, and never fixed by a second statement that would not run.
+- **The three branches are tested as three cases**, on the path production takes rather than the one the
+  harness finds easy: no organisation → nothing is created; organisation and a configuration administrator →
+  published with that administrator as approver and readable through `config_value`; no holder of
+  `configuration.publish` → stored as validated, not served, waiting for an administrator to publish it.
+
+## 2026-12-26 — the configuration store (0043)
+
+- **`configuration_definitions` / `configuration_versions`**: a definition per (organisation, domain, key) and
+  a series of versions with a status, a reason, an author and an approver. Publishing moves
+  `active_version_id`, supersedes the previous version and writes the audit row in one transaction, behind a
+  row lock — the second of two simultaneous publishes is refused because the version it holds has already
+  been superseded.
+- **Propose and publish are separate permissions** (`configuration.propose`, `configuration.publish`), held by
+  a new `config_admin` role **only**. No leadership role carries them, `admin` included: the current
+  administrator receives `config_admin` as an explicit assignment — a data row that is visible in the roles
+  screen and can be revoked without touching the rest of their authority. `requires_approval` on a definition adds a
+  four-eyes rule per domain as data: with it on, the author cannot publish their own change.
+- **Rollback is a publish**, not a delete: the earlier payload becomes a new revision that supersedes the
+  current one, and the reason is recorded.
+- **Payload validation is explicit code** (`app.validate_config_payload`) keyed by `value_type`, so a
+  configuration cannot gain a dependency to validate itself. A payload that does not match is refused before
+  it is stored as valid.
+- `app.config_value(domain, key)` returns the published payload only — never a draft — and is the runtime
+  read every screen will use.
+- **The shape of a list item is enforced**, and every type test is written so a NULL means *refused*: a
+  missing `items` key, `items` that is not an array, an empty list, a duplicate `code`, a code that is not
+  lowercase letters/digits/underscores (checked on the raw value that gets stored, so `' trip '` fails), a
+  `code` or `label_ar` that is not JSON text, a `sort` that is not a number, an `enabled` that is not a
+  boolean, and a payload that is not an object are each refused with `22023`. `sort` and `enabled` are
+  optional — absent is fine, an explicit `null` is not.
+- **A payload is judged by the definition's registered `value_type`**, not by the type the caller claims: a
+  proposal that declares a different type is refused, so a `list` can never be validated as plain `json`.
+- **The separation test proves separation.** The proposer fixture holds `configuration.propose` and not
+  `configuration.publish`; a genuinely different draft is proposed by that account; the refusal is checked for
+  SQLSTATE `42501` specifically; and `active_version_id` is compared before and after, with the status of both
+  versions read back — a refused publish leaves the draft a draft and the active version published.
+
 ## 2026-12-26 — scoped permissions (phase A), and two permission defects (migrations 0041, 0042)
 
 - **`my_permission_scopes()` (0042)** returns `(permission_code, scope_type, scope_id, source)`; the old
@@ -166,8 +239,6 @@
   leaves a gap or an overlap between stages, or changes the band.
 - `verify-schema.mjs` loads `supabase/seed.sql` on top of the migrations, so the reference
   configuration is proven to apply and its values are asserted (200 checks, was 187).
-
-# CHANGELOG.md — ALPHA SCOUTS OS (ASOS)
 
 Format follows Keep a Changelog. Versions are stages; the project is pre-release and has no application code yet.
 

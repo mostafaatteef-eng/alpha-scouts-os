@@ -1,6 +1,14 @@
 import { useEffect, useState } from 'react';
 import { ActivityForm } from './ActivityForm';
 import { setActivityWriter, type ActivityWriter, type UnitOption } from '../../core/activities/writes';
+import {
+  FALLBACK_ACTIVITY_TYPES,
+  setConfigRepository,
+  type ConfigRead,
+  type ConfigRepository,
+  type ConfigSource,
+} from '../../core/config';
+import { harnessFlag } from './harnessFlag';
 
 /**
  * Development harness for the create-activity form.
@@ -29,13 +37,44 @@ const STUB: ActivityWriter = {
   },
 };
 
+/**
+ * The harness also fixes the configuration read, because the notice above the list depends on it and a build
+ * with no backend would always show the "no database" one. `?source=not_published` renders the other state.
+ */
+function configFixture(source: ConfigSource): ConfigRepository {
+  return {
+    isConfigured: true,
+    async activityTypes(): Promise<ConfigRead> {
+      return { items: FALLBACK_ACTIVITY_TYPES, source };
+    },
+    async admin() {
+      return { ok: false as const, reason: 'forbidden' as const, messageKey: 'config.states.forbidden' };
+    },
+    async propose() {
+      return { ok: false as const, reason: 'forbidden' as const, message: 'config.writes.forbidden' };
+    },
+    async publish() {
+      return { ok: false as const, reason: 'forbidden' as const, message: 'config.writes.forbidden' };
+    },
+    async rollback() {
+      return { ok: false as const, reason: 'forbidden' as const, message: 'config.writes.forbidden' };
+    },
+  };
+}
+
 export function ActivityFormPreview() {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
+    const wanted = harnessFlag('source');
+    const source: ConfigSource = wanted === 'not_published' || wanted === 'error' ? wanted : 'published';
     setActivityWriter(STUB);
+    setConfigRepository(configFixture(source));
     setReady(true);
-    return () => setActivityWriter(null);
+    return () => {
+      setActivityWriter(null);
+      setConfigRepository(null);
+    };
   }, []);
 
   // The harness has no application shell around it, so it supplies the page padding the shell

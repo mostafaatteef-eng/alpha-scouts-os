@@ -7,7 +7,7 @@
  */
 import { getSupabaseClient } from '../supabase/client';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
-import { getPermissionRepository } from '../permissions';
+import { getPermissionRepository, type PermissionScope } from '../permissions';
 
 export type StageGender = 'male' | 'female' | 'mixed';
 export type PositionLevel = 'organization' | 'section' | 'unit';
@@ -93,10 +93,18 @@ export interface OrgChartSnapshot {
  * database would accept it. A button that fails with 403 is not a permission model.
  */
 export interface OrgCapabilities {
+  /** Screen-level questions: "may they do this anywhere?". */
   canCreate: boolean;
   canArchive: boolean;
   canAssign: boolean;
   canUpdate: boolean;
+  /**
+   * Node-level questions. A post held on one unit is not a post held everywhere, so a screen that draws
+   * many nodes asks about each one instead of borrowing a single answer for the whole chart.
+   */
+  archive(scope: PermissionScope): boolean;
+  assign(scope: PermissionScope): boolean;
+  update(scope: PermissionScope): boolean;
 }
 
 export type ChartResult =
@@ -286,6 +294,9 @@ export class SupabaseOrgRepository implements OrgRepository {
       canArchive: permissions.canAnywhere('organization.archive'),
       canAssign: permissions.canAnywhere('organization.assign'),
       canUpdate: permissions.canAnywhere('organization.update'),
+      archive: (scope) => permissions.can('organization.archive', scope),
+      assign: (scope) => permissions.can('organization.assign', scope),
+      update: (scope) => permissions.can('organization.update', scope),
     };
 
     const sections = new Map<string, ChartSection>();
@@ -371,6 +382,9 @@ export class SupabaseOrgRepository implements OrgRepository {
 }
 
 const NO_CAPABILITIES: OrgCapabilities = {
+  archive: () => false,
+  assign: () => false,
+  update: () => false,
   canCreate: false,
   canArchive: false,
   canAssign: false,

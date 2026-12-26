@@ -314,3 +314,9 @@
   .af-kinds { grid-template-columns: minmax(0, 1fr); }
   .af-foot__end { flex: 1; justify-content: flex-end; }
 }
+
+/* Which list the person is choosing from: the organisation's, or the one that ships with the product. */
+.af-source { margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--as-hairline);
+  background: var(--as-warn-soft, #fdf1d8); color: var(--as-ink); font-size: 13px; line-height: 19px; }
+.af-source--not_configured, .af-source--error { background: var(--as-warn-soft, #fdf1d8); }
+.af-source--not_published { background: var(--as-primary-soft); }

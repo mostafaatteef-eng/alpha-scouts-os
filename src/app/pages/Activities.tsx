@@ -16,7 +16,7 @@ import './activities.css';
 type ViewState =
   | { kind: 'loading' }
   | { kind: 'failed'; reason: ActivitiesFailureReason; messageKey: string }
-  | { kind: 'ready'; page: ActivitiesPage };
+  | { kind: 'ready'; page: ActivitiesPage; canCreate: boolean };
 
 type ViewMode = 'list' | 'cards' | 'calendar';
 
@@ -137,7 +137,7 @@ export function Activities() {
       if (!alive) return;
       setState(
         result.ok
-          ? { kind: 'ready', page: result.page }
+          ? { kind: 'ready', page: result.page, canCreate: result.canCreate }
           : { kind: 'failed', reason: result.reason, messageKey: result.messageKey },
       );
     });
@@ -148,6 +148,7 @@ export function Activities() {
 
   const arabic = i18n.language !== 'en';
   const rows = state.kind === 'ready' ? state.page.rows : [];
+  const canCreate = state.kind === 'ready' && state.canCreate;
   const total = state.kind === 'ready' ? state.page.total : 0;
 
   const counts = useMemo(() => {
@@ -184,12 +185,14 @@ export function Activities() {
           />
         </svg>
         </div>
-        <div className="atv-head__actions">
-          <button type="button" className="as-btn as-btn--primary" onClick={() => navigate('/admin/activities/new')}>
-            <Plus size={16} aria-hidden="true" />
-            {t('activities.form.actions.newActivity')}
-          </button>
-        </div>
+        {canCreate && (
+          <div className="atv-head__actions">
+            <button type="button" className="as-btn as-btn--primary" onClick={() => navigate('/admin/activities/new')}>
+              <Plus size={16} aria-hidden="true" />
+              {t('activities.form.actions.newActivity')}
+            </button>
+          </div>
+        )}
       </div>
 
       <div className="atv-toolbar">
@@ -240,10 +243,12 @@ export function Activities() {
         <div className="atv-empty">
           <div className="atv-empty__title">{t('activities.states.empty')}</div>
           <p className="atv-empty__body">{t('activities.states.emptyBody')}</p>
-          <button type="button" className="as-btn as-btn--primary" onClick={() => navigate('/admin/activities/new')}>
-            <Plus size={16} aria-hidden="true" />
-            {t('activities.form.actions.newActivity')}
-          </button>
+          {canCreate && (
+            <button type="button" className="as-btn as-btn--primary" onClick={() => navigate('/admin/activities/new')}>
+              <Plus size={16} aria-hidden="true" />
+              {t('activities.form.actions.newActivity')}
+            </button>
+          )}
         </div>
       ) : null}
 

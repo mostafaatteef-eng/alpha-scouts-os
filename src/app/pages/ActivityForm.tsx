@@ -1,4 +1,11 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import {
+  FALLBACK_ACTIVITY_TYPES,
+  getConfigRepository,
+  withStoredKind,
+  type ConfigItem,
+  type ConfigSource,
+} from '../../core/config';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -43,6 +50,12 @@ const KINDS = [
   { value: 'training', icon: GraduationCap },
   { value: 'other', icon: Sparkles },
 ] as const;
+
+/** The icon for a kind is a presentation detail, so it stays in code while the list itself is configuration.
+ *  A kind the product has never heard of still gets an icon rather than an empty cell. */
+const KIND_ICONS: Record<string, (typeof KINDS)[number]['icon']> = Object.fromEntries(
+  KINDS.map(({ value, icon }) => [value, icon]),
+) as Record<string, (typeof KINDS)[number]['icon']>;
 
 interface FormState {
   kind: string;
@@ -151,7 +164,6 @@ export function ActivityForm() {
   const navigate = useNavigate();
   const writer = getActivityWriter();
   const arabic = i18n.language !== 'en';
-
   const [step, setStep] = useState(0);
   const [form, setForm] = useState<FormState>(EMPTY);
   const [errors, setErrors] = useState<Errors>({});
@@ -161,7 +173,28 @@ export function ActivityForm() {
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<{ kind: 'ok' | 'error'; text: string; detail?: string } | null>(null);
+  // The list of kinds is configuration, not code. The constant below is the fallback, and the screen says
+  // which of the two it is looking at: a person choosing a type should know whether they are seeing the
+  // organisation's list or the one that ships with the product.
+  const [kindItems, setKindItems] = useState<ConfigItem[]>(FALLBACK_ACTIVITY_TYPES);
+  const [kindSource, setKindSource] = useState<ConfigSource>('not_configured');
+
+  useEffect(() => {
+    let alive = true;
+    void getConfigRepository()
+      .activityTypes()
+      .then((read) => {
+        if (!alive) return;
+        setKindItems(read.items);
+        setKindSource(read.source);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
   const [created, setCreated] = useState<{ id: string; status: ActivityStatus } | null>(null);
+
+  const visibleKinds = useMemo(() => withStoredKind(kindItems, form.kind), [kindItems, form.kind]);
 
   useEffect(() => {
     let alive = true;
@@ -359,8 +392,14 @@ export function ActivityForm() {
           <div className="af-panel__body">
             {stepKey === 'kind' ? (
               <>
+                {kindSource !== 'published' && (
+                  <p className={`af-source af-source--${kindSource}`} role="status">
+                    {t(`activities.form.kindSource.${kindSource}`)}
+                  </p>
+                )}
                 <div className="af-kinds" role="radiogroup" aria-label={t('activities.form.fields.kind')}>
-                  {KINDS.map(({ value, icon: Icon }) => {
+                  {visibleKinds.map(({ code: value, labelAr, labelEn }) => {
+                    const Icon = KIND_ICONS[value] ?? Sparkles;
                     const active = form.kind === value;
                     return (
                       <button
@@ -374,8 +413,10 @@ export function ActivityForm() {
                         <span className="af-kind__icon" aria-hidden="true">
                           <Icon size={18} />
                         </span>
-                        <span className="af-kind__name">{t(`activities.form.kinds.${value}`)}</span>
-                        <span className="af-kind__hint">{t(`activities.form.kindHints.${value}`)}</span>
+                        <span className="af-kind__name">
+                          {(arabic ? labelAr : labelEn || labelAr) || t(`activities.form.kinds.${value}`, { defaultValue: value })}
+                        </span>
+                        <span className="af-kind__hint">{t(`activities.form.kindHints.${value}`, { defaultValue: '' })}</span>
                       </button>
                     );
                   })}

@@ -148,3 +148,58 @@ on conflict (organization_id, classification) do nothing;
 insert into configuration (key, value)
 values ('rejected_application_retention_months', '{"mode": "indefinite", "months": null}'::jsonb)
 on conflict (key) do nothing;
+
+
+-- ---------------------------------------------------------------- activity types as configuration
+-- The same six types 0044 writes, for a database whose organisation is created after the migrations. Same rule
+-- for the approver: a real holder of configuration.publish, or the version waits as validated. Guarded so it
+-- can never overwrite a published definition an administrator has since changed.
+do $$
+declare
+  v_org uuid;
+  v_approver uuid;
+  v_definition_id uuid;
+  v_version_id uuid;
+begin
+  select id into v_org from organizations order by created_at limit 1;
+  if v_org is null then return; end if;
+
+  select id into v_definition_id from configuration_definitions
+  where organization_id = v_org and domain = 'activity' and config_key = 'activity_types';
+  if v_definition_id is not null then return; end if;
+
+  select ur.user_id into v_approver
+  from user_roles ur
+  join role_permissions rp on rp.role_code = ur.role_code
+  where rp.permission_code = 'configuration.publish'
+    and ur.scope_type = 'organization'
+  order by ur.user_id
+  limit 1;
+
+  insert into configuration_definitions (organization_id, domain, config_key, value_type)
+  values (v_org, 'activity', 'activity_types', 'list')
+  returning id into v_definition_id;
+
+  insert into configuration_versions (
+    definition_id, revision, payload, status, change_reason, approved_by, published_at, effective_from
+  ) values (
+    v_definition_id, 1, jsonb_build_object('items', jsonb_build_array(
+      jsonb_build_object('code','trip','label_ar','رحلة','label_en','Trip','sort',10,'enabled',true),
+      jsonb_build_object('code','camp','label_ar','معسكر','label_en','Camp','sort',20,'enabled',true),
+      jsonb_build_object('code','meeting','label_ar','اجتماع','label_en','Meeting','sort',30,'enabled',true),
+      jsonb_build_object('code','service','label_ar','خدمة','label_en','Service','sort',40,'enabled',true),
+      jsonb_build_object('code','training','label_ar','تدريب','label_en','Training','sort',50,'enabled',true),
+      jsonb_build_object('code','other','label_ar','أخرى','label_en','Other','sort',60,'enabled',true)
+    )),
+    case when v_approver is null then 'validated'::app.config_status else 'published'::app.config_status end,
+    'القائمة الست الأصلية كما كانت في الكود',
+    v_approver,
+    case when v_approver is null then null else now() end,
+    now()
+  )
+  returning id into v_version_id;
+
+  if v_approver is not null then
+    update configuration_definitions set active_version_id = v_version_id where id = v_definition_id;
+  end if;
+end $$;

@@ -51,6 +51,10 @@ for (const f of files) {
   }
 }
 
+// Captured before any fixture exists: with no organisation, 0044 must create nothing. The branch is asserted
+// later, in the activity-types block, so the early return is tested as its own case.
+const configDefinitionsAfterMigrations = (await q(`select count(*)::int n from configuration_definitions`))[0].n;
+
 // The seed is what ships as reference configuration, so it has to load on top of the migrations.
 // It is idempotent (every insert is guarded), which this also proves.
 try {
@@ -109,6 +113,9 @@ for (const r of ['admin', 'leader', 'member', 'parent', 'finance', 'safety']) {
   await q(`insert into roles (code,name_ar,name_en) values ($1,$1,$1) on conflict do nothing`, [r]);
 }
 await q(`insert into user_roles (user_id,role_code,scope_type) values ($1,'admin','organization')`, [admin]);
+// The migration assigns config_admin to whoever holds admin at the time it runs. The test users are created
+// after the migrations, so the same assignment is made here, exactly as it would be on the deployed project.
+await q(`insert into user_roles (user_id,role_code,scope_type) values ($1,'config_admin','organization') on conflict do nothing`, [admin]);
 await q(`insert into user_roles (user_id,role_code,scope_type,scope_id) values ($1,'leader','unit',$2)`, [leaderA, uA]);
 await q(`insert into user_roles (user_id,role_code,scope_type) values ($1,'finance','organization')`, [finance]);
 await q(`insert into user_roles (user_id,role_code,scope_type) values ($1,'parent','organization')`, [parent]);
@@ -1548,6 +1555,252 @@ check('permissions: the appointment grant is reported at the unit it was appoint
 const disagreement = await asUser(apptOnly, async () =>
   (await q(`select count(*)::int n from public.my_permissions() p where not app.has_permission(p.permission_code, null)`))[0].n);
 check('permissions: the list never reports a permission the server refuses', disagreement === 0, String(disagreement));
+
+
+// ---------------------------------------------------------------- 0043: configuration store
+// A configuration editor who may propose but not publish, and an administrator who may do both.
+// A proposer holds configuration.propose and NOT configuration.publish. Giving it the config_admin role
+// would have made the separation test prove nothing: that role carries both permissions.
+await q(`insert into roles (code, name_ar, name_en, is_system) values ('config_proposer','مقترح إعدادات','Configuration proposer',true) on conflict do nothing`);
+await q(`insert into role_permissions (role_code, permission_code) values ('config_proposer','configuration.propose') on conflict do nothing`);
+const configEditor = await makeUser('config.editor@asos.test');
+await q(`insert into user_roles (user_id, role_code, scope_type) values ($1,'config_proposer','organization') on conflict do nothing`, [configEditor]);
+const editorHolds = await asUser(configEditor, async () => (await q(`select
+    app.has_permission('configuration.propose') as propose,
+    app.has_permission('configuration.publish') as publish`))[0]);
+check('configuration: no leadership role carries a configuration permission',
+  (await q(`select count(*)::int n from role_permissions
+    where permission_code like 'configuration.%'
+      and role_code in ('admin','leader','member','parent','finance','safety','gsl','unit_leader','activity_lead')`))[0].n === 0);
+check('configuration: the administrator holds the configuration role as an assignment, not as a permission of admin',
+  (await q(`select count(*)::int n from user_roles where user_id = $1 and role_code = 'config_admin'`, [admin]))[0].n === 1);
+
+check('configuration: the proposer fixture holds propose and not publish',
+  editorHolds.propose === true && editorHolds.publish === false, JSON.stringify(editorHolds));
+
+const activityTypesPayload = { items: [ { code: 'trip', label_ar: 'رحلة', label_en: 'Trip', sort: 10, enabled: true } ] };
+const draft = await asUser(admin, async () =>
+  (await q(`select public.propose_configuration('activity','config_probe',$1,'بداية',$2) as id`, [activityTypesPayload, 'list']))[0].id);
+
+check('configuration: a valid payload is stored as a validated version',
+  (await q(`select status::text as s from configuration_versions where id = $1`, [draft]))[0].s === 'validated');
+
+let invalidRefused = 'accepted';
+try { await asUser(admin, async () => { await q(`select public.propose_configuration('activity','bad_list',$1,'شكل غلط','list')`, [{ items: [{ code: 'x' }] }]); }); }
+catch { invalidRefused = 'refused'; }
+check('configuration: a payload that does not match its value type is refused before it is stored', invalidRefused === 'refused', invalidRefused);
+
+// A refusal only counts when it is the refusal we meant: a syntax error or a missing column is not a pass.
+async function refusedWith(label, sql, params, expectedCode) {
+  try {
+    await asUser(admin, async () => { await q(sql, params); });
+    check(label, false, 'statement unexpectedly succeeded');
+  } catch (e) {
+    check(label, e.code === expectedCode, `sqlstate ${e.code ?? 'none'}: ${String(e.message).slice(0, 60)}`);
+  }
+}
+
+// the shape of a list item is enforced, not assumed — and a missing key is a refusal, not a pass
+for (const [label, bad] of [
+  ['a duplicate code', { items: [{ code: 'trip', label_ar: 'رحلة' }, { code: 'trip', label_ar: 'رحلة تانية' }] }],
+  ['a code that is not lowercase', { items: [{ code: 'Weekly', label_ar: 'أسبوعي' }] }],
+  ['a sort that is text', { items: [{ code: 'trip', label_ar: 'رحلة', sort: '10' }] }],
+  ['a blank Arabic label', { items: [{ code: 'trip', label_ar: '   ' }] }],
+  ['an items key that is missing', { not_items: [] }],
+  ['items that is not an array', { items: { code: 'trip' } }],
+  ['an empty items array', { items: [] }],
+  ['an item with no code', { items: [{ label_ar: 'رحلة' }] }],
+  ['an item with no Arabic label', { items: [{ code: 'trip' }] }],
+  ['a code that is not text', { items: [{ code: 7, label_ar: 'رحلة' }] }],
+  ['an enabled that is not a boolean', { items: [{ code: 'trip', label_ar: 'رحلة', enabled: 'yes' }] }],
+  ['items that is explicitly null', { items: null }],
+  ['a sort that is explicitly null', { items: [{ code: 'trip', label_ar: 'رحلة', sort: null }] }],
+  ['an enabled that is explicitly null', { items: [{ code: 'trip', label_ar: 'رحلة', enabled: null }] }],
+  ['a label_ar that is explicitly null', { items: [{ code: 'trip', label_ar: null }] }],
+  ['a code that is explicitly null', { items: [{ code: null, label_ar: 'رحلة' }] }],
+  ['a label_ar with surrounding spaces', { items: [{ code: 'trip', label_ar: ' رحلة ' }] }],
+  ['a code with surrounding spaces', { items: [{ code: ' trip', label_ar: 'رحلة' }] }],
+]) {
+  await refusedWith(`configuration: ${label} is refused with 22023`,
+    `select public.propose_configuration('activity','shape_probe',$1,$2,'list')`, [bad, label], '22023');
+}
+
+// a payload that is not an object at all
+for (const [label, bad, code] of [
+  ['a payload that is an array', [], '22023'],
+  ['a payload that is a JSON string', '"x"', '22023'],
+  ['a null payload', null, '22023'],
+  // Not our function's refusal: Postgres refuses to cast this to jsonb before the function is called, and
+  // the test says so rather than pretending the function handled it.
+  ['a payload that is not parseable as JSON', 'x', '22P02'],
+]) {
+  await refusedWith(`configuration: ${label} is refused (${code})`,
+    `select public.propose_configuration('activity','shape_probe',$1,$2,'list')`, [bad, label], code);
+}
+
+// an existing definition has a registered type; a proposal that claims another type is refused
+await refusedWith('configuration: a payload claiming a different type than the definition is refused',
+  `select public.propose_configuration('activity','config_probe',$1,'نوع مختلف','json')`,
+  [{ items: [{ code: 'trip', label_ar: 'رحلة' }] }], '22023');
+
+// publishing moves the active version, and the runtime read is the published payload only
+await asUser(admin, async () => { await q(`select public.publish_configuration($1)`, [draft]); });
+const activeRead = await asUser(admin, async () => (await q(`select public.config_value('activity','config_probe') as v`))[0].v);
+// jsonb does not preserve key order, so the comparison is on the values that matter, not on a string.
+const activeItems = activeRead?.items ?? [];
+check('configuration: the runtime read returns the published payload',
+  activeItems.length === 1 && activeItems[0].code === 'trip' && activeItems[0].label_ar === 'رحلة',
+  JSON.stringify(activeRead));
+
+// propose-only cannot publish: refused in the database, not in a screen
+// A genuinely different draft, proposed by the propose-only account, and a publish attempt on it. The test
+// then compares the state before and after: the active version id, and the status of both versions.
+const editorDraft = await asUser(configEditor, async () =>
+  (await q(`select public.propose_configuration('activity','config_probe',$1,'مسودة المقترح','list') as id`,
+    [{ items: [{ code: 'trip', label_ar: 'رحلة', label_en: 'Trip', sort: 10, enabled: true },
+               { code: 'camp', label_ar: 'معسكر', label_en: 'Camp', sort: 20, enabled: true }] }]))[0].id);
+const stateBefore = (await q(`select d.active_version_id as active,
+    (select status::text from configuration_versions where id = $1) as draft_status
+  from configuration_definitions d where d.domain = 'activity' and d.config_key = 'activity_types'`, [editorDraft]))[0];
+
+const publishRefusal = await (async () => {
+  try {
+    await asUser(configEditor, async () => { await q(`select public.publish_configuration($1)`, [editorDraft]); });
+    return { refused: false, code: null };
+  } catch (e) { return { refused: true, code: e.code }; }
+})();
+check('configuration: a proposer without configuration.publish is refused with 42501',
+  publishRefusal.refused && publishRefusal.code === '42501', JSON.stringify(publishRefusal));
+
+const stateAfter = (await q(`select d.active_version_id as active,
+    (select status::text from configuration_versions where id = $1) as draft_status,
+    (select count(*)::int from configuration_versions where id = $1 and id = d.active_version_id) as is_active
+  from configuration_definitions d where d.domain = 'activity' and d.config_key = 'activity_types'`, [editorDraft]))[0];
+check('configuration: a refused publish leaves active_version_id exactly where it was',
+  stateBefore.active === stateAfter.active, `${stateBefore.active} -> ${stateAfter.active}`);
+check('configuration: a refused publish leaves the refused draft unvalidated-as-published and not active',
+  stateAfter.draft_status === 'validated' && stateAfter.is_active === 0, JSON.stringify(stateAfter));
+
+// a second publish of a superseded version is refused — the second of two simultaneous publishes loses
+const secondConfigVersion = await asUser(admin, async () =>
+  (await q(`select public.propose_configuration('activity','config_probe',$1,'نسخة تانية','list') as id`,
+    [{ items: [{ code: 'trip', label_ar: 'رحلة', label_en: 'Trip', sort: 10, enabled: true },
+               { code: 'camp', label_ar: 'معسكر', label_en: 'Camp', sort: 20, enabled: true }] }]))[0].id);
+await asUser(admin, async () => { await q(`select public.publish_configuration($1)`, [secondConfigVersion]); });
+
+const activeCount = await q(`select count(*)::int n from configuration_versions
+  where status = 'published'
+    and definition_id = (select id from configuration_definitions where domain = 'activity' and config_key = 'config_probe')`);
+check('configuration: exactly one version is published at a time', activeCount[0].n === 1, String(activeCount[0].n));
+
+let replayRefused = 'published';
+try { await asUser(admin, async () => { await q(`select public.publish_configuration($1)`, [draft]); }); }
+catch { replayRefused = 'refused'; }
+check('configuration: publishing a superseded version is refused', replayRefused === 'refused', replayRefused);
+
+// rollback publishes the older payload as a new version; nothing is deleted
+const versionsBeforeRollback = (await q(`select count(*)::int n from configuration_versions`))[0].n;
+const rolledBack = await asUser(admin, async () =>
+  (await q(`select public.rollback_configuration(
+      (select definition_id from configuration_versions where id = $1), $1, 'رجوع للتجربة') as id`, [draft]))[0].id);
+const afterRollback = await asUser(admin, async () => (await q(`select public.config_value('activity','config_probe') as v`))[0].v);
+const versionCount = await q(`select count(*)::int n from configuration_versions`);
+const rollbackItems = afterRollback?.items ?? [];
+check('configuration: a rollback publishes the earlier payload as a new version',
+  rollbackItems.length === 1 && rollbackItems[0].code === 'trip' && versionCount[0].n === versionsBeforeRollback + 1,
+  `${versionCount[0].n} versions, active ${JSON.stringify(afterRollback)}`);
+check('configuration: the rolled-back version is superseded, not deleted',
+  (await q(`select status::text as s from configuration_versions where id = $1`, [secondConfigVersion]))[0].s === 'superseded');
+
+// requires_approval: the author cannot publish their own change
+await q(`update configuration_definitions set requires_approval = true where domain = 'activity' and config_key = 'config_probe'`);
+const ownDraft = await asUser(configEditor, async () =>
+  (await q(`select public.propose_configuration('activity','config_probe',$1,'محتاج موافقة','list') as id`, [activityTypesPayload]))[0].id);
+let selfPublish = 'published';
+try { await asUser(configEditor, async () => { await q(`select public.publish_configuration($1)`, [ownDraft]); }); }
+catch { selfPublish = 'refused'; }
+check('configuration: with requires_approval on, the author cannot publish their own change', selfPublish === 'refused', selfPublish);
+const adminPublish = await asUser(admin, async () => { await q(`select public.publish_configuration($1)`, [ownDraft]); return 'published'; });
+check('configuration: with requires_approval on, someone else can', adminPublish === 'published', adminPublish);
+await q(`update configuration_definitions set requires_approval = false where domain = 'activity'`);
+
+const configAudit = await q(`select count(*)::int n from audit_events where event_type in ('configuration.proposed','configuration.published')`);
+check('configuration: proposing and publishing are audited', configAudit[0].n >= 4, String(configAudit[0].n));
+
+
+// ---------------------------------------------------------------- 0044: activity types as configuration
+// Case 1: no organisation when the migration ran — nothing is created, and nothing is invented to fill it.
+check('activity types: with no organisation the migration creates no definition',
+  configDefinitionsAfterMigrations === 0, String(configDefinitionsAfterMigrations));
+
+// Case 2: the production path. Organisation and a configuration administrator exist, so the migration
+// publishes with a real approver. The definition the seed left behind is removed first, so the migration runs
+// the branch it would run on a deployed project rather than the one the harness happened to take.
+await q(`delete from configuration_definitions where domain = 'activity' and config_key = 'activity_types'`);
+await db.exec(await readFile(path.join(migrationsDir, '0044_activity_types_configuration.sql'), 'utf8'));
+
+const productionRun = (await q(`select v.status::text as status, v.approved_by, v.published_at,
+    d.active_version_id = v.id as is_active
+  from configuration_definitions d
+  join configuration_versions v on v.definition_id = d.id
+  where d.domain = 'activity' and d.config_key = 'activity_types'`))[0];
+check('activity types: with an organisation and a configuration administrator the migration publishes it',
+  productionRun?.status === 'published' && productionRun?.is_active === true, JSON.stringify(productionRun));
+check('activity types: the approver is the real holder of configuration.publish, not an invented identity',
+  productionRun?.approved_by === admin, `${productionRun?.approved_by} vs ${admin}`);
+
+const seeded = await asUser(admin, async () => (await q(`select public.config_value('activity','activity_types') as v`))[0].v);
+const seededItems = seeded?.items ?? [];
+check('activity types: the six types are readable through config_value',
+  seededItems.length === 6 && seededItems.map((i) => i.code).join(',') === 'trip,camp,meeting,service,training,other',
+  seededItems.map((i) => i.code).join(','));
+check('activity types: each carries an Arabic and an English label and a sort',
+  seededItems.every((i) => i.label_ar && i.label_en && typeof i.sort === 'number'), JSON.stringify(seededItems[0]));
+check('activity types: the order in the payload is the order the form reads',
+  seededItems.every((item, index) => index === 0 || seededItems[index - 1].sort < item.sort),
+  seededItems.map((i) => i.sort).join(','));
+
+// Case 3: no holder of configuration.publish — the version is stored as validated, with no approver at all.
+await q(`delete from user_roles where user_id = $1 and role_code = 'config_admin'`, [admin]);
+await q(`delete from configuration_definitions where domain = 'activity' and config_key = 'activity_types'`);
+await db.exec(await readFile(path.join(migrationsDir, '0044_activity_types_configuration.sql'), 'utf8'));
+const noApprover = (await q(`select v.status::text as status, v.approved_by, v.published_at,
+    d.active_version_id
+  from configuration_definitions d
+  join configuration_versions v on v.definition_id = d.id
+  where d.domain = 'activity' and d.config_key = 'activity_types'`))[0];
+check('activity types: with no holder of configuration.publish the version waits as validated',
+  noApprover?.status === 'validated' && noApprover?.approved_by === null && noApprover?.active_version_id === null,
+  JSON.stringify(noApprover));
+const unreadable = await asUser(admin, async () => (await q(`select public.config_value('activity','activity_types') as v`))[0].v);
+check('activity types: a version waiting for an approver is not served to the form', unreadable === null, JSON.stringify(unreadable));
+
+// restore the production state for the rest of the file
+await q(`insert into user_roles (user_id, role_code, scope_type) values ($1,'config_admin','organization') on conflict do nothing`, [admin]);
+await q(`delete from configuration_definitions where domain = 'activity' and config_key = 'activity_types'`);
+await db.exec(await readFile(path.join(migrationsDir, '0044_activity_types_configuration.sql'), 'utf8'));
+
+// Case 4: re-applying the reference seed changes nothing
+const versionsBeforeReseed = (await q(`select count(*)::int n from configuration_versions v
+  join configuration_definitions d on d.id = v.definition_id
+  where d.domain = 'activity' and d.config_key = 'activity_types'`))[0].n;
+await db.exec(await readFile(path.join(root, 'supabase', 'seed.sql'), 'utf8'));
+const afterReseed = await asUser(admin, async () => (await q(`select public.config_value('activity','activity_types') as v`))[0].v);
+const reseedVersions = (await q(`select count(*)::int n from configuration_versions v
+  join configuration_definitions d on d.id = v.definition_id
+  where d.domain = 'activity' and d.config_key = 'activity_types'`))[0].n;
+check('activity types: re-applying the reference seed adds no version and changes no payload',
+  JSON.stringify(afterReseed?.items?.map((i) => i.code)) === JSON.stringify(seededItems.map((i) => i.code))
+  && reseedVersions === versionsBeforeReseed,
+  `${versionsBeforeReseed} -> ${reseedVersions} versions`);
+
+// Case 5: an activity whose kind is not in the configuration keeps its stored text
+const legacyKind = (await q(`insert into activities (organization_id, unit_id, kind, title_ar, status, starts_at)
+  values ($1, $2, 'jamboree', 'نشاط بنوع قديم', 'draft', now()) returning id, kind`, [org, uA]))[0];
+check('activity types: an activity whose kind is not in the configuration keeps its stored text',
+  legacyKind.kind === 'jamboree' &&
+  (await q(`select count(*)::int n from activities where id = $1 and kind = 'jamboree'`, [legacyKind.id]))[0].n === 1,
+  legacyKind.kind);
 
 // ---------------------------------------------------------------- summary
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);

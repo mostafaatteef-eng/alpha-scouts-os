@@ -1,6 +1,6 @@
 import {
   Award, CalendarCheck, ClipboardList, FilePlus2, Images, KeyRound, LayoutDashboard, Network, Settings,
-  ShieldCheck, User, UserCog, Users, Wallet, type LucideIcon,
+  ShieldCheck, SlidersHorizontal, User, UserCog, Users, Wallet, type LucideIcon,
 } from 'lucide-react';
 
 export type PortalId = 'admin' | 'leader' | 'member' | 'parent';
@@ -42,6 +42,7 @@ export const PORTALS: Record<PortalId, Portal> = {
       { key: 'appointments', path: '/admin/appointments', labelKey: 'nav.appointments', icon: UserCog, screen: true },
       { key: 'activities', path: '/admin/activities', labelKey: 'nav.activities', icon: CalendarCheck, screen: true },
       { key: 'media', path: '/admin/media', labelKey: 'nav.media', icon: Images, screen: true },
+      { key: 'configuration', path: '/admin/configuration', labelKey: 'nav.configuration', icon: SlidersHorizontal, screen: true },
       { key: 'finance', path: '/admin/finance', labelKey: 'nav.finance', icon: Wallet, screen: false },
       { key: 'permissions', path: '/admin/permissions', labelKey: 'nav.permissions', icon: ShieldCheck, screen: false },
       { key: 'settings', path: '/admin/settings', labelKey: 'nav.settings', icon: Settings, screen: false },

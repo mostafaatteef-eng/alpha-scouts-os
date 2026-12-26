@@ -602,3 +602,52 @@ One environmental note, because it cost a run: the suite is written for a build 
 configured, which is what CI builds. A `dist` built with the live `.env.local` puts every portal
 behind the session gate, so twenty specs fail with "element not found" even though the app is
 correct. Build without the env before running e2e.
+
+## 25. Configuration: the form and the admin screen (2026-12-26)
+
+Executed in a build with no backend: `npx tsc -p tsconfig.json --noEmit` (0 errors), `npx vitest run`
+(**110 passed, 0 failed**; 95 before this batch, +15 in `tests/unit/config.test.ts`), and
+`npm run verify` (**396 DB checks passed, 0 failed**; Vitest 110/110; tsc app and functions 0 errors; seed checks passed; build and the bundle credential guard clean).
+
+What the unit tests cover, as behaviour rather than as lines:
+
+| Check | Result |
+|---|---|
+| A published payload keeps the order the organisation set, not the order rows arrived in | PASS |
+| A disabled item survives the read: disabled is a decision, not a malformed row | PASS |
+| A row with no code, no Arabic label, or not an object is dropped instead of rendered | PASS |
+| A non-list payload is read as no list | PASS |
+| `config_value` returning null is `not_published`, not an error | PASS |
+| A failed call is `error`, its own state with its own sentence | PASS |
+| A published payload with nothing usable in it is not offered as a list | PASS |
+| The fallback is the six types the product ships with, in one order, all labelled | PASS |
+| A disabled kind is hidden from a new choice | PASS |
+| A disabled kind already stored on the draft is kept | PASS |
+| A kind dropped from the list entirely is kept, as itself | PASS |
+| A build with no database answers `not_configured` instead of pretending the list is the organisation's | PASS |
+| A build with no database refuses to propose rather than queueing it nowhere | PASS |
+
+The screen itself, driven in the browser (Playwright, Chrome, dev harness with fixed versions):
+
+| Check | Observed |
+|---|---|
+| Saving a version with no reason is refused before anything is sent | "اكتب سبب التغيير." |
+| Saving with a reason proposes and closes the editor | "الإصدار اتحفظ ومستني النشر." |
+| The form lists the six types from the configuration, in order | رحلة، معسكر، اجتماع، خدمة، تدريب، أخرى |
+| A propose-only user gets no publish button and no rollback button | actions column empty, note shown instead |
+| The history explains revision 2 against revision 1 | "اتضاف: workshop · اتغيّر اسمه: camp، service · اتغيّر ظهوره: other مخفي" |
+| Mobile 390: the history keeps its labels per value | PASS (see screenshot) |
+| Mobile 390: the editor stacks each type into its own block | PASS (see screenshot) |
+
+**Not verified, and it is the important gap:** the screen has never run against the remote project. Its
+reads (`configuration_definitions`, `configuration_versions`) and its writes (`propose_configuration`,
+`publish_configuration`, `rollback_configuration`) are wired to the deployed function names and are
+exercised only through the harness fixture. The database side of those calls is covered by the 0043/0044 checks in
+`db/scripts/verify-schema.mjs`; the browser side is not. The first real publish from
+this screen is a thing to watch, not a thing already seen.
+
+Screenshots: `/downloads/asos-shots/config/` — `configuration-1440.png`, `configuration-390.png`,
+`configuration-editor-1440.png`, `configuration-editor-390-view1.png`,
+`configuration-proposeonly-1440.png`, `form-kind-1440.png`, `form-kind-390.png`,
+`form-kind-notpublished-1440.png`. Every one is the real component with a fixed repository: **a harness,
+not live data.**

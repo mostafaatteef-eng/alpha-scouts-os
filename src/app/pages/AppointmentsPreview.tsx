@@ -82,6 +82,8 @@ const repository = (opts: { rows: Appointment[]; canAssign: boolean; positions?:
               { code: 'UL', titleAr: 'قائد وحدة', titleEn: 'Unit leader', roleCode: 'leader', level: 'unit' },
             ],
       canAssign: opts.canAssign,
+      // The harness models the scoped answer: a viewer holds nothing, an assigner holds every node it draws.
+      canAssignAt: (scope) => opts.canAssign && (scope.type === 'unit' || scope.type === 'section' || scope.type === 'organization'),
     };
   },
   async create() {
@@ -124,7 +126,7 @@ export function AppointmentsPreview() {
               },
             ],
           },
-          capabilities: { canCreate: true, canArchive: true, canAssign: true, canUpdate: true },
+          capabilities: { canCreate: true, canArchive: true, canAssign: true, canUpdate: true, archive: () => true, assign: () => true, update: () => true },
         };
       },
     });

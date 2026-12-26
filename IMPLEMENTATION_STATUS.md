@@ -1,169 +1,133 @@
 # IMPLEMENTATION_STATUS.md — ALPHA SCOUTS OS (ASOS)
 
-**As of:** 2026-12-26, Africa/Cairo · **Stage:** 1 complete, stage 2 (organisational module) complete in code
-**Application code:** React 19 + Vite shell, four portals, authentication layer, organisational screen.
-**Database:** 14 migrations, verified in-process (97 checks); remote project migrated by the provider-side agent.
-**Deployment:** repository prepared for GitHub Pages; not yet published.
+**As of:** 2026-12-26, Africa/Cairo
+**Rule 6 of `AGENTS.md` applies here:** a module is marked done only with the evidence `AGENTS.md` §4 lists.
+Nothing below is called done on the strength of "it looks right".
 
-Rule 6 applies here more than anywhere else in the project: a module is marked done only with the evidence listed in `AGENTS.md` §4. Nothing is done.
+This file is current-state. Where an earlier version of it disagreed with the repository, the repository
+won and this file was rewritten (2026-12-26, after the parent flagged that it still claimed 14 migrations
+and 97 checks against a tree holding 45 and 396).
 
 ---
 
-## 1. Stage progress
+## 1. The numbers, as they are in the tree
 
-| Stage | Scope | Status |
+| Fact | Value | Where it comes from |
 |---|---|---|
-| **0** | Workspace, constitution, nine project files, capability report | **Done** (2026-12-26) |
-| 1 | Application skeleton: framework, i18n/RTL, design tokens, auth, RBAC core, database schema + migrations, first vertical slice | **In progress** — see §6 |
-| 2 | Core membership: M01, M02, M03, M04 | Not started |
-| 3 | Programme: M05, M06, M07, M10 | Not started |
-| 4 | Activities and safety: M08, M09, M17, M18 | Not started |
-| 5 | Money: M13, M14 (+ M15, M16 inventory and lending) | Not started |
-| 6 | Communication: M11, M12 | Not started |
-| 7 | Records and output: M19, M20, M21 | Not started |
-| 8 | Platform: M22, M23, M24, PWA, dark mode, hardening | Not started |
-| 9 | Data migration, UAT with the organization, production launch | Not started |
+| Migrations | **45** (`0001` … `0044`) | `ls supabase/migrations` |
+| Database checks | **396 passed, 0 failed** | `node db/scripts/verify-schema.mjs` |
+| Unit tests (Vitest) | **110 passed, 0 failed**, 15 files | `npx vitest run` |
+| Type check | **0 errors**, application and functions | `tsc -p tsconfig.json --noEmit`, `tsc -p tsconfig.functions.json` |
+| Production build | clean; bundle credential guard clean | `npm run verify` |
+| Screens that exist | **15** (below), 47 route entries | `src/app/pages/*.tsx`, `src/app/routes.tsx` |
+| Edge functions | **4** (`membership-signin`, `activation-generate`, `activation-activate`, `_shared`) | `supabase/functions/` |
+| End-to-end specs | **1** file, run in two projects (desktop 1440, mobile 390) | `e2e/app.spec.ts`, `playwright.config.ts` |
+| Commits | 73 | `git rev-list --count HEAD` |
+
+The last full `npm run verify` in this repository: **green** — 396 DB checks, 110 unit tests, build, seed
+checks and the bundle guard, all passing in one run.
 
 ---
 
-## 2. The 24 modules
+## 2. The screens that exist
 
-| ID | Module | Status | Database | Backend logic | Permissions | UI (ar/en) | Tests | Notes |
-|---|---|---|---|---|---|---|---|---|
-| M01 | Organization & Units Structure | **Structure done; UI read-only** | `0014` | `app.org_tree`, `app.import_units`, capacity/gender/hierarchy triggers | `organization.*` + RLS | ar/en | 24 DB checks, 6 unit, 2 e2e | Official chart missing (B-18); 15 position codes opaque (B-23); import has no file picker yet |
-| M02 | Members Registry | **Read side done; create/edit pending** | `0015` (+`0004`) | `app.search_members`, `app.member_card`, `app.next_membership_number` | `members.*` + RLS | ar/en | 11 DB checks, 4 unit, 1 e2e | Creating a member needs the enrolment module (M03); no import UI yet |
-| M03 | Enrollment & Applications | **Server side done; counter screen done; public window blocked on SMS delivery (B-30)** | `0016`, `0017` | `app.submit_application`, `app.decide_application`, `app.import_member`, `app.pending_applications` | `applications.*` + RLS | ar/en | 31 DB checks, 5 unit, 1 e2e | Decision record is append-only; no public form (B-28); consent text still needed (B-10) |
-| M04 | Guardians & Family Links | Not started | — | — | — | — | — | |
-| M05 | Stages & Advancement Path | Not started | — | — | — | — | — | Needs real stage rules (B-07) |
-| M06 | Badges & Awards | Not started | — | — | — | — | — | |
-| M07 | Attendance & Meetings | Not started | — | — | — | — | — | Offline question (B-11) |
-| M08 | Activities & Events | Not started | — | — | — | — | — | |
-| M09 | Event Registration & Consents | Not started | — | — | — | — | — | Needs consent text (B-10) |
-| M10 | Calendar & Scheduling | Not started | — | — | — | — | — | Cairo DST tests required |
-| M11 | Announcements | Not started | — | — | — | — | — | In-app only in v1 (ADR-019) |
-| M12 | Internal Messaging | Not started | — | — | — | — | — | |
-| M13 | Fees & Subscriptions | Not started | — | — | — | — | — | Integer piastres (ADR-008) |
-| M14 | Finance & Expenses | Not started | — | — | — | — | — | |
-| M15 | Inventory & Uniform Store | Not started | — | — | — | — | — | |
-| M16 | Equipment & Library Lending | Not started | — | — | — | — | — | |
-| M17 | Health & Safety Records | Not started | — | — | — | — | — | Field-level encryption required |
-| M18 | Transport & Trip Logistics | Not started | — | — | — | — | — | |
-| M19 | Documents & Files | Not started | — | — | — | — | — | Needs storage provider (B-04) |
-| M20 | Volunteer & Service Hours | Not started | — | — | — | — | — | |
-| M21 | Certificates & Printing | Not started | — | — | — | — | — | Arabic PDF spike required |
-| M22 | Reports & Dashboards | Not started | — | — | — | — | — | Deterministic only, no AI |
-| M23 | Audit, Roles & Permissions | Not started | — | — | — | — | — | Foundation for rule 14 |
-| M24 | Settings & Organization Configuration | Not started | — | — | — | — | — | Logo used unmodified (rule 18) |
+A screen is listed here because a route renders it, not because it was planned.
 
-**Completed modules: 0 of 24.**
+| Route | Screen | What it does | Gate |
+|---|---|---|---|
+| `/` | `PublicHome` | public page: organisation, published media | none (public) |
+| `/login` | `Login` | membership-number sign-in with generic failures | none (public) |
+| `/activate` | `Activate` | activation with a code, outside the session gate | none (public) |
+| `/admin` | `Dashboard` | the administrator's home: what needs attention, from real queries | session |
+| `/admin/organization` | `Organization` | the unit tree, with structure writes | session + `organization.update` / `.assign` / `.archive` |
+| `/admin/members` | `Members` | the registry and search | session; rows are scoped by RLS |
+| `/admin/applications` | `Applications` | the application queue and decisions | session + `applications.view` / `.review` / `.approve` |
+| `/admin/activation` | `ActivationCodes` | activation codes: generate, hand out, revoke | session + `members.create` |
+| `/admin/appointments` | `Appointments` | who holds which role where, with revocation | session + `organization.assign` |
+| `/admin/activities` | `Activities` | the activities list | session |
+| `/admin/activities/new` | `ActivityForm` | creating an activity in six steps, draft saved as you go | session + `activities.create` |
+| `/admin/media` | `Media` | pictures for the public page, with the consent that allows them | session + `media.create` / `.approve` |
+| `/admin/configuration` | `Configuration` | the activity types as published configuration: propose, publish, roll back | session + `configuration.propose` / `.publish` |
+| `/leader`, `/member`, `/parent` | `PortalHome` | portal landing for the three other roles | session |
+| `*` | `NotFound` | — | — |
+
+Development harnesses (`/dev/*`, development builds only, never in a production bundle): activities,
+activity form, dashboard, members, activation, organization, appointments, media, applications, public page,
+configuration. Each is the real component over a fixed repository, and anything captured from one is a
+harness, not live data.
 
 ---
 
-## 3. Platform capabilities
+## 3. The 24 modules
 
-| Capability | Status | Evidence |
-|---|---|---|
-| Local git repository | Done | `.git` in the workspace, stage-0 commit |
-| Remote repository | **Blocked** | `BLOCKERS.md` B-01 |
-| Production database | **Blocked** | B-03 |
-| Object storage | **Blocked** | B-04 |
-| Hosting and stable URL | **Blocked** | B-02, B-05 |
-| Domain | Unknown | B-05 |
-| Official logo asset | **Blocked** | B-06 |
-| CI pipeline | Not started | Needs the remote repository |
-| Local development database | Planned | ADR-016 mitigation, to validate in stage 1 |
+Status vocabulary: **built** = database + server logic + screen + tests exist; **partial** = some of those
+three exist; **schema only** = tables exist, nothing reads or writes them through the product; **not
+started**.
+
+| ID | Module | Status | Database | Screen | Missing |
+|---|---|---|---|---|---|
+| M01 | Organization & Units | **partial** — structure and writes work | `0014`, `0031`, `0033` | `Organization` | official chart (B-18); 15 position codes are opaque (B-23) |
+| M02 | Members Registry | **partial** — read and search work | `0015` | `Members` | creating and editing a member from this screen |
+| M03 | Enrollment & Applications | **partial** — server side and queue work | `0016`, `0017`, `0026` | `Applications` | the public form is behind an endpoint whose delivery is blocked (B-30); consent text (B-10) |
+| M04 | Guardians & Family Links | **schema only** | `0004` | — | linking, the "no guardian" exception list |
+| M05 | Stages & Advancement | **schema only** | `0005`, `0027`, `0028` | — | real stage rules (B-07) |
+| M06 | Badges & Awards | **schema only** | `0005` | — | rules, approval, revocation |
+| M07 | Attendance & Meetings | **schema only** | `0001`, `0005` | — | recording, rates, offline (B-11) |
+| M08 | Activities & Events | **partial** — create and list work | `0021`, `0022`, `0044` | `Activities`, `ActivityForm` | registration, cancellation |
+| M09 | Event Registration & Consents | **not started** | — | — | needs the consent text (B-10) |
+| M10 | Calendar & Scheduling | **not started** | — | — | Cairo DST tests required |
+| M11 | Announcements | **not started** | — | — | in-app only in v1 (ADR-019) |
+| M12 | Internal Messaging | **not started** | — | — | — |
+| M13 | Fees & Subscriptions | **schema only** | `0006` | — | integer piastres (ADR-008) |
+| M14 | Finance & Expenses | **schema only** | `0006` | — | double-entry rules, approval |
+| M15 | Inventory & Uniform Store | **not started** | — | — | — |
+| M16 | Equipment & Library Lending | **not started** | — | — | — |
+| M17 | Health & Safety Records | **not started** | — | — | field-level encryption |
+| M18 | Transport & Trip Logistics | **not started** | — | — | — |
+| M19 | Documents & Files | **partial** — public-page media only | `0036` | `Media` | general documents and storage (B-04) |
+| M20 | Volunteer & Service Hours | **not started** | — | — | — |
+| M21 | Certificates & Printing | **not started** | — | — | Arabic PDF spike |
+| M22 | Reports & Dashboards | **partial** — the admin dashboard is real, reports are not | `0014` | `Dashboard` | the reports themselves; deterministic only, no AI |
+| M23 | Audit, Roles & Permissions | **partial** — the model and appointments work, there is no permission-management screen | `0011`, `0012`, `0013`, `0039`, `0041`, `0042` | `Appointments` | role templates, effective-permission preview, access history, MFA, session management |
+| M24 | Settings & Organization Configuration | **partial** — the configuration store, its screen and the activity types are live in code | `0043`, `0044` | `Configuration` | every other configurable domain; the role-admin screen is deliberately held for the configuration engine |
+
+**Completed modules: 0 of 24.** Four modules are partial in a way a person can use; the rest are schema or
+nothing.
 
 ---
 
-## 4. What exists in the repository right now
+## 4. What is deliberately not built
 
-Ten Markdown files, one documentation check script (`scripts/check-docs.py`), a `.gitignore`, and a git history. Nothing executable that serves a user. Anyone cloning this today gets documentation, not software.
-
----
-
-## 5. Next stage (1) — proposed scope, awaiting go-ahead
-
-1. Initialise the application (framework, TypeScript strict, lint, formatting) and make it run locally.
-2. Locale routing with Arabic default, RTL, light/dark tokens, and the design system foundations.
-3. Authentication: invitation, login, sessions, logout, password reset path, MFA scaffold for privileged roles.
-4. RBAC core: roles, permissions, scopes, guard helpers, permission matrix test harness.
-5. Database: connection, migration runner, and the schema for organization, people and access (M01, M02 skeleton) with real migrations.
-6. One vertical slice end to end — create a unit, add a member, see it listed with correct permissions and Arabic RTL UI — with tests and a screenshot.
-7. Establish the local database path (ADR-016) and prove migrations apply from empty.
-
-Stage 1 does not require any of the deployment blockers to be resolved. It requires only the go-ahead and, ideally, answers to B-07 (stage names) so the seed data is real rather than placeholder.
-
+- **The role-admin screen.** Held by the owner: a configuration engine will replace it, and building a
+  second one now means building it twice.
+- **The dynamic part of the organisation entity types.** Held by the owner.
+- **Anything that spends money or sends to an outside phone number.** No payment provider is connected and
+  no module sends messages to external numbers.
+- **Migrations run by this side against the remote project.** The provisioning agent applies them; this side
+  writes and tests them.
+- **A GitHub Actions workflow.** The provisioning agent owns the pipeline; two competing workflows on one
+  repository is how a deploy becomes unpredictable.
 
 ---
 
-## 6. Stage 1 progress (2026-12-26, in progress — not complete)
-
-| Item | State | Evidence |
-|---|---|---|
-| Dependency versions verified against the registry | Done | `DECISIONS.md` ADR-021/ADR-022; TypeScript pinned to 5.9.3 because typescript-eslint requires `<6.1.0` |
-| `package.json` with the owner's stack, pinned | Done | `package.json` |
-| Database schema: 10 migrations, ~38 tables, FKs, constraints, indexes | Written, **not yet applied** | `db/migrations/0001..0010` |
-| Row level security policies for every table | Written, **not yet verified** | `db/migrations/0009_rls.sql` |
-| Schema/RLS verification harness | Written, currently **red** | `db/scripts/verify-schema.mjs`, `BLOCKERS.md` B-14 |
-| PGlite (in-process PostgreSQL 19) available | Verified | `select version()` returned PostgreSQL 19.0 (PGlite 0.6.4) |
-| Application source (React/Vite/i18n/UI) | **Not started** | blocked by B-13 |
-| Tests executed | None yet for the app | `TEST_REPORT.md` §9 |
-
-
-### Stage 1 verification snapshot (2026-12-26)
-
-| Check | Result |
-|---|---|
-| TypeScript strict typecheck | PASS — 0 errors |
-| Unit tests (Vitest) | PASS — 25/25 |
-| Migrations + constraints + RLS + authorization + authentication model | PASS — 69/69 |
-| Production build | PASS — 2269 modules, 363 ms |
-| Render check (headless Chrome, 1440 and 390) | PASS |
-| Playwright E2E | PASS — 16/16 (desktop + mobile) |
-| Four portals as routes | DONE — hash router, 17 routes, four role-scoped navs |
-
-
-### Queued module specifications (received 2026-12-26, NOT started)
-Authentication and authorization; organizational management; membership CRM; membership cards and attendance with offline sync; activities and camps; finance with double-entry ledger; curriculum and progression; digital cards. **All gated** on the authorization model, which is itself gated on the organizational module. Build order: schema (done) -> authorization -> organization -> membership -> cards/attendance -> activities -> finance -> progression.
-
-
-### Authorization layer (M23 foundation) — started 2026-12-26
-`0011_authorization.sql` adds `permission_overrides` (allow/deny, scoped, expiring, with a reason), `delegations` (time-boxed, scoped, revocable) and `app.has_permission(permission, scope)` with the precedence: explicit deny > explicit allow > active delegation > role permission. Explicit deny outranks the administration role. Verified by 10 executed checks (see `TEST_REPORT.md` section 10).
-
-Not built yet: the permission management interface, role templates, effective-permission preview, access history view, session management, MFA, Google OAuth, membership-number login, account activation and suspension flows. Those are UI and server-action work on top of the verified data model.
-
-
-### Authentication stage - what exists (2026-12-26)
+## 5. Deployment state
 
 | Piece | State |
 |---|---|
-| Data model: accounts, identities, sessions, mfa_factors, invitations, password_resets, guardian_recovery_requests, emergency_access_grants, login_attempts | Built and verified |
-| Server-side membership resolution with per-identifier attempt budget and identical answers | Built and verified |
-| Emergency access with reason, 24-hour cap and per-permission scope | Built and verified |
-| Auth provider interface + UnconfiguredAuthProvider (refuses, never fabricates a session) | Built and verified |
-| Membership-number sign-in screen with generic failures | Built and verified |
-| Supabase/Google OAuth implementation | Implemented; provider reachable and Google redirect verified; no completed sign-in yet |
-| Password verification, session issuance, MFA enrolment, invitations, recovery, activation/suspension, device management | NOT IMPLEMENTED - tables only |
-| Permissions management UI | NOT IMPLEMENTED |
-
-### Call layer for the administrative screens (2026-12-26)
-
-| Piece | State |
-|---|---|
-| `public.org_tree`, `public.search_members`, `public.pending_applications` (invoker, RLS applies) | Built and verified |
-| `public.submit_application`, `public.decide_application` (invoker wrapper over permission-checked functions) | Built and verified |
-| Grants: `authenticated` only; PUBLIC, `anon` and `service_role` revoked | Built and verified |
-| The five administrative screens calling them from the interface | Wired; needs one live run against the deployed project after `db push` |
-| Dashboard, reports and the remaining 19 modules | NOT IMPLEMENTED |
+| Repository | local git, 73 commits, no remote from this side (the provisioning agent pushes) |
+| Database | remote project migrated by the provisioning agent through `0044`; `config_value('activity','activity_types')` returns the six types in order; `activities` holds zero rows |
+| Static site | GitHub Pages URL exists from an earlier deploy; **the configuration screen and the form change are not on it yet** |
+| Live verification of the configuration screen | **NOT DONE** — the screen has run only against the harness. Its database calls are covered by the 0043/0044 checks; its browser path is not |
 
 ---
 
-## Open decisions recorded by the implementation (not decided by it)
+## 6. Open decisions recorded by the implementation (not decided by it)
 
 | # | Decision needed | What is true today | Where |
 |---|---|---|---|
-| OD-1 | **Who may archive a part of the organisation** (`organization.archive`) | Only the administrator holds it. Archiving is a separate permission from editing, and the database refuses a role that can edit but cannot archive — proven by a check in `db/scripts/verify-schema.mjs`. | `0031_org_structure_writes.sql` |
-| OD-2 | **Who may move a unit between sections** (`organization.assign`) | Only the administrator. A move changes who can see which members, so it is not an ordinary edit; every move is audited with its reason and the number of members affected. | `0031_org_structure_writes.sql` |
+| OD-1 | **Who may archive a part of the organisation** (`organization.archive`) | Only the administrator holds it; archiving is separate from editing and the database refuses a role that can edit but cannot archive. | `0031_org_structure_writes.sql` |
+| OD-2 | **Who may move a unit between sections** (`organization.assign`) | Only the administrator; every move is audited with its reason and the number of members affected. | `0031_org_structure_writes.sql` |
+| OD-3 | **Who may publish configuration** (`configuration.publish`) | `config_admin` only, as an explicit assignment to the current administrator; no leadership role carries it, `admin` included. | `0043`, `0044` |
 
-Both are organisational questions, not technical ones: the mechanism is built and tested, and widening
-either permission is a single grant once the owner decides who should have it.
+All three are organisational questions, not technical ones: the mechanism is built and tested, and widening
+any of them is a single grant once the owner decides who should have it.

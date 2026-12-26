@@ -17,9 +17,42 @@
 import { getSupabaseClient } from '../supabase/client';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 
-export type ScopeType = 'organization' | 'section' | 'unit' | 'activity';
+/**
+ * A scope type is a code from the organisation's own entity-type reference, not a fixed list.
+ *
+ * `organization` is the one structural name this layer knows: it means "the whole organisation" and covers
+ * every node inside it. Everything else — section, unit, sub-unit, patrol, six, rover team, and whatever
+ * type an administrator defines next — is a code the database returns, passed through untouched. A client
+ * that compared types against a hardcoded list would break the moment the organisation builder created a
+ * type it had never heard of.
+ */
+export type ScopeType = string;
+
+/** The one scope type with structural meaning here: a grant that covers everything beneath it. */
+export const ORGANIZATION_SCOPE: ScopeType = 'organization';
+
+/**
+ * Where scope types come from.
+ *
+ * A check has to establish that the type is real before it compares an id: a grant on `{type:'unit', id:X}`
+ * and a question about `{type:'activity', id:X}` would otherwise match on the id alone if the two tables
+ * ever shared a value. Today the source is a constant; when `organizational_entity_types` exists it becomes
+ * one query against that reference, and this interface is the only thing that changes.
+ */
+export interface ScopeTypeSource {
+  /** Is this a known, enabled entity type? */
+  isKnown(type: ScopeType): boolean;
+}
+
+/** The types this build knows about. Replaced by the organisation's own reference when it lands. */
+const KNOWN_SCOPE_TYPES: readonly ScopeType[] = [ORGANIZATION_SCOPE, 'section', 'unit', 'activity'];
+
+export const STATIC_SCOPE_TYPES: ScopeTypeSource = {
+  isKnown: (type) => KNOWN_SCOPE_TYPES.includes(type),
+};
 
 export interface PermissionScope {
+  /** The entity type code, as the database reports it. */
   type: ScopeType;
   /** Null only for an organisation-wide grant, where the organisation is the scope itself. */
   id: string | null;
@@ -41,9 +74,9 @@ export interface PermissionSet {
   scopeFor(code: string): PermissionScope[];
 }
 
-const ORG_WIDE: ScopeType = 'organization';
+const ORG_WIDE: ScopeType = ORGANIZATION_SCOPE;
 
-function toSet(rows: PermissionGrant[]): PermissionSet {
+function toSet(rows: PermissionGrant[], types: ScopeTypeSource = STATIC_SCOPE_TYPES): PermissionSet {
   const byCode = new Map<string, PermissionGrant[]>();
   for (const row of rows) {
     const list = byCode.get(row.code) ?? [];
@@ -57,8 +90,12 @@ function toSet(rows: PermissionGrant[]): PermissionSet {
     // No scope given means "anywhere" only through canAnywhere; here an absent scope is a caller that
     // has not said where, and answering "yes" would be the flat check wearing a scope's clothes.
     if (!scope) return false;
+    // Step 1 and 2 of the check: the type must be declared before any id is compared. A type this build
+    // does not know is refused rather than guessed at.
+    if (!types.isKnown(scope.type)) return false;
     return grants.some((grant) => {
       if (grant.type === ORG_WIDE) return true; // an organisation grant covers every node inside it
+      // The type is compared, never interpreted: whatever code the caller passed is what has to match.
       return grant.type === scope.type && grant.id === scope.id;
     });
   };
@@ -67,10 +104,9 @@ function toSet(rows: PermissionGrant[]): PermissionSet {
 
   const scopeFor = (code: string): PermissionScope[] => {
     const grants = byCode.get(code) ?? [];
-    const ordered = [...grants].sort((a, b) => {
-      const rank = (t: ScopeType) => (t === ORG_WIDE ? 0 : t === 'section' ? 1 : t === 'unit' ? 2 : 3);
-      return rank(a.type) - rank(b.type);
-    });
+    // Organisation-wide first, then the rest in the order the database gave them. Ordering by a
+    // hardcoded hierarchy would be the same mistake as filtering by one.
+    const ordered = [...grants].sort((a, b) => Number(b.type === ORG_WIDE) - Number(a.type === ORG_WIDE));
     return ordered.map(({ type, id }) => ({ type, id }));
   };
 
@@ -163,6 +199,6 @@ export function setPermissionRepository(repository: PermissionRepository | null)
 }
 
 /** Builds a set from rows, for tests and harnesses. */
-export function permissionSetFrom(rows: PermissionGrant[]): PermissionSet {
-  return toSet(rows);
+export function permissionSetFrom(rows: PermissionGrant[], types: ScopeTypeSource = STATIC_SCOPE_TYPES): PermissionSet {
+  return toSet(rows, types);
 }

@@ -67,7 +67,16 @@ for name in ("REQUIREMENTS.md","IMPLEMENTATION_STATUS.md"):
 if "IMPLEMENTATION_STATUS.md" in files:
     s = files["IMPLEMENTATION_STATUS.md"]
     check("status file states 0 of 24 modules complete", "0 of 24" in s, "")
-    check("status file states no application code", "Application code:** none" in s or "no application" in s.lower(), "")
+    # The stage-0 assertion that no application code exists is obsolete: the tree has an application, 45
+    # migrations and a green verify run. What still has to hold is that the status file's numbers are the
+    # tree's numbers, because a status file that is wrong is worse than none.
+    migration_files = sorted((ROOT / "supabase" / "migrations").glob("*.sql")) if (ROOT / "supabase" / "migrations").is_dir() else []
+    if migration_files:
+        check(
+            "status file's migration count matches the tree",
+            f"**{len(migration_files)}**" in s,
+            f"{len(migration_files)} migration files on disk",
+        )
 
 # 4. README relative links resolve
 if "README.md" in files:

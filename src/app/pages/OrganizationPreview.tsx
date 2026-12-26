@@ -9,8 +9,10 @@ import { setOrgRepository, type ChartResult, type OrgRepository } from '../../co
  * taken from this page is a harness screenshot. `?viewer=1` renders it read-only, the way a person
  * without the structure permissions sees it.
  */
-const ADMIN_CAPS = { canCreate: true, canArchive: true, canAssign: true, canUpdate: true };
-const VIEWER_CAPS = { canCreate: false, canArchive: false, canAssign: false, canUpdate: false };
+const allow = () => true;
+const ADMIN_CAPS = { canCreate: true, canArchive: true, canAssign: true, canUpdate: true, archive: allow, assign: allow, update: allow };
+const deny = () => false;
+const VIEWER_CAPS = { canCreate: false, canArchive: false, canAssign: false, canUpdate: false, archive: deny, assign: deny, update: deny };
 
 const CHART: ChartResult = {
   ok: true,

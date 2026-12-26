@@ -38,7 +38,7 @@ const appointment = (overrides: Partial<Appointment> = {}): Appointment => ({
   ...overrides,
 });
 
-const repo = (rows: Appointment[], canAssign = true): AppointmentsRepository => ({
+const repo = (rows: Appointment[], canAssign = true, held?: string[]): AppointmentsRepository => ({
   isConfigured: true,
   async load() {
     return {
@@ -47,6 +47,9 @@ const repo = (rows: Appointment[], canAssign = true): AppointmentsRepository => 
       people: [{ profileId: 'p-1', nameAr: 'أحمد سيد', nameEn: null, accountStatus: 'active' }],
       positions: [{ code: 'UL', titleAr: 'قائد وحدة', titleEn: null, roleCode: 'leader', level: 'unit' }],
       canAssign,
+      // Phase B: the row asks about its own scope. `held` names the scopes this caller holds; by default
+      // every row's scope is held, which is the administrator the earlier tests describe.
+      canAssignAt: (scope) => canAssign && (held ? Boolean(scope.id && held.includes(scope.id)) : true),
     };
   },
   async create() {
@@ -87,6 +90,20 @@ describe('appointments screen', () => {
     renderPage();
     expect(await screen.findByText('منتهي')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'إنهاء' })).toBeNull();
+  });
+
+  it('offers the end action only on the rows whose scope the caller holds', async () => {
+    // Two posts, two scopes; the caller holds one of them. The action belongs to the row it was granted
+    // on, not to the screen.
+    const rows = [
+      appointment({ appointmentId: 'a-1', scopeType: 'unit', scopeId: 'u-held', scopeNameAr: 'وحدتي' }),
+      appointment({ appointmentId: 'a-2', scopeType: 'unit', scopeId: 'u-other', scopeNameAr: 'وحدة تانية' }),
+    ];
+    setAppointmentsRepository(repo(rows, true, ['u-held']));
+    renderPage();
+
+    expect(await screen.findByText('وحدتي')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'إنهاء' })).toHaveLength(1);
   });
 
   it('offers no create control and says why when the user cannot appoint', async () => {

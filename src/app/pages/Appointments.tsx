@@ -22,6 +22,7 @@ type State =
       people: Person[];
       positions: Position[];
       canAssign: boolean;
+      canAssignAt(scope: { type: string; id: string | null }): boolean;
     };
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -68,7 +69,14 @@ export function Appointments() {
       if (!alive) return;
       setState(
         result.ok
-          ? { kind: 'ready', appointments: result.appointments, people: result.people, positions: result.positions, canAssign: result.canAssign }
+          ? {
+              kind: 'ready',
+              appointments: result.appointments,
+              people: result.people,
+              positions: result.positions,
+              canAssign: result.canAssign,
+              canAssignAt: result.canAssignAt,
+            }
           : { kind: 'failed', messageKey: result.messageKey },
       );
     });
@@ -141,7 +149,7 @@ export function Appointments() {
     );
   }
 
-  const { appointments, people, positions, canAssign } = state;
+  const { appointments, people, positions, canAssign, canAssignAt } = state;
   const roleCodes = [...new Set(appointments.map((a) => a.roleCode).filter(Boolean))] as string[];
 
   return (
@@ -291,11 +299,18 @@ export function Appointments() {
               <input className="as-input" value={draft.reason} onChange={(e) => setDraft({ ...draft, reason: e.target.value })} />
             </label>
           </div>
+          {Boolean(draft.scopeId) && !canAssignAt({ type: draft.scopeType, id: draft.scopeId }) && (
+            <p className="ap-readonly">{t('appointments.form.outOfScope')}</p>
+          )}
           <div className="ap-form__buttons">
             <button type="button" className="as-btn" onClick={() => setShowForm(false)}>
               {t('appointments.form.cancel')}
             </button>
-            <button type="submit" className="as-btn as-btn--primary" disabled={busy}>
+            <button
+              type="submit"
+              className="as-btn as-btn--primary"
+              disabled={busy || (Boolean(draft.scopeId) && !canAssignAt({ type: draft.scopeType, id: draft.scopeId }))}
+            >
               {busy ? t('appointments.form.saving') : t('appointments.form.save')}
             </button>
           </div>
@@ -355,7 +370,9 @@ export function Appointments() {
                     )}
                   </td>
                   <td className="ap-table__action">
-                    {canAssign && a.isActive && (
+                    {/* The row's own scope decides: a post held on one unit does not grant the same
+                        action on another. */}
+                    {canAssignAt({ type: a.scopeType, id: a.scopeId }) && a.isActive && (
                       <button type="button" className="ap-link" onClick={() => { setEnding(a); setEndReason(''); }}>
                         {t('appointments.actions.end')}
                       </button>

@@ -57,3 +57,24 @@ describe('scoped permissions', () => {
     expect(empty.can('members.view', { type: 'organization', id: null })).toBe(false);
   });
 });
+
+describe('scope type validation', () => {
+  const grants: PermissionGrant[] = [{ code: 'members.view', type: 'unit', id: 'x', source: 'role' }];
+
+  it('refuses a type this build does not know, before comparing any id', () => {
+    const permissions = permissionSetFrom(grants);
+    // Same id, different kind of node: comparing ids alone would let one through.
+    expect(permissions.can('members.view', { type: 'unit', id: 'x' })).toBe(true);
+    expect(permissions.can('members.view', { type: 'patrol', id: 'x' })).toBe(false);
+  });
+
+  it('takes the known types from a source, so the reference table can replace the constant', () => {
+    const patrolGrant: PermissionGrant[] = [{ code: 'members.view', type: 'patrol', id: 'x', source: 'role' }];
+    // The same grant, judged by two sources: unknown types are refused, declared ones are compared.
+    expect(permissionSetFrom(patrolGrant).can('members.view', { type: 'patrol', id: 'x' })).toBe(false);
+    expect(
+      permissionSetFrom(patrolGrant, { isKnown: (type) => type === 'unit' || type === 'patrol' })
+        .can('members.view', { type: 'patrol', id: 'x' }),
+    ).toBe(true);
+  });
+});

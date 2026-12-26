@@ -34,8 +34,16 @@ const repository = (result: ChartResult): OrgRepository => ({
   ...WRITES,
 });
 
-const ADMIN: OrgCapabilities = { canCreate: true, canArchive: true, canAssign: true, canUpdate: true };
-const VIEWER: OrgCapabilities = { canCreate: false, canArchive: false, canAssign: false, canUpdate: false };
+const allow = () => true;
+const deny = () => false;
+const ADMIN: OrgCapabilities = {
+  canCreate: true, canArchive: true, canAssign: true, canUpdate: true,
+  archive: allow, assign: allow, update: allow,
+};
+const VIEWER: OrgCapabilities = {
+  canCreate: false, canArchive: false, canAssign: false, canUpdate: false,
+  archive: deny, assign: deny, update: deny,
+};
 
 const unit = (overrides: Partial<ChartUnit> = {}): ChartUnit => ({
   unitId: 'unit-1',
@@ -140,13 +148,33 @@ describe('organisational chart', () => {
   });
 
   it('offers the actions the database said this user holds, and only those', async () => {
-    setOrgRepository(repository(chart([section()], { ...VIEWER, canArchive: true })));
+    setOrgRepository(repository(chart([section()], { ...VIEWER, canArchive: true, archive: allow })));
     renderPage();
 
     expect(await screen.findByRole('button', { name: 'أرشفة' })).toBeInTheDocument();
     // move needs organization.assign, which this user does not have
     expect(screen.queryByRole('button', { name: 'نقل' })).toBeNull();
     expect(screen.queryByRole('button', { name: /فرقة جديدة/ })).toBeNull();
+  });
+
+  it('offers an action on the node it was granted on, and not on its neighbours', async () => {
+    // Phase B: a post held on one unit is not a post held on the chart. The screen asks per node, so the
+    // same user sees the archive action on the unit they hold and nothing on the one beside it.
+    const held = unit({ unitId: 'unit-held', nameAr: 'فرقة مسؤولة' });
+    const other = unit({ unitId: 'unit-other', nameAr: 'فرقة تانية' });
+    setOrgRepository(
+      repository(
+        chart([section({ units: [held, other] })], {
+          ...VIEWER,
+          canArchive: true,
+          archive: (scope) => scope.type === 'unit' && scope.id === 'unit-held',
+        }),
+      ),
+    );
+    renderPage();
+
+    expect(await screen.findByRole('heading', { name: 'قطاع الأشبال' })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'أرشفة' })).toHaveLength(1);
   });
 
   it('keeps archived units out of the tree and in the record', async () => {

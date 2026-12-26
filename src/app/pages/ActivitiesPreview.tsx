@@ -21,7 +21,7 @@ const makeStub = (empty: boolean): ActivitiesRepository => ({
       { activityId: 'a5', titleAr: 'رحلة الوادي الملغاة', kind: 'trip', status: 'cancelled' as const, startsAt: '2026-12-19T07:00:00Z', endsAt: null, location: 'الفيوم', capacity: 30, registered: 0, remaining: 30, unitNameAr: null, responsibleName: 'أ. طارق سمير', costMinor: 60000 },
     ];
     const filtered = status ? rows.filter((row) => row.status === status) : rows;
-    return { ok: true, page: { rows: filtered, total: filtered.length } };
+    return { ok: true, page: { rows: filtered, total: filtered.length }, canCreate: true };
   },
 });
 

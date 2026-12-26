@@ -308,7 +308,7 @@ export function Organization() {
                         <bdi>{formatNumber(section.units.filter((u) => u.active).length)}</bdi> {t('org.node.units')}
                       </p>
                     </div>
-                    {capabilities.canAssign && (
+                    {capabilities.assign({ type: 'section', id: section.sectionId }) && (
                       <Link
                         className="og-icon"
                         to={`/admin/appointments?scope=section:${section.sectionId}`}
@@ -318,7 +318,7 @@ export function Organization() {
                         <UserPlus size={15} aria-hidden="true" />
                       </Link>
                     )}
-                    {capabilities.canArchive && (
+                    {capabilities.archive({ type: 'section', id: section.sectionId }) && (
                       <button
                         type="button"
                         className="og-icon"
@@ -356,13 +356,13 @@ export function Organization() {
                               </span>
                             </div>
                             <div className="og-unit__actions">
-                              {capabilities.canAssign && (
+                              {capabilities.assign({ type: 'unit', id: unit.unitId }) && (
                                 <Link className="og-link" to={`/admin/appointments?scope=unit:${unit.unitId}`}>
                                   <UserPlus size={13} aria-hidden="true" />
                                   {t('org.actions.appoint')}
                                 </Link>
                               )}
-                              {capabilities.canAssign && activeSections.length > 1 && (
+                              {capabilities.assign({ type: 'unit', id: unit.unitId }) && activeSections.length > 1 && (
                                 <button
                                   type="button"
                                   className="og-link"
@@ -372,7 +372,7 @@ export function Organization() {
                                   {t('org.actions.move')}
                                 </button>
                               )}
-                              {capabilities.canArchive && (
+                              {capabilities.archive({ type: 'unit', id: unit.unitId }) && (
                                 <button
                                   type="button"
                                   className="og-link"

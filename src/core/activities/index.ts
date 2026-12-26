@@ -7,6 +7,7 @@
  */
 import { getSupabaseClient } from '../supabase/client';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
+import { getPermissionRepository } from '../permissions';
 
 export type ActivityStatus = 'draft' | 'approved' | 'open' | 'closed' | 'cancelled';
 
@@ -42,7 +43,7 @@ export interface ActivitiesPage {
 export type ActivitiesFailureReason = 'not_configured' | 'no_session' | 'error';
 
 export type ActivitiesResult =
-  | { ok: true; page: ActivitiesPage }
+  | { ok: true; page: ActivitiesPage; canCreate: boolean }
   | { ok: false; reason: ActivitiesFailureReason; messageKey: string };
 
 export interface ActivitiesRepository {
@@ -96,7 +97,7 @@ export class SupabaseActivitiesRepository implements ActivitiesRepository {
       .limit(1)
       .maybeSingle();
     if (orgError) return failure('error', 'activities.states.error');
-    if (!org) return { ok: true, page: { rows: [], total: 0 } };
+    if (!org) return { ok: true, page: { rows: [], total: 0 }, canCreate: false };
 
     const { data, error } = await db.rpc('list_activities', {
       p_organization: org.id,
@@ -122,7 +123,14 @@ export class SupabaseActivitiesRepository implements ActivitiesRepository {
       responsibleName: r.responsible_name,
       costMinor: r.cost_minor,
     }));
-    return { ok: true, page: { rows, total: rows.length > 0 ? (data as ListRow[])[0].total_count : 0 } };
+    const permissions = await getPermissionRepository().load();
+    return {
+      ok: true,
+      page: { rows, total: rows.length > 0 ? (data as ListRow[])[0].total_count : 0 },
+      // "May they create an activity anywhere?" — the way in. The unit an activity belongs to is chosen in
+      // the form, and the database refuses a unit the caller does not hold.
+      canCreate: permissions.canAnywhere('activities.create'),
+    };
   }
 }
 

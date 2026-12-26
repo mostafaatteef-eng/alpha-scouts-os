@@ -18,6 +18,8 @@ import { Appointments } from './pages/Appointments';
 import { AppointmentsPreview } from './pages/AppointmentsPreview';
 import { Media } from './pages/Media';
 import { MediaPreview } from './pages/MediaPreview';
+import { Configuration } from './pages/Configuration';
+import { ConfigurationPreview } from './pages/ConfigurationPreview';
 import { PublicPreview } from './pages/PublicPreview';
 import { Members } from './pages/Members';
 import { ActivationCodes } from './pages/ActivationCodes';
@@ -85,6 +87,7 @@ export const router = createHashRouter([
       { path: 'admin/activation', element: <ActivationCodes /> },
       { path: 'admin/appointments', element: <Appointments /> },
       { path: 'admin/media', element: <Media /> },
+      { path: 'admin/configuration', element: <Configuration /> },
       { path: 'admin/applications', element: <Applications /> },
       { path: 'admin/activities', element: <Activities /> },
       { path: 'admin/activities/new', element: <ActivityForm /> },
@@ -111,6 +114,7 @@ export const router = createHashRouter([
       ...(import.meta.env.DEV ? [{ path: 'dev/organization', element: <OrganizationPreview /> }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/appointments', element: <AppointmentsPreview /> }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/media', element: <MediaPreview /> }] : []),
+      ...(import.meta.env.DEV ? [{ path: 'dev/configuration', element: <ConfigurationPreview /> }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/signed-in', element: <DashboardPreview /> }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/applications', element: <ApplicationsPreview /> }] : []),
       { path: '*', element: <NotFound /> },

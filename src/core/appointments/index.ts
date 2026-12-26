@@ -7,7 +7,7 @@
  */
 import { getSupabaseClient } from '../supabase/client';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
-import { getPermissionRepository } from '../permissions';
+import { getPermissionRepository, type PermissionScope } from '../permissions';
 
 export type ScopeType = 'organization' | 'section' | 'unit';
 
@@ -58,7 +58,16 @@ export interface AppointmentInput {
 export type AppointmentsFailure = 'not_configured' | 'no_session' | 'error' | 'forbidden';
 
 export type AppointmentsResult =
-  | { ok: true; appointments: Appointment[]; people: Person[]; positions: Position[]; canAssign: boolean }
+  | {
+      ok: true;
+      appointments: Appointment[];
+      people: Person[];
+      positions: Position[];
+      /** "May they appoint anywhere?" — for the way in, not for a decision. */
+      canAssign: boolean;
+      /** "May they appoint in this node?" — the question the row and the form ask. */
+      canAssignAt(scope: PermissionScope): boolean;
+    }
   | { ok: false; reason: AppointmentsFailure; messageKey: string };
 
 export type WriteOutcome = { ok: true } | { ok: false; reason: 'forbidden' | 'error' | 'not_configured'; message: string };
@@ -125,7 +134,7 @@ export class SupabaseAppointmentsRepository implements AppointmentsRepository {
     const { db, org, session } = await this.organisation();
     if (!session) return { ok: false, reason: 'no_session', messageKey: 'appointments.states.noSession' };
     if (!org) {
-      return { ok: true, appointments: [], people: [], positions: [], canAssign: false };
+      return { ok: true, appointments: [], people: [], positions: [], canAssign: false, canAssignAt: () => false };
     }
 
     const [list, people, positions, permissions] = await Promise.all([
@@ -164,8 +173,9 @@ export class SupabaseAppointmentsRepository implements AppointmentsRepository {
       positions: ((positions.data ?? []) as { code: string; title_ar: string | null; title_en: string | null; role_code: string; level: string | null }[]).map(
         (p) => ({ code: p.code, titleAr: p.title_ar, titleEn: p.title_en, roleCode: p.role_code, level: p.level }),
       ),
-      // "Held anywhere": the form's target scope is checked by the database (app.can_assign).
+      // "Held anywhere": the way in. Each row and each chosen scope asks the narrower question below.
       canAssign: permissions.canAnywhere('organization.assign'),
+      canAssignAt: (scope) => permissions.can('organization.assign', scope),
     };
   }
 

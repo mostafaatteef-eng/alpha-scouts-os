@@ -57,7 +57,7 @@ const makeMembers = (empty: boolean): MembersRepository => ({
       ...Array.from({ length: 23 }, (_, i) => member(800 + i, 'baraem', 'البراعم', 'active')),
       ...Array.from({ length: 17 }, (_, i) => member(900 + i, 'kashafa', 'الكشافة', 'applicant')),
     ];
-    return { ok: true, page: { rows, total: empty ? 0 : 445 } };
+    return { ok: true, page: { rows, total: empty ? 0 : 445 }, canCreate: true };
   },
 });
 
@@ -71,7 +71,7 @@ const makeActivities = (empty: boolean): ActivitiesRepository => ({
       { activityId: 'a4', titleAr: 'اجتماع القادة الشهري', kind: 'meeting', status: 'draft' as const, startsAt: '2027-01-04T17:00:00Z', endsAt: null, location: 'قاعة المجموعة', capacity: 20, registered: 0, remaining: 20, unitNameAr: null, responsibleName: null, costMinor: 0 },
       { activityId: 'a5', titleAr: 'ورشة الإسعافات الأولية', kind: 'training', status: 'draft' as const, startsAt: '2027-02-20T10:00:00Z', endsAt: null, location: 'مركز التدريب', capacity: 30, registered: 0, remaining: 30, unitNameAr: 'فرقة ج', responsibleName: 'أ. سارة علي', costMinor: 15000 },
     ];
-    return { ok: true, page: { rows, total: rows.length } };
+    return { ok: true, page: { rows, total: rows.length }, canCreate: true };
   },
 });
 
