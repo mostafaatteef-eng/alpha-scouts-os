@@ -18,12 +18,12 @@ and 97 checks against a tree holding 45 and 396).
 
 | Fact | Value | Where it comes from |
 |---|---|---|
-| Migrations | **52** (`0001` … `0052`) | `ls supabase/migrations` |
-| Database checks | **488 passed, 0 failed** | `node db/scripts/verify-schema.mjs` |
-| Unit tests (Vitest) | **149 passed, 0 failed**, 19 files | `npx vitest run` |
+| Migrations | **53** (`0001` … `0053`) | `ls supabase/migrations` |
+| Database checks | **493 passed, 0 failed** | `node db/scripts/verify-schema.mjs` |
+| Unit tests (Vitest) | **154 passed, 0 failed**, 20 files | `npx vitest run` |
 | Type check | **0 errors**, application and functions | `tsc -p tsconfig.json --noEmit`, `tsc -p tsconfig.functions.json` |
 | Production build | clean; bundle credential guard clean | `npm run verify` |
-| Screens that exist | **17** (below), 51 route entries | `src/app/pages/*.tsx`, `src/app/routes.tsx` |
+| Screens that exist | **18** (below), 53 route entries | `src/app/pages/*.tsx`, `src/app/routes.tsx` |
 | Edge functions | **4** (`membership-signin`, `activation-generate`, `activation-activate`, `_shared`) | `supabase/functions/` |
 | End-to-end specs | **1** file, run in two projects (desktop 1440, mobile 390) | `e2e/app.spec.ts`, `playwright.config.ts` |
 | Commits | 73 | `git rev-list --count HEAD` |

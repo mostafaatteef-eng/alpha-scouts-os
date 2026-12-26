@@ -11,6 +11,7 @@ import {
   type ActivityRow,
   type ActivityStatus,
 } from '../../core/activities';
+import { ActivityTransitions } from './ActivityTransitions';
 import './activities.css';
 
 type ViewState =
@@ -130,6 +131,9 @@ export function Activities() {
   const [monthOffset, setMonthOffset] = useState(0);
   const repo = getActivitiesRepository();
 
+  const [reloadCount, setReloadCount] = useState(0);
+  const reload = () => setReloadCount((count) => count + 1);
+
   useEffect(() => {
     let alive = true;
     setState({ kind: 'loading' });
@@ -144,7 +148,7 @@ export function Activities() {
     return () => {
       alive = false;
     };
-  }, [repo, status]);
+  }, [repo, status, reloadCount]);
 
   const arabic = i18n.language !== 'en';
   const rows = state.kind === 'ready' ? state.page.rows : [];
@@ -314,7 +318,10 @@ export function Activities() {
               <span role="cell">
                 <span className={`atv-status atv-status--${row.status}`}>{t(`activities.status.${row.status}`)}</span>
               </span>
-              <span className="atv-row__next" role="cell">{t(NEXT_STEP[row.status])}</span>
+              <span className="atv-row__next" role="cell">
+                {t(NEXT_STEP[row.status])}
+                <ActivityTransitions activityId={row.activityId} onDone={() => void reload()} />
+              </span>
             </div>
           ))}
         </div>

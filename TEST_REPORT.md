@@ -876,3 +876,43 @@ Not done in this round: the settings screen for the workflow (propose/publish/ro
 screen does not), the transition buttons in the activity screen, and the automatic close itself (the switch and its
 `days_after_end` are validated and published, but nothing runs on a schedule yet — a scheduled job is its own
 decision, because it spends server time and writes without a person).
+
+---
+
+## 36. The workflow screen and the transition buttons — 2026-12-27
+
+| What | How it was checked | Result |
+|---|---|---|
+| The screen shows every edge as one row, with its permission and label | harness: 4 rows in the table, permissions `configuration.publish` / `activities.create` | PASS (screenshot) |
+| The self-approval switch reflects the published setting | harness: unchecked, matching `self_approval_allowed: false` | PASS |
+| The automatic close is marked as recorded but not running | harness: the sentence is rendered next to the days field | PASS (screenshot) |
+| Proposing is refused until something changed | harness: the propose button is disabled with `dirty = false` | PASS |
+| Versions are listed with the live one marked | harness: 2 versions, revision 2 marked live | PASS (screenshot) |
+| A transition refusal reaches the person unchanged | `ActivityTransitions` renders `result.message` from the server | PASS (code) |
+
+Vitest 149/149; DB checks 488/488 (no schema change in this round); tsc 0 errors; build clean; bundle guard clean.
+
+Screenshots: `/downloads/asos-shots/workflow/` at 1440 and 390. **Harness captures** (`WorkflowPreview` over a fixed
+repository), not live data.
+
+Not done: the automatic close itself (recorded as a setting; nothing runs on a schedule — its own decision, because it
+spends server time and writes without a person).
+
+---
+
+## 37. `public.has_permission`, and the workflow table on a phone (0053) — 2026-12-27
+
+| Check | Result |
+|---|---|
+| The owner is told they hold `configuration.publish` through the public wrapper | PASS (`true`) |
+| A member without the permission is told `false`, not refused | PASS (`false`) |
+| The wrapper runs with invoker rights and delegates to `app.has_permission` | PASS (`prosecdef = false`) |
+| The wrapper takes no user parameter, so it cannot be asked about somebody else | PASS |
+| Every `rpc` name used in `src/` exists as a `public` function in the migrations | PASS (0 missing) |
+| The table is never turned into a block (the cause of the collapsed columns) | PASS (stylesheet test) |
+| The table is wide enough for six columns, with a minimum width on every text column | PASS (stylesheet test) |
+| Below 700px the table is replaced by cards | PASS (stylesheet test) |
+| No control overflows its box at 1440 or 390 | PASS (measured in the browser: 16 controls, 0 overflowing at each width) |
+
+Totals: **493 DB checks passed, 0 failed**; Vitest **154/154** in 20 files; tsc 0 errors; build clean; bundle guard
+clean; whitespace 236 files.

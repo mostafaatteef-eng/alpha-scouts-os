@@ -2370,6 +2370,32 @@ check('workflow: the screen is told only the moves this person may actually make
   moves.published === true && Array.isArray(moves.moves) && moves.moves.every((m) => m.permission),
   JSON.stringify(moves.moves));
 
+
+// ---------------------------------------------------------------- 0053: public.has_permission
+
+// The screens ask `rpc('has_permission')`, and PostgREST exposes `public` only. Without the wrapper the answer was
+// PGRST202 for everybody, which reads as "you do not have this permission" — the screen was closed to the owner too.
+// Both directions are checked: the owner gets true, a member without the permission gets false.
+
+const ownerSays = await asUser(admin, async () =>
+  (await q(`select public.has_permission('configuration.publish', null) as r`))[0].r);
+check('permissions: the owner is told they hold configuration.publish through the public wrapper',
+  ownerSays === true, JSON.stringify(ownerSays));
+
+const memberSays = await asUser(leaderA, async () =>
+  (await q(`select public.has_permission('configuration.publish', null) as r`))[0].r);
+check('permissions: a member without the permission is told false, not refused',
+  memberSays === false, JSON.stringify(memberSays));
+
+const wrapper = (await q(`select pg_get_functiondef('public.has_permission(text,uuid)'::regprocedure) as def,
+    (select prosecdef from pg_proc where oid = 'public.has_permission(text,uuid)'::regprocedure) as is_definer`))[0];
+check('permissions: the wrapper runs with invoker rights and delegates to app.has_permission',
+  wrapper.is_definer === false && /app\.has_permission/.test(wrapper.def),
+  `definer=${wrapper.is_definer}`);
+check('permissions: the wrapper takes no user parameter, so it cannot be asked about somebody else',
+  !/p_user/.test(wrapper.def));
+
+
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {
   console.log('\nFailures:');

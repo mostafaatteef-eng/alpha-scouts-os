@@ -1,0 +1,67 @@
+import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { getWorkflowRepository, type ActivityStatusName, type Move } from '../../core/workflow';
+
+/**
+ * The moves this person may actually make on this activity.
+ *
+ * The list comes from `activity_workflow_for`, which asks the same functions the transition itself asks — so a button
+ * that appears is a button that will work, and a move the workflow does not allow is not drawn at all rather than
+ * drawn and refused. If the move is refused anyway (someone changed the configuration a second ago), the server's
+ * message is shown as it came.
+ */
+export function ActivityTransitions({ activityId, onDone }: { activityId: string; onDone?: () => void }) {
+  const { t, i18n } = useTranslation();
+  const arabic = i18n.language !== 'en';
+  const repo = getWorkflowRepository();
+  const [moves, setMoves] = useState<Move[]>([]);
+  const [from, setFrom] = useState<ActivityStatusName | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    if (!repo.isConfigured) return;
+    const result = await repo.read(activityId);
+    if (!result.ok) return;
+    setMoves(result.moves);
+    setFrom(result.from);
+  }, [activityId, repo]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const run = async (move: Move) => {
+    setBusy(true);
+    const result = await repo.move(activityId, move.to, t('workflow.moveReason'));
+    setBusy(false);
+    if (!result.ok) {
+      setProblem(result.message ?? t('workflow.errors.error'));
+      return;
+    }
+    setProblem(null);
+    await load();
+    onDone?.();
+  };
+
+  if (moves.length === 0 && !problem) return null;
+
+  return (
+    <span className="atv-moves">
+      {moves.map((move) => (
+        <button
+          key={`${move.to}-${move.permission}`}
+          type="button"
+          className="as-btn as-btn--sm"
+          disabled={busy}
+          onClick={() => void run(move)}
+          title={move.permission}
+        >
+          {move.labelAr && arabic ? move.labelAr : t(`workflow.status.${move.to}`)}
+        </button>
+      ))}
+      {problem && <span className="atv-moves__problem">{problem}</span>}
+      {from && <span className="atv-moves__from">{t(`workflow.status.${from}`)}</span>}
+    </span>
+  );
+}

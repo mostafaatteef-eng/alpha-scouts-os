@@ -34,7 +34,8 @@
       "governance": "Governance",
       "money": "Money"
     },
-    "activityFields": "Activity fields"
+    "activityFields": "Activity fields",
+    "workflow": "Activity workflow"
   },
   "page": {
     "title": "Dashboard",
@@ -1158,5 +1159,73 @@
     "saving": "Saving…",
     "valuesSaved": "The fields are saved.",
     "saveDraftFirst": "The fields are saved once the draft exists."
+  },
+  "workflow": {
+    "eyebrow": "Governance",
+    "title": "Activity workflow",
+    "subtitle": "Who moves an activity from one status to the next, and the permission each edge needs. All of it is published configuration: changing it needs no migration.",
+    "edgesLabel": "Allowed edges",
+    "switchesLabel": "Switches",
+    "versionsLabel": "Versions",
+    "addEdge": "New edge",
+    "removeEdge": "Remove edge",
+    "emptyEdges": "No edges. No edge means no transition.",
+    "columns": {
+      "from": "From",
+      "to": "To",
+      "permission": "Permission",
+      "label": "Button label"
+    },
+    "status": {
+      "draft": "Draft",
+      "approved": "Approved",
+      "open": "Registration open",
+      "closed": "Closed",
+      "cancelled": "Cancelled"
+    },
+    "selfApproval": "Allow self-approval",
+    "selfApprovalHint": "When off, the person responsible for the activity cannot approve it themselves. The setting decides, not the code.",
+    "autoClose": "Close automatically after the activity ends",
+    "autoCloseHint": "Recorded here as a setting; running it needs a scheduled engine.",
+    "daysAfterEnd": "Days after the end",
+    "autoCloseNotRunning": "Recorded but not running: no scheduled engine executes it yet. Nothing happens until one is enabled.",
+    "changeReason": "Reason for the change",
+    "changeReasonPlaceholder": "e.g. separated cancelling from closing",
+    "propose": "Propose a version",
+    "proposing": "Proposing…",
+    "publish": "Publish",
+    "live": "Live",
+    "revision": "Revision {{revision}}",
+    "edgeCount": "{{count}} edges",
+    "versionCount": "{{count}} versions",
+    "noPublished": "Nothing published",
+    "nothingPublished": "No workflow is published: no activity can change status until one is.",
+    "emptyVersions": "No versions yet.",
+    "moveReason": "Moved from the activities screen",
+    "payloadNote": "The order the server asks: does the edge exist, does the permission hold, is this self-approval, is it already there.",
+    "versionStatus": {
+      "validated": "Validated draft",
+      "published": "Published",
+      "rolled_back": "Rolled back"
+    },
+    "notices": {
+      "proposed": "The version is saved as a draft.",
+      "published": "The version is published."
+    },
+    "errors": {
+      "sameStatus": "An edge starts and ends at the same status.",
+      "duplicate": "The same edge appears twice.",
+      "permission": "Every edge needs a permission.",
+      "days": "The number of days must be a positive number.",
+      "reason": "A reason is required.",
+      "error": "Something went wrong."
+    },
+    "states": {
+      "loading": "Reading the workflow…",
+      "noSession": "The session ended. Sign in again.",
+      "forbidden": "Not allowed.",
+      "notConfigured": "This build has no database.",
+      "error": "Reading the workflow failed."
+    }
   }
 }

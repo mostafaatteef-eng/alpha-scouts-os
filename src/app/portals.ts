@@ -1,6 +1,6 @@
 import {
   Award, CalendarCheck, ClipboardList, FilePlus2, Images, KeyRound, LayoutDashboard, Network, Settings,
-  ListChecks, ShieldCheck, SlidersHorizontal, User, UserCog, Users, Wallet, type LucideIcon,
+  GitBranch, ListChecks, ShieldCheck, SlidersHorizontal, User, UserCog, Users, Wallet, type LucideIcon,
 } from 'lucide-react';
 
 export type PortalId = 'admin' | 'leader' | 'member' | 'parent';
@@ -52,6 +52,7 @@ export const PORTALS: Record<PortalId, Portal> = {
       { key: 'activityFields', path: '/admin/activity-fields', labelKey: 'nav.activityFields', icon: ListChecks, screen: true, group: 'nav.group.programme' },
       { key: 'configuration', path: '/admin/configuration', labelKey: 'nav.configuration', icon: SlidersHorizontal, screen: true, group: 'nav.group.governance' },
       { key: 'roles', path: '/admin/roles', labelKey: 'nav.roles', icon: ShieldCheck, screen: true, group: 'nav.group.governance' },
+      { key: 'workflow', path: '/admin/workflow', labelKey: 'nav.workflow', icon: GitBranch, screen: true, group: 'nav.group.governance' },
       { key: 'permissions', path: '/admin/permissions', labelKey: 'nav.permissions', icon: ShieldCheck, screen: false, group: 'nav.group.governance' },
       { key: 'finance', path: '/admin/finance', labelKey: 'nav.finance', icon: Wallet, screen: false, group: 'nav.group.money' },
       { key: 'settings', path: '/admin/settings', labelKey: 'nav.settings', icon: Settings, screen: false, group: 'nav.group.governance' },

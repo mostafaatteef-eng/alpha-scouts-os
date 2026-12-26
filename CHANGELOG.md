@@ -1,5 +1,30 @@
 # CHANGELOG.md — ALPHA SCOUTS OS (ASOS)
 
+## 2026-12-27 — the permission question the screens were asking a function that was not there (0053)
+
+- **`public.has_permission`**: a thin wrapper over `app.has_permission`, because PostgREST exposes `public` only and
+  every screen that asked the question over `rpc` was answered PGRST202 — which reads to a person as "you do not have
+  this permission". The workflow screen was closed to everybody, the owner included.
+- **Invoker rights, no user parameter**: the check stays inside `app.has_permission`; the identity is the session. A
+  wrapper that took a user id would be a privilege-escalation hole with a friendly name. `app.has_permission` is not
+  touched.
+- **Every other `rpc` name in the app was checked against the `public` functions in the migrations**: none other is
+  missing.
+- **The workflow table on a phone**: below 700px each edge is a card (from, to, permission, label, remove) instead of
+  a sideways-scrolling table, and every column has a minimum width — the first one included, which is the one that was
+  being cut.
+
+## 2026-12-27 — the workflow screen and the transition buttons (no schema change)
+
+- **`/admin/workflow`**: every edge as one table row — from, to, the permission that makes the move, and the button's
+  name — so the whole rule can be read in one look instead of assembled from forms. Below it, the two switches:
+  self-approval, and the automatic close with its days.
+- **The automatic close says what it is**: a plain sentence states that it is recorded but not running, because a
+  switch that looks live and does nothing is worse than no switch.
+- **The activity list carries the moves**: each row shows the transitions this person may actually make, taken from
+  `activity_workflow_for`, so a button that appears is a button that will work. A refusal that still happens (the
+  configuration changed a second earlier) is shown as the server wrote it.
+
 ## 2026-12-27 — the activity workflow is configuration (0052)
 
 - **The workflow is published configuration** (`domain = 'activity'`, `config_key = 'workflow'`): the edges, the
