@@ -1983,9 +1983,14 @@ check('activity types: an activity whose kind is not in the configuration keeps 
 // Isolated synthetic load; placed last to preserve all earlier fixture expectations.
 await db.exec('begin');
 try {
+  // 125 units × 40 places; preserve capacity, placement and audit triggers.
+  await q(`insert into units (section_id,stage_id,code,name_ar,name_en,capacity,is_synthetic)
+    select section_id,$2,'PERF-U-' || lpad(g::text,3,'0'),'Synthetic unit ' || g,'Synthetic unit ' || g,40,true
+    from units cross join generate_series(1,125) g where id=$1`, [uA,stM]);
   await q(`insert into members (organization_id,scout_code,first_name_ar,last_name_ar,gender,birth_date,stage_id,unit_id,status,is_synthetic)
-    select $1,'PERF-' || lpad(g::text,5,'0'),'Synthetic','Load','male','2015-01-01',$2,$3,'active',true
-    from generate_series(1,5000) g`, [org,stM,uA]);
+    select $1,'PERF-' || lpad(g::text,5,'0'),'Synthetic','Load','male','2015-01-01',$2,u.id,'active',true
+    from generate_series(1,5000) g join units u on u.code='PERF-U-' || lpad(((g-1)/40+1)::text,3,'0')
+    where u.section_id=(select section_id from units where id=$3)`, [org,stM,uA]);
   const expected = (await q(`select count(*)::int n from members where organization_id=$1`, [org]))[0].n;
   const first = await asRpc(admin,`select scout_code,total_count from public.search_members($1,null,null,null,null,500,0)`,[org]);
   check('perf: page cap remains 200 but total is complete', first.length===200 && first.every(r=>r.total_count===expected), String(expected));
