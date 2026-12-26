@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import { getAuthProvider } from '../../core/auth';
-import { appBaseUrl, rememberReturnRoute } from '../../core/auth/urls';
+import { appBaseUrl, hasReturnRoute, rememberReturnRoute, takeReturnRoute, toRouterPath } from '../../core/auth/urls';
 import type { AuthFailureReason } from '../../core/auth/provider';
 
 const schema = z.object({
@@ -30,6 +30,7 @@ export function Login() {
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busy) return;
     setFailure(null);
     const parsed = schema.safeParse({ membershipNumber, password });
     if (!parsed.success) {
@@ -43,15 +44,20 @@ export function Login() {
     }
     setErrors({});
     setBusy(true);
-    const result = await provider.signInWithMembershipNumber(parsed.data);
-    setBusy(false);
-    if (!result.ok) {
-      setFailure(result.reason);
-      return;
+    try {
+      const result = await provider.signInWithMembershipNumber(parsed.data);
+      if (!result.ok) {
+        setFailure(result.reason);
+        return;
+      }
+      const from = (location.state as { from?: string } | null)?.from;
+      const remembered = takeReturnRoute();
+      navigate(remembered ?? (from ? toRouterPath(`#${from}`) : null) ?? '/admin', { replace: true });
+    } catch {
+      setFailure('provider_error');
+    } finally {
+      setBusy(false);
     }
-    // A successful sign-in used to leave the visitor on the login screen.
-    const from = (location.state as { from?: string } | null)?.from;
-    navigate(from && from.startsWith('/') ? from : '/admin', { replace: true });
   }
 
   return (
@@ -121,18 +127,20 @@ export function Login() {
                 className="as-btn as-btn--block"
                 type="button"
                 disabled={!provider.isConfigured || busy}
-                onClick={() => {
-                  // The return URL is the deployment base, not the origin: on a sub-path deploy the
-                  // origin alone lands on the domain root and 404s. The intended route is remembered
-                  // locally and restored when the provider returns.
-                  //
-                  // Where the visitor stands right now is the sign-in screen, and remembering that
-                  // sends them back to it after a successful sign-in. The router path is the truth
-                  // here: this is a hash router, so `location.hash` is a fragment *inside* the route
-                  // and is empty on /login.
-                  const here = `${location.pathname}${location.search}`;
-                  rememberReturnRoute(here.startsWith('/login') || here === '/' ? '#/admin' : `#${here}`);
-                  void provider.signInWithGoogle(appBaseUrl());
+                onClick={async () => {
+                  if (busy) return;
+                  setFailure(null);
+                  setBusy(true);
+                  if (!hasReturnRoute()) rememberReturnRoute('#/admin');
+                  try {
+                    const result = await provider.signInWithGoogle(appBaseUrl());
+                    // The provider reports an initiated redirect separately from a failure.
+                    if (!result.ok && result.messageKey !== 'auth.redirecting') setFailure(result.reason);
+                  } catch {
+                    setFailure('provider_error');
+                  } finally {
+                    setBusy(false);
+                  }
                 }}
               >
                 {t('auth.google')}

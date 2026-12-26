@@ -111,3 +111,19 @@ describe('provider return', () => {
     expect(await screen.findByTestId('auth-return-failed')).toBeInTheDocument();
   });
 });
+
+describe('provider return transport failures', () => {
+  beforeAll(async () => { await initI18n('ar'); });
+  for (const [name, getSession] of [
+    ['rejected', async () => { throw new Error('network'); }],
+    ['never resolved', () => new Promise<AuthSession | null>(() => {})],
+  ] as const) {
+    it('shows a bounded failure for a ' + name + ' session read', async () => {
+      arriveFromProvider('?code=synthetic');
+      setAuthProvider(provider({ getSession }));
+      render(<MemoryRouter><AuthReturn pollMs={10} timeoutMs={60} /></MemoryRouter>);
+      expect(await screen.findByTestId('auth-return-failed')).toBeInTheDocument();
+      expect(screen.queryByTestId('auth-return-working')).toBeNull();
+    });
+  }
+});

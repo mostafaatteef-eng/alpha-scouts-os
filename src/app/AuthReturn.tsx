@@ -57,7 +57,7 @@ export function AuthReturn({ timeoutMs = 12000, pollMs = 400 }: { timeoutMs?: nu
     let settled = false;
 
     const finish = () => {
-      if (settled) return;
+      if (!alive || settled) return;
       settled = true;
       const intended = takeReturnRoute() ?? '/admin';
       stripProviderParams();
@@ -69,21 +69,32 @@ export function AuthReturn({ timeoutMs = 12000, pollMs = 400 }: { timeoutMs?: nu
     });
 
     const deadline = Date.now() + timeoutMs;
+    const timeout = setTimeout(() => {
+      if (alive && !settled) {
+        settled = true;
+        setFailure(t('authReturn.timeout'));
+      }
+    }, timeoutMs);
     const poll = async () => {
       while (alive && !settled && Date.now() < deadline) {
-        const session = await provider.getSession();
+        const session = await provider.getSession().catch(() => null);
+        if (!alive || settled) return;
         if (session) {
           finish();
           return;
         }
         await new Promise((resolve) => setTimeout(resolve, pollMs));
       }
-      if (alive && !settled) setFailure(t('authReturn.timeout'));
+      if (alive && !settled) {
+        settled = true;
+        setFailure(t('authReturn.timeout'));
+      }
     };
     void poll();
 
     return () => {
       alive = false;
+      clearTimeout(timeout);
       unsubscribe();
     };
     // Mount only: the return is a single page load, not a state to re-enter.
@@ -92,7 +103,7 @@ export function AuthReturn({ timeoutMs = 12000, pollMs = 400 }: { timeoutMs?: nu
 
   if (failure) {
     return (
-      <main className="ar-page" dir="rtl" data-testid="auth-return-failed">
+      <main className="ar-page" data-testid="auth-return-failed">
         <div className="ar-card">
           <h1 className="ar-title">{t('authReturn.failedTitle')}</h1>
           <p className="ar-body">{failure}</p>
@@ -106,7 +117,7 @@ export function AuthReturn({ timeoutMs = 12000, pollMs = 400 }: { timeoutMs?: nu
   }
 
   return (
-    <main className="ar-page" dir="rtl" data-testid="auth-return-working">
+    <main className="ar-page" data-testid="auth-return-working">
       <div className="ar-card">
         <h1 className="ar-title">{t('authReturn.title')}</h1>
         <p className="ar-body">{t('authReturn.body')}</p>
