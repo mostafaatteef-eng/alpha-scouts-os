@@ -1,5 +1,20 @@
 name: Deploy to GitHub Pages
 
+# What it does: installs, verifies and builds the app, then publishes dist to GitHub Pages.
+# When it fires: every push to main, and manually from the Actions tab.
+# What it needs:
+#   secrets  VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY  (repository secrets, both currently set)
+#   runner   ubuntu-latest, Node from .nvmrc (22)
+#   perms    contents: read, pages: write, id-token: write
+#   settings Pages source must be "GitHub Actions", not a branch
+#
+# Changed from the previous version, deliberately:
+#   * npm install -> npm ci, so the lockfile decides the tree and a drifted lockfile fails loudly
+#   * npm run verify added, so the pipeline actually tests what it ships (typecheck, unit tests,
+#     database checks against in-process PGlite, bundle checks). It used to only build.
+#   * a guard step, so a missing secret fails the run instead of silently shipping a bundle with no
+#     backend configured.
+
 on:
   push:
     branches: ["main"]
@@ -25,9 +40,22 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version-file: ".nvmrc"
+          cache: "npm"
 
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
+
+      - name: Check the build secrets exist
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$VITE_SUPABASE_URL" ]; then echo "::error::VITE_SUPABASE_URL is not set"; exit 1; fi
+          if [ -z "$VITE_SUPABASE_ANON_KEY" ]; then echo "::error::VITE_SUPABASE_ANON_KEY is not set"; exit 1; fi
+          echo "both build secrets are present"
+
+      - name: Verify
+        run: npm run verify
 
       - name: Build for Pages
         run: npm run build:pages
