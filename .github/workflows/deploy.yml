@@ -61,6 +61,23 @@ jobs:
       - name: Verify
         run: npm run verify
 
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Verify browser regression tests before production build
+        run: npm run test:e2e
+
+      - name: Upload browser test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-evidence
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Build for Pages
         run: npm run build:pages
         env:
