@@ -42,3 +42,25 @@ export function formatDate(iso: string, locale: 'ar' | 'en' = 'ar'): string {
 export function formatCode(value: string): string {
   return value.replace(/[\u0660-\u0669]/g, (digit) => String(digit.charCodeAt(0) - 0x0660));
 }
+
+/** A date with its time, for confirming what a person just entered in a form. */
+export function formatDateTime(iso: string, locale: 'ar' | 'en' = 'ar'): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  return new Intl.DateTimeFormat(locale === 'ar' ? ARABIC_WITH_LATIN_DIGITS : ENGLISH, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(date);
+}
+
+/** A clock time on its own, for a "saved at" line. */
+export function formatTime(date: Date, locale: 'ar' | 'en' = 'ar'): string {
+  return new Intl.DateTimeFormat(locale === 'ar' ? ARABIC_WITH_LATIN_DIGITS : ENGLISH, {
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(date);
+}

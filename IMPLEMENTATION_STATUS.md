@@ -145,3 +145,13 @@ Not built yet: the permission management interface, role templates, effective-pe
 | Supabase/Google OAuth implementation | Implemented; provider reachable and Google redirect verified; no completed sign-in yet |
 | Password verification, session issuance, MFA enrolment, invitations, recovery, activation/suspension, device management | NOT IMPLEMENTED - tables only |
 | Permissions management UI | NOT IMPLEMENTED |
+
+### Call layer for the administrative screens (2026-12-26)
+
+| Piece | State |
+|---|---|
+| `public.org_tree`, `public.search_members`, `public.pending_applications` (invoker, RLS applies) | Built and verified |
+| `public.submit_application`, `public.decide_application` (invoker wrapper over permission-checked functions) | Built and verified |
+| Grants: `authenticated` only; PUBLIC, `anon` and `service_role` revoked | Built and verified |
+| The five administrative screens calling them from the interface | Wired; needs one live run against the deployed project after `db push` |
+| Dashboard, reports and the remaining 19 modules | NOT IMPLEMENTED |

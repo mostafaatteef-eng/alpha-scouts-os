@@ -228,3 +228,18 @@ Stage 0 decisions were all open. **ADR-021 to ADR-023 were made in stage 1**, an
 **Why:** one numeral system across Arabic and English reads as one product; mixing them is the most common defect in Arabic interfaces. Pinning it in one module means the printed reports can switch later by changing that file, not by editing screens.
 **Enforcement:** a unit test fails the suite if any Arabic-Indic digit appears in `src/` or `design-system/`, and another asserts the formatters emit Latin digits.
 **Reversal cost:** one file.
+
+### ADR-032 — the public wrappers are invoker, and the two write functions keep their own definer
+**Status:** confirmed · 2026-12-26 (the owner's instruction)
+**Decision:** `public.org_tree`, `public.search_members`, `public.pending_applications`,
+`public.submit_application` and `public.decide_application` are `SECURITY INVOKER`, execute is
+granted to `authenticated` only, and every one is revoked from PUBLIC, `anon` and `service_role`.
+`app.submit_application` and `app.decide_application` stay `SECURITY DEFINER` inside `app` because
+they allocate membership numbers and write decisions in one transaction, and each checks the
+caller's permission itself; the wrapper adds no privilege of its own.
+**Why:** `app.search_members` and `app.pending_applications` are plain SQL functions that rely on
+row level security to decide what the caller may see. A definer wrapper would run them as the owner,
+skip RLS, and hand a unit leader the whole organisation - children's records in a system with
+safeguarding obligations. The verification asserts `prosecdef = false` for all five and proves the
+scope behaviourally for a leader, a guardian, a member and an administrator.
+**Reversal cost:** one migration; the behaviour is pinned by fourteen checks.

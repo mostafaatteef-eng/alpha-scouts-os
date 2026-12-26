@@ -70,3 +70,25 @@ level says what it is.
    highlighted current value, not a thin progress bar.
 4. Empty space that is composed, not leftover.
 5. No colour carrying meaning without a word or a shape beside it.
+
+## The brand layer (added after the owner's kit was shared)
+
+The kit is printed matter: cream paper with a faint tooth, hand-drawn gold line work, and one shape
+that carries the whole identity - the arch. The first version of this screen was a generic
+administration template because it borrowed none of that. This layer is not decoration; each piece
+does a job.
+
+| Element | Where it works | Where it is deliberately absent |
+|---|---|---|
+| Cream paper ground with a faint noise tooth | The page, the sidebar, the space between cards | Inside cards: a card is a clean white surface, and the tables, figures and money on it are perfectly clean - hairlines only |
+| The arch (rounded top, straight sides, flat base) | The hero figure (428 in a gold arch), the team avatars in the table, and - next - the member card and empty states | Charts and tables: an arch behind a data point would compete with the data |
+| Two-colour headline | The page title only: a gold line over a teal line | Every other heading, which stays one colour at one weight |
+| Gold as a colour block | The hero arch, the second title line, the stage-distribution bars | Actions, links, selection: teal owns those |
+| Hand-drawn line | One squiggle under the page head, at the edge of the composition | Dividers inside data surfaces, which use the 1px hairline |
+
+Two values stay page-scoped until the direction is approved: `--paper` (#efe9dc light, #0b1516 dark)
+and its noise. If it is approved they move into `tokens.json` like every other colour.
+
+Where the arch did not work and was not forced: the four KPI tiles. Four arches in a row read as
+four gravestones and stop meaning anything, so only the hero figure is framed. The teams table takes
+a 26x30 arch because a row is an identity, and identity is what the arch is for.

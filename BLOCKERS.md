@@ -201,3 +201,14 @@ Items 1–5 are the ones that gate a deployment. Items 6–11 do not stop stage 
 | B-31 | Legacy item, kept for the record: public self-registration was an owner decision The system accepts an application only from a signed-in user holding `applications.create`; there is no public form and no anonymous endpoint | without a decision, families cannot apply online and every application is entered at the counter | the owner's answer: is there a public form, what does it collect, what stops spam, and who approves. It changes the threat model, so it is not built on assumption |
 | B-29 | Consent text for participation, photography, medical and transport is not written | the enrolment screen cannot collect a valid consent, and `consents` stays empty | the organisation's approved consent wording (also B-10) |
 | B-27 | Group type sizes are defaults (طليعة 4-8, سداسية 4-6, رهط 4-8) | a group can be created outside the organisation's own rule | the real group sizes |
+
+## G. Public RPC wrappers (2026-12-26) — closed
+
+### B-32 — RESOLVED: every administrative screen failed at the call layer
+**Was:** the interface called five functions in the `app` schema, which PostgREST does not expose;
+only two of the five had public wrappers (the sign-in pair in 0019).
+**Fix:** migration `0020_public_rpc_wrappers.sql`, all five invoker, granted to `authenticated` only.
+**Proof:** fourteen checks in `db/scripts/verify-schema.mjs` (§24 of `TEST_REPORT.md`), including
+the scope of a leader, a guardian, a member and an administrator, and `anon` refused 5/5.
+**Still needed:** `supabase db push` from the owner's machine, then one live pass through the five
+screens. The remote is never touched from here.

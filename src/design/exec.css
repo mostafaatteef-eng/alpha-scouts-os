@@ -3,8 +3,18 @@
    Elevation: L0 canvas, L1 resting card, L2 raised control, L3 floating. */
 
 .x-page {
+  /* The owner's kit is printed on cream paper with a faint tooth. The ground carries it; the
+     tables and figures below stay completely clean. Page-scoped on purpose: if this direction is
+     approved these two values move into tokens.json. */
+  --paper: #efe9dc;
+  --paper-2: #e8e0d0;
   min-height: 100vh;
-  background: var(--as-canvas);
+  background-color: var(--paper);
+  background-image:
+    radial-gradient(1100px 520px at 18% -12%, rgba(255, 255, 255, 0.5), transparent 62%),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4'/><feColorMatrix type='saturate' values='0'/></filter><rect width='220' height='220' filter='url(%23n)' opacity='0.13'/></svg>"),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='90' height='90'><filter id='m'><feTurbulence type='fractalNoise' baseFrequency='0.32' numOctaves='2'/><feColorMatrix type='saturate' values='0'/></filter><rect width='90' height='90' filter='url(%23m)' opacity='0.05'/></svg>");
+  background-attachment: fixed;
   color: var(--as-ink);
   font-family: var(--as-font-ar);
   font-size: 14px;
@@ -56,7 +66,7 @@
   align-self: start;
   height: calc(100vh - 56px);
   padding: 16px 12px;
-  background: var(--as-surface);
+  background: var(--paper);
   border-inline-end: 1px solid var(--as-hairline);
   display: flex;
   flex-direction: column;
@@ -80,9 +90,9 @@
   text-decoration: none;
 }
 .x-nav-item[aria-current="page"] {
-  background: var(--as-primary-soft);
+  background: var(--as-primary);
   border-inline-start-color: var(--as-primary);
-  color: var(--as-primary);
+  color: var(--as-on-primary);
   font-weight: 600;
 }
 .x-nav-item .x-count {
@@ -152,8 +162,28 @@
 .x-span-7 { grid-column: span 7; }
 .x-span-8 { grid-column: span 8; }
 
-/* ---- KPI ---- */
-.x-kpi { padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+/* ---- KPI ----
+   The hero card is wider than the three beside it: the arch is the product's signature, and a
+   signature squeezed into the same slot as everything else stops reading as one. */
+.x-kpis { display: flex; gap: 16px; margin-top: 24px; align-items: stretch; }
+.x-kpis > .x-kpi { flex: 1 1 0; min-width: 0; }
+.x-kpis > .x-kpi--hero { flex: 1.55 1 0; }
+@media (max-width: 1180px) {
+  .x-kpis { flex-wrap: wrap; }
+  .x-kpis > .x-kpi { flex: 1 1 calc(50% - 8px); }
+  .x-kpis > .x-kpi--hero { flex: 1 1 100%; }
+}
+@media (max-width: 760px) {
+  .x-kpis { flex-direction: column; }
+  .x-kpis > .x-kpi, .x-kpis > .x-kpi--hero { flex: 1 1 auto; }
+}
+
+.x-kpi { padding: 16px; display: flex; flex-direction: column; gap: 6px; }
+/* The figure block sits in the middle of the card and the sparkline on its base, so the three cards
+   beside a taller hero card carry the same rhythm instead of a block of empty space at the bottom. */
+.x-kpi > .x-kpi-value, .x-kpi > .x-kpi-foot { margin-block-start: auto; }
+.x-kpi > .x-kpi-value + .x-kpi-foot { margin-block-start: 0; }
+.x-kpi > .x-spark { margin-block-start: auto; }
 .x-kpi-label { font-size: 14px; line-height: 18px; font-weight: 500; color: var(--as-ink-3); }
 .x-kpi-value { display: flex; align-items: baseline; gap: 4px; }
 .x-kpi-value b { font-size: 28px; line-height: 32px; font-weight: 600; letter-spacing: -0.01em; }
@@ -185,8 +215,8 @@
 .x-stage-row { display: grid; grid-template-columns: 76px minmax(0, 1fr) 48px; align-items: center; gap: 12px; }
 .x-stage-name { font-size: 14px; font-weight: 500; color: var(--as-ink-2); }
 .x-stage-track { display: block; height: 8px; border-radius: 999px; background: var(--as-canvas-2); overflow: hidden; }
-.x-stage-fill { display: block; height: 100%; border-radius: 999px; background: var(--as-primary); }
-.x-stage-fill.is-quiet { background: var(--as-primary-soft-2); }
+.x-stage-fill { display: block; height: 100%; border-radius: 999px; background: var(--as-gold); }
+.x-stage-fill.is-quiet { background: var(--as-gold); opacity: 0.45; }
 .x-stage-num { font-size: 14px; font-weight: 600; text-align: end; font-variant-numeric: tabular-nums; }
 
 /* ---- table ---- */
@@ -200,7 +230,7 @@
   white-space: nowrap;
 }
 .x-table td {
-  height: 44px;
+  height: 56px;
   padding: 0 16px;
   border-block-end: 1px solid var(--as-hairline);
   font-size: 14px;
@@ -257,6 +287,72 @@
 }
 .x-foot .x-dot { width: 4px; height: 4px; border-radius: 999px; background: var(--as-ink-3); }
 
+
+
+[data-theme="dark"] .x-page {
+  --paper: #0b1516;
+  --paper-2: #101d1e;
+  background-image:
+    radial-gradient(1100px 520px at 18% -12%, rgba(12, 81, 88, 0.28), transparent 62%),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3'/><feColorMatrix type='saturate' values='0'/></filter><rect width='180' height='180' filter='url(%23n)' opacity='0.08'/></svg>");
+}
+
+/* ---------------------------------------------------------------- the kit's language
+   The arch is the kit's signature and here it does work: it frames an identity, it holds a figure,
+   it stands in for an empty state. It is never used as decoration around text. */
+
+.x-squiggle { display: block; width: 300px; max-width: 60%; height: 12px; margin-block: 6px 0; }
+
+.x-title2 { margin: 0; display: flex; flex-direction: column; gap: 2px; }
+.x-title2__gold {
+  font-size: 40px; line-height: 46px; font-weight: 600; letter-spacing: -0.01em;
+  color: var(--as-gold-ink);
+}
+[data-theme="dark"] .x-title2__gold { color: var(--as-gold); }
+.x-title2__sub {
+  font-size: 20px; line-height: 26px; font-weight: 500;
+  color: var(--as-ink-2);
+}
+
+/* the arch: rounded top, straight sides, flat base */
+.x-arch { border-radius: 50% 50% 4px 4px / 42% 42% 0 0; }
+
+.x-arch-av {
+  display: inline-grid; place-items: center;
+  width: 40px; height: 44px;
+  margin-inline-end: 10px;
+  vertical-align: middle;
+  background: var(--as-primary);
+  color: var(--as-on-primary);
+  font-size: 14px; font-weight: 600;
+  border-radius: 50% 50% 4px 4px / 40% 40% 0 0;
+}
+.x-arch-av.is-gold { background: var(--as-gold); color: var(--as-on-gold); }
+
+.x-team { display: inline-flex; align-items: center; }
+
+/* the hero figure sits in a gold arch, the way the kit holds a portrait */
+.x-kpi-hero {
+  display: flex; flex-direction: column; align-items: center;
+  gap: 6px;
+  padding-block: 4px 0;
+}
+.x-kpi-arch {
+  display: flex; align-items: center; justify-content: center;
+  width: 132px; height: 136px;
+  background: var(--as-gold);
+  color: var(--as-on-gold);
+  border-radius: 50% 50% 4px 4px / 42% 42% 0 0;
+}
+.x-kpi-arch b { font-size: 40px; line-height: 40px; font-weight: 600; letter-spacing: -0.02em; }
+.x-kpi-arch-unit { font-size: 14px; font-weight: 500; color: var(--as-ink-3); }
+.x-kpi--hero .x-kpi-foot { justify-content: center; }
+.x-kpi--hero .x-spark { margin-top: 4px; }
+
+/* a hand-drawn spark, used once, at the edge of the page head */
+.x-spark-mark { color: var(--as-gold-ink); }
+[data-theme="dark"] .x-spark-mark { color: var(--as-gold); }
+
 /* ---- responsive ---- */
 @media (max-width: 1180px) {
   .x-shell { grid-template-columns: 200px minmax(0, 1fr); }
@@ -271,6 +367,8 @@
   .x-side { display: none; }
   .x-main { padding: 16px; }
   .x-title { font-size: 28px; line-height: 32px; }
+  .x-title2__gold { font-size: 32px; line-height: 38px; }
+  .x-title2__teal { font-size: 20px; line-height: 26px; }
   .x-head { gap: 12px; }
   .x-head-actions { margin-inline-start: 0; width: 100%; justify-content: space-between; }
   .x-grid { gap: 12px; margin-top: 16px; }

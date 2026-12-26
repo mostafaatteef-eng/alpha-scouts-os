@@ -4,6 +4,82 @@ Format follows Keep a Changelog. Versions are stages; the project is pre-release
 
 ---
 
+## [Stage 12] — 2026-12-26 — the executive dashboard, built to a written number system
+
+### Added
+- `docs/design/DASHBOARD-SPEC.md`: the numbers and why each one - five type sizes (12/14/20/28/40),
+  three weights (400/500/600), the 4-based space scale, three named elevation levels with the shadow
+  value and the elements each one applies to, hairline widths and colours, row heights (44/36), and
+  the colour discipline (canvas is not paper; teal is action and data; gold is one accent).
+  Sourced from the public documentation of Carbon (productive type set, base 14), Primer (spacing
+  scale) and Material 3 (elevation levels 0-5); the design skills the owner fetched are not in the
+  repository yet, so nothing is claimed as read from them.
+- `src/design/ExecDashboard.tsx` + `src/design/exec.css` at `/design/exec`: one screen, the
+  executive dashboard. Four KPI tiles with sparklines, a real attendance chart (axis with ticks, a
+  dashed target line, week labels, a highlighted current value), stage distribution bars, a
+  teams-attendance table with meters, and a decision queue. The period control switches between two
+  real datasets; nothing else pretends to be interactive, and the footer labels the data synthetic.
+- `design-system/tokens.json` + generated `tokens.css`: `--as-canvas`, `--as-canvas-2`,
+  `--as-hairline`, `--as-hairline-strong`, `--as-elev-1..3`, light and dark.
+- `index.html`: IBM Plex Sans Arabic 400/500/600 from Google Fonts. This is the first external
+  runtime dependency the interface has; the alternative was a fallback that is not the font the
+  tokens name.
+
+### Verified
+- Captured at 1440, 1024 and 390 in light and dark, and inspected: bars and meters render (they were
+  inline spans with no box until fixed), the axis labels no longer collide with the target label or
+  clip at the edges, the value chip stays legible in dark, and the chart keeps a legible scale on a
+  phone by scrolling rather than shrinking to five-pixel type.
+- `npx tsc -p tsconfig.json --noEmit` 0 errors; `npx vite build` clean.
+
+### Review pass (owner's four notes)
+- The active sidebar item is marked with a 3px inline-start border inside the row instead of a pseudo-element outside it, so no letter is clipped.
+- The decision queue's actions are buttons with their word on them (راجع / اعتمد / افتح / عيّن), not an icon with the word elsewhere.
+- Space above the page title 32 to 24, and the footer is a rule-aligned row instead of centred text.
+- No 12px in the reading flow: the smallest in-flow text is 14. 12 survives only inside the chart SVG, where it scales with the viewBox to about 14 at 1440. Still five sizes (12/14/20/28/40).
+
+### Known gaps in this screen
+- No mobile navigation: the sidebar is hidden below 760px and there is no replacement bar yet.
+- The chart scrolls horizontally on a phone instead of re-rendering a narrower axis.
+- The three rejected directions remain at `/design/:direction/:screen` as reference only.
+
+---
+
+## [Stage 11] — 2026-12-26 — the five public RPC wrappers, and the route that would not stay
+
+### Added
+- `supabase/migrations/0020_public_rpc_wrappers.sql`: `public.org_tree`, `public.search_members`,
+  `public.pending_applications`, `public.submit_application`, `public.decide_application`. PostgREST
+  exposes only `public`, so every administrative screen failed at the call layer. All five are
+  **SECURITY INVOKER**, execute is revoked from PUBLIC/anon/service_role and granted to
+  `authenticated` only, and enum columns are returned as text so the exposed schema has no
+  dependency on the unexposed `app` types. `search_members` and `pending_applications` rely on RLS;
+  a definer wrapper would have let a unit leader read the whole organisation.
+- Fourteen new checks in `db/scripts/verify-schema.mjs` covering the wrappers: existence, invoker
+  (no `prosecdef`), grants, leader/guardian/member/admin scope through `public.search_members`,
+  org_tree parity with the implementation, all five refused to `anon`, and the full submit → queue →
+  decide path through `public`.
+
+### Fixed
+- `db/scripts/bootstrap-synthetic-member.mjs`: the session now sets
+  `request.jwt.claims = '{}'` after connecting, so the first audited write no longer fails with
+  22P02, and the synthetic member gets a `profiles` row before `members.user_id` points at it.
+- `src/app/RequireSession.tsx`: the gate checked the session once per pathname change, so after it
+  restored the remembered route the destination mounted a fresh gate, asked again, and dropped the
+  visitor back to the sign-in wall. It now checks once on mount and lets the session subscription
+  carry the rest. This was the "return to the same place" defect still biting after the first fix.
+- `tests/unit/app.test.tsx` follows the same branch the page does instead of hardcoding one
+  environment's answer; `tests/unit/session-gate.test.tsx` models a provider that keeps the session
+  it delivered.
+
+### Verified
+- `node db/scripts/verify-schema.mjs` — **161 passed, 0 failed**.
+- `npx tsc -p tsconfig.json --noEmit` — 0 errors. `npx vitest run` — **56/56**. Build, postbuild and
+  the bundle credential guard clean. `npx playwright test` — **28/28** (on a build without the live
+  env, which is what the suite and CI use).
+
+---
+
 ## [Stage 10] — 2026-12-26 — digits policy: 0123 everywhere, from one switch
 
 ### Added

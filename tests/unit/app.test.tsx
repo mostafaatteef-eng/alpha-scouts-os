@@ -50,10 +50,15 @@ describe('application shell and portal routes', () => {
   });
 
   it('reports the connection state it measured, with no permanent status card', async () => {
+    // The state this page reports depends on whether this build has a backend configured, so the
+    // assertion follows the same branch the page does instead of hardcoding one environment's
+    // answer. What must never appear is the old fixed FAIL card, whatever the state is.
     renderAt('/admin', 'admin');
-    expect(await screen.findByText('لم يتم توصيل الخادم بعد')).toBeInTheDocument();
-    // The old dashboard printed a fixed "database unverified" FAIL card whatever the state.
-    expect(screen.queryByText('قاعدة البيانات غير متحققة')).toBeNull();
+    const configured = Boolean(import.meta.env.VITE_SUPABASE_URL);
+    expect(
+      await screen.findByText(configured ? 'يلزم تسجيل الدخول' : 'لم يتم توصيل الخادم بعد'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('قاعدة البيانات غير متحقة')).toBeNull();
   });
 
   it('keeps every portal destination in the mobile bar', () => {

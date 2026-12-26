@@ -195,8 +195,21 @@ export function ExecDashboard() {
         <main className="x-main">
           <div className="x-head">
             <div>
-              <h1 className="x-title">لوحة المتابعة</h1>
+              <h1 className="x-title2">
+                <span className="x-title2__gold">لوحة المتابعة</span>
+                <span className="x-title2__sub">موسم 2026/2027 · الأسبوع 12</span>
+              </h1>
               <p className="x-sub">نظرة تنفيذية على الحضور والاشتراكات والطلبات — محدّثة اليوم 17:20</p>
+              <svg className="x-squiggle" viewBox="0 0 300 12" preserveAspectRatio="none" aria-hidden="true">
+                <path
+                  d="M2 8C22 2 36 12 58 6s34-4 54 2 40 3 60-3 36 2 56 5 40 1 68-4"
+                  fill="none"
+                  stroke="var(--as-gold)"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  opacity="0.8"
+                />
+              </svg>
             </div>
             <div className="x-head-actions">
               <div className="x-seg" role="group" aria-label="الفترة">
@@ -206,20 +219,37 @@ export function ExecDashboard() {
             </div>
           </div>
 
-          <section className="x-grid" aria-label="المؤشرات">
-            {KPIS.map((kpi) => (
-              <article key={kpi.label} className="x-card x-span-3 x-kpi">
+          <section className="x-kpis" aria-label="المؤشرات">
+            {KPIS.map((kpi, index) => (
+              <article key={kpi.label} className={`x-card x-kpi${index === 0 ? ' x-kpi--hero' : ' x-span-3'}`}>
                 <div className="x-kpi-label">{kpi.label}</div>
-                <div className="x-kpi-value">
-                  <b>{formatNumber(kpi.value)}</b>
-                  <span>{kpi.unit}</span>
-                </div>
-                <div className="x-kpi-foot">
-                  <span className={`x-delta${kpi.down ? ' is-down' : ''}`}>
-                    {kpi.down ? '▼' : '▲'} {kpi.delta}
-                  </span>
-                  {kpi.note}
-                </div>
+                {index === 0 ? (
+                  <div className="x-kpi-hero">
+                    <div className="x-kpi-arch">
+                      <b>{formatNumber(kpi.value)}</b>
+                    </div>
+                    <span className="x-kpi-arch-unit">{kpi.unit}</span>
+                    <div className="x-kpi-foot">
+                      <span className={`x-delta${kpi.down ? ' is-down' : ''}`}>
+                        {kpi.down ? '▼' : '▲'} {kpi.delta}
+                      </span>
+                      {kpi.note}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="x-kpi-value">
+                    <b>{formatNumber(kpi.value)}</b>
+                    <span>{kpi.unit}</span>
+                  </div>
+                )}
+                {index === 0 ? null : (
+                  <div className="x-kpi-foot">
+                    <span className={`x-delta${kpi.down ? ' is-down' : ''}`}>
+                      {kpi.down ? '▼' : '▲'} {kpi.delta}
+                    </span>
+                    {kpi.note}
+                  </div>
+                )}
                 <Spark values={kpi.spark} down={kpi.down} />
               </article>
             ))}
@@ -290,7 +320,14 @@ export function ExecDashboard() {
                 <tbody>
                   {TEAMS.map((team) => (
                     <tr key={team.name}>
-                      <td className="x-strong">{team.name}</td>
+                      <td className="x-strong">
+                        <span className="x-team">
+                          <span className={`x-arch-av${team.down ? ' is-gold' : ''}`} aria-hidden="true">
+                            {team.name.replace('فريق ', '').replace(/^ال/, '').slice(0, 1)}
+                          </span>
+                          {team.name}
+                        </span>
+                      </td>
                       <td className="x-muted x-col-lead">{team.lead}</td>
                       <td>
                         <span className="x-meter">

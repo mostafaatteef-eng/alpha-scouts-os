@@ -567,3 +567,38 @@ function must be redeployed and then called twice; that belongs to the provider-
 `supabase/seed.sql` already held reference data only; the guards now make that a property the
 build checks rather than a claim. Development examples stay in `supabase/seed/dev-synthetic.sql`,
 which no automatic step loads.
+
+## 24. Public RPC wrappers (migration 0020) — executed 2026-12-26
+
+The five functions the admin screens call now have `public` wrappers. The run below is
+`node db/scripts/verify-schema.mjs` on the full migration set plus the fixtures.
+
+| Check | Result |
+|---|---|
+| All five wrappers exist in `public` | PASS |
+| Every wrapper is `SECURITY INVOKER` (no `prosecdef`) | PASS |
+| `authenticated` may execute all five | PASS |
+| `anon` may execute none | PASS |
+| The implicit PUBLIC grant holds none | PASS |
+| Leader sees exactly their unit through `public.search_members`, row for row | PASS (2 rows = unit A) |
+| The leader's `total_count` is their real count, not the organisation total | PASS (2 vs 5) |
+| Guardian sees only their own children | PASS |
+| An ordinary member does not get the registry | PASS (own record only) |
+| Administrator sees every member in the organisation | PASS (5 of 5) |
+| `public.org_tree` returns exactly what `app.org_tree` returns | PASS (7 rows) |
+| A leader can read the tree | PASS |
+| The anonymous key is refused by all five | PASS (5/5) |
+| Admin submits an application through `public.submit_application` | PASS (APP-2026-0005) |
+| The queue shows the new application | PASS |
+| A leader cannot record an application | PASS (refused) |
+| Admin approves through `public.decide_application` and a number is issued | PASS (AS-0004) |
+| A leader cannot approve an application | PASS (refused) |
+| The approved member appears in the registry | PASS |
+
+Totals: **161 passed, 0 failed** (was 147 before this batch). Type check 0 errors, Vitest 56/56,
+build and the bundle credential guard clean. Playwright: **28/28** (`npx playwright test --workers=4`).
+
+One environmental note, because it cost a run: the suite is written for a build with no backend
+configured, which is what CI builds. A `dist` built with the live `.env.local` puts every portal
+behind the session gate, so twenty specs fail with "element not found" even though the app is
+correct. Build without the env before running e2e.

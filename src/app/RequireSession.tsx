@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { LockKeyhole } from 'lucide-react';
@@ -27,11 +27,16 @@ export function RequireSession({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const location = useLocation();
   const [gate, setGate] = useState<Gate>('checking');
+  // The path this gate was opened on. It is captured once on purpose: after the gate restores the
+  // remembered route, the location changes, and a check that re-ran on that change would ask for a
+  // session again and drop the visitor back to the sign-in wall on the page they just reached.
+  const openedAt = useRef(`${location.pathname}${location.search}`);
 
   const restore = useCallback(() => {
     const intended = takeReturnRoute();
-    if (intended && intended !== location.pathname) navigate(intended, { replace: true });
-  }, [location.pathname, navigate]);
+    const [openedPath] = openedAt.current.split('?');
+    if (intended && intended !== openedPath) navigate(intended, { replace: true });
+  }, [navigate]);
 
   useEffect(() => {
     const provider = getAuthProvider();
@@ -53,7 +58,7 @@ export function RequireSession({ children }: { children: ReactNode }) {
       // never on a provider return: that first pass lands on the portal root before the session
       // exists, and writing there is what replaced the intended page with /admin.
       if (!returning && !hasReturnRoute()) {
-        rememberReturnRoute(`#${location.pathname}${location.search}`);
+        rememberReturnRoute(`#${openedAt.current}`);
       }
       setGate('signed_out');
     });
@@ -68,7 +73,9 @@ export function RequireSession({ children }: { children: ReactNode }) {
       alive = false;
       unsubscribe();
     };
-  }, [location.pathname, location.search, restore]);
+    // Mount only: the session is watched by the subscription above, not re-asked on navigation.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [restore]);
 
   if (gate === 'checking') {
     return <p className="as-sm as-muted">{t('gate.checking')}</p>;

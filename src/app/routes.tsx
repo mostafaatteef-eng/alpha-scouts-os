@@ -6,6 +6,10 @@ import { Login } from './pages/Login';
 import { Organization } from './pages/Organization';
 import { Members } from './pages/Members';
 import { Applications } from './pages/Applications';
+import { Activities } from './pages/Activities';
+import { ActivitiesPreview } from './pages/ActivitiesPreview';
+import { ActivityForm } from './pages/ActivityForm';
+import { ActivityFormPreview } from './pages/ActivityFormPreview';
 import { RequireSession } from './RequireSession';
 import { DesignPreview } from '../design/DesignPreview';
 import { ExecDashboard } from '../design/ExecDashboard';
@@ -21,6 +25,8 @@ export const router = createHashRouter([
   { path: '/design/exec', element: <ExecDashboard /> },
   { path: '/design/:direction/:screen', element: <DesignPreview /> },
   { path: '/design', element: <DesignPreview /> },
+  // Development harness: only exists in a dev build, never in a production bundle.
+  ...(import.meta.env.DEV ? [{ path: '/dev/activities', element: <ActivitiesPreview /> }] : []),
   {
     path: '/',
     element: <Layout />,
@@ -43,7 +49,8 @@ export const router = createHashRouter([
       { path: 'admin/organization', element: <Organization /> },
       { path: 'admin/members', element: <Members /> },
       { path: 'admin/applications', element: <Applications /> },
-      { path: 'admin/activities', element: <PortalHome portal="admin" /> },
+      { path: 'admin/activities', element: <Activities /> },
+      { path: 'admin/activities/new', element: <ActivityForm /> },
       { path: 'admin/finance', element: <PortalHome portal="admin" /> },
       { path: 'admin/permissions', element: <PortalHome portal="admin" /> },
       { path: 'admin/settings', element: <PortalHome portal="admin" /> },
@@ -59,6 +66,8 @@ export const router = createHashRouter([
       { path: 'parent/fees', element: <PortalHome portal="parent" /> },
         ],
       },
+      ...(import.meta.env.DEV ? [{ path: 'dev/shell', element: <ActivitiesPreview /> }] : []),
+      ...(import.meta.env.DEV ? [{ path: 'dev/activity-form', element: <ActivityFormPreview /> }] : []),
       { path: '*', element: <NotFound /> },
     ],
   },

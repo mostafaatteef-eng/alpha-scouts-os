@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getAuthProvider } from '../core/auth';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
 import { applyDocumentLocale, type Locale } from './i18n';
@@ -113,7 +113,15 @@ export function Layout() {
                 {t('actions.signOut')}
               </button>
             </div>
-          ) : null}
+          ) : auth.isConfigured ? (
+            <Link className="as-btn as-btn--sm as-btn--primary" to="/login" data-testid="sign-in-link">
+              {t('gate.action')}
+            </Link>
+          ) : (
+            <span className="as-context" data-testid="preview-mode">
+              {t('shell.previewMode')}
+            </span>
+          )}
         </header>
         <main className="as-content">
           <Outlet />

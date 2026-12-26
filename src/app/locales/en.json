@@ -65,7 +65,8 @@
     "notFoundBody": "This route does not exist in the application.",
     "back": "Back to the dashboard",
     "scopeNote": "What you see here is limited by your permissions and organizational scope, enforced on the server, not the interface.",
-    "stageNote": "This build is the foundation and authentication only. The remaining modules are under construction, and what looks empty is empty."
+    "stageNote": "This build is the foundation and authentication only. The remaining modules are under construction, and what looks empty is empty.",
+    "previewMode": "Preview mode — no backend"
   },
   "auth": {
     "title": "Sign in",
@@ -257,5 +258,180 @@
     "needSessionBody": "The backend is reachable but there is no session. Sign in to see the figures.",
     "readFailed": "The data could not be read",
     "readFailedBody": "The backend is reachable and the session exists, but the read failed. No figures are shown rather than wrong ones."
+  },
+  "activities": {
+    "title": "Activities",
+    "subtitle": "Every activity this season, with its state and its next step",
+    "countLabel": "activities in this view",
+    "filters": {
+      "label": "Filter by state",
+      "all": "All"
+    },
+    "status": {
+      "open": "Open",
+      "approved": "Approved",
+      "draft": "Draft",
+      "closed": "Closed",
+      "cancelled": "Cancelled"
+    },
+    "views": {
+      "label": "View",
+      "list": "List",
+      "cards": "Cards",
+      "calendar": "Calendar"
+    },
+    "cols": {
+      "activity": "Activity",
+      "date": "Date",
+      "leader": "Owner",
+      "registered": "Registered",
+      "status": "State",
+      "next": "Next step"
+    },
+    "noLeader": "No owner",
+    "registeredOf": "{{registered}} of {{capacity}}",
+    "next": {
+      "draft": "Needs approval before registration opens",
+      "approved": "Ready to open registration",
+      "open": "Registration open — numbers are tracked",
+      "closed": "Registration closed — sheets are reviewed",
+      "cancelled": "Cancelled — no action"
+    },
+    "states": {
+      "loading": "Loading activities…",
+      "notConfigured": "The backend is not connected yet",
+      "noSession": "Sign-in required",
+      "error": "The activities could not be read",
+      "empty": "No activities in this view",
+      "emptyBody": "That means there is genuinely no activity in this state — not that the page failed to load."
+    },
+    "subtitleWithCount": "{{count}} activities this season, each with its state and next step",
+    "calendar": {
+      "previous": "Previous month",
+      "next": "Next month",
+      "today": "This month",
+      "more": "+{{count}} more"
+    },
+    "form": {
+      "title": "New activity",
+      "subtitle": "Six steps, and the draft saves at any point",
+      "eyebrow": "Activities",
+      "progress": "Step {{current}} of {{total}}",
+      "draft": {
+        "none": "Not saved yet",
+        "dirty": "Unsaved changes",
+        "saving": "Saving…",
+        "saved": "Draft saved",
+        "savedAt": "Saved {{time}}"
+      },
+      "steps": {
+        "kind": {
+          "title": "Type and unit",
+          "hint": "The type separates activities in lists and reports; the unit decides who is responsible."
+        },
+        "title": {
+          "title": "Title",
+          "hint": "The Arabic title is what members and guardians see."
+        },
+        "when": {
+          "title": "Timing",
+          "hint": "A start is required. The end is optional."
+        },
+        "where": {
+          "title": "Place",
+          "hint": "The place written on the notice and the trip sheet."
+        },
+        "capacity": {
+          "title": "Capacity and cost",
+          "hint": "Capacity stops registration at the limit; cost is per participant in EGP."
+        },
+        "review": {
+          "title": "Review",
+          "hint": "Check what you entered before the activity is recorded."
+        }
+      },
+      "kinds": {
+        "trip": "Trip",
+        "camp": "Camp",
+        "meeting": "Meeting",
+        "service": "Community service",
+        "training": "Training",
+        "other": "Other"
+      },
+      "kindHints": {
+        "trip": "A day out, or more, away from the base",
+        "camp": "Overnight, multi-day programme",
+        "meeting": "An internal meeting for leaders or a unit",
+        "service": "Community service with credited hours",
+        "training": "A workshop or a skill session",
+        "other": "An activity outside these types"
+      },
+      "fields": {
+        "kind": "Activity type",
+        "unit": "Unit",
+        "unitHint": "The unit responsible, when the activity belongs to one.",
+        "unitNone": "No unit — an activity for the whole group",
+        "unitEmpty": "No units are readable with your account, so the activity is recorded without one.",
+        "titleAr": "Arabic title",
+        "titleArHint": "At least 3 characters. This is the title shown in lists.",
+        "titleArPlaceholder": "For example: mid-season trip",
+        "titleEn": "English title (optional)",
+        "titleEnHint": "Shown in the English interface and in exported reports.",
+        "titlePreview": "It will read:",
+        "startsAt": "Start",
+        "endsAt": "End (optional)",
+        "endsAtHint": "Set the end when the activity finishes on another day.",
+        "timezoneHint": "The time is recorded in Cairo time, and read back in the same time.",
+        "location": "Place",
+        "locationHint": "Write the place the way it is said to guardians.",
+        "locationPlaceholder": "For example: Wadi Degla, gate 2",
+        "locationNote": "Left empty, the activity is recorded without a place and lists will say \"no place\".",
+        "capacity": "Maximum number",
+        "capacityHint": "1 to 500. Leave it empty when there is no limit.",
+        "cost": "Cost per participant (EGP)",
+        "costHint": "Zero means the activity is free.",
+        "costReadback": "Recorded cost:",
+        "projected": "Total if it fills: {{total}}"
+      },
+      "review": {
+        "intro": "These are the values that will be recorded. Fix any line without leaving the review.",
+        "empty": "—",
+        "unlimited": "No limit",
+        "free": "Free",
+        "afterCreate": "The activity is recorded as a draft. Approval and opening registration are the next two steps, and are not built yet."
+      },
+      "actions": {
+        "next": "Next",
+        "back": "Back",
+        "saveDraft": "Save draft",
+        "create": "Create activity",
+        "edit": "Edit",
+        "toList": "Back to activities",
+        "keepEditing": "Keep editing",
+        "newActivity": "New activity"
+      },
+      "done": {
+        "title": "Recorded as a draft",
+        "body": "The draft is saved on the server, and you can return to it from the activities page.",
+        "reference": "Reference",
+        "status": "Status",
+        "next": "What follows: approval and opening registration — not built yet."
+      },
+      "errors": {
+        "kindRequired": "Choose the activity type first",
+        "titleRequired": "An Arabic title is required, at least 3 characters",
+        "startRequired": "Set a start time",
+        "endBeforeStart": "The end has to be after the start",
+        "capacityRange": "The number has to be a whole number between 1 and 500",
+        "costInvalid": "The cost has to be zero or more",
+        "incomplete": "A step is incomplete — I took you back to it",
+        "draftNeeds": "A draft needs the type, the title and a start time before it can be saved",
+        "notPermitted": "The server refused: your account may not create an activity",
+        "invalid": "The server refused the values — check the fields",
+        "generic": "The save did not happen — try again",
+        "noSession": "Sign-in required",
+        "notConfigured": "The server is not connected yet"
+      }
+    }
   }
 }

@@ -55,9 +55,13 @@ describe('session gate', () => {
   it('returns to the remembered route once the session arrives after an OAuth return', async () => {
     rememberReturnRoute('#/admin/members');
     let fire: ((value: AuthSession | null) => void) | null = null;
+    // A provider that has delivered a session returns it on the next ask. The mock has to model
+    // that: the page the gate restores mounts its own gate, which asks again, and a mock that kept
+    // answering "no session" would fail a working app for a reason that cannot happen in practice.
+    let current: AuthSession | null = null;
     setAuthProvider(
       provider({
-        getSession: async () => null,
+        getSession: async () => current,
         onSessionChange: (listener) => {
           fire = listener;
           return () => {};
@@ -75,6 +79,7 @@ describe('session gate', () => {
     );
 
     expect(await screen.findByTestId('sign-in-required')).toBeInTheDocument();
+    current = session;
     fire?.(session);
     expect(await screen.findByText('سجل الأعضاء')).toBeInTheDocument();
   });

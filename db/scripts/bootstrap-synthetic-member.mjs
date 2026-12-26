@@ -75,6 +75,12 @@ async function createAuthUser(email, password, fullNameAr) {
 const db = new Client({ connectionString: dbUrl, ssl: { rejectUnauthorized: false } });
 await db.connect();
 
+// app.audit_row() reads request.jwt.claims as jsonb. A direct connection has no PostgREST in
+// front of it to set that claim, so without this line the first audited write fails with 22P02
+// ("invalid input syntax for type json" on an empty string). An empty object is the honest value
+// for a bootstrap script: there is no signed-in user, so the audit row records a null actor.
+await db.query(`select set_config('request.jwt.claims', '{}', false)`);
+
 /** Runs fn inside a transaction that claims a user identity, so the permission checks apply. */
 async function asUser(userId, fn) {
   await db.query('begin');
@@ -165,6 +171,13 @@ try {
 
   // 5. A sign-in account for that member, linked to the member row.
   const memberUserId = await createAuthUser(memberEmail, memberPassword, 'عضو تجريبي');
+  // members.user_id has a foreign key to profiles: the account needs its profile row before the
+  // member can point at it. The bootstrap administrator got one; the member must too.
+  await db.query(
+    `insert into public.profiles (id, full_name_ar, locale) values ($1, 'عضو تجريبي', 'ar')
+     on conflict (id) do update set full_name_ar = excluded.full_name_ar`,
+    [memberUserId],
+  );
   await db.query(`update public.members set user_id = $1 where id = $2`, [memberUserId, decision.member_id]);
   await db.query(
     `insert into public.accounts (user_id, status, activated_at) values ($1, 'active', now())

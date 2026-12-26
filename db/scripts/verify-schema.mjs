@@ -579,6 +579,220 @@ check('public form: an anonymous visitor cannot read the one-time codes', anonOt
 const publicAttempts = await q(`select count(*)::int n from application_attempts`);
 check('public form: every attempt is recorded for review', publicAttempts[0].n >= 6, `${publicAttempts[0].n} rows`);
 
+// ---------------------------------------------------------------- public RPC wrappers (0020)
+const wrapperNames = ['org_tree', 'search_members', 'pending_applications', 'submit_application', 'decide_application'];
+const wrapperRows = await q(`
+  select p.proname, p.prosecdef,
+         has_function_privilege('anon', p.oid, 'EXECUTE') as anon_exec,
+         has_function_privilege('authenticated', p.oid, 'EXECUTE') as auth_exec,
+         has_function_privilege('public', p.oid, 'EXECUTE') as public_exec
+  from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+  where n.nspname = 'public' and p.proname = any($1::text[])`, [wrapperNames]);
+check('wrappers: all five exist in public', wrapperRows.length === 5, wrapperRows.map((r) => r.proname).sort().join(','));
+const definerOnes = wrapperRows.filter((r) => r.prosecdef).map((r) => r.proname);
+check('wrappers: every wrapper is SECURITY INVOKER', definerOnes.length === 0, definerOnes.join(',') || 'none is definer');
+check('wrappers: authenticated may execute all five', wrapperRows.every((r) => r.auth_exec === true), JSON.stringify(wrapperRows.map((r) => [r.proname, r.auth_exec])));
+check('wrappers: anon may execute none', wrapperRows.every((r) => r.anon_exec === false), JSON.stringify(wrapperRows.filter((r) => r.anon_exec).map((r) => r.proname)));
+check('wrappers: PUBLIC (the implicit grant) holds none', wrapperRows.every((r) => r.public_exec === false), JSON.stringify(wrapperRows.filter((r) => r.public_exec).map((r) => r.proname)));
+
+const asRpc = (userId, sql, params) => asUser(userId, async () => q(sql, params));
+
+// 1. a unit leader: exactly their unit, row for row, and the count is the real one.
+//    Expectations are computed from the data, not hardcoded, so this keeps proving the property
+//    as the fixture grows.
+const allMembers = await q(`select scout_code from members order by 1`); // owner: bypasses RLS on purpose
+const unitASet = await asRpc(admin, `select scout_code from public.search_members($1, null, null, $2) order by 1`, [org, uA]);
+const leaderRows = await asRpc(leaderA, `select scout_code, total_count from public.search_members($1)`, [org]);
+check('wrapper: leader sees exactly their unit, row for row',
+  eq(leaderRows.map((r) => r.scout_code).sort(), unitASet.map((r) => r.scout_code).sort()),
+  `${leaderRows.length} rows vs ${unitASet.length} in unit A`);
+check('wrapper: the leader total_count is their real count, not the organisation total',
+  leaderRows[0]?.total_count === unitASet.length && unitASet.length < allMembers.length,
+  `total_count=${leaderRows[0]?.total_count}, unit=${unitASet.length}, organisation=${allMembers.length}`);
+
+// 2. a guardian: own children only
+const guardianRows = await asRpc(parent, `select scout_code from public.search_members($1)`, [org]);
+check('wrapper: guardian sees only their own children', eq(guardianRows.map((r) => r.scout_code), ['S-001']), JSON.stringify(guardianRows));
+
+// 3. an ordinary member: not the registry
+const memberRows = await asRpc(childUser, `select scout_code from public.search_members($1)`, [org]);
+check('wrapper: a member does not get the registry (own record at most)',
+  memberRows.length === 1 && memberRows[0].scout_code === 'S-001', JSON.stringify(memberRows));
+
+// 4. an administrator: everyone
+const adminRows = await asRpc(admin, `select scout_code from public.search_members($1)`, [org]);
+check('wrapper: admin sees every member in the organisation',
+  eq(adminRows.map((r) => r.scout_code).sort(), allMembers.map((r) => r.scout_code).sort()),
+  `${adminRows.length} of ${allMembers.length}`);
+
+// the tree, and parity with the implementation it wraps
+const treeApp = await asRpc(admin, `select * from app.org_tree($1)`, [org]);
+const treePublic = await asRpc(admin, `select * from public.org_tree($1)`, [org]);
+check('wrapper: org_tree returns exactly what the implementation returns', eq(treePublic, treeApp), `${treePublic.length} rows`);
+check('wrapper: a leader can read the tree', (await asRpc(leaderA, `select * from public.org_tree($1)`, [org])).length === treeApp.length);
+
+// 5. the anonymous key: all five refused
+let anonRefused = 0;
+for (const sql of [
+  `select * from public.org_tree($1)`,
+  `select * from public.search_members($1)`,
+  `select * from public.pending_applications($1)`,
+  `select * from public.submit_application($1, '{}'::jsonb)`,
+  `select * from public.decide_application(gen_random_uuid(), 'approved', 'x')`,
+]) {
+  await db.exec(`reset role`);
+  await db.exec(`set role anon`);
+  try { await q(sql, [org]); } catch { anonRefused += 1; } finally { await db.exec(`reset role`); }
+}
+check('wrapper: the anonymous key is refused by all five', anonRefused === 5, `${anonRefused}/5 refused`);
+
+// the write path through public: submit, queue, decide
+const band = (await q(`select min_age from scout_stages where id = $1`, [stM]))[0];
+const birth = new Date(Date.UTC(2026, 11, 26));
+birth.setUTCFullYear(birth.getUTCFullYear() - (band.min_age + 1));
+const wrapperPayload = JSON.stringify({
+  first_name_ar: 'طفل', last_name_ar: 'اختبار', gender: 'male', birth_date: birth.toISOString().slice(0, 10),
+  school: 'بيانات تجريبية', requested_stage_id: stM, requested_unit_id: uA,
+  guardian_name: 'ولي أمر اختبار', guardian_phone: '+201000000099', guardian_relation: 'father',
+  source: 'counter', notes: 'TEST — public.submit_application wrapper',
+});
+let submittedViaPublic = null;
+try {
+  submittedViaPublic = await asRpc(admin, `select * from public.submit_application($1, $2::jsonb)`, [org, wrapperPayload]);
+} catch (e) { check('wrapper: admin submits an application through public', false, e.message); }
+if (submittedViaPublic) {
+  check('wrapper: admin submits an application through public', submittedViaPublic.length === 1 && !!submittedViaPublic[0].reference, submittedViaPublic[0]?.reference);
+}
+const queue = await asRpc(admin, `select application_id, status from public.pending_applications($1)`, [org]);
+check('wrapper: the queue shows the new application', queue.length >= 1, `${queue.length} rows`);
+
+let leaderSubmit = 'succeeded';
+try { await asRpc(leaderA, `select * from public.submit_application($1, $2::jsonb)`, [org, wrapperPayload]); }
+catch { leaderSubmit = 'refused'; }
+check('wrapper: a leader cannot record an application', leaderSubmit === 'refused', leaderSubmit);
+
+let decidedViaPublic = null;
+try {
+  decidedViaPublic = await asRpc(admin, `select * from public.decide_application($1, 'approved', $2)`, [queue[0].application_id, 'TEST decision through the public wrapper']);
+} catch (e) { check('wrapper: admin approves through public and a number is issued', false, e.message); }
+if (decidedViaPublic) {
+  check('wrapper: admin approves through public and a number is issued', !!decidedViaPublic[0]?.membership_number, decidedViaPublic[0]?.membership_number);
+}
+let leaderDecide = 'succeeded';
+try { await asRpc(leaderA, `select * from public.decide_application($1, 'approved', 'x')`, [queue[0].application_id]); }
+catch { leaderDecide = 'refused'; }
+check('wrapper: a leader cannot approve an application', leaderDecide === 'refused', leaderDecide);
+const afterApproval = await asRpc(admin, `select count(*)::int n from public.search_members($1)`, [org]);
+check('wrapper: the approved member appears in the registry', afterApproval[0].n === allMembers.length + 1, `${afterApproval[0].n} members, was ${allMembers.length}`);
+
+// ---------------------------------------------------------------- activities list (0021)
+const actOpen = (await q(`insert into activities (organization_id, unit_id, kind, title_ar, starts_at, ends_at, location, capacity, status)
+  values ($1,$2,'trip','رحلة نصف الموسم', now() + interval '10 days', now() + interval '10 days 6 hours', 'وادي دجلة', 40, 'open')
+  returning id`, [org, uA]))[0].id;
+const actDraft = (await q(`insert into activities (organization_id, kind, title_ar, starts_at, capacity, status)
+  values ($1,'meeting','اجتماع القادة', now() + interval '3 days', 20, 'draft') returning id`, [org]))[0].id;
+await q(`insert into activity_registrations (activity_id, member_id, state) values ($1,$2,'registered'), ($1,$3,'attended')`, [actOpen, mA, mB]);
+
+const acts = await asRpc(admin, `select * from public.list_activities($1)`, [org]);
+check('activities: the list returns the activities of the organisation', acts.length === 2, `${acts.length} rows`);
+const openAct = acts.find((a) => a.activity_id === actOpen);
+check('activities: the registered count is the real one', openAct?.registered === 2, String(openAct?.registered));
+check('activities: remaining is capacity minus registered', openAct?.remaining === 38, String(openAct?.remaining));
+check('activities: the unit name comes back with the row', openAct?.unit_name_ar !== null && openAct?.unit_name_ar !== undefined, String(openAct?.unit_name_ar));
+check('activities: total_count is the size of the whole result', acts[0]?.total_count === 2, String(acts[0]?.total_count));
+const openOnly = await asRpc(admin, `select activity_id from public.list_activities($1, 'open')`, [org]);
+check('activities: the status filter narrows to the open one', openOnly.length === 1 && openOnly[0].activity_id === actOpen, JSON.stringify(openOnly));
+const draftOnly = await asRpc(admin, `select activity_id from public.list_activities($1, 'draft')`, [org]);
+check('activities: the status filter finds the draft', draftOnly.length === 1 && draftOnly[0].activity_id === actDraft, JSON.stringify(draftOnly));
+const kindOnly = await asRpc(admin, `select activity_id from public.list_activities($1, null, 'trip')`, [org]);
+check('activities: the kind filter works', kindOnly.length === 1 && kindOnly[0].activity_id === actOpen, JSON.stringify(kindOnly));
+const windowTo = await asRpc(admin, `select activity_id from public.list_activities($1, null, null, null, (now() + interval '5 days')::date)`, [org]);
+check('activities: a "to" date keeps only what starts on or before it',
+  windowTo.length === 1 && windowTo[0].activity_id === actDraft, JSON.stringify(windowTo));
+const windowFrom = await asRpc(admin, `select activity_id from public.list_activities($1, null, null, (now() + interval '5 days')::date)`, [org]);
+check('activities: a "from" date keeps only what starts after it',
+  windowFrom.length === 1 && windowFrom[0].activity_id === actOpen, JSON.stringify(windowFrom));
+
+const actWrapper = await q(`select p.prosecdef, has_function_privilege('anon', p.oid, 'EXECUTE') as anon_exec
+  from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+  where n.nspname='public' and p.proname='list_activities'`);
+check('activities: the public wrapper is security invoker', actWrapper[0]?.prosecdef === false, String(actWrapper[0]?.prosecdef));
+check('activities: anon cannot execute the activities list', actWrapper[0]?.anon_exec === false, String(actWrapper[0]?.anon_exec));
+let actAnon = 'succeeded';
+await db.exec(`reset role`); await db.exec(`set role anon`);
+try { await q(`select * from public.list_activities($1)`, [org]); } catch { actAnon = 'refused'; } finally { await db.exec(`reset role`); }
+check('activities: the anonymous key is refused', actAnon === 'refused', actAnon);
+
+// ---------------------------------------------------------------- activity writes (0022)
+const createPayload = JSON.stringify({
+  title_ar: 'رحلة تجريبية',
+  kind: 'trip',
+  starts_at: '2027-02-10T07:00:00Z',
+  location: 'وادي دجلة',
+  capacity: 30,
+  cost_minor: 25000,
+});
+let createdAct = null;
+try {
+  createdAct = await asRpc(admin, `select * from public.create_activity($1, $2::jsonb)`, [org, createPayload]);
+} catch (e) { check('activity writes: an admin records a draft', false, e.message); }
+if (createdAct) {
+  check('activity writes: an admin records a draft', createdAct[0]?.status === 'draft', String(createdAct[0]?.status));
+}
+const createdRow = await q(`select title_ar, status, capacity, cost_minor, responsible_user_id from activities where id = $1`, [createdAct?.[0]?.activity_id]);
+check('activity writes: the row lands as written',
+  createdRow[0]?.title_ar === 'رحلة تجريبية' && createdRow[0]?.capacity === 30 && createdRow[0]?.cost_minor === 25000,
+  JSON.stringify(createdRow[0]));
+check('activity writes: the creator is recorded as responsible', createdRow[0]?.responsible_user_id === admin, String(createdRow[0]?.responsible_user_id));
+
+// The permission catalogue gives the leader role the activities module, so a leader recording an
+// activity is intended behaviour, not a leak. The refusal case is a member: no module, no write.
+let leaderCreate = null;
+try { leaderCreate = await asRpc(leaderA, `select * from public.create_activity($1, $2::jsonb)`, [org, createPayload]); }
+catch { leaderCreate = null; }
+check('activity writes: a leader may record an activity (the catalogue gives them the module)',
+  leaderCreate?.[0]?.status === 'draft', String(leaderCreate?.[0]?.status));
+
+let memberCreate = 'succeeded';
+try { await asRpc(childUser, `select * from public.create_activity($1, $2::jsonb)`, [org, createPayload]); }
+catch { memberCreate = 'refused'; }
+check('activity writes: a member is refused', memberCreate === 'refused', memberCreate);
+
+let emptyTitle = 'succeeded';
+try { await asRpc(admin, `select * from public.create_activity($1, '{"kind":"trip","starts_at":"2027-03-01T07:00:00Z"}'::jsonb)`, [org]); }
+catch { emptyTitle = 'refused'; }
+check('activity writes: an activity without a title is refused', emptyTitle === 'refused', emptyTitle);
+
+let bornOpen = 'succeeded';
+try {
+  await asRpc(admin, `select * from public.create_activity($1, $2::jsonb)`,
+    [org, JSON.stringify({ title_ar: 'x', kind: 'trip', starts_at: '2027-03-02T07:00:00Z', status: 'open' })]);
+} catch { bornOpen = 'refused'; }
+check('activity writes: an activity cannot be born open', bornOpen === 'refused', bornOpen);
+
+const editedAct = await asRpc(admin, `select * from public.update_activity_draft($1, '{"title_ar":"رحلة نصف الموسم — معدّلة","capacity":45}'::jsonb)`,
+  [createdAct?.[0]?.activity_id]);
+const editedRow = await q(`select title_ar, capacity from activities where id = $1`, [createdAct?.[0]?.activity_id]);
+check('activity writes: a draft can be edited', editedRow[0]?.title_ar === 'رحلة نصف الموسم — معدّلة' && editedRow[0]?.capacity === 45,
+  JSON.stringify(editedRow[0]));
+
+let editOpen = 'succeeded';
+try { await asRpc(admin, `select * from public.update_activity_draft($1, '{"title_ar":"لن يمر"}'::jsonb)`, [actOpen]); }
+catch { editOpen = 'refused'; }
+check('activity writes: an activity that is no longer a draft cannot be edited this way', editOpen === 'refused', editOpen);
+
+// A member holds no module at all, and (unlike the guardian in this fixture, who carries a
+// delegation opened by the delegation test) no delegated role either.
+let memberEdit = 'succeeded';
+try { await asRpc(childUser, `select * from public.update_activity_draft($1, '{"title_ar":"لن يمر"}'::jsonb)`, [createdAct?.[0]?.activity_id]); }
+catch { memberEdit = 'refused'; }
+check('activity writes: a member cannot edit a draft', memberEdit === 'refused', memberEdit);
+
+let anonCreate = 'succeeded';
+await db.exec(`reset role`); await db.exec(`set role anon`);
+try { await q(`select * from public.create_activity($1, '{}'::jsonb)`, [org]); } catch { anonCreate = 'refused'; } finally { await db.exec(`reset role`); }
+check('activity writes: the anonymous key is refused', anonCreate === 'refused', anonCreate);
+
 // ---------------------------------------------------------------- summary
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {
