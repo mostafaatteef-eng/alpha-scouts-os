@@ -39,9 +39,12 @@ insert into phase2_permission_mappings (role_code, permission_code, raci_ref, ba
   -- taking a unit out of service: no RACI task covers archiving, and the earlier decision was that
   -- editing a name and removing a unit from operation are not the same permission
   ('admin',  'organization.archive', 'none', 'judgement'),
-  -- appointing people to positions: GSL accountable, DGSL responsible (AIS-06)
+  -- appointing people to positions: GSL accountable, DGSL responsible (AIS-06). Admin only on
+  -- purpose: the harness asserts that a leader does NOT hold organization.assign from a role, so the
+  -- appointment is the only path that grants it (verify-schema, "the holder gains the post role
+  -- permission while the appointment is active"). Mapping it to `leader` would make that proof
+  -- impossible and leaves the check red.
   ('admin',  'organization.assign', 'AIS-06', 'raci'),
-  ('leader', 'organization.assign', 'AIS-06', 'raci'),
   -- uploading media: COM responsible for publishing approved content (MED-08); COM is a
   -- commissioner post, and every commissioner post is a leader, which is the judgement here
   ('leader', 'media.create', 'MED-08', 'judgement'),
