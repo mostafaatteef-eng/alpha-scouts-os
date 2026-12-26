@@ -30,6 +30,16 @@
   /* ---- surfaces --------------------------------------------------------- */
   --as-paper: #e5ddd5;
   --as-paper-2: #ded5cc;
+
+  /* ---- canvas, elevation, hairlines -------------------------------------- */
+  /* The canvas is not the paper: paper is an accent band, not the ground. */
+  --as-canvas: #f7f3ef;
+  --as-canvas-2: #f2ece6;
+  --as-hairline: #e3dad1;
+  --as-hairline-strong: #cfc5ba;
+  --as-elev-1: 0 1px 2px rgba(16, 40, 42, 0.06);
+  --as-elev-2: 0 4px 12px rgba(16, 40, 42, 0.10);
+  --as-elev-3: 0 12px 32px rgba(16, 40, 42, 0.16);
   --as-surface: #ffffff;
   --as-surface-2: #faf7f3;
   --as-surface-3: #f3ede7;
@@ -122,6 +132,15 @@
 
   --as-paper: #0e1819;
   --as-paper-2: #0a1213;
+
+  /* ---- canvas, elevation, hairlines -------------------------------------- */
+  --as-canvas: #0b1415;
+  --as-canvas-2: #0e1a1b;
+  --as-hairline: #243536;
+  --as-hairline-strong: #354a4c;
+  --as-elev-1: 0 1px 2px rgba(0, 0, 0, 0.45);
+  --as-elev-2: 0 4px 12px rgba(0, 0, 0, 0.55);
+  --as-elev-3: 0 12px 32px rgba(0, 0, 0, 0.65);
   --as-surface: #142123;
   --as-surface-2: #18282a;
   --as-surface-3: #1e3032;
