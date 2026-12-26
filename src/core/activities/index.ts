@@ -5,7 +5,7 @@
  * permissions: row level security decides which activities exist for this user. Nothing here
  * filters by role in the browser, because a browser filter is not an authorization boundary.
  */
-import { getSupabaseClient } from '../supabase/client';
+import { getSupabaseClient, getOrganizationInFlight } from '../supabase/client';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 import { getPermissionRepository } from '../permissions';
 
@@ -90,12 +90,7 @@ export class SupabaseActivitiesRepository implements ActivitiesRepository {
     const { data: sessionData } = await db.auth.getSession();
     if (!sessionData.session) return failure('no_session', 'activities.states.noSession');
 
-    const { data: org, error: orgError } = await db
-      .from('organizations')
-      .select('id')
-      .order('created_at', { ascending: true })
-      .limit(1)
-      .maybeSingle();
+    const { data: org, error: orgError } = await getOrganizationInFlight(db, sessionData.session.user.id);
     if (orgError) return failure('error', 'activities.states.error');
     if (!org) return { ok: true, page: { rows: [], total: 0 }, canCreate: false };
 
