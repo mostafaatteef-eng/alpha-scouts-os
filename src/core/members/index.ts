@@ -5,7 +5,7 @@
  * row level security decides which members exist for this user. Nothing here filters by
  * role in the browser, because a browser filter is not an authorization boundary.
  */
-import { getSupabaseClient } from '../supabase/client';
+import { getSupabaseClient, getOrganizationInFlight } from '../supabase/client';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 
 export type MemberStatus = 'applicant' | 'active' | 'suspended' | 'alumni' | 'withdrawn';
@@ -87,12 +87,7 @@ export class SupabaseMembersRepository implements MembersRepository {
     const { data: sessionData } = await db.auth.getSession();
     if (!sessionData.session) return failure('no_session', 'members.states.noSession');
 
-    const { data: org, error: orgError } = await db
-      .from('organizations')
-      .select('id')
-      .order('created_at', { ascending: true })
-      .limit(1)
-      .maybeSingle();
+    const { data: org, error: orgError } = await getOrganizationInFlight(db, sessionData.session.user.id);
     if (orgError) return failure('error', 'members.states.error');
     if (!org) return { ok: true, page: { rows: [], total: 0 } };
 
