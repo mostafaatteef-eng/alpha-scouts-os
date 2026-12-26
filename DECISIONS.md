@@ -243,3 +243,7 @@ skip RLS, and hand a unit leader the whole organisation - children's records in 
 safeguarding obligations. The verification asserts `prosecdef = false` for all five and proves the
 scope behaviourally for a leader, a guardian, a member and an administrator.
 **Reversal cost:** one migration; the behaviour is pinned by fourteen checks.
+
+## ASOS-STR-001 — TEMS operational adoption (owner confirmed, 2026-12-26)
+
+The seven decisions SD-001–SD-007 in [the approved strategy](docs/TEMS_ADOPTION_STRATEGY.md) are binding. Reject direct code copying, academic grading as the primary model, duplicate engines and unverified expansion. Rationale: operational alignment, reduced duplication, safeguarding and maintainability. Reversal cost: roadmap and configuration changes may require redesign; change only by explicit owner approval. Detailed maturity and feature acceptance remain subject to evidence.
