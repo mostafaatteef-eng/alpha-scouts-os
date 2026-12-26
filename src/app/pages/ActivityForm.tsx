@@ -23,6 +23,7 @@ import {
 import { formatDateTime, formatMoneyMinor, formatNumber, formatTime } from '../../core/format';
 import { getActivityWriter, type ActivityDraftInput, type UnitOption } from '../../core/activities/writes';
 import type { ActivityStatus } from '../../core/activities';
+import { ActivityFieldsSection } from './ActivityFieldsSection';
 import './activity-form.css';
 
 /**
@@ -618,6 +619,7 @@ export function ActivityForm() {
                     </div>
                   ))}
                 </dl>
+                <ActivityFieldsSection activityId={savedId} />
                 <p className="af-note af-note--strong">{t('activities.form.review.afterCreate')}</p>
               </>
             ) : null}

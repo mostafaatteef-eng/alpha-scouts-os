@@ -1,5 +1,19 @@
 # CHANGELOG.md — ALPHA SCOUTS OS (ASOS)
 
+## 2026-12-27 — the field screen, and the form that fills it (0051 unchanged)
+
+- **`/admin/activity-fields`**: the published field list, the editor, and the versions side by side. Editing is a
+  draft with a reason; publishing is a separate button behind `configuration.publish`, and a person without it sees
+  "needs the publish permission" instead of a button that will fail.
+- **The list is read, not written into the screen**: it comes from the published configuration through
+  `activity_custom_fields`, so the list an administrator edits and the list a leader fills in are the same rows.
+- **The form**: the activity form's review step carries the custom fields for the draft, saving the whole map through
+  `set_activity_custom_fields`. A value whose field was removed from the definition is shown read-only with a note,
+  because it exists and hiding it would be a quiet deletion.
+- **`core/fields`**: the mapping between the editor's shape and the payload the server validates, the six types, and
+  the problems the editor names before a round trip. The rules stay the database's.
+- **`0051` is unchanged** and was not applied again.
+
 ## 2026-12-27 — custom fields on an activity: a published definition, and values the database checks (0051)
 
 - **The definition is configuration, not a second settings system**: `domain = 'activity'`, `config_key = 'fields'`,

@@ -1,0 +1,80 @@
+/* The activity's custom fields: what is published, what is being edited, and what changed. */
+
+.af-page { display: flex; flex-direction: column; gap: 16px; }
+.af-head { display: flex; flex-direction: column; }
+.af-eyebrow { margin: 0 0 6px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: var(--as-ink-3); }
+.af-title { margin: 0; display: flex; flex-direction: column; gap: 2px; }
+.af-title__main { font-size: 40px; line-height: 46px; font-weight: 600; color: var(--as-gold-ink); }
+[data-theme="dark"] .af-title__main { color: var(--as-gold); }
+.af-title__sub { font-size: 16px; line-height: 22px; font-weight: 500; color: var(--as-ink-2); max-width: 72ch; }
+
+.af-problem { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--as-warn-soft, #fdf1d8); border: 1px solid var(--as-hairline); font-size: 13px; }
+.af-notice { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--as-primary-soft); border: 1px solid var(--as-hairline); font-size: 13px; }
+
+.af-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 14px; align-items: start; }
+
+.af-card { background: var(--as-surface); border: 1px solid var(--as-hairline); border-radius: 12px; padding: 14px 16px; box-shadow: var(--as-elev-1); }
+.af-card__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-block-end: 10px; }
+.af-card__title { margin: 0; font-size: 14px; font-weight: 600; color: var(--as-ink); }
+.af-card__meta { font-size: 12px; color: var(--as-ink-3); font-variant-numeric: tabular-nums; }
+
+.af-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.af-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 9px 0; border-block-end: 1px solid var(--as-hairline); font-size: 13px; }
+.af-row:last-child { border-block-end: 0; }
+.af-row__label { font-weight: 600; color: var(--as-ink); }
+.af-row__code { font-size: 11px; color: var(--as-ink-3); }
+.af-row__options { flex-basis: 100%; font-size: 11px; color: var(--as-ink-3); }
+
+.af-chip { display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px; border-radius: 999px; background: var(--as-surface-2); border: 1px solid var(--as-hairline); font-size: 11px; color: var(--as-ink-2); }
+.af-chip--req { background: var(--as-warn-soft, #fdf1d8); }
+.af-chip--off { color: var(--as-ink-3); text-decoration: line-through; }
+.af-chip--live { background: var(--as-primary-soft); color: var(--as-primary); }
+
+.af-empty { margin: 0; padding: 18px 0; font-size: 13px; color: var(--as-ink-3); }
+
+.af-editor { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.af-field { border: 1px solid var(--as-hairline); border-radius: 10px; padding: 10px 12px; background: var(--as-surface-2); }
+.af-field.has-issue { border-color: var(--as-warn-ink, #8a5a00); }
+.af-field__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.af-input { display: flex; flex-direction: column; gap: 3px; font-size: 11px; font-weight: 600; color: var(--as-ink-3); }
+.af-input--wide { margin-block-start: 8px; }
+.af-input input, .af-input select { padding: 7px 9px; border: 1px solid var(--as-hairline); border-radius: 8px; background: var(--as-surface); color: var(--as-ink); font-family: inherit; font-size: 13px; font-weight: 400; }
+.af-field__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-block-start: 8px; font-size: 12px; color: var(--as-ink-2); }
+.af-check { display: inline-flex; align-items: center; gap: 5px; }
+.af-field__issue { display: inline-flex; align-items: center; gap: 4px; color: var(--as-warn-ink, #8a5a00); font-size: 11px; }
+.af-field__moves { display: flex; gap: 4px; margin-inline-start: auto; }
+.af-field__remove { color: var(--as-warn-ink, #8a5a00); }
+
+.af-propose { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+.af-propose .af-input { flex: 1 1 220px; margin-block-start: 0; }
+.af-hint { margin: 8px 0 0; font-size: 12px; color: var(--as-ink-3); }
+
+.af-versions { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.af-version { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 9px 0; border-block-end: 1px solid var(--as-hairline); font-size: 13px; }
+.af-version:last-child { border-block-end: 0; }
+.af-version.is-active { background: var(--as-primary-soft); margin-inline: -8px; padding-inline: 8px; border-radius: 8px; }
+.af-version__rev { font-weight: 600; color: var(--as-ink); font-variant-numeric: tabular-nums; }
+.af-version__status { font-size: 12px; color: var(--as-ink-2); }
+.af-version__reason { flex: 1 1 200px; font-size: 12px; color: var(--as-ink-2); }
+.af-version__fields { font-size: 12px; color: var(--as-ink-3); }
+.af-version__wait { font-size: 11px; color: var(--as-ink-3); }
+
+.af-state { padding: 24px; }
+.af-state--card { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; background: var(--as-surface); border: 1px solid var(--as-hairline); border-radius: 12px; }
+
+@media (max-width: 1000px) {
+  .af-title__main { font-size: 30px; line-height: 36px; }
+  .af-body { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* the same fields, inside the activity form */
+.af-custom { margin-block: 12px; padding: 12px; border: 1px solid var(--as-hairline); border-radius: 10px; background: var(--as-surface-2); }
+.af-custom__title { margin: 0 0 10px; font-size: 13px; font-weight: 600; color: var(--as-ink); }
+.af-custom__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+.af-custom__req { color: var(--as-warn-ink, #8a5a00); }
+.af-custom__orphans { margin: 10px 0 0; font-size: 12px; color: var(--as-ink-3); }
+.af-custom__orphans dt { font-weight: 600; }
+.af-custom__orphans dd { margin: 0 0 6px; }
+.af-custom__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-block-start: 10px; }
+.af-custom__saved { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--as-primary); }
+.af-custom__count { margin-inline-start: auto; font-size: 11px; color: var(--as-ink-3); }

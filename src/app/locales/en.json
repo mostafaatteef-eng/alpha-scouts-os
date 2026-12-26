@@ -33,7 +33,8 @@
       "programme": "Programme",
       "governance": "Governance",
       "money": "Money"
-    }
+    },
+    "activityFields": "Activity fields"
   },
   "page": {
     "title": "Dashboard",
@@ -1075,5 +1076,87 @@
       "yes": "Archive anyway",
       "no": "Keep it"
     }
+  },
+  "fields": {
+    "eyebrow": "Programme",
+    "title": "Activity fields",
+    "subtitle": "The fields the activity form shows, as published configuration: editing here is a draft until it is published.",
+    "publishedLabel": "Published now",
+    "editorLabel": "Edit the fields",
+    "versionsLabel": "Versions",
+    "add": "New field",
+    "required": "Required",
+    "disabled": "Disabled",
+    "live": "Live",
+    "revision": "Revision {{revision}}",
+    "noPublished": "Nothing published",
+    "emptyPublished": "No published fields. The form works without custom fields until the first version is published.",
+    "emptyEditor": "No fields. Start by adding one.",
+    "emptyVersions": "No versions yet.",
+    "versionCount": "{{count}} versions",
+    "fieldCount": "{{count}} fields",
+    "columns": {
+      "labelAr": "Arabic name",
+      "labelEn": "English name",
+      "code": "Code",
+      "type": "Type",
+      "options": "Options",
+      "required": "Required",
+      "enabled": "Enabled"
+    },
+    "types": {
+      "text": "Text",
+      "number": "Number",
+      "select": "Choice",
+      "boolean": "Yes/no",
+      "date": "Date",
+      "file": "File"
+    },
+    "optionsPlaceholder": "Separate the options with commas",
+    "changeReason": "Reason for the change",
+    "changeReasonPlaceholder": "e.g. added the bus question",
+    "propose": "Propose a version",
+    "proposing": "Proposing…",
+    "publish": "Publish",
+    "fixFirst": "Fix the marked fields before proposing.",
+    "moveUp": "Up",
+    "moveDown": "Down",
+    "remove": "Remove",
+    "needsPublisher": "Needs the publish permission",
+    "draftNotSaved": "There are edits not proposed yet.",
+    "status": {
+      "validated": "Validated draft",
+      "published": "Published",
+      "rolled_back": "Rolled back"
+    },
+    "notices": {
+      "proposed": "The version is saved as a draft. It needs publishing before the form shows it.",
+      "published": "The version is published."
+    },
+    "errors": {
+      "code": "The code must be lowercase letters, digits and underscores, starting with a letter.",
+      "duplicate": "The code is used twice.",
+      "label": "The Arabic name is required.",
+      "options": "A choice field needs at least one option.",
+      "reason": "A reason is required.",
+      "forbidden": "Not allowed.",
+      "error": "Something went wrong."
+    },
+    "states": {
+      "loading": "Reading the fields…",
+      "noSession": "The session ended. Sign in again.",
+      "forbidden": "This account does not edit the fields.",
+      "notConfigured": "This build has no database.",
+      "error": "Reading the fields failed.",
+      "goToSignIn": "Sign in"
+    },
+    "formSection": "Activity fields",
+    "formEmpty": "— choose —",
+    "formFileHint": "the file path after upload",
+    "orphanNote": "(a field removed from the definition — the value is kept for reading)",
+    "saveValues": "Save the fields",
+    "saving": "Saving…",
+    "valuesSaved": "The fields are saved.",
+    "saveDraftFirst": "The fields are saved once the draft exists."
   }
 }

@@ -823,3 +823,26 @@ definition and the stored path are checked; the bucket and the picker are the me
 Two pre-existing `check-docs` failures came in with the export and are **not** from this round: `IMPLEMENTATION_STATUS.md`
 and `TEST_REPORT.md` each contain a GitHub Actions run URL, which the check forbids. The text is left as it arrived;
 whether to keep a CI link is the owner's call.
+
+---
+
+## 34. The field screen and the form (0051 unchanged) — 2026-12-27
+
+| What | How it was checked | Result |
+|---|---|---|
+| Only the six types are accepted, a bad one is dropped not guessed | `isFieldType`, `toFields` with a `colour` field and a label-less field | PASS |
+| A code the server will refuse is named before the round trip | `isFieldCode` over `Bus`, `2bus`, `bus-1` | PASS |
+| Options travel only with a select | `toPayload` on a text and a select field | PASS |
+| A disabled field stays in the payload | `toPayload` keeps `enabled: false` | PASS |
+| The editor names code, duplicate, label and options problems | `problems()` on five rows | PASS |
+| A control value becomes the declared type, trimmed | `coerce` over number, boolean, text, empty | PASS |
+| The screen renders the published list, the editor and the versions | harness: 6 published rows, 6 editor rows, 3 versions, propose disabled until dirty | PASS (screenshot) |
+
+Vitest **149/149** in 19 files; DB checks **472/472** (unchanged: no schema change in this round); tsc 0 errors; build
+clean; bundle guard clean; whitespace 231 files.
+
+Screenshots: `/downloads/asos-shots/fields/` at 1440 and 390. **Harness captures** (`ActivityFieldsPreview` over a
+fixed repository), not live data.
+
+Not done: uploading a file for a `file` field (the definition and the stored path are checked; the bucket and the
+picker are the media work), and the member/leader-facing read of the values beyond the activity form.

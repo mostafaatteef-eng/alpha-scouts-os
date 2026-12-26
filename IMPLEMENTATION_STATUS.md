@@ -20,10 +20,10 @@ and 97 checks against a tree holding 45 and 396).
 |---|---|---|
 | Migrations | **51** (`0001` … `0051`) | `ls supabase/migrations` |
 | Database checks | **472 passed, 0 failed** | `node db/scripts/verify-schema.mjs` |
-| Unit tests (Vitest) | **142 passed, 0 failed**, 18 files | `npx vitest run` |
+| Unit tests (Vitest) | **149 passed, 0 failed**, 19 files | `npx vitest run` |
 | Type check | **0 errors**, application and functions | `tsc -p tsconfig.json --noEmit`, `tsc -p tsconfig.functions.json` |
 | Production build | clean; bundle credential guard clean | `npm run verify` |
-| Screens that exist | **15** (below), 47 route entries | `src/app/pages/*.tsx`, `src/app/routes.tsx` |
+| Screens that exist | **17** (below), 51 route entries | `src/app/pages/*.tsx`, `src/app/routes.tsx` |
 | Edge functions | **4** (`membership-signin`, `activation-generate`, `activation-activate`, `_shared`) | `supabase/functions/` |
 | End-to-end specs | **1** file, run in two projects (desktop 1440, mobile 390) | `e2e/app.spec.ts`, `playwright.config.ts` |
 | Commits | 73 | `git rev-list --count HEAD` |
@@ -51,6 +51,7 @@ A screen is listed here because a route renders it, not because it was planned.
 | `/admin/activities` | `Activities` | the activities list | session |
 | `/admin/activities/new` | `ActivityForm` | creating an activity in six steps, draft saved as you go | session + `activities.create` |
 | `/admin/media` | `Media` | pictures for the public page, with the consent that allows them | session + `media.create` / `.approve` |
+| `/admin/activity-fields` | `ActivityFields` | the activity's custom fields as published configuration: the published list, the editor, the versions, and publish | session + `configuration.propose` / `.publish` |
 | `/admin/configuration` | `Configuration` | the activity types as published configuration: propose, publish, roll back | session + `configuration.propose` / `.publish` |
 | `/leader`, `/member`, `/parent` | `PortalHome` | portal landing for the three other roles | session |
 | `*` | `NotFound` | — | — |
