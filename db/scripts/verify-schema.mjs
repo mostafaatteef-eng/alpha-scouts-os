@@ -2137,6 +2137,135 @@ try { await asUser(leaderA, async () => { await q(`select * from public.list_per
 catch (e) { leaderCatalog = e.code; }
 check('permissions: a leader cannot read the catalogue (42501)', leaderCatalog === '42501', String(leaderCatalog));
 
+
+// ---------------------------------------------------------------- 0051: activity custom fields
+
+// A field definition is published configuration, and a value is checked against the published definition at the
+// moment it is written. These checks are the rules the screen promises: no unknown keys, no wrong types, no history
+// rewritten when the form changes, and no old activity made unsaveable by a field that became required.
+
+const fieldsV1 = { items: [
+  { code: 'meeting_point', label_ar: 'نقطة التجمع', type: 'text', required: true, sort: 10 },
+  { code: 'seats', label_ar: 'عدد المقاعد', type: 'number', sort: 20 },
+  { code: 'level', label_ar: 'المستوى', type: 'select', options: ['beginner', 'advanced'], sort: 30 },
+  { code: 'bus', label_ar: 'أتوبيس', type: 'boolean', sort: 40 },
+  { code: 'alt_date', label_ar: 'تاريخ بديل', type: 'date', sort: 50 },
+  { code: 'packing', label_ar: 'قائمة التجهيز', type: 'file', sort: 60 },
+] };
+
+let badFieldType = 'accepted';
+try { await asUser(admin, async () => { await q(`select public.propose_activity_fields($1::jsonb, $2::text)`,
+  [JSON.stringify({ items: [{ code: 'x1', label_ar: 'x', type: 'colour' }] }), 'نوع مش موجود']); }); }
+catch (e) { badFieldType = e.code; }
+check('fields: an unknown field type is refused (22023)', badFieldType === '22023', String(badFieldType));
+
+let selectWithoutOptions = 'accepted';
+try { await asUser(admin, async () => { await q(`select public.propose_activity_fields($1::jsonb, $2::text)`,
+  [JSON.stringify({ items: [{ code: 'x2', label_ar: 'x', type: 'select' }] }), 'اختيار من غير خيارات']); }); }
+catch (e) { selectWithoutOptions = e.code; }
+check('fields: a select field without options is refused (22023)', selectWithoutOptions === '22023', String(selectWithoutOptions));
+
+const fieldsDraft = await asUser(admin, async () =>
+  (await q(`select public.propose_activity_fields($1::jsonb, $2::text) as id`, [JSON.stringify(fieldsV1), 'حقول النشاط'])).at(0).id);
+check('fields: a valid field list is stored as a validated version, not yet published',
+  (await q(`select status::text as s from configuration_versions where id = $1`, [fieldsDraft]))[0].s === 'validated');
+
+const beforePublish = (await q(`select app.activity_fields() as f`))[0].f;
+check('fields: an unpublished field list is invisible to the form', Array.isArray(beforePublish) && beforePublish.length === 0,
+  JSON.stringify(beforePublish));
+
+await asUser(admin, async () => { await q(`select public.publish_configuration($1)`, [fieldsDraft]); });
+const publishedFields = (await q(`select app.activity_fields() as f`))[0].f;
+check('fields: the published list is what the form reads', publishedFields.length === 6, String(publishedFields.length));
+
+// An activity to hold the values.
+const fieldActivity = (await asRpc(admin, `select * from public.create_activity($1, $2::jsonb)`,
+  [org, { kind: 'trip', title_ar: 'رحلة حقول', starts_at: '2027-05-01T07:00:00Z' }]))[0].activity_id;
+
+const goodValues = { meeting_point: 'البوابة', seats: 12, level: 'advanced', bus: true,
+  alt_date: '2027-05-02', packing: 'activities/packing-1.pdf' };
+const fieldValues = await asUser(admin, async () =>
+  (await q(`select public.set_activity_custom_fields($1::uuid, $2::jsonb) as v`, [fieldActivity, JSON.stringify(goodValues)]))[0].v);
+check('fields: every type is stored as its own JSON type, not as text',
+  fieldValues.meeting_point === 'البوابة' && fieldValues.seats === 12 && fieldValues.bus === true && fieldValues.alt_date === '2027-05-02',
+  JSON.stringify(fieldValues));
+
+const badValues = [
+  ['a number field given text', { meeting_point: 'x', seats: 'twelve' }],
+  ['a text field given a number', { meeting_point: 5 }],
+  ['a boolean field given text', { meeting_point: 'x', bus: 'yes' }],
+  ['a date field given something that is not a date', { meeting_point: 'x', alt_date: '2027-13-40' }],
+  ['a select value that is not one of its options', { meeting_point: 'x', level: 'expert' }],
+  ['a file field given an empty path', { meeting_point: 'x', packing: '   ' }],
+  ['a key nobody defined', { meeting_point: 'x', invented: 'anything' }],
+  ['a required field left out', { seats: 3 }],
+  ['a required field explicitly null', { meeting_point: null }],
+];
+for (const [label, values] of badValues) {
+  let code = 'accepted';
+  try { await asUser(admin, async () => { await q(`select public.set_activity_custom_fields($1::uuid, $2::jsonb)`, [fieldActivity, JSON.stringify(values)]); }); }
+  catch (e) { code = e.code; }
+  check(`fields: ${label} is refused (22023)`, code === '22023', String(code));
+}
+
+// The definition changes: one field removed, one disabled, one becomes required.
+const fieldsV2 = { items: [
+  { code: 'meeting_point', label_ar: 'نقطة التجمع', type: 'text', required: true, sort: 10 },
+  { code: 'seats', label_ar: 'عدد المقاعد', type: 'number', required: true, sort: 20 },
+  { code: 'level', label_ar: 'المستوى', type: 'select', options: ['beginner', 'advanced'], sort: 30, enabled: false },
+] };
+const fieldsDraft2 = await asUser(admin, async () =>
+  (await q(`select public.propose_activity_fields($1::jsonb, $2::text) as id`, [JSON.stringify(fieldsV2), 'تقليل الحقول'])).at(0).id);
+await asUser(admin, async () => { await q(`select public.publish_configuration($1)`, [fieldsDraft2]); });
+
+const enabledAfter = (await q(`select app.activity_fields_enabled() as f`))[0].f.map((f) => f.code);
+check('fields: a disabled field leaves the form and the enabled set',
+  !enabledAfter.includes('level') && enabledAfter.includes('seats'), JSON.stringify(enabledAfter));
+
+let keptOld = null;
+let keptOldError = null;
+try {
+  keptOld = await asUser(admin, async () =>
+    (await q(`select public.set_activity_custom_fields($1::uuid, $2::jsonb) as v`,
+      [fieldActivity, JSON.stringify({ meeting_point: 'البوابة', seats: 12, level: 'advanced', bus: true,
+        alt_date: '2027-05-02', packing: 'activities/packing-1.pdf' })]))[0].v);
+} catch (e) { keptOldError = e.message; }
+check('fields: a value whose field was removed survives a later save, unchanged',
+  keptOld?.level === 'advanced' && keptOld?.bus === true && keptOld?.packing === 'activities/packing-1.pdf',
+  keptOldError ?? JSON.stringify(keptOld));
+
+let rewrittenOld = 'accepted';
+try { await asUser(admin, async () => { await q(`select public.set_activity_custom_fields($1::uuid, $2::jsonb)`,
+  [fieldActivity, JSON.stringify({ meeting_point: 'البوابة', seats: 12, level: 'beginner' })]); }); }
+catch (e) { rewrittenOld = e.code; }
+check('fields: a removed field cannot be rewritten through the same path (22023)', rewrittenOld === '22023', String(rewrittenOld));
+
+// A field that became required must not make an activity that predates it unsaveable.
+const titleEdit = await asUser(admin, async () =>
+  (await q(`select * from public.update_activity_draft($1, $2::jsonb)`, [fieldActivity, { title_ar: 'رحلة بعنوان جديد' }])).at(0));
+check('fields: a field that became required does not fail an edit that leaves the values alone',
+  titleEdit?.status === 'draft', JSON.stringify(titleEdit));
+
+let leaderFields = 'accepted';
+try { await asUser(leaderA, async () => { await q(`select public.propose_activity_fields($1::jsonb, $2::text)`,
+  [JSON.stringify({ items: [{ code: 'x3', label_ar: 'x', type: 'text' }] }), 'قائد']); }); }
+catch (e) { leaderFields = e.code; }
+check('fields: a leader cannot propose a field list (42501)', leaderFields === '42501', String(leaderFields));
+
+let anonFields = 'accepted';
+try {
+  await db.exec(`set role anon`);
+  await q(`select * from public.activity_custom_fields(null::uuid)`);
+} catch (e) { anonFields = e.code; } finally { await db.exec(`reset role`); }
+check('fields: the reader refuses a caller with no permission (42501)', anonFields === '42501', String(anonFields));
+
+const readBack = await asUser(admin, async () =>
+  (await q(`select public.activity_custom_fields($1::uuid) as r`, [fieldActivity]))[0].r);
+check('fields: the reader answers with the enabled definitions and every stored value',
+  readBack.fields.length === 2 && readBack.values.level === 'advanced',
+  JSON.stringify({ fields: readBack.fields.map((f) => f.code), values: readBack.values }));
+
+
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {
   console.log('\nFailures:');

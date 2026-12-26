@@ -1,5 +1,22 @@
 # CHANGELOG.md — ALPHA SCOUTS OS (ASOS)
 
+## 2026-12-27 — custom fields on an activity: a published definition, and values the database checks (0051)
+
+- **The definition is configuration, not a second settings system**: `domain = 'activity'`, `config_key = 'fields'`,
+  through the same draft → publish → version → rollback path as the activity types (0043). `app.validate_field_definitions`
+  adds the part only a field has — a type from a closed set (text, number, select, boolean, date, file), options for
+  a select, and the two booleans — and then hands the payload to the generic validator.
+- **Values live in `activities.custom_fields`**, keyed by field code, checked by the database at the moment of writing.
+  A value of the wrong type, a select value outside its options, a bad date, an empty file path, and a key nobody
+  defined are all refused with `22023`.
+- **History is not rewritten**: a value whose field was removed or disabled survives a later save untouched, and can
+  only be written back byte-identical — so the path cannot be used to store something nobody defined.
+- **Required is a rule for the form, not for the archive**: the trigger checks shape on every write, while `required`
+  is enforced by `app.set_activity_custom_fields` — the moment a person saves the form. A field that becomes required
+  therefore cannot make an old activity unsaveable.
+- **`public.activity_custom_fields(activity)`** answers with the enabled definitions and every stored value in one
+  call, behind `activities.view` / `activities.create`.
+
 ## 2026-12-26 — owner-approved TEMS strategy
 
 - Recorded ASOS-STR-001 and its seven binding strategic decisions, adoption classifications, grouped capabilities and phase gates.

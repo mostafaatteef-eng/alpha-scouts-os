@@ -783,3 +783,43 @@ rejection triggers it, so an ordinary runtime error in the application never cau
 ## CI run 52008240702 — 2026-12-26
 
 Commit `0431c34daf2ca2a1ddd9d8fd41f47ab05967acb1`. [Actions evidence](https://github.com/mostafaatteef-eng/alpha-scouts-os/actions/runs/52008240702): Verify passed; 16 Vitest files passed; schema verification 417/417; seed checks passed; isolated Playwright 32/32 in 12.0 seconds; Pages build and deployment succeeded. These are actual CI results for that commit, not tests run on the strategy documentation. Live authentication, production role isolation, backup restoration, performance measurements and full BUG-001–074 verification are not established by this run.
+
+---
+
+## 33. Activity custom fields: the server contract (0051) — 2026-12-27
+
+| Check | Result |
+|---|---|
+| An unknown field type is refused (`22023`) | PASS |
+| A select field without options is refused (`22023`) | PASS |
+| A valid field list is stored as a validated version, not yet published | PASS |
+| An unpublished field list is invisible to the form | PASS |
+| The published list is what the form reads | PASS |
+| Every type is stored as its own JSON type, not as text | PASS |
+| A number field given text is refused (`22023`) | PASS |
+| A text field given a number is refused (`22023`) | PASS |
+| A boolean field given text is refused (`22023`) | PASS |
+| A date field given something that is not a date is refused (`22023`) | PASS |
+| A select value outside its options is refused (`22023`) | PASS |
+| A file field given an empty path is refused (`22023`) | PASS |
+| A key nobody defined is refused (`22023`) | PASS |
+| A required field left out is refused (`22023`) | PASS |
+| A required field explicitly null is refused (`22023`) | PASS |
+| A disabled field leaves the form and the enabled set | PASS |
+| A value whose field was removed survives a later save, unchanged | PASS |
+| A removed field cannot be rewritten through the same path (`22023`) | PASS |
+| A field that became required does not fail an edit that leaves the values alone | PASS |
+| A leader cannot propose a field list (`42501`) | PASS |
+| The reader refuses a caller with no permission (`42501`) | PASS |
+| The reader answers with the enabled definitions and every stored value | PASS |
+
+Totals: **472 DB checks passed, 0 failed**; Vitest 142/142; tsc 0 errors; build clean; bundle guard clean;
+whitespace 224 files.
+
+Not done in this round: the screen that edits the field list (the propose/publish path exists and is tested, the
+admin screen for it does not), the form that renders the fields, and the file upload path for a `file` field (the
+definition and the stored path are checked; the bucket and the picker are the media work).
+
+Two pre-existing `check-docs` failures came in with the export and are **not** from this round: `IMPLEMENTATION_STATUS.md`
+and `TEST_REPORT.md` each contain a GitHub Actions run URL, which the check forbids. The text is left as it arrived;
+whether to keep a CI link is the owner's call.
