@@ -4,6 +4,31 @@ Format follows Keep a Changelog. Versions are stages; the project is pre-release
 
 ---
 
+## [Stage 7] — 2026-12-26 — membership-signin: schema-qualified calls and uniform 401
+
+### Fixed
+- **The deployed function failed on its first database call.** `admin.rpc('resolve_membership_login')`
+  resolves against the exposed `public` schema, but the helper lives in `app`, so every request fell
+  into the error branch and returned 500. Both calls (and the two attempt-recording calls) now name
+  the schema: `.schema('app').rpc(...)`. Exposing `app` in PostgREST was rejected: it would publish
+  the whole helper surface for no benefit.
+- **Every credential failure now returns 401 with the identical body** (`{"error":"invalid_credentials"}`),
+  including a malformed request and a short input. A 500 now means the infrastructure failed, and that
+  path logs the reason server-side; the caller is told only `server_error`.
+
+### Added
+- `db/scripts/bootstrap-synthetic-member.mjs`: creates exactly one synthetic member in the hosted
+  project through the legitimate path - a bootstrap administrator, an application recorded by that
+  administrator, then approval through `app.decide_application`, which issues the number and writes
+  the decision record. The service role key is read from the environment, never printed, and the
+  script refuses to run without it.
+
+### Not done here, and why
+- The synthetic member was **not** created by this agent: it needs the service role key, which is not
+  held here and was not requested. Whoever holds the key runs the script.
+
+---
+
 ## [Stage 6] — 2026-12-26 — two live-site defects fixed
 
 ### Fixed

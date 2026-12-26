@@ -531,3 +531,19 @@ function, and approval is its own record.
 | The dashboard showed a permanent "database unverified" FAIL card | the cards were hard-coded strings | the dashboard measures connection, session and the readable counts at load; no backend means one honest state card | e2e: the FAIL card is gone; unit: the measured state is shown |
 
 **Result: unit 40/40, end-to-end 28/28, typecheck 0, build and secret guard clean.**
+
+
+---
+
+## 22. membership-signin repair (2026-12-26)
+
+| Item | Before | After |
+|---|---|---|
+| `resolve_membership_login` | called on the exposed schema; every request 500 | `.schema('app').rpc(...)` |
+| `record_login_attempt` | same defect, so the attempt budget never ran | same fix, success and failure paths |
+| Wrong password / unknown number / suspended account / short input / malformed body | 400 or 500 depending on the path | **401** with one identical body |
+| Database failure | 500 with the same body as a wrong password | 500 with `server_error`, reason logged server-side |
+
+**Verified here:** the source is fixed, `node --check` passes, and the bootstrap script refuses to run
+without the service role key (`exit 2`). **Not verified here:** the deployed behaviour, because the
+function must be redeployed and then called twice; that belongs to the provider-side agent.

@@ -1,8 +1,14 @@
 // membership-signin — server-side membership-number sign-in.
 //
 // The browser must never be able to ask "does membership number X exist?".
-// The number is resolved here with the service role, and every failure returns
-// the same generic response.
+// The number is resolved here with the service role, and every credential failure returns
+// the same 401 with the same body. A 500 from this function means the infrastructure is
+// broken, never that someone typed the wrong password: otherwise every failed attempt looks
+// like an outage and a real outage hides among them.
+//
+// The two helper functions live in the `app` schema. PostgREST exposes only `public`, and
+// widening that exposure to `app` would hand the whole helper surface to every client, so
+// the calls name the schema explicitly instead.
 //
 // Deploy: supabase functions deploy membership-signin
 // Required secrets (set in the Supabase dashboard, never in this repository):
@@ -26,12 +32,13 @@ Deno.serve(async (request: Request) => {
   try {
     body = await request.json();
   } catch {
-    return json(GENERIC, 400);
+    return json(GENERIC, 401);
   }
 
   const membershipNumber = (body.membershipNumber ?? '').trim();
   const password = body.password ?? '';
-  if (membershipNumber.length < 3 || password.length < 8) return json(GENERIC, 400);
+  // A malformed request is indistinguishable from wrong credentials to the caller.
+  if (membershipNumber.length < 3 || password.length < 8) return json(GENERIC, 401);
 
   const url = Deno.env.get('SUPABASE_URL')!;
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -42,15 +49,23 @@ Deno.serve(async (request: Request) => {
 
   // 1. Rate limit and resolve server-side. Null for an unknown number, a
   //    suspended account and an exhausted attempt budget alike.
-  const { data: resolved, error: resolveError } = await admin.rpc('resolve_membership_login', {
-    p_code: membershipNumber,
-    p_ip: ip,
-  });
-  if (resolveError) return json(GENERIC, 500);
+  const { data: resolved, error: resolveError } = await admin
+    .schema('app')
+    .rpc('resolve_membership_login', { p_code: membershipNumber, p_ip: ip });
+  if (resolveError) {
+    // Not a credential problem: the resolution itself failed. Log it here, and tell the
+    // caller only that the server failed, so no attempt reveals why it failed.
+    console.error('membership-signin: resolve failed', resolveError.message);
+    return json({ error: 'server_error' }, 500);
+  }
 
   const userId = resolved as string | null;
   if (!userId) {
-    await admin.rpc('record_login_attempt', { p_identifier: membershipNumber, p_ip: ip, p_succeeded: false });
+    await admin.schema('app').rpc('record_login_attempt', {
+      p_identifier: membershipNumber,
+      p_ip: ip,
+      p_succeeded: false,
+    });
     return json(GENERIC, 401);
   }
 
@@ -58,7 +73,11 @@ Deno.serve(async (request: Request) => {
   const { data: userData, error: userError } = await admin.auth.admin.getUserById(userId);
   const email = userData?.user?.email;
   if (userError || !email) {
-    await admin.rpc('record_login_attempt', { p_identifier: membershipNumber, p_ip: ip, p_succeeded: false });
+    await admin.schema('app').rpc('record_login_attempt', {
+      p_identifier: membershipNumber,
+      p_ip: ip,
+      p_succeeded: false,
+    });
     return json(GENERIC, 401);
   }
 
@@ -69,12 +88,20 @@ Deno.serve(async (request: Request) => {
   });
 
   if (!tokenResponse.ok) {
-    await admin.rpc('record_login_attempt', { p_identifier: membershipNumber, p_ip: ip, p_succeeded: false });
+    await admin.schema('app').rpc('record_login_attempt', {
+      p_identifier: membershipNumber,
+      p_ip: ip,
+      p_succeeded: false,
+    });
     return json(GENERIC, 401);
   }
 
   const session = (await tokenResponse.json()) as { access_token: string; refresh_token: string };
-  await admin.rpc('record_login_attempt', { p_identifier: membershipNumber, p_ip: ip, p_succeeded: true });
+  await admin.schema('app').rpc('record_login_attempt', {
+    p_identifier: membershipNumber,
+    p_ip: ip,
+    p_succeeded: true,
+  });
 
   return json({ access_token: session.access_token, refresh_token: session.refresh_token }, 200);
 });
