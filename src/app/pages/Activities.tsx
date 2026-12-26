@@ -114,6 +114,9 @@ function Calendar({
           </div>
         ))}
       </div>
+      {rows.length === 0 || byDay.size === 0 ? (
+        <p className="ac-cal__empty">{t('activities.calendar.empty')}</p>
+      ) : null}
     </div>
   );
 }
@@ -233,7 +236,7 @@ export function Activities() {
         </div>
       ) : null}
 
-      {state.kind === 'ready' && rows.length === 0 ? (
+      {state.kind === 'ready' && rows.length === 0 && view !== 'calendar' ? (
         <div className="ac-empty">
           <div className="ac-empty__title">{t('activities.states.empty')}</div>
           <p className="ac-empty__body">{t('activities.states.emptyBody')}</p>
@@ -310,7 +313,7 @@ export function Activities() {
       ) : null}
 
 
-      {state.kind === 'ready' && rows.length > 0 && view === 'calendar' ? (
+      {state.kind === 'ready' && view === 'calendar' ? (
         <Calendar rows={rows} t={t} monthOffset={monthOffset} setMonthOffset={setMonthOffset} />
       ) : null}
 

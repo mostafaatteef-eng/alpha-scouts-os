@@ -12,12 +12,13 @@
 -- of a migration: the remote project was migrated structure-only on purpose.
 
 insert into organizations (code, name_ar, name_en, timezone, currency, default_locale)
-values ('alpha-scouts', 'ألفا سكاوتس', 'Alpha Scouts', 'Africa/Cairo', 'EGP', 'ar')
+values ('alpha-scouts', 'مجموعات ألفا الكشفية والإرشادية', 'Alpha Scouts', 'Africa/Cairo', 'EGP', 'ar')
 on conflict (code) do nothing;
 
 -- ---------------------------------------------------------------- nine stages
--- Age bands are an assumption (BLOCKERS.md B-22): the confirmed facts are the
--- nine stages, their order, their gender split, and that البراعم is shared.
+-- Age bands confirmed by the owner on 2026-12-26 (BLOCKERS.md B-22): rovers and
+-- rover guides run 18 to 24, not to 21. The bands must tile without a gap or an
+-- overlap inside each gender; verify-schema.mjs fails if a later edit breaks that.
 insert into scout_stages (organization_id, gender, code, name_ar, name_en, min_age, max_age, sort_order)
 select o.id, v.gender::app.stage_gender, v.code, v.name_ar, v.name_en, v.min_age, v.max_age, v.sort_order
 from organizations o
@@ -26,11 +27,11 @@ cross join (values
   ('male',   'ashbal',              'الأشبال',              'Scouts (male, junior)',  7, 10, 20),
   ('male',   'kashafa',             'الكشافة',              'Scouts (male)',         11, 14, 30),
   ('male',   'kashaf-motaqadem',    'الكشاف المتقدم',       'Senior Scouts (male)',  15, 17, 40),
-  ('male',   'jawala',              'الجوالة',              'Rovers (male)',         18, 21, 50),
+  ('male',   'jawala',              'الجوالة',              'Rovers (male)',         18, 24, 50),
   ('female', 'zahrat',              'الزهرات',              'Guides (female, junior)', 7, 10, 60),
   ('female', 'murshidat',           'المرشدات',             'Guides (female)',       11, 14, 70),
   ('female', 'murshidat-motaqademat','المرشدات المتقدمات',  'Senior Guides (female)', 15, 17, 80),
-  ('female', 'jawalat',             'الجوالات',             'Rovers (female)',       18, 21, 90)
+  ('female', 'jawalat',             'الجوالات',             'Rovers (female)',       18, 24, 90)
 ) as v(gender, code, name_ar, name_en, min_age, max_age, sort_order)
 where o.code = 'alpha-scouts'
 on conflict (organization_id, gender, code) do nothing;

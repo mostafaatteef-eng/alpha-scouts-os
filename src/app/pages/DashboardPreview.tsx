@@ -1,0 +1,113 @@
+import { useEffect, useState } from 'react';
+import { Dashboard } from './Dashboard';
+import { setOrgRepository, type OrgRepository } from '../../core/org';
+import { setMembersRepository, type MembersRepository } from '../../core/members';
+import { setActivitiesRepository, type ActivitiesRepository } from '../../core/activities';
+import { setEnrollmentRepository, type EnrollmentRepository } from '../../core/enrollment';
+
+/**
+ * Development harness for the dashboard.
+ *
+ * The dashboard reads four real repositories, so a build with no backend shows its sign-in state
+ * instead of the screen. This page swaps in labelled fixtures so the layout can be inspected and
+ * captured. It is a fixture, not a second copy of the screen: the component rendered below is the
+ * one that runs at /admin, and the route exists only in a development build.
+ */
+const ORG: OrgRepository = {
+  isConfigured: true,
+  async load() {
+    return {
+      ok: true,
+      snapshot: {
+        organization: {
+          id: 'o1',
+          code: 'alpha-scouts',
+          nameAr: 'مجموعات ألفا الكشفية والإرشادية',
+          nameEn: 'Alpha Scouts and Guides Groups',
+        },
+        rows: Array.from({ length: 12 }, (_, i) => ({
+          sectionId: 's1', sectionCode: 's1', sectionNameAr: 'قطاع', sectionNameEn: 'Sector', sectionSynthetic: false,
+          stageId: 'st', stageCode: 'kashafa', stageNameAr: 'الكشافة', stageNameEn: 'Scouts', stageGender: 'male' as const,
+          unitId: `u${i}`, unitCode: `U-${i}`, unitNameAr: `فرقة ${i}`, unitNameEn: `Unit ${i}`,
+          unitGender: 'male' as const, capacity: 40, active: true, synthetic: false, parentUnitId: null,
+          activeMembers: 30, subunits: 0, capacityLeft: 10,
+        })),
+        positions: [],
+      },
+    };
+  },
+};
+
+const member = (id: number, stageCode: string, stageNameAr: string, status: 'active' | 'applicant') => ({
+  memberId: `m${id}`, scoutCode: `AS-${id}`, nameAr: `عضو ${id}`, nameEn: null,
+  gender: 'male' as const, birthDate: '2012-04-01', status,
+  stageCode, stageNameAr, stageNameEn: stageNameAr, unitCode: 'U-1', unitNameAr: 'فرقة أ', unitNameEn: 'Unit A', synthetic: false,
+});
+
+const MEMBERS: MembersRepository = {
+  isConfigured: true,
+  async search() {
+    const rows = [
+      ...Array.from({ length: 128 }, (_, i) => member(i, 'ashbal', 'الأشبال', 'active')),
+      ...Array.from({ length: 142 }, (_, i) => member(200 + i, 'kashafa', 'الكشافة', 'active')),
+      ...Array.from({ length: 84 }, (_, i) => member(400 + i, 'kashaf-motaqadem', 'الكشاف المتقدم', 'active')),
+      ...Array.from({ length: 51 }, (_, i) => member(600 + i, 'jawala', 'الجوالة', 'active')),
+      ...Array.from({ length: 23 }, (_, i) => member(800 + i, 'baraem', 'البراعم', 'active')),
+      ...Array.from({ length: 17 }, (_, i) => member(900 + i, 'kashafa', 'الكشافة', 'applicant')),
+    ];
+    return { ok: true, page: { rows, total: 445 } };
+  },
+};
+
+const ACTIVITIES: ActivitiesRepository = {
+  isConfigured: true,
+  async list() {
+    const rows = [
+      { activityId: 'a1', titleAr: 'رحلة نصف الموسم', kind: 'trip', status: 'open' as const, startsAt: '2027-01-09T07:30:00Z', endsAt: null, location: 'وادي دجلة', capacity: 40, registered: 34, remaining: 6, unitNameAr: 'فرقة أ', responsibleName: 'أ. منى سعيد', costMinor: 45000 },
+      { activityId: 'a2', titleAr: 'معسكر القادة', kind: 'camp', status: 'approved' as const, startsAt: '2027-01-23T09:00:00Z', endsAt: null, location: 'مركز التدريب', capacity: 24, registered: 0, remaining: 24, unitNameAr: 'فرقة ب', responsibleName: 'أ. كريم فؤاد', costMinor: 0 },
+      { activityId: 'a3', titleAr: 'يوم الخدمة المجتمعية', kind: 'service', status: 'open' as const, startsAt: '2027-02-06T08:00:00Z', endsAt: null, location: 'حي المعادي', capacity: 60, registered: 12, remaining: 48, unitNameAr: null, responsibleName: 'أ. هدى مصطفى', costMinor: 0 },
+      { activityId: 'a4', titleAr: 'اجتماع القادة الشهري', kind: 'meeting', status: 'draft' as const, startsAt: '2027-01-04T17:00:00Z', endsAt: null, location: 'قاعة المجموعة', capacity: 20, registered: 0, remaining: 20, unitNameAr: null, responsibleName: null, costMinor: 0 },
+      { activityId: 'a5', titleAr: 'ورشة الإسعافات الأولية', kind: 'training', status: 'draft' as const, startsAt: '2027-02-20T10:00:00Z', endsAt: null, location: 'مركز التدريب', capacity: 30, registered: 0, remaining: 30, unitNameAr: 'فرقة ج', responsibleName: 'أ. سارة علي', costMinor: 15000 },
+    ];
+    return { ok: true, page: { rows, total: rows.length } };
+  },
+};
+
+const ENROLLMENT: EnrollmentRepository = {
+  isConfigured: true,
+  async list() {
+    return {
+      ok: true,
+      rows: Array.from({ length: 17 }, (_, i) => ({
+        applicationId: `ap${i}`, reference: `APP-${i}`, nameAr: 'طفل', gender: 'male' as const, birthDate: '2013-01-01',
+        stageNameAr: 'الأشبال', unitNameAr: null, guardianName: 'ولي أمر', guardianPhone: '01000000000',
+        status: 'submitted' as const, submittedAt: '2026-12-20T10:00:00Z', synthetic: false,
+        decision: null, decidedAt: null, decidedByName: null, decisionReason: null,
+      })),
+    };
+  },
+  async decide() {
+    return { ok: false, reason: 'server_refused', messageKey: 'applications.states.error' };
+  },
+  async submit() {
+    return { ok: false, reason: 'server_refused', messageKey: 'applications.states.error' };
+  },
+};
+
+export function DashboardPreview() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    setOrgRepository(ORG);
+    setMembersRepository(MEMBERS);
+    setActivitiesRepository(ACTIVITIES);
+    setEnrollmentRepository(ENROLLMENT);
+    setReady(true);
+    return () => {
+      setOrgRepository(null);
+      setMembersRepository(null);
+      setActivitiesRepository(null);
+      setEnrollmentRepository(null);
+    };
+  }, []);
+  return ready ? <Dashboard /> : null;
+}

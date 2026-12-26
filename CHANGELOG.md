@@ -1,3 +1,24 @@
+## 2026-12-26 — the dashboard becomes the real screen, and the records it shows get their name and their bands
+
+- **The dashboard at `/admin` is now the real dashboard.** It reads the organisation tree, the
+  members, the activities and the pending applications on load, and every figure states where it
+  came from. The synthetic executive mock and the `/design/*` comparison routes are deleted; the
+  old links redirect to `/admin`. Nothing on the page is a number nobody can trace.
+- **The activity calendar no longer disappears when a month is empty.** The month grid always
+  draws, and an empty month says so inside the panel; month navigation keeps working. The empty
+  state is only used by the list and card views, where it belongs.
+- **Execute grants locked down (`0023`).** `app.list_activities`, `app.create_activity` and
+  `app.update_activity_draft` had kept the default `PUBLIC` execute that `0021` and `0022` granted
+  on top of. They are now `authenticated` only, and the revoke-first rule is written into the
+  migration and SECURITY.md.
+- **The organisation carries its registered name (`0024`):** «مجموعات ألفا الكشفية والإرشادية» in
+  the seed, the database, the sidebar brand, the page title and the dashboard. The code
+  `alpha-scouts` is unchanged.
+- **Rover age band corrected to 18-24 (`0024`),** and the verification now fails if a later edit
+  leaves a gap or an overlap between stages, or changes the band.
+- `verify-schema.mjs` loads `supabase/seed.sql` on top of the migrations, so the reference
+  configuration is proven to apply and its values are asserted (200 checks, was 187).
+
 # CHANGELOG.md — ALPHA SCOUTS OS (ASOS)
 
 Format follows Keep a Changelog. Versions are stages; the project is pre-release and has no application code yet.

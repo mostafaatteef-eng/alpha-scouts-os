@@ -1,6 +1,8 @@
 import { createHashRouter, Navigate, Outlet } from 'react-router-dom';
 import { Layout } from './Layout';
 import { PortalHome } from './pages/PortalHome';
+import { Dashboard } from './pages/Dashboard';
+import { DashboardPreview } from './pages/DashboardPreview';
 import { NotFound } from './pages/NotFound';
 import { Login } from './pages/Login';
 import { Organization } from './pages/Organization';
@@ -11,8 +13,6 @@ import { ActivitiesPreview } from './pages/ActivitiesPreview';
 import { ActivityForm } from './pages/ActivityForm';
 import { ActivityFormPreview } from './pages/ActivityFormPreview';
 import { RequireSession } from './RequireSession';
-import { DesignPreview } from '../design/DesignPreview';
-import { ExecDashboard } from '../design/ExecDashboard';
 
 /**
  * Hash routing keeps the static build deployable on any host without rewrite
@@ -22,9 +22,10 @@ import { ExecDashboard } from '../design/ExecDashboard';
 export const router = createHashRouter([
   { path: '/login', element: <Login /> },
   // Design review surface: a development page, outside the session gate and outside the portals.
-  { path: '/design/exec', element: <ExecDashboard /> },
-  { path: '/design/:direction/:screen', element: <DesignPreview /> },
-  { path: '/design', element: <DesignPreview /> },
+  // The design comparison surfaces are gone: the dashboard is the real /admin screen now, and a
+  // second copy of a screen is how the two drift apart. The old links still land somewhere real.
+  { path: '/design/exec', element: <Navigate to="/admin" replace /> },
+  { path: '/design/*', element: <Navigate to="/admin" replace /> },
   // Development harness: only exists in a dev build, never in a production bundle.
   ...(import.meta.env.DEV ? [{ path: '/dev/activities', element: <ActivitiesPreview /> }] : []),
   {
@@ -45,7 +46,7 @@ export const router = createHashRouter([
           </RequireSession>
         ),
         children: [
-      { path: 'admin', element: <PortalHome portal="admin" /> },
+      { path: 'admin', element: <Dashboard /> },
       { path: 'admin/organization', element: <Organization /> },
       { path: 'admin/members', element: <Members /> },
       { path: 'admin/applications', element: <Applications /> },
@@ -68,6 +69,7 @@ export const router = createHashRouter([
       },
       ...(import.meta.env.DEV ? [{ path: 'dev/shell', element: <ActivitiesPreview /> }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/activity-form', element: <ActivityFormPreview /> }] : []),
+      ...(import.meta.env.DEV ? [{ path: 'dev/dashboard', element: <DashboardPreview /> }] : []),
       { path: '*', element: <NotFound /> },
     ],
   },

@@ -138,3 +138,17 @@ Out of scope for v1: advanced persistent threats, physical security of the organ
 - [ ] Owner's written approval to expose the admin portal publicly (rule 11).
 
 None of these are done at stage 0.
+
+## Execute grants: revoke first, then grant
+
+A PostgreSQL function is executable by `PUBLIC` the moment it is created. `grant execute ... to
+authenticated` does not take that away, so every new function follows three lines in this order:
+
+```sql
+revoke all on function <signature> from public;
+revoke all on function <signature> from anon, service_role;
+grant execute on function <signature> to authenticated;
+```
+
+Migration `0023` applies this to the `app.` functions that `0021` and `0022` had left wider, and
+`verify-schema.mjs` asserts that no `app.` function is executable by `PUBLIC` or by `anon`.

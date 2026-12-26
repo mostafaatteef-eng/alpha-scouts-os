@@ -73,7 +73,7 @@ export function Layout() {
     <div className="as-shell as-root">
       <aside className="as-sidebar">
         <div className="as-brand">
-          <img src={`${import.meta.env.BASE_URL}branding/logo-horizontal-teal.png`} alt="Alpha Scouts" />
+          <img src={`${import.meta.env.BASE_URL}branding/logo-horizontal-teal.png`} alt={t('app.name')} />
           <div>
             <div className="as-brand__name">{t('app.name')}</div>
             <div className="as-brand__sub">{t(portal.labelKey)}</div>

@@ -48,3 +48,7 @@
 
 /* the search field keeps a clean white surface on the paper */
 .as-search input { background: var(--as-surface); }
+
+/* The registered name is longer than the wordmark in the logo, so the brand line takes two lines
+   without pushing the portal name out of the sidebar. */
+.as-brand__name { font-size: 13px; line-height: 1.25; }

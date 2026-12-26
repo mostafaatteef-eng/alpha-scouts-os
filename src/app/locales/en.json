@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "ALPHA SCOUTS OS",
+    "name": "Alpha Scouts and Guides Groups",
     "tagline": "Scout organization management system",
     "synthetic": "Synthetic data"
   },
@@ -310,7 +310,8 @@
       "previous": "Previous month",
       "next": "Next month",
       "today": "This month",
-      "more": "+{{count}} more"
+      "more": "+{{count}} more",
+      "empty": "No activities this month — month navigation still works"
     },
     "form": {
       "title": "New activity",
@@ -432,6 +433,52 @@
         "noSession": "Sign-in required",
         "notConfigured": "The server is not connected yet"
       }
+    }
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "subtitle": "The group at a glance, from the numbers in the database",
+    "updatedAt": "Read from the server at {{time}}",
+    "kpis": "Indicators",
+    "kpi": {
+      "members": "Active members",
+      "membersUnit": "of {{total}} registered",
+      "membersNote": "Counted from member records with status \"active\"",
+      "units": "Units",
+      "unitsNote": "{{seats}} seats free across the units",
+      "upcoming": "Upcoming activities",
+      "nextIs": "Next one {{date}}",
+      "noneScheduled": "Nothing scheduled ahead",
+      "applications": "Applications awaiting a decision",
+      "applicationsNote": "Waiting for you on the applications page",
+      "applicationsNone": "Nothing waiting"
+    },
+    "stages": {
+      "title": "Distribution by stage",
+      "meta": "of {{count}} active members",
+      "empty": "No active members in the records yet, so there is nothing to draw."
+    },
+    "upcoming": {
+      "title": "Upcoming activities",
+      "all": "All activities",
+      "empty": "No upcoming activity is scheduled."
+    },
+    "todo": {
+      "title": "Needs your decision",
+      "empty": "Nothing is waiting on your decision.",
+      "applications": "{{count}} applications awaiting review",
+      "applicationsMeta": "An application only becomes a member on a recorded decision",
+      "review": "Review",
+      "drafts": "{{count}} draft activities need approval",
+      "draftsMeta": "A draft cannot open registration before approval",
+      "open": "Open"
+    },
+    "foot": "Every figure here was read from the database when the page loaded. Attendance and finance are not read yet, so they are not drawn here.",
+    "states": {
+      "loading": "Loading the group's figures…",
+      "notConfigured": "The server is not connected yet",
+      "noSession": "Sign-in required",
+      "error": "The group's figures could not be read"
     }
   }
 }

@@ -51,6 +51,15 @@ for (const f of files) {
   }
 }
 
+// The seed is what ships as reference configuration, so it has to load on top of the migrations.
+// It is idempotent (every insert is guarded), which this also proves.
+try {
+  await db.exec(await readFile(path.join(root, 'supabase', 'seed.sql'), 'utf8'));
+  check('seed applies on top of the migrations', true);
+} catch (e) {
+  check('seed applies on top of the migrations', false, e.message);
+}
+
 // ---------------------------------------------------------------- structure
 const tables = await q(`select tablename from pg_tables where schemaname='public' order by 1`);
 check('public tables created', tables.length >= 35, `${tables.length} tables`);
@@ -792,6 +801,68 @@ let anonCreate = 'succeeded';
 await db.exec(`reset role`); await db.exec(`set role anon`);
 try { await q(`select * from public.create_activity($1, '{}'::jsonb)`, [org]); } catch { anonCreate = 'refused'; } finally { await db.exec(`reset role`); }
 check('activity writes: the anonymous key is refused', anonCreate === 'refused', anonCreate);
+
+// ---------------------------------------------------------------- the organisation's identity
+// The seeded organisation, not the fixture one the rest of this file builds.
+const orgRow = await q(`select name_ar, code from organizations where code = 'alpha-scouts'`);
+check("identity: the organisation carries its registered name",
+  orgRow[0]?.name_ar === 'مجموعات ألفا الكشفية والإرشادية', String(orgRow[0]?.name_ar));
+check('identity: the internal code is untouched', orgRow[0]?.code === 'alpha-scouts', String(orgRow[0]?.code));
+
+// ---------------------------------------------------------------- age bands
+// The owner's decision: rovers and rover guides run 18 to 24. The check is on the band, not on the
+// row, so it stays true however the stages are ordered.
+const rover = await q(
+  `select s.code, s.min_age, s.max_age
+     from scout_stages s join organizations o on o.id = s.organization_id
+    where o.code = 'alpha-scouts' and s.code in ('jawala','jawalat') order by s.code`);
+check('age bands: the rover stages exist', rover.length === 2, JSON.stringify(rover));
+check('age bands: rovers run 18 to 24',
+  rover.length === 2 && rover.every((row) => row.min_age === 18 && row.max_age === 24), JSON.stringify(rover));
+
+// Contiguity: inside each gender the bands must tile the ages with no gap and no overlap. A single
+// wrong digit in a later edit breaks this, which is the point of the check.
+const bands = await q(
+  `select s.gender, s.code, s.min_age, s.max_age, s.sort_order,
+          lag(s.max_age) over (partition by s.gender order by s.sort_order) as prev_max
+     from scout_stages s join organizations o on o.id = s.organization_id
+    where o.code = 'alpha-scouts' order by s.gender, s.sort_order`);
+const gaps = [];
+const overlaps = [];
+const seen = new Set();
+for (const row of bands) {
+  seen.add(row.gender);
+  if (row.prev_max === null) continue;
+  if (row.min_age === row.prev_max + 1) continue;
+  if (row.min_age > row.prev_max + 1) gaps.push(`${row.gender}/${row.code}: ${row.prev_max} -> ${row.min_age}`);
+  else overlaps.push(`${row.gender}/${row.code}: ${row.prev_max} vs ${row.min_age}`);
+}
+check('age bands: the nine stages are present with their genders',
+  bands.length === 9 && seen.size === 3, `${bands.length} bands, ${[...seen].join(',')}`);
+check('age bands: no gap between consecutive stages', gaps.length === 0, gaps.join(' | '));
+check('age bands: no overlap between consecutive stages', overlaps.length === 0, overlaps.join(' | '));
+
+// ---------------------------------------------------------------- execute grants
+// A function is executable by PUBLIC until it is revoked. Only `authenticated` may run these.
+const acl = await q(
+  `select count(*)::int as public_grants
+     from pg_proc p, aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
+    where p.pronamespace = 'app'::regnamespace
+      and p.proname in ('list_activities','create_activity','update_activity_draft')
+      and a.grantee = 0 and a.privilege_type = 'EXECUTE'`);
+check('grants: no app function is executable by PUBLIC', acl[0]?.public_grants === 0, String(acl[0]?.public_grants));
+
+const aclRoles = await q(
+  `select has_function_privilege('anon', 'app.list_activities(uuid,text,text,date,date)', 'execute') as anon_list,
+          has_function_privilege('anon', 'app.create_activity(uuid,jsonb)', 'execute') as anon_create,
+          has_function_privilege('anon', 'app.update_activity_draft(uuid,jsonb)', 'execute') as anon_update,
+          has_function_privilege('authenticated', 'app.list_activities(uuid,text,text,date,date)', 'execute') as auth_list,
+          has_function_privilege('authenticated', 'app.create_activity(uuid,jsonb)', 'execute') as auth_create`);
+check('grants: the anonymous role cannot run the activity functions',
+  aclRoles[0]?.anon_list === false && aclRoles[0]?.anon_create === false && aclRoles[0]?.anon_update === false,
+  JSON.stringify(aclRoles[0]));
+check('grants: a signed-in caller still can',
+  aclRoles[0]?.auth_list === true && aclRoles[0]?.auth_create === true, JSON.stringify(aclRoles[0]));
 
 // ---------------------------------------------------------------- summary
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);

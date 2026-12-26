@@ -1,0 +1,141 @@
+/* The dashboard. The kit's language on the paper ground: the arch carries the hero figure, gold
+   carries the title word and the distribution, teal carries action. Everything else stays a clean
+   surface — the numbers are the content, not the decoration. */
+
+.dsh { display: flex; flex-direction: column; }
+.dsh-head { display: flex; flex-direction: column; }
+.dsh-eyebrow { margin: 0 0 6px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: var(--as-ink-3); }
+.dsh-title { margin: 0; display: flex; flex-direction: column; gap: 2px; }
+.dsh-title__gold { font-size: 40px; line-height: 46px; font-weight: 600; letter-spacing: -0.01em; color: var(--as-gold-ink); }
+[data-theme="dark"] .dsh-title__gold { color: var(--as-gold); }
+.dsh-title__sub { font-size: 20px; line-height: 26px; font-weight: 500; color: var(--as-ink-2); }
+.dsh-squiggle { display: block; width: 300px; max-width: 60%; height: 12px; margin-block: 6px 0; }
+
+/* ---- cards ---- */
+.dsh-card {
+  background: var(--as-surface);
+  border: 1px solid var(--as-hairline);
+  border-radius: 12px;
+  box-shadow: var(--as-elev-1);
+}
+.dsh-kpis {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr 1fr 1fr;
+  gap: 12px;
+  margin-block: 20px 12px;
+  align-items: stretch;
+}
+.dsh-kpi { padding: 14px 16px 16px; display: flex; flex-direction: column; min-width: 0; }
+.dsh-kpi__label {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 12px; font-weight: 600; color: var(--as-ink-3);
+  margin-block-end: 8px;
+}
+.dsh-kpi__value {
+  font-size: 28px; line-height: 32px; font-weight: 600;
+  letter-spacing: -0.01em; color: var(--as-ink);
+  font-variant-numeric: tabular-nums;
+}
+.dsh-kpi__note { margin: 6px 0 0; font-size: 12px; line-height: 16px; color: var(--as-ink-3); }
+
+/* the hero: the figure sits in the arch, the way the kit frames a face */
+.dsh-kpi--hero { position: relative; overflow: hidden; }
+.dsh-hero { display: flex; align-items: flex-end; gap: 12px; }
+.dsh-arch {
+  display: grid; place-items: center;
+  width: 88px; height: 104px;
+  border-radius: 50% 50% 8px 8px / 42% 42% 0 0;
+  background: var(--as-primary);
+  color: var(--as-on-primary);
+  flex: 0 0 auto;
+}
+.dsh-arch b { font-size: 34px; line-height: 38px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.dsh-hero__unit { font-size: 13px; font-weight: 500; color: var(--as-ink-2); padding-block-end: 6px; }
+
+/* ---- the two panels ---- */
+.dsh-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 12px; margin-block-end: 12px; }
+.dsh-panel { padding: 0; overflow: hidden; }
+.dsh-panel__head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px 16px;
+  border-block-end: 1px solid var(--as-hairline);
+}
+.dsh-panel__head h2 { margin: 0; font-size: 14px; font-weight: 600; color: var(--as-ink); }
+.dsh-panel__meta { font-size: 12px; color: var(--as-ink-3); font-variant-numeric: tabular-nums; }
+.dsh-link {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 13px; font-weight: 600; color: var(--as-primary);
+  text-decoration: none;
+}
+.dsh-link:hover { text-decoration: underline; }
+.dsh-empty { margin: 0; padding: 16px; font-size: 13px; color: var(--as-ink-3); }
+
+/* distribution: a bar per stage, gold on the tallest */
+.dsh-bars { list-style: none; margin: 0; padding: 8px 16px 14px; display: grid; gap: 10px; }
+.dsh-bars li { display: grid; grid-template-columns: 96px minmax(0, 1fr) 40px; align-items: center; gap: 10px; }
+.dsh-bars__name { font-size: 13px; color: var(--as-ink-2); }
+.dsh-bars__track { height: 10px; border-radius: 999px; background: var(--as-canvas-2); overflow: hidden; }
+.dsh-bars__fill { display: block; height: 100%; border-radius: 999px; background: var(--as-primary); }
+.dsh-bars__fill.is-top { background: var(--as-gold); }
+.dsh-bars__n { font-size: 13px; font-weight: 600; color: var(--as-ink); font-variant-numeric: tabular-nums; text-align: end; }
+
+/* upcoming activities */
+.dsh-list { list-style: none; margin: 0; padding: 0; }
+.dsh-list li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border-block-end: 1px solid var(--as-line-soft);
+}
+.dsh-list li:last-child { border-block-end: 0; }
+.dsh-list__title { font-size: 14px; font-weight: 500; color: var(--as-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dsh-list__date, .dsh-list__fill { font-size: 13px; color: var(--as-ink-3); font-variant-numeric: tabular-nums; }
+.dsh-list__sep { color: var(--as-hairline-strong); }
+/* the pair is two Latin numbers with a slash: read it left to right, in place */
+.dsh-list__fill { direction: ltr; }
+
+/* what needs a decision */
+.dsh-todo { list-style: none; margin: 0; padding: 0; }
+.dsh-todo li {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 16px;
+  border-block-end: 1px solid var(--as-line-soft);
+}
+.dsh-todo li:last-child { border-block-end: 0; }
+.dsh-todo__icon {
+  display: inline-grid; place-items: center;
+  width: 34px; height: 40px;
+  border-radius: 50% 50% 5px 5px / 42% 42% 0 0;
+  background: var(--as-primary-soft);
+  color: var(--as-primary);
+  flex: 0 0 auto;
+}
+.dsh-todo__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.dsh-todo__title { font-size: 14px; font-weight: 500; color: var(--as-ink); }
+.dsh-todo__meta { font-size: 12px; color: var(--as-ink-3); }
+.dsh-todo__action {
+  margin-inline-start: auto;
+  font-size: 13px; font-weight: 600; color: var(--as-primary);
+  text-decoration: none;
+  padding: 6px 10px; border-radius: 8px;
+}
+.dsh-todo__action:hover { background: var(--as-primary-soft); }
+
+.dsh-foot { margin: 12px 0 0; font-size: 12px; color: var(--as-ink-3); }
+
+@media (max-width: 1100px) {
+  .dsh-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dsh-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .dsh-kpis { grid-template-columns: minmax(0, 1fr); }
+  .dsh-title__gold { font-size: 30px; line-height: 36px; }
+  .dsh-title__sub { font-size: 16px; line-height: 22px; }
+  .dsh-arch { width: 72px; height: 86px; }
+  .dsh-arch b { font-size: 28px; }
+  .dsh-list li { grid-template-columns: auto minmax(0, 1fr); row-gap: 4px; }
+  .dsh-list__date, .dsh-list__fill { grid-column: 2; }
+  .dsh-bars li { grid-template-columns: 82px minmax(0, 1fr) 36px; }
+}
