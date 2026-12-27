@@ -310,6 +310,8 @@ export class UnconfiguredAccessRepository implements AccessRepository {
 
 export class SupabaseAccessRepository implements AccessRepository {
   readonly isConfigured = true;
+  /** The factor an enrolment started and has not confirmed yet; Supabase's verify call needs its id. */
+  private pendingFactorId: string | null = null;
   constructor(private readonly env: AuthEnv) {}
 
   private async db() {
@@ -436,26 +438,25 @@ export class SupabaseAccessRepository implements AccessRepository {
     return { ok: true, value: toPersonAccess(data as Record<string, unknown>) };
   }
 
-  async sessions(userId: string | null, liveOnly: boolean): Promise<ReadResult<SessionRecord[]>> {
-    const { client, signedIn } = await this.db();
+  // Sessions belong to Supabase Auth (ADR M23-6). Its rows are in `auth.sessions`, which the browser cannot read: the
+  // listing needs a definer routine of our own, and the delivery's `list_sessions` came with the excluded 0143. Until
+  // that routine exists this answers a refusal the screen can state, rather than a call to a function that is not there.
+  async sessions(_userId: string | null, _liveOnly: boolean): Promise<ReadResult<SessionRecord[]>> {
+    const { signedIn } = await this.db();
     if (!signedIn) return NO_SESSION;
-    const { data, error } = await client.rpc('list_sessions', { p_user: userId, p_live_only: liveOnly });
-    if (error) return failure(error);
-    return { ok: true, value: ((data ?? []) as Record<string, unknown>[]).map(toSession) };
+    return { ok: false, reason: 'refused', detail: 'sessions_are_managed_by_supabase_auth' };
   }
 
-  async revokeSession(sessionId: string, reason: string): Promise<WriteResult> {
-    const { client } = await this.db();
-    const { error } = await client.rpc('revoke_session', { p_session: sessionId, p_reason: reason });
-    if (error) return failure(error);
-    return { ok: true };
+  async revokeSession(_sessionId: string, _reason: string): Promise<WriteResult> {
+    const { signedIn } = await this.db();
+    if (!signedIn) return NO_SESSION;
+    return { ok: false, reason: 'refused', detail: 'sessions_are_managed_by_supabase_auth' };
   }
 
-  async revokeAllSessions(userId: string, reason: string): Promise<ReadResult<number>> {
-    const { client } = await this.db();
-    const { data, error } = await client.rpc('revoke_all_sessions', { p_user: userId, p_reason: reason });
-    if (error) return failure(error);
-    return { ok: true, value: Number(data ?? 0) };
+  async revokeAllSessions(_userId: string, _reason: string): Promise<ReadResult<number>> {
+    const { signedIn } = await this.db();
+    if (!signedIn) return NO_SESSION;
+    return { ok: false, reason: 'refused', detail: 'sessions_are_managed_by_supabase_auth' };
   }
 
   async audit(userId: string | null, limit: number): Promise<ReadResult<AuditRecord[]>> {
@@ -466,43 +467,79 @@ export class SupabaseAccessRepository implements AccessRepository {
     return { ok: true, value: ((data ?? []) as Record<string, unknown>[]).map(toAudit) };
   }
 
+  // The second factor is Supabase Auth's (ADR M23-6): the factor lives in `auth.mfa_factors` and the assurance level
+  // in the token. There is no `mfa_*` table of ours to read, and no second verifier to keep in step.
   async mfaStatus(): Promise<ReadResult<MfaStatus>> {
     const { client, signedIn } = await this.db();
     if (!signedIn) return NO_SESSION;
-    const { data, error } = await client.rpc('mfa_status');
+    const [{ data: factors, error }, { data: level }] = await Promise.all([
+      client.auth.mfa.listFactors(),
+      client.auth.mfa.getAuthenticatorAssuranceLevel(),
+    ]);
     if (error) return failure(error);
-    return { ok: true, value: toMfa(data as Record<string, unknown>) };
-  }
-
-  async mfaBegin(): Promise<ReadResult<MfaEnrolment>> {
-    const { client } = await this.db();
-    const { data, error } = await client.rpc('mfa_begin');
-    if (error) return failure(error);
-    const raw = data as Record<string, unknown>;
+    const totp = (factors?.all ?? []).filter((f) => f.factor_type === 'totp');
+    const verified = totp.find((f) => f.status === 'verified') ?? null;
     return {
       ok: true,
       value: {
-        secret: String(raw.secret),
-        otpauthUri: String(raw.otpauth_uri),
-        digits: Number(raw.digits ?? 6),
-        period: Number(raw.period ?? 30),
-        label: String(raw.label ?? ''),
+        enrolled: totp.length > 0,
+        confirmed: Boolean(verified),
+        createdAt: totp[0]?.created_at ?? null,
+        confirmedAt: verified?.updated_at ?? null,
+        required: level?.nextLevel === 'aal2',
+      },
+    };
+  }
+
+  // A second authenticator is enrolled with Supabase Auth, which is what lets a person add their own device: the
+  // secret is shown once, on their screen, and never passes through a conversation.
+  async mfaBegin(): Promise<ReadResult<MfaEnrolment>> {
+    const { client, signedIn } = await this.db();
+    if (!signedIn) return NO_SESSION;
+    const { data, error } = await client.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Alpha Scouts' });
+    if (error) return failure(error);
+    this.pendingFactorId = data?.id ?? null;
+    return {
+      ok: true,
+      value: {
+        secret: String(data?.totp?.secret ?? ''),
+        otpauthUri: String(data?.totp?.uri ?? ''),
+        digits: 6,
+        period: 30,
+        label: 'Alpha Scouts',
       },
     };
   }
 
   async mfaConfirm(code: string): Promise<ReadResult<MfaStatus>> {
-    const { client } = await this.db();
-    const { data, error } = await client.rpc('mfa_confirm', { p_code: code });
-    if (error) return failure(error);
-    return { ok: true, value: toMfa(data as Record<string, unknown>) };
+    const { client, signedIn } = await this.db();
+    if (!signedIn) return NO_SESSION;
+    const factorId = this.pendingFactorId;
+    if (!factorId) return { ok: false, reason: 'refused', detail: 'no_enrolment_in_progress' };
+    const challenge = await client.auth.mfa.challenge({ factorId });
+    if (challenge.error) return failure(challenge.error);
+    const verified = await client.auth.mfa.verify({ factorId, challengeId: challenge.data.id, code });
+    if (verified.error) return failure(verified.error);
+    this.pendingFactorId = null;
+    return this.mfaStatus();
   }
 
+  // Removing the factor asks for a code first: a session someone walked away from should not be able to strip the
+  // second factor off the account.
   async mfaDisable(code: string): Promise<ReadResult<MfaStatus>> {
-    const { client } = await this.db();
-    const { data, error } = await client.rpc('mfa_disable', { p_code: code });
-    if (error) return failure(error);
-    return { ok: true, value: toMfa(data as Record<string, unknown>) };
+    const { client, signedIn } = await this.db();
+    if (!signedIn) return NO_SESSION;
+    const list = await client.auth.mfa.listFactors();
+    if (list.error) return failure(list.error);
+    const verified = (list.data?.all ?? []).find((f) => f.factor_type === 'totp' && f.status === 'verified');
+    if (!verified) return { ok: false, reason: 'refused', detail: 'no_verified_factor' };
+    const challenge = await client.auth.mfa.challenge({ factorId: verified.id });
+    if (challenge.error) return failure(challenge.error);
+    const checked = await client.auth.mfa.verify({ factorId: verified.id, challengeId: challenge.data.id, code });
+    if (checked.error) return failure(checked.error);
+    const removed = await client.auth.mfa.unenroll({ factorId: verified.id });
+    if (removed.error) return failure(removed.error);
+    return this.mfaStatus();
   }
 }
 
