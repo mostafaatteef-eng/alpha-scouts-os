@@ -58,13 +58,13 @@ describe('dashboard aggregate contract', () => {
       },
     }).success).toBe(false);
   });
-  it('rejects dashboard payloads that expose member or guardian identifiers in the attendance schema', () => {
-    expect(parseDashboardSummary({
+  it('strips unexpected member identifiers from the aggregate response', () => {
+    const result = parseDashboardSummary({
       ...empty,
-      attendance: {
-        ...empty.attendance, weekly: [{ ...row, memberId: 'must-not-appear' }],
-      },
-    }).success).toBe(true);
+      attendance: { ...empty.attendance, weekly: [{ ...row, memberId: 'must-not-appear' }] },
+    });
+    expect(result.success).toBe(true);
+    if (result.success) expect('memberId' in result.data.attendance.weekly[0]).toBe(false);
   });
   it('rejects overdue task counts greater than open tasks', () => {
     expect(parseDashboardSummary({
