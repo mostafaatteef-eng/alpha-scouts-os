@@ -14,6 +14,7 @@ const SCREENS = [
   ['structure', '#/dev/organization'],
   ['members', '#/dev/members'],
   ['inventory', '#/dev/inventory'],
+  ['library', '#/dev/library'],
   ['announcements', '#/dev/announcements'],
   ['dashboard', '#/dev/dashboard'],
 ] as const;

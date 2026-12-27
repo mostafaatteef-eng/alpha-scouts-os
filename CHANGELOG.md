@@ -1503,3 +1503,16 @@ The owner chose: keep counter entry **and** open a public form. Built as instruc
   in the schema — five — failing if any answers a key the door does not. 852 checks, 0 failed.
 - **Decision.** `ADR-041` records the rule: a key the shell must read is appended at the door, not only at a base.
   `ADR-040`'s "a new key goes into the base" is corrected there.
+
+## 2026-12-27 — M16, the library and the equipment store
+
+- **Database** `0112` adds `library_items` (one row per physical copy, unique code per organisation) and `library_loans`
+  (item, member, lent day, due day, return moment, return condition), with the rule the module exists for enforced by
+  the database: a partial unique index refuses a second open loan on one copy.
+- **Server** `0113` adds the reads (shelf, loans by state, member picker, lendable items) and the writes (item save,
+  archive, lend, return), each asking its permission in the function, each refusal a code with its parameters.
+- **Capabilities** `0114` adds `app.library_capabilities()`, named for the actions a person takes (`lend`, `return`),
+  and adds **no key** to `app.my_capabilities()`: the menu entry reads the store's existing `inventory` area.
+- **Screens** the shelf, the lending desk, the returns desk and the overdue list, under one menu entry with a tab bar,
+  with previews at `/dev/preview/library*`.
+- **Overdue** is derived from `due_on` in one function; there is no stored flag to go stale.

@@ -1,0 +1,72 @@
+/* The library: the shelf, the lending desk, the returns desk and what is late. One stylesheet for the four screens,
+   because they are one module and the same row must look the same in all of them. */
+.lb-page { display: flex; flex-direction: column; gap: 14px; }
+.lb-eyebrow { margin: 0 0 6px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: var(--as-ink-3); }
+.lb-title { margin: 0; font-size: 30px; line-height: 38px; font-weight: 600; color: var(--as-gold-ink); }
+[data-theme="dark"] .lb-title { color: var(--as-gold); }
+.lb-h2 { margin: 0 0 8px; font-size: 16px; font-weight: 600; color: var(--as-ink); }
+.lb-sub { margin: 6px 0 0; font-size: 13px; color: var(--as-ink-2); }
+.lb-hint { margin: 0; font-size: 12px; color: var(--as-ink-3); }
+.lb-link { display: inline-flex; align-items: center; gap: 5px; color: var(--as-primary); font-weight: 600; text-decoration: none; }
+.lb-link:hover { text-decoration: underline; }
+
+.lb-card { background: var(--as-surface); border: 1px solid var(--as-hairline); border-radius: 12px; padding: 14px 16px; box-shadow: var(--as-elev-1); min-width: 0; }
+.lb-empty { margin: 0; padding: 16px 0; font-size: 13px; color: var(--as-ink-3); }
+.lb-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-block-end: 10px; }
+.lb-bar__spacer { flex: 1 1 0; }
+.lb-count { font-size: 12px; color: var(--as-ink-2); font-variant-numeric: tabular-nums; }
+.lb-count--strong { font-size: 13px; font-weight: 600; color: var(--as-ink); }
+.lb-count--late { color: var(--as-danger, #b42318); font-weight: 600; }
+
+.lb-problem { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--as-warn-soft, #fdf1d8); border: 1px solid var(--as-hairline); font-size: 13px; color: var(--as-ink); }
+.lb-saved { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--as-primary-soft); border: 1px solid var(--as-hairline); font-size: 13px; color: var(--as-ink); }
+.lb-saved svg { color: var(--as-primary); }
+
+/* A table on a desktop and a stack of cards on a phone: six columns at 390px is a horizontal scroll, and a list nobody
+   can read on a phone is a list nobody checks. */
+.lb-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.lb-table th { text-align: start; font-weight: 600; font-size: 12px; color: var(--as-ink-3); padding: 6px 8px; border-block-end: 1px solid var(--as-hairline); }
+.lb-table td { padding: 8px; border-block-end: 1px solid var(--as-surface-2); vertical-align: middle; }
+.lb-table tr[data-state="overdue"] td { background: var(--as-warn-soft, #fdf1d8); }
+.lb-code { font-variant-numeric: tabular-nums; color: var(--as-ink-2); }
+.lb-name { font-weight: 600; color: var(--as-ink); }
+.lb-meta { display: block; font-size: 11px; color: var(--as-ink-3); }
+.lb-num { font-variant-numeric: tabular-nums; text-align: end; white-space: nowrap; }
+.lb-late { font-size: 12px; font-weight: 600; color: var(--as-danger, #b42318); }
+.lb-row-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+
+.lb-badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.lb-badge--ok { background: var(--as-primary-soft); color: var(--as-primary); }
+.lb-badge--out { background: var(--as-surface-2); color: var(--as-ink-2); }
+.lb-badge--late { background: var(--as-warn-soft, #fdf1d8); color: var(--as-danger, #b42318); }
+
+@media (max-width: 720px) {
+  .lb-table thead { display: none; }
+  .lb-table, .lb-table tbody, .lb-table tr, .lb-table td { display: block; width: 100%; }
+  .lb-table tr { border: 1px solid var(--as-hairline); border-radius: 10px; padding: 8px 10px; margin-block-end: 8px; }
+  .lb-table td { border: 0; padding: 3px 0; display: flex; justify-content: space-between; gap: 4px 10px; text-align: start; flex-wrap: wrap; }
+  .lb-table td::before { content: attr(data-label); color: var(--as-ink-3); font-size: 12px; flex: 0 0 auto; }
+  /* A value that cannot break is what pushes a card past its container at 320: the label and the value share one row,
+     so the value has to be allowed to wrap inside the space that is left. */
+  .lb-table td > * { min-width: 0; overflow-wrap: anywhere; }
+  .lb-num { text-align: start; white-space: normal; }
+  .lb-row-actions { justify-content: flex-start; }
+  .lb-table tr { min-width: 0; }
+}
+
+.lb-form { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); align-items: start; margin-block-start: 10px; }
+.lb-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.lb-field--wide { grid-column: 1 / -1; }
+.lb-field--inline { flex-direction: row; align-items: center; gap: 6px; }
+.lb-label { font-size: 12px; font-weight: 600; color: var(--as-ink-2); }
+.lb-select { min-width: 0; }
+.lb-search { min-width: 0; }
+.lb-actions { display: flex; flex-wrap: wrap; gap: 8px; grid-column: 1 / -1; }
+
+.lb-pickers { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.lb-picker { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.lb-picker__list { list-style: none; margin: 0; padding: 0; max-height: 200px; overflow: auto; border: 1px solid var(--as-hairline); border-radius: 10px; }
+.lb-picker__row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 10px; padding: 7px 10px; font-size: 13px; cursor: pointer; background: transparent; border: 0; width: 100%; text-align: start; min-width: 0; }
+.lb-picker__row:hover { background: var(--as-surface-2); }
+.lb-picker__row[aria-selected="true"] { background: var(--as-primary-soft); font-weight: 600; }
+.lb-picker__meta { font-size: 11px; color: var(--as-ink-3); }

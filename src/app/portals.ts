@@ -1,5 +1,6 @@
 import {
   ArrowDownToLine, Award, CalendarCheck, CalendarDays, ClipboardList, FilePlus2, Images, KeyRound, LayoutDashboard, Network, Settings,
+  BookOpen,
   GitBranch, ListChecks, ShieldCheck, HandHeart, Megaphone, MessageSquare, Package, SlidersHorizontal, TriangleAlert, Upload, User, UserCog, UserPlus, Users, Wallet, type LucideIcon,
 } from 'lucide-react';
 
@@ -63,6 +64,9 @@ export const PORTALS: Record<PortalId, Portal> = {
       { key: 'messages', path: '/admin/messages', labelKey: 'nav.messages', capability: 'messaging.view', icon: MessageSquare, screen: true, group: 'nav.group.oversight' },
       { key: 'media', path: '/admin/media', labelKey: 'nav.media', capability: 'media', icon: Images, screen: true, group: 'nav.group.programme' },
       { key: 'inventory', path: '/admin/inventory', labelKey: 'nav.inventory', capability: 'inventory', icon: Package, screen: true, group: 'nav.group.stores' },
+      // The library sits under the same area as the store, because the same person runs both, and the capability key
+      // that opens it is the one the store already answers — no second key is added to `my_capabilities`.
+      { key: 'library', path: '/admin/library', labelKey: 'nav.library', capability: 'inventory', icon: BookOpen, screen: true, group: 'nav.group.stores' },
       { key: 'configuration', path: '/admin/configuration', labelKey: 'nav.configuration', capability: 'configuration', icon: SlidersHorizontal, screen: true, group: 'nav.group.governance' },
       { key: 'roles', path: '/admin/roles', labelKey: 'nav.roles', capability: 'roles', icon: ShieldCheck, screen: true, group: 'nav.group.governance' },
       { key: 'permissions', path: '/admin/permissions', labelKey: 'nav.permissions', icon: ShieldCheck, screen: false, group: 'nav.group.governance' },

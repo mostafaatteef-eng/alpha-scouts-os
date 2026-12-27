@@ -9,6 +9,7 @@ import { isProviderReturn } from '../core/auth/urls';
 import { RequireSession } from './RequireSession';
 import { MembersArea } from './pages/MembersArea';
 import { InventoryArea } from './pages/InventoryArea';
+import { LibraryArea } from './pages/LibraryArea';
 import { FinanceArea } from './pages/FinanceArea';
 import { ActivitiesArea } from './pages/ActivitiesArea';
 import { PortalGuard } from './PortalGuard';
@@ -130,6 +131,17 @@ export const router = createHashRouter([
         // the arrears. The tab bar is a layout route, so each path below is a path the menu or the bar can name.
         element: <FinanceArea />,
         children: [
+          {
+            // One menu entry, four screens: the shelf, lending, the returns desk and what is late. The tab bar is a layout
+            // route, so each path is the path it names and a link to any of them lands where it says.
+            element: <LibraryArea />,
+            children: [
+              { path: 'admin/library', lazy: async () => ({ Component: (await import('./pages/Library')).Library }) },
+              { path: 'admin/library/lend', lazy: async () => ({ Component: (await import('./pages/LibraryLoan')).LibraryLoan }) },
+              { path: 'admin/library/returns', lazy: async () => ({ Component: (await import('./pages/LibraryReturns')).LibraryReturns }) },
+              { path: 'admin/library/overdue', lazy: async () => ({ Component: (await import('./pages/LibraryOverdue')).LibraryOverdue }) },
+            ],
+          },
           { path: 'admin/finance', lazy: async () => ({ Component: (await import('./pages/FeesPlans')).FeesPlans }) },
           { path: 'admin/finance/subscriptions', lazy: async () => ({ Component: (await import('./pages/FeesSubscriptions')).FeesSubscriptions }) },
           { path: 'admin/finance/invoices', lazy: async () => ({ Component: (await import('./pages/FeesInvoices')).FeesInvoices }) },
@@ -160,6 +172,7 @@ export const router = createHashRouter([
       ...(import.meta.env.DEV ? [{ path: 'dev/shell', lazy: async () => ({ Component: (await import('./pages/ActivitiesPreview')).ActivitiesPreview }) }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/activity-form', lazy: async () => ({ Component: (await import('./pages/ActivityFormPreview')).ActivityFormPreview }) }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/inventory', lazy: async () => ({ Component: (await import('./pages/InventoryPreview')).InventoryPreview }) }] : []),
+      ...(import.meta.env.DEV ? [{ path: 'dev/library', lazy: async () => ({ Component: (await import('./pages/LibraryPreview')).LibraryPreview }) }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/announcements', lazy: async () => ({ Component: (await import('./pages/AnnouncementsPreview')).AnnouncementsPreview }) }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/dashboard', lazy: async () => ({ Component: (await import('./pages/DashboardPreview')).DashboardPreview }) }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/members', lazy: async () => ({ Component: (await import('./pages/MembersPreview')).MembersPreview }) }] : []),

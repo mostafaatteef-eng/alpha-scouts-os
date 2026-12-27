@@ -37,7 +37,7 @@ and 97 checks against a tree holding 45 and 396).
 
 | Fact | Value | Where it comes from |
 |---|---|---|
-| Migrations | **101** (`0001` … `0086`, `0090` … `0100`, `0120`; 0072/0073 reserved for M16, 0087–0089 free) | `ls supabase/migrations` |
+| Migrations | **104** (`0001` … `0086`, `0090` … `0099`, `0100`, `0112`–`0114`, `0120`; 0072/0073 and `0101`–`0111` free) | `ls supabase/migrations` |
 | Database checks | **958 passed, 0 failed** | `node db/scripts/verify-schema.mjs` |
 | Unit tests (Vitest) | **381 passed, 0 failed**, 50 files | `npx vitest run` |
 | Type check | **0 errors**, application and functions | `tsc -p tsconfig.json --noEmit`, `tsc -p tsconfig.functions.json` |
@@ -131,7 +131,7 @@ started**.
 | M13 | Fees & Subscriptions | **schema only** | `0006` | — (`parent/fees` is a placeholder) | the screens themselves: subscription, invoice, receipt, balance |
 | M14 | Finance & Expenses | **schema only** | `0006` | — (`admin/finance` is a placeholder) | the ledger, budgets and the approval chain |
 | M15 | Inventory & Uniform Store | **partial** — items, movements, low stock and the store's capabilities work | `0007`, `0063`, `0067` | `Inventory`, `InventoryMove`, `InventoryLowStock` | stock counts by an external audit; labels and barcodes |
-| M16 | Equipment & Library Lending | **not started** | — (`0072`/`0073` reserved) | — | — |
+| M16 | Equipment & Library Lending | **partial** — items, loans, returns, the derived overdue list and the shelf's own capabilities work; the database gate is green (0112–0114, 37 checks) | `0112`, `0113`, `0114` | `Library`, `LibraryLoan`, `LibraryReturns`, `LibraryOverdue` | live verification of the four screens; damage/loss charges (they post to M13's ledger, which does not exist yet); the unit and browser gates were not run in the module's own sandbox |
 | M17 | Health & Safety Records | **schema only** — the encrypted columns exist, and `0083` is the ciphertext rule | `0083` | — | the screen, the restricted read and the incident log |
 | M18 | Transport & Trip Logistics | **not started** | — | — | — |
 | M19 | Documents & Files | **partial** — public-page media only | `0036` | `Media` | member documents and storage (B-04) |
@@ -143,7 +143,7 @@ started**.
 
 **Completed modules: 6 of 24** (M04, M09, M10, M11, M12, M20). Twelve are partial, three are schema only
 (M13, M14, M17), and three are not started (M16, M18, M21). Measured on 2026-12-27 against the tree at `412d6ac`
-— 100 migrations, 74 `path:` entries, and the screens above as the routes list them, not as a plan describes them.
+— 103 migrations, 74 `path:` entries, and the screens above as the routes list them, not as a plan describes them.
 
 ---
 
@@ -198,3 +198,18 @@ any of them is a single grant once the owner decides who should have it.
 | Leader screen | done | `/leader/awards`, preview `progression` |
 | The scout's own section | done | `/member/progress`, preview `member-progress` |
 | Attendance and service as indicators, never gates | done | no promotion rule reads them |
+
+## M16 — the library and the equipment store (2026-12-27)
+
+**Status: partial — the database, the server rules and four screens exist; the module awaits the publisher's gate and
+live verification.**
+
+| Item | State | Evidence |
+|---|---|---|
+| One row per physical copy, separate from the store's consumables | done | `library_items` (0112) |
+| A copy cannot be lent twice | done | partial unique index `library_loans_one_open_per_item`, plus the function's refusal; both proved in `verify-schema` |
+| Overdue derived, never stored | done | `app.library_overdue_days`, one definition read by the shelf, the loan lists and the checks |
+| A loan is history: its item, member, day and hand are written once, and it is never deleted | done | `library_loans_history` trigger, proved by two `expectError` checks |
+| Four screens: the shelf, lending, returns, overdue | written, not yet opened live | `/admin/library`, `/lend`, `/returns`, `/overdue`, previews `library*` |
+| Money | **not built on purpose** | A damage or loss charge belongs to M13's ledger and approval chain, and M13 has no screens yet. The condition (`good`/`damaged`/`lost`) is recorded; no amount is. |
+| Permissions | done, on existing codes | `inventory.view/create/update(/archive/manage)` + `is_admin()`, and `app.library_capabilities()` answering view/create/update/archive/lend/return (0114). No new capability key, no new permission code. |

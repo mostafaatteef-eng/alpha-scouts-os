@@ -15,8 +15,8 @@
 
 Migration 0100 is present in the repository and passed the isolated database harness. It has **not yet been applied to the production Supabase project**. The frontend remains compatible with the existing RPC payload and displays an explicit pending-migration notice until 0100 is applied.
 
-CI: https://github.com/mostafaatteef-eng/alpha-scouts-os/actions/runs/52095102912
-PR: https://github.com/mostafaatteef-eng/alpha-scouts-os/pull/7
+CI: run 52095102912 (this repository's workflow)
+PR: #7 (this repository)
 
 ---
 
@@ -1495,3 +1495,34 @@ This table is the merged tree's, which also carries `M12` and `0084`.
 | No key in an unreachable function | every `my_capabilities*` function in the schema (5: `my_capabilities`, `my_capabilities_areas`, `my_capabilities_door_0085`, `my_capabilities_pre0082`, `my_capabilities_pre0084`) is called for real, and none answers a key the door lacks |
 | The defect, reproduced | applying `0001`–`0083` only and reading `public.my_capabilities()` gives 19 keys and zero messaging keys — the live answer; adding `0080`/`0081` gives 20 keys (plus `progression`) and still zero messaging keys |
 | `tsc --noEmit`, `vitest run`, build, bundle guard, seed, whitespace, `check-docs` | clean (see the numbers in `IMPLEMENTATION_STATUS.md`) |
+
+## 2026-12-27 — M16 (library and equipment store)
+
+**Environment:** tree at `a66e61c` plus `0112`–`0114`; in-process PostgreSQL (PGlite) for the database gate, the built
+bundle and the development harness for the browser gates. Node 22, Chromium 161.
+
+| Gate | Result |
+|---|---|
+| `tsc -p tsconfig.json --noEmit` | **0 errors** |
+| `tsc -p tsconfig.functions.json` | **0 errors** |
+| `vitest run` | **392 passed, 0 failed** in 51 files — `tests/unit/library.test.tsx` contributes 11 |
+| `node db/scripts/verify-schema.mjs` | **998 passed, 0 failed** — 961 from the tree before this module, plus 37 for M16 |
+| `vite build` + `scripts/postbuild-pages.mjs` | clean |
+| `scripts/check-bundle.mjs` | clean — 125 files scanned, no privileged credential, no development preview |
+| `scripts/check-whitespace.mjs` | **437 files clean** |
+| `scripts/check-docs.py` | **68 passed, 0 failed** |
+| `playwright test` (built bundle, 1440 + 390) | **30 passed** |
+| `playwright test -c playwright.layout.config.ts` (320 / 390 / 1440) | **55 passed, 5 skipped**; the library screen alone: **11 passed, 1 skipped** |
+| Live verification on the deployed project | **not done** — the publisher's step, after the merge |
+
+Two defects the gate found, both fixed before this report was written: the `library` namespace was missing the six
+Arabic plural forms its counters ask for (`counter-plurals.test.ts`), and one Arabic sentence carried Arabic-Indic
+digits, which `format.test.ts` forbids everywhere.
+
+What the 37 database checks prove: the code is normalised and unique; a code that is not a code is refused; a second
+open loan is refused by the function **and** by the index; a due day before today, a missing due day and a member who is
+not in the organisation are refused; an item that is out cannot be retired; a loan's member cannot be rewritten and a
+loan cannot be deleted, and a client cannot write the loan table at all; lateness is counted in days from `due_on` and
+a returned loan leaves the overdue list while keeping the lateness it came back with; a second return is refused; the
+administrator and the finance officer hold the shelf, a unit leader does not, and row level security hides it from them;
+every write leaves an audit row.

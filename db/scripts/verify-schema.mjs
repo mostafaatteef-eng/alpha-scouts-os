@@ -4967,6 +4967,153 @@ check('dashboard analytics: overdue task count excludes completed tasks',
   dashSummary.tasks.open === 1 && dashSummary.tasks.overdue === 1 && dashSummary.tasks.totalVisible === 2,
   JSON.stringify(dashSummary.tasks));
 
+// ---------------------------------------------------------------- M16: the library and the lending (0112–0114)
+//
+// The module's own rules, proved against the database rather than described: a copy cannot be lent twice — by the
+// index, not only by the function; overdue is arithmetic over `due_on` and not a stored flag; a loan's identity is
+// written once; and the shelf asks the permission itself instead of leaving it to the screen.
+const libSave = (payload, itemId = null) => asUser(admin, async () => (await q(
+  `select public.library_item_save($1, $2::jsonb, $3) as r`, [org, JSON.stringify(payload), itemId]))[0].r);
+const libItems = () => asUser(admin, async () => q(`select * from public.library_items_list($1)`, [org]));
+const libLoans = (state) => asUser(admin, async () => q(`select * from public.library_loans_list($1, $2)`, [org, state]));
+const libCaps = (user) => asUser(user, async () => (await q(`select public.library_capabilities() as c`))[0].c);
+
+const libMemberA = (await q(`insert into members (organization_id,scout_code,first_name_ar,last_name_ar,gender,birth_date,stage_id,unit_id,status,is_synthetic)
+  values ($1,'LIB-001','نور','حسن','male','2014-06-01',$2,$3,'active',true) returning id`, [org, stM, uA]))[0].id;
+const libMemberB = (await q(`insert into members (organization_id,scout_code,first_name_ar,last_name_ar,gender,birth_date,stage_id,unit_id,status,is_synthetic)
+  values ($1,'LIB-002','يوسف','سامي','male','2013-02-11',$2,$3,'active',true) returning id`, [org, stM, uA]))[0].id;
+check('library: fixtures (two members in the organisation)', Boolean(libMemberA && libMemberB));
+
+const libBook = await libSave({ code: 'bk-001', name_ar: 'كتاب الكشافة', name_en: 'Scout Handbook', kind: 'book' });
+check('library: an item is added and its code is normalised to upper', libBook?.code === 'BK-001', JSON.stringify(libBook));
+
+const libDup = await asUserError(admin, `select public.library_item_save($1, '{"code":"BK-001","name_ar":"نسخة تانية"}'::jsonb)`, [org]);
+check('library: a second item with the same code is refused', /code_taken/.test(libDup ?? ''), libDup);
+const libBadCode = await asUserError(admin, `select public.library_item_save($1, '{"code":"A B","name_ar":"x"}'::jsonb)`, [org]);
+check('library: a code that is not a code is refused', /code_format/.test(libBadCode ?? ''), libBadCode);
+const libNoName = await asUserError(admin, `select public.library_item_save($1, '{"code":"BK-777"}'::jsonb)`, [org]);
+check('library: an item with no Arabic name is refused', /name_required/.test(libNoName ?? ''), libNoName);
+const libBadKind = await asUserError(admin, `select public.library_item_save($1, '{"code":"BK-778","name_ar":"x","kind":"dvd"}'::jsonb)`, [org]);
+check('library: a kind outside the closed set is refused', /kind_unknown/.test(libBadKind ?? ''), libBadKind);
+
+const libShelf = await libItems();
+check('library: a new item is on the shelf and available',
+  libShelf.find((r) => r.code === 'BK-001')?.state === 'available',
+  JSON.stringify(libShelf.find((r) => r.code === 'BK-001') ?? null));
+
+// ---- lending: one copy, one holder
+const libTent = await libSave({ code: 'TL-010', name_ar: 'خيمة ميدانية', kind: 'tool' });
+const libProjector = await libSave({ code: 'DV-020', name_ar: 'بروجيكتور', kind: 'device' });
+
+const libLoan = await asUser(admin, async () => (await q(
+  `select public.library_loan_create($1, $2, (now() at time zone 'Africa/Cairo')::date + 14, 'مع القائد') as r`,
+  [libBook.item_id, libMemberA]))[0].r);
+check('library: an item is lent with its due day', typeof libLoan?.loan_id === 'string', JSON.stringify(libLoan));
+
+const libTwice = await asUserError(admin,
+  `select public.library_loan_create($1, $2, (now() at time zone 'Africa/Cairo')::date + 7, null)`,
+  [libBook.item_id, libMemberB]);
+check('library: the same copy cannot be lent to a second member', /item_on_loan/.test(libTwice ?? ''), libTwice);
+
+// The function is not the only guard: a statement that never passed through it is refused too.
+await expectError('library: the database itself refuses a second open loan on one copy',
+  `insert into library_loans (item_id, member_id, due_on) values ($1,$2,(now() at time zone 'Africa/Cairo')::date + 5)`,
+  [libBook.item_id, libMemberB]);
+
+const libPast = await asUserError(admin,
+  `select public.library_loan_create($1, $2, (now() at time zone 'Africa/Cairo')::date - 1, null)`,
+  [libProjector.item_id, libMemberA]);
+check('library: a due day before today is refused', /due_before_today/.test(libPast ?? ''), libPast);
+const libNoDue = await asUserError(admin, `select public.library_loan_create($1, $2, null, null)`, [libProjector.item_id, libMemberA]);
+check('library: a loan with no due day is refused', /due_required/.test(libNoDue ?? ''), libNoDue);
+const libForeign = await asUserError(admin,
+  `select public.library_loan_create($1, gen_random_uuid(), (now() at time zone 'Africa/Cairo')::date + 7, null)`,
+  [libProjector.item_id]);
+check('library: a member who is not in this organisation cannot be lent to', /member_not_found/.test(libForeign ?? ''), libForeign);
+
+const libOnLoanItem = (await libItems()).find((r) => r.code === 'BK-001');
+check('library: the item row says who has it and when it is due',
+  libOnLoanItem?.state === 'on_loan' && libOnLoanItem?.due_on != null && /نور/.test(libOnLoanItem?.member_name ?? ''),
+  JSON.stringify(libOnLoanItem ?? null));
+
+const libAvailable = await asUser(admin, async () => q(`select * from public.library_available_items($1)`, [org]));
+check('library: an item that is out is not offered for lending',
+  !libAvailable.some((r) => r.code === 'BK-001') && libAvailable.some((r) => r.code === 'DV-020'),
+  `${libAvailable.length} available`);
+
+const libArchiveOut = await asUserError(admin, `select public.library_item_archive($1, true)`, [libBook.item_id]);
+check('library: an item that is out cannot be retired from the shelf', /item_on_loan/.test(libArchiveOut ?? ''), libArchiveOut);
+
+// ---- a loan is history
+await expectError('library: a loan\'s member is written once',
+  `update library_loans set member_id = $2 where id = $1`, [libLoan.loan_id, libMemberB]);
+await expectError('library: a loan row is never deleted',
+  `delete from library_loans where id = $1`, [libLoan.loan_id]);
+const libDirectWrite = await asUserError(admin, `update library_loans set note = 'x' where id = $1`, [libLoan.loan_id]);
+check('library: and a client cannot write the loan table directly at all',
+  /permission denied|denied/.test(libDirectWrite ?? ''), libDirectWrite);
+
+// ---- overdue is arithmetic, not a column
+const libLate = await libSave({ code: 'TL-011', name_ar: 'حبل تسلق', kind: 'tool' });
+const libLateLoan = (await q(
+  `insert into library_loans (item_id, member_id, lent_on, due_on)
+   values ($1,$2,(now() at time zone 'Africa/Cairo')::date - 10,(now() at time zone 'Africa/Cairo')::date - 3) returning id`,
+  [libLate.item_id, libMemberA]))[0].id;
+const libLateRow = (await libLoans('overdue')).find((r) => r.code === 'TL-011');
+check('library: a loan past its due day is overdue by the days it is late', libLateRow?.days_overdue === 3,
+  JSON.stringify(libLateRow ?? null));
+const libLateItem = (await libItems()).find((r) => r.code === 'TL-011');
+check('library: the shelf row says overdue, and how late',
+  libLateItem?.state === 'overdue' && libLateItem?.days_overdue === 3, JSON.stringify(libLateItem ?? null));
+check('library: the overdue list holds only what is still out',
+  (await libLoans('overdue')).every((r) => r.returned_at === null),
+  `${(await libLoans('overdue')).length} overdue`);
+
+// ---- returning
+const libBack = await asUser(admin, async () => (await q(
+  `select public.library_loan_return($1, 'good', null) as r`, [libLoan.loan_id]))[0].r);
+check('library: a return records the day it came back and the condition',
+  libBack?.condition === 'good' && /^\d{4}-\d{2}-\d{2}$/.test(libBack?.returned_on ?? ''), JSON.stringify(libBack));
+const libBackTwice = await asUserError(admin, `select public.library_loan_return($1, 'good', null)`, [libLoan.loan_id]);
+check('library: a second return is refused rather than overwriting the first', /already_returned/.test(libBackTwice ?? ''), libBackTwice);
+const libNoCondition = await asUserError(admin, `select public.library_loan_return($1, '', null)`, [libLateLoan]);
+check('library: a return with no condition is refused', /condition_required/.test(libNoCondition ?? ''), libNoCondition);
+const libBadCondition = await asUserError(admin, `select public.library_loan_return($1, 'melted', null)`, [libLateLoan]);
+check('library: a condition outside the closed set is refused', /condition_unknown/.test(libBadCondition ?? ''), libBadCondition);
+
+const libBackOnShelf = (await libItems()).find((r) => r.code === 'BK-001');
+check('library: a returned item is on the shelf and available again', libBackOnShelf?.state === 'available',
+  JSON.stringify(libBackOnShelf ?? null));
+check('library: and it is no longer in the open loans',
+  !(await libLoans('open')).some((r) => r.code === 'BK-001'));
+
+const libLateBack = await asUser(admin, async () => (await q(
+  `select public.library_loan_return($1, 'damaged', 'الغلاف ممزق') as r`, [libLateLoan]))[0].r);
+check('library: an item returned late keeps how late it was, on the record', libLateBack?.days_overdue === 3,
+  JSON.stringify(libLateBack));
+check('library: and it leaves the overdue list the moment it is back',
+  !(await libLoans('overdue')).some((r) => r.code === 'TL-011'));
+check('library: the condition it came back in is on the returned loan',
+  (await libLoans('returned')).find((r) => r.code === 'TL-011')?.return_condition === 'damaged');
+
+// ---- who may do what
+const libAdminCaps = await libCaps(admin);
+check('library: the administrator may read, add, lend and take back',
+  libAdminCaps?.view === true && libAdminCaps?.create === true && libAdminCaps?.lend === true && libAdminCaps?.return === true,
+  JSON.stringify(libAdminCaps));
+const libLeaderCaps = await libCaps(leaderA);
+check('library: a unit leader holds no shelf area', libLeaderCaps?.view === false && libLeaderCaps?.lend === false,
+  JSON.stringify(libLeaderCaps));
+const libLeaderRead = await asUserError(leaderA, `select * from public.library_items_list($1)`, [org]);
+check('library: the server refuses that read itself, not only the menu', /not allowed/.test(libLeaderRead ?? ''), libLeaderRead);
+const libFinanceCaps = await libCaps(finance);
+check('library: the finance officer keeps the store rights the catalogue already gave it',
+  libFinanceCaps?.view === true && libFinanceCaps?.lend === true, JSON.stringify(libFinanceCaps));
+const libLeaderRows = await asUser(leaderA, async () => (await q(`select count(*)::int n from library_items`))[0].n);
+check('library: row level security hides the shelf from an account without the area', libLeaderRows === 0, `${libLeaderRows} rows`);
+
+const libAudit = (await q(`select count(*)::int n from audit_events where event_type like 'library.%'`))[0]?.n ?? -1;
+check('library: every write left an audit row', libAudit >= 4, `${libAudit} rows`);
 
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {

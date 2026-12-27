@@ -78,4 +78,8 @@ export const PREVIEWS: PreviewEntry[] = [
   entry('fees-payment', 'تسجيل دفعة', 'FeesPaymentPreview', () => import('../pages/FeesPaymentPreview').then((m) => ({ default: m.FeesPaymentPreview }))),
   entry('fees-arrears', 'المتأخرات', 'FeesArrearsPreview', () => import('../pages/FeesArrearsPreview').then((m) => ({ default: m.FeesArrearsPreview }))),
   entry('announcement-feed', 'إعلانات المجموعة', 'AnnouncementFeedPreview', () => import('../pages/AnnouncementFeedPreview').then((m) => ({ default: m.AnnouncementFeedPreview }))),
+  entry('library', 'المكتبة والأدوات', 'LibraryPreview', () => import('../pages/LibraryPreview').then((m) => ({ default: m.LibraryPreview }))),
+  entry('library-lend', 'إعارة صنف', 'LibraryLoanPreview', () => import('../pages/LibraryLoanPreview').then((m) => ({ default: m.LibraryLoanPreview }))),
+  entry('library-returns', 'إرجاع صنف', 'LibraryReturnsPreview', () => import('../pages/LibraryReturnsPreview').then((m) => ({ default: m.LibraryReturnsPreview }))),
+  entry('library-overdue', 'المتأخرات', 'LibraryOverduePreview', () => import('../pages/LibraryOverduePreview').then((m) => ({ default: m.LibraryOverduePreview }))),
 ];

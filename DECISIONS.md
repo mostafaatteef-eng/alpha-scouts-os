@@ -544,3 +544,42 @@ forms belong in the locales and the screens must not compose them. A lead-in tha
 with the number that follows it.
 
 **Reversal cost.** One function and the locale keys it names.
+
+## ADR M16-1 — the library gets its own tables, not a flag on the store (2026-12-27)
+
+**Assumed:** M15 counts consumables (a balance that only falls, derived from movements); M16 counts physical things that
+come back. A single `inventory_items` table with a `lendable` flag would put two different questions — "how many are
+left" and "who has this one" — on one row, and every read would have to know which kind it was looking at.
+**Decision:** `library_items` (one row per copy) and `library_loans`, separate from `inventory_items`.
+**Alternatives:** a flag on the store's items, with loans pointing at them. Rejected: a copy lent out and a stock
+movement are not the same event, and the store's balance arithmetic would have to exclude loans it cannot see.
+**Cost of reversing:** one migration moving rows and one repository; no screen change beyond the data source.
+
+## ADR M16-2 — the library stands on the store's existing permission codes (2026-12-27)
+
+**Assumed:** the permission catalogue (0012) has no `library` module, and the owner reserved new capability keys to a
+single later migration rather than one per parallel module.
+**Decision:** reads and writes ask `inventory.view/create/update(/archive/manage)` beside `is_admin()`, the pattern 0059
+set; the module answers for itself through `app.library_capabilities()` (0114) with the actions named `lend` and
+`return`; the menu entry reads the store's existing `inventory` area. No key is added to `app.my_capabilities()`, to
+`CAPABILITY_KEYS`, or to the permission catalogue.
+**Consequence:** the person who runs the store also runs the shelf, which is the same job in this organisation. If the
+owner decides the library needs its own family, it is one migration (codes + role grants + one key at the door + the
+client list + one line in the gate) and three predicates in 0113.
+**The menu entry on `inventory` is temporary, and it is recorded as temporary here.** The keys this module asks for, to
+be added in the one consolidated migration the owner is holding rather than by each parallel module: a capability key
+`library` at the door, and the permission codes `library.view`, `library.create`, `library.update`, `library.manage`,
+held by the administrator and by the logistics role that already carries `inventory.update`, with `library.view` alone
+for the finance officer. When that migration lands, `src/app/portals.ts` changes one property
+(`capability: 'inventory'` → `'library'`), `src/core/capabilities/index.ts` gains the key, and the three permission
+predicates in `0113` change; no screen changes.
+
+**Cost of reversing:** small and additive; no data changes.
+
+## ADR M16-3 — a damaged or lost item is a condition, not a charge (2026-12-27)
+
+**Assumed:** `REQUIREMENTS.md` puts damage/loss charges on M13's ledger, and M13 is schema only: no invoices, no
+receipts, no approval chain.
+**Decision:** the return records the condition (`good` / `damaged` / `lost`) and no amount. A `charge_amount_minor`
+column with nothing to post it to would be a number the product shows and cannot honour.
+**Cost of reversing:** one nullable `charge_amount_minor bigint` column and one approval function when M13 exists.
