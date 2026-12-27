@@ -98,14 +98,14 @@ jobs:
           npx --yes supabase@latest --version
 
       - name: Show current staging migration history
-        run: npx --yes supabase@latest migration list --db-url "$SUPABASE_STAGING_DB_URL"
+        run: npx --yes supabase@latest migration list --remote="$SUPABASE_STAGING_DB_URL"
 
       - name: Preview pending migrations (no writes)
         shell: bash
         run: |
           set -euo pipefail
           preview="$RUNNER_TEMP/asos-migration-preview.txt"
-          npx --yes supabase@latest db push --dry-run --db-url "$SUPABASE_STAGING_DB_URL" 2>&1 | tee "$preview"
+          npx --yes supabase@latest db push --dry-run --remote="$SUPABASE_STAGING_DB_URL" 2>&1 | tee "$preview"
 
       - name: Upload migration preview
         if: always()
@@ -125,7 +125,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          npx --yes supabase@latest db push --db-url "$SUPABASE_STAGING_DB_URL" --yes
+          npx --yes supabase@latest db push --remote="$SUPABASE_STAGING_DB_URL" --yes
 
       - name: Load reference and synthetic-only structure
         if: github.event.inputs.apply_migrations == 'yes'
@@ -159,4 +159,4 @@ jobs:
 
       - name: Show final staging migration history
         if: always() && github.event.inputs.apply_migrations == 'yes' && env.SUPABASE_STAGING_DB_URL != ''
-        run: npx --yes supabase@latest migration list --db-url "$SUPABASE_STAGING_DB_URL"
+        run: npx --yes supabase@latest migration list --remote="$SUPABASE_STAGING_DB_URL"
