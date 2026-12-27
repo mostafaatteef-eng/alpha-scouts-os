@@ -1,0 +1,120 @@
+/* Stage advancement: where the scout is placed, where their age puts them, and every move recorded.
+   Every row is a grid with minmax(0, …) tracks so a long Arabic unit name wraps inside its own cell instead of pushing
+   the cell beside it — the defect that made a column overlap its neighbour and reached the owner as a screenshot. */
+.sa {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-block-start: 14px;
+  padding-block-start: 12px;
+  border-block-start: 1px solid var(--as-hairline);
+  min-width: 0;
+}
+.sa__head { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sa__title { margin: 0; font-size: 13px; font-weight: 600; color: var(--as-ink); }
+.sa__sub { margin: 0; font-size: 11px; line-height: 17px; color: var(--as-ink-3); overflow-wrap: anywhere; }
+.sa__state { margin: 4px 0; font-size: 12px; color: var(--as-ink-3); }
+
+.sa__facts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  margin: 0;
+}
+@media (min-width: 640px) {
+  .sa__facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.sa__fact {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--as-hairline);
+  border-radius: 10px;
+  background: var(--as-surface-2);
+}
+.sa__fact dt { font-size: 11px; color: var(--as-ink-3); }
+.sa__fact dd { margin: 0; font-size: 12px; font-weight: 600; color: var(--as-ink); overflow-wrap: anywhere; }
+.sa__due { color: var(--as-primary); }
+
+.sa__calm { margin: 0; font-size: 12px; line-height: 18px; color: var(--as-ink-2); overflow-wrap: anywhere; }
+.sa__warn {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--as-ink-2);
+  overflow-wrap: anywhere;
+}
+
+.sa__form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px 10px;
+  align-items: start;
+}
+@media (min-width: 640px) {
+  .sa__form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.sa__field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.sa__field > span { font-size: 12px; font-weight: 600; color: var(--as-ink-2); }
+@media (min-width: 640px) {
+  .sa__field--wide { grid-column: 1 / -1; }
+}
+.sa__input {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid var(--as-hairline);
+  border-radius: 10px;
+  background: var(--as-surface);
+  color: var(--as-ink);
+  font: inherit;
+  font-size: 14px;
+  max-width: 100%;
+}
+.sa__textarea { resize: vertical; min-height: 60px; line-height: 20px; }
+.sa__hint { font-size: 11px; color: var(--as-ink-3); }
+.sa__actions { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+@media (min-width: 640px) {
+  .sa__actions { grid-column: 1 / -1; }
+}
+
+.sa__problem,
+.sa__notice {
+  margin: 0;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--as-hairline);
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--as-ink);
+  overflow-wrap: anywhere;
+}
+.sa__problem { background: var(--as-warn-soft, #fdf1d8); }
+.sa__notice { background: var(--as-primary-soft); }
+
+.sa__history { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.sa__historyTitle { margin: 4px 0 0; font-size: 12px; font-weight: 600; color: var(--as-ink-2); }
+.sa__moves { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.sa__move {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--as-hairline);
+  border-inline-start: 3px solid var(--as-primary);
+  border-radius: 10px;
+  background: var(--as-surface);
+}
+.sa__move.is-reversed { border-inline-start-color: var(--as-ink-3); opacity: 0.85; }
+.sa__movePath { margin: 0; font-size: 12px; font-weight: 600; color: var(--as-ink); overflow-wrap: anywhere; }
+.sa__moveMeta { margin: 0; font-size: 11px; color: var(--as-ink-3); overflow-wrap: anywhere; }
+.sa__moveReason { margin: 2px 0 0; font-size: 12px; line-height: 18px; color: var(--as-ink-2); overflow-wrap: anywhere; }
+.sa__moveReversed { margin: 2px 0 0; font-size: 11px; color: var(--as-ink-3); overflow-wrap: anywhere; }
+.sa__reverse { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-block-start: 4px; min-width: 0; }
+.sa__reverse .sa__input { flex: 1 1 160px; min-width: 0; }

@@ -1,5 +1,66 @@
 # DECISIONS.md — ALPHA SCOUTS OS (ASOS)
 
+
+## ADR M05-1 — the promotion target is the age ladder, not a choice (2026-12-27)
+
+**Assumed:** the curricula state one transition rule between stages, and it is age: 7–11 / 11–15 / 15–17 / 17–26
+(`0080f`, `app.member_programme_level`). No attendance, service, test or leader recommendation is a condition, and the
+owner confirmed that reading on 2026-12-27 («الاول»).
+**Decision:** the promotion action takes **no target stage**. It moves the scout to the stage their birthday puts them
+in, and the leader chooses only the unit inside that stage. The action refuses (`stage_not_due`) when the placement
+already agrees with the age, which is also how a double press is refused. A stage the scout's age does not put them in
+cannot be reached from the screen, because the server never offers it.
+**Alternative considered:** a free choice of destination stage, with the age shown as a warning. Rejected: it makes the
+ladder advisory, and two scouts of the same age could then sit in different stages with no rule to say which is right.
+**Cost of reversing:** one parameter (`p_to_stage`) and one check in `app.promote_member_stage` (0125); the table, the
+screen and the tests stay.
+
+## ADR M05-2 — the act is gated on `progression.update`, the code a leader actually holds (2026-12-27)
+
+**Assumed:** the role templates (`0012`) grant `%.view` / `%.create` / `%.update` only, so `progression.manage` has no
+holder in production. `0080f` asked for `.manage` alone: every leader's award button was refused, and the screen worked
+for the administrator and nobody else — the defect `AGENTS.md` records as «a permission that nobody holds closes the
+screen to everybody».
+**Decision:** one predicate, `app.can_advance_programme(unit)` = `is_admin() or has_permission('progression.update') or
+has_permission('progression.manage')`. Both acts (the stage move and the rank award) call it, and the `progression` key
+in `app.my_capabilities` is widened by the same expression, so the menu entry and the button cannot disagree. No new
+permission code is added and no role gains anything: `progression.update` was already granted to `leader` and `admin`.
+**Cost of reversing:** one function and one line in the capabilities door (0125).
+
+## ADR M05-3 — a move may be backdated, never future-dated (2026-12-27)
+
+**Assumed:** a promotion is often agreed on one day and written on another, and the record is what a certificate, a
+report and the next rank's clock read.
+**Decision:** the effective date is an input. It may be today or earlier, and it is refused (`effective_on_future`) when
+it is in the future: the product records promotions, it does not schedule them. **Eligibility is still evaluated on the
+day the move is recorded** — the same numbers `app.programme_state` computes — so a backdate does not re-open a
+condition that is unmet today, and the note beside the record is where the reason for the date goes.
+**Cost of reversing:** allowing a future date is one comparison removed; the consequence is that a promotion would exist
+before it is true.
+
+## ADR M05-4 — a mistake is reversed, and the record stays (2026-12-27)
+
+**Assumed:** the leader who moves a scout is also the person who notices the move was wrong, and by then the scout is no
+longer in that leader's unit.
+**Decision:** `app.reverse_member_stage` puts the scout back, requires its own reason, marks the original row
+`reversed_on` / `reversed_reason` and never deletes it. The permission is asked on **either** unit — the one that holds
+the scout now or the one they came from — so the correction stays with the people who ran the move. The unique index
+that makes a double press impossible is partial (`where reversed_on is null`), so a corrected move can be made again
+while both rows remain in the history.
+**Cost of reversing:** a delete instead of an update, which would lose the fact that the move ever happened.
+
+## ADR M05-5 — one panel, one read, and the roster updated from the write's answer (2026-12-27)
+
+**Assumed:** the leader's screen already derives the rank panel from `app.programme_state`, and a second source for the
+same facts is how a screen ends up showing a stage the database no longer holds.
+**Decision:** the panel reads one answer (`app.member_advancement`, 0125: placement, age level, target, units with their
+numbers, and the whole history), and the write returns the scout's new `programme_state`, which the roster beside it
+applies at once. The panel writes no sentence the database wrote: refusals arrive as codes with their numbers and the
+sentences live in the locales.
+**Cost of reversing:** small; the panel is a component of its own (`src/app/pages/StageAdvance.tsx`) and is mounted in
+`Progression.tsx` by two lines.
+ — ALPHA SCOUTS OS (ASOS)
+
 ## 2026-12-27 — M19 database target and migration gate
 
 **Target:** the alpha-scouts-os Supabase project configured by supabase/config.toml and the VITE_SUPABASE_URL runtime secret. Migrations 0121–0123 are Supabase-specific: they rely on Supabase Auth, Storage and the app authorization functions.

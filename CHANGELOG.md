@@ -1,5 +1,25 @@
 # Changelog
 
+## 2026-12-27 — M05 stage advancement: the promotion act (0125–0126)
+
+- Added the act itself: `app.promote_member_stage` moves a scout to the stage their birthday puts them in, in a unit of
+  that stage, with an effective date, a required reason and the name of whoever recorded it (0125).
+- Added `member_stage_history`: one row per move, a partial unique index on (member, destination stage) that makes a
+  double press impossible in the database, and a reversal that keeps the row and writes its own reason
+  (`app.reverse_member_stage`).
+- Added one read for the leader's panel — `app.member_advancement` — carrying the placement, the age level, the target,
+  the units with their place counts, and the full history.
+- `app.award_rank` now takes the effective date, locks the member row before reading the state, and answers a duplicate
+  with `rank_already_awarded` instead of a constraint error (0125). The two-argument signature is dropped.
+- Widened the act's gate to `progression.update` — the code the leader's template carries — through one predicate
+  (`app.can_advance_programme`) and the same expression in `app.my_capabilities` (0125). No new permission code.
+- Added the leader's panel (`StageAdvance`), its development preview (`/dev/preview/stage-advance`), the Arabic and
+  English strings, 21 database checks, 13 unit tests and 4 measured layout tests at 320, 390 and 1440.
+- Not done on purpose: no promotion to a stage the age does not name, no scheduled (future) promotion, and no delete of
+  a promotion record.
+## 2026-12-27 — member digital profile and external document links (0121–0122, in review)
+
+
 ## 2026-12-27 — privileged TOTP MFA and AAL2 authorization (PR #27, under CI review)
 
 - Added migration 0153 to require a Supabase Auth AAL2 session for administrator and active finance-authorised accounts. The central app.is_admin and app.has_permission functions enforce the gate server-side while preserving appointment-derived permissions.

@@ -2873,6 +2873,79 @@
       "no_session": "Sign in first."
     }
   },
+  "advancement": {
+    "title": "Stage and advancement",
+    "subtitle": "The scout moves to the stage their age puts them in — with a date, a reason and the name of whoever recorded it. They cannot be moved twice.",
+    "states": {
+      "loading": "Loading…",
+      "notConfigured": "This build is not connected to the database",
+      "noSession": "The session has ended",
+      "forbidden": "You are not allowed to see stage advancement",
+      "failed": "The read did not return"
+    },
+    "fact": {
+      "placed": "Currently placed",
+      "byAge": "By age",
+      "band": "{{from}}–{{to}} years",
+      "state": "State",
+      "due": "A move is due",
+      "notDue": "Agrees with the age",
+      "noStage": "Outside the programme"
+    },
+    "calm": {
+      "agree": "The placement agrees with the age; nothing is due.",
+      "outsideProgramme": "البراعم is outside the curriculum, so there is no higher stage to move into from here."
+    },
+    "warn": {
+      "noPermission": "You may not move this scout — a move needs the progression update permission on the unit."
+    },
+    "form": {
+      "unit": "New unit",
+      "unitOption": "{{unit}} — {{taken}} of {{capacity}}",
+      "noUnits": "No unit in this stage",
+      "unitFull": "This unit is full",
+      "effectiveOn": "Effective from",
+      "effectiveHint": "It cannot be a date in the future.",
+      "reason": "Reason for the move",
+      "reasonPlaceholder": "For example: the age was reached at the start of the year",
+      "submit": "Move to {{stage}}"
+    },
+    "notice": {
+      "saved": "The move was recorded"
+    },
+    "problem": {
+      "failed": "The request could not be carried out",
+      "not_configured": "The database connection is not configured.",
+      "no_session": "Sign in first.",
+      "member_not_found": "The member does not exist",
+      "reason_required": "A reason is required",
+      "effective_on_future": "The date is in the future — a promotion is recorded, not scheduled",
+      "no_programme_for_age": "The member's age falls in no stage of the curriculum",
+      "stage_not_due": "Nothing is due — the placement already agrees with the age",
+      "stage_already_promoted": "The member was already moved to this stage",
+      "no_stage_for_age": "No stage is defined for the member's age",
+      "unit_not_found": "The unit does not exist",
+      "unit_not_in_stage": "This unit is not in the {{stage}} stage",
+      "unit_not_for_gender": "Unit {{unit}} does not admit this member's gender",
+      "no_unit_for_stage": "No unit with a free place in the {{stage}} stage",
+      "unit_full": "Unit {{unit}} is full ({{taken}} of {{capacity}})",
+      "nothing_to_reverse": "There is no move to reverse",
+      "not_last_promotion": "This is not the member's latest move"
+    },
+    "history": {
+      "title": "Stage moves",
+      "empty": "No moves recorded",
+      "path": "{{from}} ← {{to}}",
+      "when": "Effective {{date}}",
+      "unit": "Unit: {{unit}}",
+      "by": "Recorded by {{name}}",
+      "reversed": "Reversed on {{date}} — {{reason}}",
+      "reverse": "Reverse",
+      "reverseReason": "Reason for reversing",
+      "reverseConfirm": "Confirm the reversal",
+      "reverseCancel": "Cancel"
+    }
+  },
   "progression": {
     "eyebrow": "Programme",
     "title": "Ranks and badges",
@@ -2975,6 +3048,8 @@
     "problem": {
       "failed": "The request could not be carried out",
       "rank_not_eligible": "The conditions are not met yet",
+      "rank_already_awarded": "This rank was already awarded",
+      "effective_on_future": "The date is in the future — a promotion is recorded, not scheduled",
       "rank_complete": "This is the top rank of the stage",
       "badge_not_found": "The badge does not exist",
       "badge_under_review": "This badge is under review and cannot be awarded yet",

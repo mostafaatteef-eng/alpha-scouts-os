@@ -14,6 +14,7 @@ import {
   type Requirement,
 } from '../../core/programme';
 import { formatNumber } from '../../core/format';
+import { StageAdvance } from './StageAdvance';
 import './progression.css';
 
 /**
@@ -373,6 +374,8 @@ export function Progression() {
                 )}
               </>
             )}
+
+            <StageAdvance memberId={member.member.id} onPromoted={applyState} />
 
             {problem && <p className="pg-problem">{problem}</p>}
             {notice && <p className="pg-notice">{notice}</p>}

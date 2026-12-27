@@ -79,6 +79,7 @@ export const PREVIEWS: PreviewEntry[] = [
   entry('announcements', 'الإعلانات', 'AnnouncementsPreview', () => import('../pages/AnnouncementsPreview').then((m) => ({ default: m.AnnouncementsPreview }))),
   entry('member-progress', 'ترقي العضو', 'MemberProgressPreview', () => import('../pages/MemberProgressPreview').then((m) => ({ default: m.MemberProgressPreview }))),
   entry('progression', 'الترقي والشارات', 'ProgressionPreview', () => import('../pages/ProgressionPreview').then((m) => ({ default: m.ProgressionPreview }))),
+  entry('stage-advance', 'انتقال المراحل', 'StageAdvancePreview', () => import('../pages/StageAdvancePreview').then((m) => ({ default: m.StageAdvancePreview }))),
   entry('fees-plans', 'خطط الاشتراك', 'FeesPlansPreview', () => import('../pages/FeesPlansPreview').then((m) => ({ default: m.FeesPlansPreview }))),
   entry('fees-subscriptions', 'اشتراكات الأعضاء', 'FeesSubscriptionsPreview', () => import('../pages/FeesSubscriptionsPreview').then((m) => ({ default: m.FeesSubscriptionsPreview }))),
   entry('fees-invoices', 'الفواتير', 'FeesInvoicesPreview', () => import('../pages/FeesInvoicesPreview').then((m) => ({ default: m.FeesInvoicesPreview }))),

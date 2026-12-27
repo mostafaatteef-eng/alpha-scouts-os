@@ -1,5 +1,36 @@
 # Release verification update — 2026-12-27 (main e0c53b8)
 
+## 2026-12-27 — M05 stage advancement (0125–0126)
+
+**Result: PASS — every gate below was measured on this tree; nothing here is carried over from the author**
+
+| Gate | Result |
+|---|---|
+| TypeScript, application (`tsc -p tsconfig.json --noEmit`) | PASS — 0 errors |
+| TypeScript, edge functions (`tsc -p tsconfig.functions.json`) | PASS — 0 errors |
+| Vitest | 499 passed, 0 failed (65 files) |
+| Database / schema harness (`db/scripts/verify-schema.mjs`) | 1284 passed, 0 failed |
+| Seed (`db/scripts/seed.mjs`) | all checks passed |
+| Production build and bundle guard | PASS — 175 files in `dist`, no privileged credential, no development preview |
+| Whitespace and documentation checks | check-whitespace: 588 files clean · check-docs: 68 passed, 0 failed |
+| Browser suite (`playwright test`) | 40 passed, 2 skipped, 0 failed (desktop 20 + 1 skipped, mobile 20 + 1 skipped) |
+| Layout suite at 320 / 390 / 1440 (`playwright test -c playwright.layout.config.ts`) | 138 passed, 6 skipped, 0 failed (320: 48 · 390: 48 · 1440: 42 + 6 skipped) |
+
+**What the new database checks assert** (21 of them, inside the progression block of `verify-schema.mjs`): the target is
+the age ladder's stage; the panel's units are the target stage's, with their numbers; a leader holding
+`progression.update` may move a scout and another unit's leader is refused 42501; a move with no reason, a future date
+and a unit of the wrong stage are each refused with their own code; the placement and the unit change together; the
+record carries the day, the reason and the recorder; the audit row exists; the second press is `stage_not_due` and the
+database refuses a second live row; a reversal restores the previous stage and unit, keeps the row, and allows the move
+again; the history has no direct read; `award_rank` has exactly one signature and refuses a future date.
+
+**What the layout tests assert** (4 tests × 3 viewports): no two fact cells overlap, no two history rows overlap, every
+cell stays inside the card that holds it, the page does not scroll sideways, no value is cut inside its own box, the
+submit button is inside the viewport and is the element at its own centre, and a refusal is printed as a sentence with
+the server's numbers rather than as a code.
+## 2026-12-27 — M19 member profile / external document links (0121–0122)
+
+
 **Last confirmed production release:** main e0c53b8, run 52113898901 — SUCCESS. The run passed 445 Vitest tests across 60 files, 1,116 PGlite schema/RLS/business-rule checks, 40 application E2E, 90 responsive-layout E2E and four production smoke tests.
 
 **Privileged MFA:** PR #27 is under CI review. It adds TOTP enrollment/challenge/verification and a server-side AAL2 gate for administrator and finance permissions. Migration 0153 is not merged or applied to production yet.

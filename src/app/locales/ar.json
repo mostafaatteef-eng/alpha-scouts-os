@@ -2921,6 +2921,79 @@
       "no_session": "لازم تسجل دخول الأول."
     }
   },
+  "advancement": {
+    "title": "المرحلة والانتقال",
+    "subtitle": "العضو ينتقل للمرحلة اللي سنه يحطها فيها — بتاريخ وسبب واسم اللي سجّلها. مش ممكن ينتقل مرتين.",
+    "states": {
+      "loading": "جارٍ التحميل…",
+      "notConfigured": "النسخة دي مش متصلة بقاعدة البيانات",
+      "noSession": "الجلسة انتهت",
+      "forbidden": "مش مسموح لك تشوف انتقال المراحل",
+      "failed": "التحميل مارجعش"
+    },
+    "fact": {
+      "placed": "المكان الحالي",
+      "byAge": "حسب السن",
+      "band": "{{from}}–{{to}} سنة",
+      "state": "الحالة",
+      "due": "مستحق النقل",
+      "notDue": "مطابق للسن",
+      "noStage": "خارج المراحل"
+    },
+    "calm": {
+      "agree": "المكان مطابق للسن، مفيش انتقال مستحق.",
+      "outsideProgramme": "البراعم خارج المناهج، فمفيش مرحلة أعلى ينتقل لها من هنا."
+    },
+    "warn": {
+      "noPermission": "مش مسموح لك تنقل العضو — الانتقال بيحتاج صلاحية تعديل الترقي على الفرقة."
+    },
+    "form": {
+      "unit": "الفرقة الجديدة",
+      "unitOption": "{{unit}} — {{taken}} من {{capacity}}",
+      "noUnits": "مفيش فرقة في المرحلة دي",
+      "unitFull": "الفرقة دي كاملة",
+      "effectiveOn": "تاريخ سريان النقل",
+      "effectiveHint": "مش ممكن يكون تاريخ في المستقبل.",
+      "reason": "سبب النقل",
+      "reasonPlaceholder": "مثال: إتمام السن مع بداية العام",
+      "submit": "انقل إلى {{stage}}"
+    },
+    "notice": {
+      "saved": "تم تسجيل النقل"
+    },
+    "problem": {
+      "failed": "الطلب مانفذش",
+      "not_configured": "الاتصال بقاعدة البيانات مش مضبوط.",
+      "no_session": "لازم تسجل دخول الأول.",
+      "member_not_found": "العضو مش موجود",
+      "reason_required": "السبب مطلوب",
+      "effective_on_future": "التاريخ في المستقبل — الترقية بتتسجل مش بتتجدول",
+      "no_programme_for_age": "سن العضو مش داخل أي مرحلة في المناهج",
+      "stage_not_due": "مفيش انتقال مستحق — المكان مطابق للسن خلاص",
+      "stage_already_promoted": "العضو اتنقل للمرحلة دي قبل كده",
+      "no_stage_for_age": "مفيش مرحلة معرّفة لسن العضو",
+      "unit_not_found": "الفرقة مش موجودة",
+      "unit_not_in_stage": "الفرقة دي مش من مرحلة {{stage}}",
+      "unit_not_for_gender": "الفرقة {{unit}} مش مخصصة لنوع العضو",
+      "no_unit_for_stage": "مفيش فرقة فاضية في مرحلة {{stage}}",
+      "unit_full": "الفرقة {{unit}} كاملة ({{taken}} من {{capacity}})",
+      "nothing_to_reverse": "مفيش انتقال يتلغى",
+      "not_last_promotion": "الانتقال ده مش آخر انتقال للعضو"
+    },
+    "history": {
+      "title": "سجل الانتقالات",
+      "empty": "مفيش انتقالات مسجّلة",
+      "path": "{{from}} ← {{to}}",
+      "when": "سارية من {{date}}",
+      "unit": "الفرقة: {{unit}}",
+      "by": "سجّلها {{name}}",
+      "reversed": "اتلغت في {{date}} — {{reason}}",
+      "reverse": "تراجع",
+      "reverseReason": "سبب التراجع",
+      "reverseConfirm": "تأكيد التراجع",
+      "reverseCancel": "إلغاء"
+    }
+  },
   "progression": {
     "eyebrow": "البرنامج",
     "title": "الترقي والشارات",
@@ -3023,6 +3096,8 @@
     "problem": {
       "failed": "الطلب مانفذش",
       "rank_not_eligible": "الشروط لسه مش مكتملة",
+      "rank_already_awarded": "المرتبة دي اتعمدت قبل كده",
+      "effective_on_future": "التاريخ في المستقبل — الترقية بتتسجل مش بتتجدول",
       "rank_complete": "أعلى مرتبة في المرحلة",
       "badge_not_found": "الشارة مش موجودة",
       "badge_under_review": "الشارة دي تحت المراجعة ولسه مش بتتُمنح",

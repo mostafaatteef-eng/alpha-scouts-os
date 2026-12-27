@@ -4439,6 +4439,124 @@ const noScout = await asUser(leaderB, async () => {
 });
 check('progression: an account that is not linked to a scout is refused (42501)', noScout === '42501', String(noScout));
 
+// ---------------------------------------------------------------- stage advancement: the promotion act (0126, 0126)
+// The curriculum moves a scout by birthday; the act is the leader's, it carries a day and a reason, and it happens once.
+// Every check below is a claim the module makes in its manifest, proved against the migrated database.
+
+const todayStage = (await q(`select app.cairo_today() as d`))[0].d;
+const stL1 = (await q(`select id from scout_stages where organization_id = $1 and code = 'ashbal'`, [orgAlpha]))[0].id;
+const uL1 = (await q(`insert into units (section_id,stage_id,code,name_ar,name_en)
+  values ($1,$2,'P1','فرقة الأشبال','Cub unit') returning id`, [secProg, stL1]))[0].id;
+const mStage = (await q(`insert into members (organization_id,scout_code,first_name_ar,last_name_ar,gender,birth_date,stage_id,unit_id,status,is_synthetic)
+  values ($1,'AP-003','مالك','فؤاد','male', (app.cairo_today() - interval '12 years'), $2, $3, 'active', true) returning id`,
+  [orgAlpha, stL1, uL1]))[0].id;
+// A leader of that unit, holding exactly what the role template gives a leader: progression.view / .create / .update.
+const leaderC = await makeUser('leader.c@asos.test');
+await q(`insert into user_roles (user_id,role_code,scope_type,scope_id) values ($1,'leader','unit',$2)`, [leaderC, uL1]);
+
+const adv = await asUser(leaderC, async () => (await q(`select app.member_advancement($1) as a`, [mStage]))[0].a);
+check('stage: a twelve-year-old placed in الأشبال has a move due, and the target is الكشافة',
+  adv.due === true && adv.placed_level === 1 && adv.age_level === 2 && adv.target?.stage_code === 'kashafa',
+  JSON.stringify([adv.due, adv.placed_level, adv.age_level, adv.target?.stage_code]));
+check('stage: the panel offers the units of the target stage, with the numbers behind each place',
+  adv.units.length >= 1 && adv.units.every((u) => u.capacity > 0 && u.taken >= 0) && adv.units.some((u) => u.id === uL2),
+  JSON.stringify(adv.units.map((u) => [u.code, u.taken, u.capacity])));
+check('stage: a leader holding progression.update may move a scout — the code the template grants, not .manage',
+  adv.can_promote === true);
+
+const advDenied = await asUser(leaderA, async () => {
+  try { await q(`select app.member_advancement($1)`, [mStage]); return 'succeeded'; } catch (e) { return e.code; }
+});
+check('stage: another unit\'s leader cannot even read the advancement (42501)', advDenied === '42501', String(advDenied));
+
+const gateLeader = await asUser(leaderC, async () => (await q(`select app.can_advance_programme($1) as ok`, [uL1]))[0].ok);
+const gateOther = await asUser(leaderA, async () => (await q(`select app.can_advance_programme($1) as ok`, [uL1]))[0].ok);
+check('stage: the gate is progression.update on the scout\'s unit, and nobody else\'s',
+  gateLeader === true && gateOther === false, JSON.stringify([gateLeader, gateOther]));
+
+const capLeader = await asUser(leaderC, async () => (await q(`select app.my_capabilities() as c`))[0].c);
+check('stage: the progression area reaches that leader, so the menu entry and the button agree',
+  capLeader.progression === true, JSON.stringify(Object.keys(capLeader).length));
+
+const noReason = await asUser(leaderC, async () => {
+  try { await q(`select app.promote_member_stage($1,$2,null,'   ')`, [mStage, uL2]); return 'succeeded'; } catch (e) { return e.message; }
+});
+check('stage: a move with no reason is refused', noReason === 'reason_required', String(noReason));
+
+const futureMove = await asUser(leaderC, async () => {
+  try { await q(`select app.promote_member_stage($1,$2, app.cairo_today() + 1, 'سبب')`, [mStage, uL2]); return 'succeeded'; } catch (e) { return e.message; }
+});
+check('stage: a move dated in the future is refused — a promotion is recorded, not scheduled',
+  futureMove === 'effective_on_future', String(futureMove));
+
+const wrongUnit = await asUser(leaderC, async () => {
+  try { await q(`select app.promote_member_stage($1,$2, null, 'سبب')`, [mStage, uL3]); return 'succeeded'; } catch (e) { return e.message; }
+});
+check('stage: a unit of another stage is refused, and the refusal names the stage',
+  wrongUnit === 'unit_not_in_stage', String(wrongUnit));
+
+const moved = await asUser(leaderC, async () => (await q(
+  `select app.promote_member_stage($1,$2, app.cairo_today(), 'إتمام السن مع بداية العام') as s`, [mStage, uL2]))[0].s);
+const placement = (await q(`select s.code as stage, u.code as unit from members m
+  join scout_stages s on s.id = m.stage_id join units u on u.id = m.unit_id where m.id = $1`, [mStage]))[0];
+check('stage: the scout is placed in the next stage and the unit that was chosen',
+  placement.stage === 'kashafa' && placement.unit === 'P2', JSON.stringify(placement));
+check('stage: the answer the screen receives is the scout\'s new state, not a bare success',
+  moved.member?.stage_code === 'kashafa' && moved.stage_due?.due === false && moved.placed_level === 2,
+  JSON.stringify([moved.member?.stage_code, moved.placed_level, moved.stage_due?.due]));
+
+const moveRow = (await q(`select effective_on, reason, recorded_by from member_stage_history where member_id = $1`, [mStage]))[0];
+check('stage: the record carries the day it takes effect, the reason, and who wrote it',
+  String(moveRow.effective_on).slice(0, 10) === String(todayStage).slice(0, 10)
+    && moveRow.reason === 'إتمام السن مع بداية العام' && moveRow.recorded_by === leaderC,
+  JSON.stringify([String(moveRow.effective_on).slice(0, 10), moveRow.reason]));
+
+const stageAudit = await q(`select count(*)::int n from audit_events where event_type = 'progression.stage_promoted'
+  and resource_id in (select id from member_stage_history where member_id = $1)`, [mStage]);
+check('stage: the move left its audit row', stageAudit[0].n === 1, String(stageAudit[0].n));
+
+const stageAgain = await asUser(admin, async () => {
+  try { await q(`select app.promote_member_stage($1,null,null,'مرة تانية')`, [mStage]); return 'succeeded'; } catch (e) { return e.message; }
+});
+check('stage: the second press is refused as not due — a code, not a constraint error', stageAgain === 'stage_not_due', String(stageAgain));
+
+await expectError('stage: and the database itself refuses a second live row into the same stage',
+  `insert into member_stage_history (organization_id,member_id,from_stage_id,to_stage_id,from_unit_id,to_unit_id,effective_on,reason)
+   values ($1,$2,$3,$4,$5,$6,app.cairo_today(),'تكرار')`, [orgAlpha, mStage, stL1, stL2, uL1, uL2]);
+
+const reversed = await asUser(leaderC, async () => (await q(
+  `select app.reverse_member_stage($1,'الحركة كانت بالخطأ') as s`, [mStage]))[0].s);
+check('stage: reversing puts the scout back in the stage and unit they came from',
+  reversed.member?.stage_code === 'ashbal', JSON.stringify(reversed.member?.stage_code));
+const reversedRow = (await q(`select reversed_on, reversed_reason from member_stage_history where member_id = $1`, [mStage]))[0];
+check('stage: the row stays and says it was reversed, with its own reason',
+  reversedRow.reversed_on !== null && reversedRow.reversed_reason === 'الحركة كانت بالخطأ',
+  JSON.stringify([reversedRow.reversed_reason]));
+
+const secondTry = await asUser(leaderC, async () => {
+  try { return (await q(`select app.promote_member_stage($1,$2,null,'إعادة بعد التصحيح') as s`, [mStage, uL2]))[0].s.member.stage_code; }
+  catch (e) { return e.message; }
+});
+const moveCount = (await q(`select count(*)::int n from member_stage_history where member_id = $1`, [mStage]))[0].n;
+check('stage: after a reversal the move can be made again, and the record keeps both rows',
+  secondTry === 'kashafa' && moveCount === 2, JSON.stringify([secondTry, moveCount]));
+
+const directRead = await asUser(leaderC, async () => {
+  try { await q(`select count(*)::int n from member_stage_history`); return 'read'; } catch (e) { return e.code ?? 'error'; }
+});
+check('stage: the history has no direct read — the functions are the only route', directRead !== 'read', String(directRead));
+
+// The dated rank award: one signature, and the day is an input that cannot be in the future.
+const rankSignatures = await q(`select count(*)::int n from pg_proc p join pg_namespace ns on ns.oid = p.pronamespace
+  where ns.nspname = 'app' and p.proname = 'award_rank'`);
+check('rank: exactly one award_rank — the dated one — and the old two-argument version is gone',
+  rankSignatures[0].n === 1, String(rankSignatures[0].n));
+const futureRank = await asUser(admin, async () => {
+  try { await q(`select app.award_rank($1, null, app.cairo_today() + 1)`, [mProg]); return 'succeeded'; } catch (e) { return e.message; }
+});
+check('rank: an effective date in the future is refused on the rank too',
+  futureRank === 'effective_on_future', String(futureRank));
+
 // The area the shell reads.
 const capsAdmin = await asUser(admin, async () => (await q(`select public.my_capabilities() as c`))[0].c);
 check('progression: the area is in my_capabilities, beside the areas that were already there',
