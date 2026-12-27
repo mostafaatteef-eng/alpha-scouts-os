@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
  * Hosted Supabase integration test. This script is staging-only:
- * - creates six temporary synthetic identities via GoTrue Admin API;
- * - creates two synthetic members in two separate units through app.members_save;
- * - verifies authentication, member/guardian self-scope, leader unit isolation,
+ * - creates seven temporary synthetic identities via GoTrue Admin API;
+ * - creates three synthetic members in two sectors through app.members_save;
+ * - verifies authentication, member/guardian self-scope, unit isolation, section scope,
  *   finance least-privilege, administrator access and anonymous denial;
  * - verifies membership-number sign-in returns a session and generic failures;
  * - deletes only the rows and Auth users created by this run.
