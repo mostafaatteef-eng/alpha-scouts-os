@@ -97,6 +97,7 @@ export const router = createHashRouter([
       { path: 'admin/messages/:conversationId', lazy: async () => ({ Component: (await import('./pages/MessageThread')).MessageThread }) },
       { path: 'parent/announcements', lazy: async () => ({ Component: (await import('./pages/AnnouncementFeed')).AnnouncementFeed }) },
       { path: 'admin/members/new', lazy: async () => ({ Component: (await import('./pages/MemberForm')).MemberForm }) },
+      { path: 'admin/members/:memberId', lazy: async () => ({ Component: (await import('./pages/MemberDetail')).MemberDetail }) },
       { path: 'admin/members/:memberId/edit', lazy: async () => ({ Component: (await import('./pages/MemberForm')).MemberForm }) },
       { path: 'admin/activation', lazy: async () => ({ Component: (await import('./pages/ActivationCodes')).ActivationCodes }) },
       { path: 'admin/appointments', lazy: async () => ({ Component: (await import('./pages/Appointments')).Appointments }) },
