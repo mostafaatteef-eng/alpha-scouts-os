@@ -133,8 +133,27 @@ as $$
     cross join me
     where ur.user_id = me.uid
       and rp.permission_code = p_permission
-      and (ur.expires_on is null or ur.expires_on >= current_date)
+      and (ur.expires_on is null or ur.expires_on >= app.cairo_today())
       and (ur.scope_type = 'organization' or p_scope is null or ur.scope_id = p_scope)
+  ),
+  via_appointment as (
+    select 1
+    from leadership_positions lp
+    join position_definitions pd on pd.id = lp.position_definition_id
+    join role_permissions rp on rp.role_code = pd.role_code
+    cross join me
+    where lp.user_id = me.uid
+      and pd.role_code is not null
+      and rp.permission_code = p_permission
+      and lp.ended_at is null
+      and lp.starts_on <= app.cairo_today()
+      and (lp.ends_on is null or lp.ends_on >= app.cairo_today())
+      and (
+        p_scope is null
+        or (lp.unit_id is not null and lp.unit_id = p_scope)
+        or (lp.section_id is not null and lp.section_id = p_scope)
+        or (lp.unit_id is null and lp.section_id is null)
+      )
   )
   select case
     when not (select allowed from gate) then false
@@ -142,6 +161,7 @@ as $$
     when exists (select 1 from allowed_override) then true
     when exists (select 1 from delegated) then true
     when exists (select 1 from via_role) then true
+    when exists (select 1 from via_appointment) then true
     else false
   end
 $$;
