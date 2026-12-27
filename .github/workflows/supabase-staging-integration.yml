@@ -11,6 +11,14 @@ on:
         options:
           - "no"
           - "yes"
+      apply_migrations:
+        description: "Apply pending migrations and run tests only after a separate preview-only run has been reviewed."
+        type: choice
+        required: true
+        default: "no"
+        options:
+          - "no"
+          - "yes"
 
 permissions:
   contents: read
@@ -89,14 +97,38 @@ jobs:
           sudo apt-get install -y postgresql-client
           npx --yes supabase@latest --version
 
-      - name: Apply migrations to the isolated staging database
+      - name: Show current staging migration history
+        run: npx --yes supabase@latest migration list --db-url "$SUPABASE_STAGING_DB_URL"
+
+      - name: Preview pending migrations (no writes)
         shell: bash
         run: |
           set -euo pipefail
-          npx --yes supabase@latest migration list --db-url "$SUPABASE_STAGING_DB_URL"
+          preview="$RUNNER_TEMP/asos-migration-preview.txt"
+          npx --yes supabase@latest db push --dry-run --db-url "$SUPABASE_STAGING_DB_URL" 2>&1 | tee "$preview"
+
+      - name: Upload migration preview
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: supabase-staging-migration-preview
+          path: ${{ runner.temp }}/asos-migration-preview.txt
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Preview-only run — no database changes made
+        if: github.event.inputs.apply_migrations != 'yes'
+        run: echo "Preview complete. Review the migration artifact, then run this workflow again with apply_migrations=yes."
+
+      - name: Apply reviewed migrations to the isolated staging database
+        if: github.event.inputs.apply_migrations == 'yes'
+        shell: bash
+        run: |
+          set -euo pipefail
           npx --yes supabase@latest db push --db-url "$SUPABASE_STAGING_DB_URL" --yes
 
       - name: Load reference and synthetic-only structure
+        if: github.event.inputs.apply_migrations == 'yes'
         shell: bash
         run: |
           set -euo pipefail
@@ -104,6 +136,7 @@ jobs:
           psql "$SUPABASE_STAGING_DB_URL" -v ON_ERROR_STOP=1 -f supabase/seed/dev-synthetic.sql
 
       - name: Configure staging Edge Function secrets
+        if: github.event.inputs.apply_migrations == 'yes'
         shell: bash
         run: |
           set -euo pipefail
@@ -113,15 +146,17 @@ jobs:
             "$SUPABASE_STAGING_URL" \
             "$SUPABASE_STAGING_ANON_KEY" \
             "$SUPABASE_STAGING_SERVICE_ROLE_KEY" > "$edge_env"
-          npx --yes supabase@latest secrets set --project-ref "$SUPABASE_STAGING_PROJECT_REF" --env-file "$edge_env"
+          npx --yes supabase@latest secrets set --project-ref "$SUPABASE_STAGING_PROJECT_REF" --env-file "$edge_env" --yes
           rm -f "$edge_env"
 
       - name: Deploy the membership sign-in function to staging
-        run: npx --yes supabase@latest functions deploy membership-signin --project-ref "$SUPABASE_STAGING_PROJECT_REF"
+        if: github.event.inputs.apply_migrations == 'yes'
+        run: npx --yes supabase@latest functions deploy membership-signin --project-ref "$SUPABASE_STAGING_PROJECT_REF" --yes
 
       - name: Run seven-persona authentication and RLS tests
+        if: github.event.inputs.apply_migrations == 'yes'
         run: npm run test:supabase:staging
 
       - name: Show final staging migration history
-        if: always() && env.SUPABASE_STAGING_DB_URL != ''
+        if: always() && github.event.inputs.apply_migrations == 'yes' && env.SUPABASE_STAGING_DB_URL != ''
         run: npx --yes supabase@latest migration list --db-url "$SUPABASE_STAGING_DB_URL"
