@@ -1,6 +1,6 @@
 ## Executive dashboard analytics — in progress (branch `feat/executive-dashboard-analytics`)
 
-The dashboard UI and migration 0096 have been authored in a separate branch. Restricted rank/badge/journey tables are excluded from the shared summary rather than receiving broader grants. They are **not marked complete** until the migration is applied to the target database, the branch CI and visual layout checks pass, and the resulting deployment is opened and verified live. See the matching entry in `CHANGELOG.md` and the analytics decision in `DECISIONS.md`.
+The dashboard UI and migration 0096 have been authored in a separate branch. Restricted rank/badge/journey tables are excluded from the shared summary rather than receiving broader grants. They are **not marked complete** until migration 0096 is applied to the target database and the resulting deployment is opened and verified live. CI passed on run 52093740338: 385 unit tests, 963 database checks, 30 app E2E and 55 responsive-layout E2E. See the matching entry in `CHANGELOG.md` and the analytics decision in `DECISIONS.md`.
 
 # IMPLEMENTATION_STATUS.md — ALPHA SCOUTS OS (ASOS)
 
