@@ -171,6 +171,69 @@ for (const [name, hash] of SCREENS) {
     }
   });
 
+  test(`every destination the account has is reachable from the phone menu on ${name}`, async ({ page }) => {
+    const width = page.viewportSize()?.width ?? 0;
+    test.skip(width >= 1024, 'the phone bar is not drawn above 1024');
+    await open(page, hash);
+
+    // What the account can reach, as the desktop sidebar draws it. This is the list the phone must not shorten.
+    const sidebar = await page.evaluate(() =>
+      [...document.querySelectorAll('.as-sidebar a')].map((a) => (a.textContent ?? '').trim()).filter(Boolean),
+    );
+    const bar = await page.evaluate(() =>
+      [...document.querySelectorAll('.as-mobilebar a')].map((a) => (a.textContent ?? '').trim()).filter(Boolean),
+    );
+    let sheet: string[] = [];
+    const more = page.getByTestId('mobile-more');
+    if (await more.count()) {
+      await more.click();
+      await page.getByTestId('mobile-more-sheet').waitFor();
+      sheet = await page.evaluate(() =>
+        [...document.querySelectorAll('#as-more-sheet a')].map((a) => (a.textContent ?? '').trim()).filter(Boolean),
+      );
+    }
+    const reachable = [...bar, ...sheet];
+    const missing = sidebar.filter((label) => !reachable.some((text) => text.includes(label)));
+    expect(missing, `destinations with no way in on a ${width}px screen`).toEqual([]);
+
+    // The sheet is inside the screen, and the page never gains a sideways scroll because of it.
+    const pageWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(pageWidth).toBeLessThanOrEqual(width);
+
+    // And its last card is either fully on the screen or announced by a fade. A list clipped at the edge with no sign of
+    // more reads as a list that ended — the same failure as a destination past the edge of the bar, one layer in.
+    if (await page.getByTestId('mobile-more-sheet').count()) {
+      const sheetState = await page.evaluate(() => {
+        const sheet = document.querySelector('#as-more-sheet') as HTMLElement;
+        const cards = [...sheet.querySelectorAll('a')];
+        const last = cards[cards.length - 1].getBoundingClientRect();
+        return {
+          scrollable: sheet.scrollHeight > sheet.clientHeight + 1,
+          fade: !!sheet.querySelector('.as-sheet__fade'),
+          lastBottom: Math.round(last.bottom),
+          viewport: window.innerHeight,
+        };
+      });
+      // Scrolled to the end, the last card is inside the viewport.
+      await page.evaluate(() => {
+        const sheet = document.querySelector('#as-more-sheet') as HTMLElement;
+        sheet.scrollTop = sheet.scrollHeight;
+      });
+      const endState = await page.evaluate(() => {
+        const sheet = document.querySelector('#as-more-sheet') as HTMLElement;
+        const cards = [...sheet.querySelectorAll('a')];
+        const last = cards[cards.length - 1].getBoundingClientRect();
+        return { lastBottom: Math.round(last.bottom), viewport: window.innerHeight };
+      });
+      expect(endState.lastBottom, 'the last card is on the screen at the end of the sheet').toBeLessThanOrEqual(endState.viewport);
+      // A sheet that scrolls says so; one that fits needs no fade.
+      expect(sheetState.fade, 'the fade appears exactly when there is more below').toBe(sheetState.scrollable);
+      if (!sheetState.scrollable) {
+        expect(sheetState.lastBottom, 'a sheet that fits shows its last card whole').toBeLessThanOrEqual(sheetState.viewport);
+      }
+    }
+  });
+
   test(`the identity is readable or gone, never squeezed on ${name}`, async ({ page }) => {
     await open(page, hash);
     const g = await geometry(page);

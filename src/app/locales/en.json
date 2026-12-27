@@ -46,7 +46,9 @@
     "inventoryLow": "Below the minimum",
     "calendar": "Calendar",
     "messages": "Messages",
-    "myProgressRanks": "My ranks and badges"
+    "myProgressRanks": "My ranks and badges",
+    "more": "More",
+    "moreTitle": "All screens"
   },
   "page": {
     "title": "Dashboard",
@@ -70,7 +72,8 @@
     "themeLight": "Light",
     "themeDark": "Dark",
     "themeSystem": "System",
-    "themeChange": "Change theme: light, dark, or follow the device"
+    "themeChange": "Change theme: light, dark, or follow the device",
+    "close": "Close"
   },
   "table": {
     "member": "Member",

@@ -46,7 +46,9 @@
     "inventoryLow": "تحت الحد الأدنى",
     "calendar": "التقويم",
     "messages": "الرسائل",
-    "myProgressRanks": "ترقياتي وشاراتي"
+    "myProgressRanks": "ترقياتي وشاراتي",
+    "more": "المزيد",
+    "moreTitle": "كل الشاشات"
   },
   "page": {
     "title": "لوحة المتابعة",
@@ -70,7 +72,8 @@
     "themeLight": "نهاري",
     "themeDark": "ليلي",
     "themeSystem": "حسب الجهاز",
-    "themeChange": "تغيير الوضع: نهاري، ليلي، أو حسب الجهاز"
+    "themeChange": "تغيير الوضع: نهاري، ليلي، أو حسب الجهاز",
+    "close": "إغلاق"
   },
   "table": {
     "member": "العضو",

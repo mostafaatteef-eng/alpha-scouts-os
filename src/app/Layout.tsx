@@ -1,5 +1,5 @@
-import { Fragment, useCallback, useEffect, useState } from 'react';
-import { Monitor, Moon, Sun } from 'lucide-react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import { Grid2x2, Monitor, Moon, Sun } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { getAuthProvider } from '../core/auth';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
@@ -38,6 +38,34 @@ export function Layout() {
   const { t, i18n } = useTranslation();
   const location = useLocation();
   const [preference, setPreference] = useState<ThemePreference>(() => readThemePreference(window.localStorage));
+  // The phone's bar shows four areas and a way to the rest. A horizontally scrolling bar keeps every link reachable
+  // in the DOM, and still hides the ones off the edge: on a 320 screen the fifth entry is invisible, and nothing says
+  // there is more. The sheet is the affordance the scrollbar never was.
+  const [moreOpen, setMoreOpen] = useState(false);
+  // Whether the sheet is taller than the screen it opened on. A list cut at the edge with no sign of more reads as a
+  // list that ended: the last card has to be either fully visible or clearly announced by a fade.
+  const [sheetScrollable, setSheetScrollable] = useState(false);
+  const sheetRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMoreOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [moreOpen]);
+
+  useEffect(() => {
+    const sheet = sheetRef.current;
+    if (!moreOpen || !sheet) {
+      setSheetScrollable(false);
+      return;
+    }
+    const measure = () => setSheetScrollable(sheet.scrollHeight > sheet.clientHeight + 1);
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [moreOpen]);
   const [deviceIsDark, setDeviceIsDark] = useState(() => systemPrefersDark(window));
   const theme = resolveTheme(preference, deviceIsDark);
   const navigate = useNavigate();
@@ -48,6 +76,12 @@ export function Layout() {
   // One answer from the server decides what the menu offers (0075): a link the person cannot use is not rendered.
   const capabilities = useCapabilities();
   const visible = portal.nav.filter((item) => item.screen && (!item.capability || capabilities[item.capability]));
+  // Three areas plus «المزيد» is what fits a 320 screen as four equal columns. Four plus the button was measured on the
+  // harness and the button itself fell off the edge — the same defect one item along. Five areas or fewer fit as they
+  // are, so a leader with four destinations never sees a sheet at all.
+  const BAR_LIMIT = 3;
+  const barItems = visible.length > BAR_LIMIT + 1 ? visible.slice(0, BAR_LIMIT) : visible;
+  const overflow = visible.length > BAR_LIMIT + 1 ? visible.slice(BAR_LIMIT) : [];
 
   // Layout review only, and never in a production build: `#/dev/organization?account=someone@example.com` puts a long
   // identity in the header so the bar can be judged at 320 and 390 without a backend. The session effect above is
@@ -210,9 +244,10 @@ export function Layout() {
           <Outlet />
         </main>
         <nav className="as-mobilebar" aria-label={t(portal.labelKey)}>
-          {/* Every item of the portal, not the first four: on a phone the bar scrolls
-              horizontally, so nothing becomes unreachable. */}
-          {visible.map((item) => {
+          {/* Four areas in the bar, the rest behind «المزيد». The bar used to carry every item and scroll sideways,
+              which kept them all in the DOM and still left the fifth one off a 320 screen with no sign that more
+              existed — an area nobody can find is an area nobody has. */}
+          {barItems.map((item) => {
             const Icon = item.icon;
             return (
               <NavLink key={item.key} to={item.path} end>
@@ -221,7 +256,53 @@ export function Layout() {
               </NavLink>
             );
           })}
+          {overflow.length > 0 ? (
+            <button
+              type="button"
+              className="as-mobilebar__more"
+              aria-expanded={moreOpen}
+              aria-controls="as-more-sheet"
+              data-testid="mobile-more"
+              onClick={() => setMoreOpen(true)}
+            >
+              <Grid2x2 width={18} height={18} aria-hidden="true" />
+              {t('nav.more')}
+            </button>
+          ) : null}
         </nav>
+        {moreOpen && overflow.length > 0 ? (
+          <div className="as-sheet__scrim" onClick={() => setMoreOpen(false)}>
+            <div
+              id="as-more-sheet"
+              ref={sheetRef}
+              className="as-sheet"
+              role="dialog"
+              aria-modal="true"
+              aria-label={t('nav.moreTitle')}
+              data-testid="mobile-more-sheet"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <div className="as-sheet__head">
+                <strong>{t('nav.moreTitle')}</strong>
+                <button type="button" className="as-btn as-btn--sm" onClick={() => setMoreOpen(false)}>
+                  {t('actions.close')}
+                </button>
+              </div>
+              {sheetScrollable ? <div className="as-sheet__fade" aria-hidden="true" /> : null}
+              <div className="as-sheet__grid">
+                {overflow.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <NavLink key={item.key} to={item.path} end onClick={() => setMoreOpen(false)}>
+                      <Icon width={20} height={20} aria-hidden="true" />
+                      <span>{t(item.labelKey)}</span>
+                    </NavLink>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        ) : null}
       </div>
     </div>
   );

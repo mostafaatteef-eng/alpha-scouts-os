@@ -1,5 +1,14 @@
 # IMPLEMENTATION_STATUS.md — ALPHA SCOUTS OS (ASOS)
 
+## Live verification is a condition, not an extra
+
+A green gate is not evidence that a screen works. On 2026-12-27 the unit distribution screen passed 927 database checks
+and the Playwright suites on three widths, was deployed, and then answered «مالكش صلاحية» to the owner's own account on
+the published site while every request it made returned 200 with the right data. The gate measured the harness, the
+database and the built bundle; it never opened the screen with a real session against the real project. **A screen is
+verified when it has been opened live, signed in, at 320, 390 and 1440, and read — the gate runs first, it does not
+substitute for that.**
+
 ## Open items carried forward
 
 | Item | What is wrong | Where it bites |

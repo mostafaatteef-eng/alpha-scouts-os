@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter, RouterProvider, createMemoryRouter } from 'react-router-dom';
 import { initI18n } from '../../src/app/i18n';
 import { Layout } from '../../src/app/Layout';
@@ -82,13 +83,49 @@ describe('application shell and portal routes', () => {
     expect(screen.queryByText('قاعدة البيانات غير متحقة')).toBeNull();
   });
 
-  it('keeps every existing screen reachable from the mobile bar too', () => {
+  it('keeps every existing screen reachable from the mobile bar and its sheet', async () => {
     renderAt('/admin', 'admin');
-    // The sidebar and the mobile bar are both in the DOM and CSS shows one of them. Every screen that
-    // exists must appear in both, otherwise a phone user loses a destination a desktop user has.
+    // The sidebar and the phone's menu are both in the DOM and CSS shows one of them. On a phone the bar carries the
+    // first three destinations and «المزيد» carries the rest, so a screen that exists must appear in the sidebar and in
+    // one of those two — a destination in neither is a destination a phone user does not have.
+    const bar = screen.getAllByRole('navigation').find((nav) => nav.className.includes('as-mobilebar'));
+    if (!bar) throw new Error('the phone bar is not on the page');
+    await userEvent.click(within(bar).getByTestId('mobile-more'));
+    const sheet = await screen.findByTestId('mobile-more-sheet');
     for (const label of ['لوحة المتابعة', 'الهيكل التنظيمي', 'الأعضاء', 'الأنشطة']) {
-      expect(screen.getAllByRole('link', { name: label }).length).toBeGreaterThanOrEqual(2);
+      const inPhoneMenu = within(bar).queryAllByRole('link', { name: label }).length
+        + within(sheet).queryAllByRole('link', { name: label }).length;
+      expect(inPhoneMenu, label).toBeGreaterThanOrEqual(1);
+      expect(screen.getAllByRole('link', { name: label }).length, label).toBeGreaterThanOrEqual(2);
     }
+  });
+
+  it('gives every screen route a way in: a menu entry, or a tab of the area it belongs to', async () => {
+    // The defect this closes: `/admin/consents` shipped, worked, and had no menu entry — a screen nobody could reach.
+    // A route counts as reachable when it is in the portal's nav, or a tab drawn by one of the area tab bars, or a
+    // detail route that belongs to a screen already reachable (`/new`, `/edit`, `:id`, `/import`, `/low`, `/move`).
+    const { readFileSync, readdirSync } = await import('node:fs');
+    const { fileURLToPath } = await import('node:url');
+    const path = await import('node:path');
+    const here = path.dirname(fileURLToPath(import.meta.url));
+    const srcDir = path.resolve(here, '../../src/app');
+
+    const routes = [...readFileSync(path.join(srcDir, 'routes.tsx'), 'utf8').matchAll(/path: '([^']+)'/g)].map((m) => m[1]);
+    const nav = readFileSync(path.join(srcDir, 'portals.ts'), 'utf8');
+    const navPaths = new Set([...nav.matchAll(/path: '([^']+)'/g)].map((m) => m[1]));
+    const tabPaths = new Set<string>();
+    for (const file of readdirSync(path.join(srcDir, 'pages'))) {
+      if (!file.endsWith('Tabs.tsx')) continue;
+      for (const m of readFileSync(path.join(srcDir, 'pages', file), 'utf8').matchAll(/to: '([^']+)'/g)) tabPaths.add(m[1]);
+    }
+    const isDetail = (route: string) => route.includes(':') || /\/(new|edit|import|low|move|totals)$/.test(route);
+
+    const unreachable = routes
+      .filter((route) => route.startsWith('admin/') || route.startsWith('leader/') || route.startsWith('member/') || route.startsWith('parent/'))
+      .map((route) => `/${route}`)
+      .filter((pathName) => !navPaths.has(pathName) && !tabPaths.has(pathName) && !isDetail(pathName));
+
+    expect(unreachable, 'screens with no menu entry and no tab').toEqual([]);
   });
 
   it('renders no control that has no behaviour', () => {

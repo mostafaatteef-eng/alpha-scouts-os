@@ -24,6 +24,11 @@ export default defineConfig({
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
+  // The identity assertion in `layout.spec.ts` reads `.as-account__id`, which the shell draws from a review account
+  // that exists only in a development build (`Layout.tsx`: `import.meta.env.DEV`). Against the production bundle the
+  // element is correctly absent, so that one test proves nothing here — it runs, 45/45, in `playwright.layout.config.ts`
+  // against the harness that supplies the identity. Everything else in the file runs in both configurations.
+  grepInvert: /the identity is readable or gone/,
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },
     { name: 'mobile', use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 } } },

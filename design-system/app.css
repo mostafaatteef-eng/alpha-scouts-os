@@ -259,19 +259,29 @@ a { color: var(--as-primary); text-underline-offset: 3px; }
   .as-shell { grid-template-columns: 1fr; }
   .as-sidebar { display: none; }
   .as-mobilebar {
-    display: flex; align-items: center; gap: var(--as-2);
+    /* Equal columns, never a scroll strip: four controls share the width at 320, so the last of them — which is
+       «المزيد» — is on the screen instead of past its edge. A bar that scrolls keeps every link in the DOM and still
+       hides the one that matters, which is how a whole area went missing on a phone. */
+    display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
+    align-items: center; gap: var(--as-1);
     position: sticky; inset-block-end: 0; z-index: 30;
     background: var(--as-surface); border-block-start: 1px solid var(--as-line);
-    padding: var(--as-2) var(--as-3);
-    /* Every destination stays reachable on a phone: the bar scrolls rather than dropping items. */
-    overflow-x: auto; scrollbar-width: thin;
+    padding: var(--as-2) var(--as-2);
   }
   .as-mobilebar a {
-    flex: 0 0 auto; min-width: 64px; display: flex; flex-direction: column; align-items: center; gap: 2px;
+    min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px;
     font-size: 10px; color: var(--as-ink-3); text-decoration: none; padding: var(--as-1);
     border-radius: var(--as-radius-sm);
   }
   .as-mobilebar a[aria-current="page"] { color: var(--as-primary); background: var(--as-primary-soft); }
+  /* The fifth destination and everything after it: a button that says there is more, instead of a bar that scrolls
+     without saying so. Styled like a bar item, marked as a control by the icon and the label. */
+  .as-mobilebar__more {
+    min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px;
+    font-size: 10px; font-family: inherit; color: var(--as-ink-3); background: none; border: 0;
+    padding: var(--as-1); border-radius: var(--as-radius-sm); cursor: pointer;
+  }
+  .as-mobilebar__more[aria-expanded="true"] { color: var(--as-primary); background: var(--as-primary-soft); }
   .as-content { padding: var(--as-4) var(--as-3) var(--as-6); }
   .as-topbar { padding-inline: var(--as-3); }
   .as-search { min-width: 0; flex: 1; }
@@ -305,3 +315,35 @@ a { color: var(--as-primary); text-underline-offset: 3px; }
 /* The navigation's headings: the product's shape, not decoration. Room above a heading, none before the first. */
 .as-nav__group { margin: var(--as-3) 0 2px; }
 .as-nav__group:first-child { margin-block-start: 0; }
+
+/* The sheet behind «المزيد»: the rest of the phone's destinations, one tap away. Fixed to the bottom edge the way the
+   bar it belongs to is, so the eye does not have to find it somewhere else. */
+.as-sheet__scrim {
+  position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end;
+  background: color-mix(in srgb, var(--as-ink) 38%, transparent);
+}
+.as-sheet {
+  position: relative;
+  inline-size: 100%; max-block-size: 85vh; overflow-y: auto;
+  /* Room under the last card, so a full list ends above the edge instead of being clipped by it. */
+  padding-block-end: calc(var(--as-6) + env(safe-area-inset-bottom, 0px));
+  background: var(--as-surface); border-start-start-radius: var(--as-radius-lg);
+  border-start-end-radius: var(--as-radius-lg); box-shadow: var(--as-shadow-lg);
+  padding: var(--as-4) var(--as-3) var(--as-5);
+}
+/* The sheet is taller than the screen: the last card is still below the fold, and the fade is what says so. Sticky to
+   the bottom of the scrolling area, so it stays at the edge while the list moves under it. */
+.as-sheet__fade {
+  position: sticky; inset-block-end: calc(-1 * var(--as-6)); z-index: 1;
+  block-size: 28px; margin-block-start: -28px; pointer-events: none;
+  background: linear-gradient(to bottom, transparent, var(--as-surface));
+}
+.as-sheet__head { display: flex; align-items: center; justify-content: space-between; gap: var(--as-3); margin-block-end: var(--as-3); }
+.as-sheet__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--as-2); }
+.as-sheet__grid a {
+  display: flex; align-items: center; gap: var(--as-2); min-block-size: 48px; padding: var(--as-2) var(--as-3);
+  border: 1px solid var(--as-line); border-radius: var(--as-radius-sm);
+  color: var(--as-ink); text-decoration: none; font-size: var(--as-fs-sm);
+}
+.as-sheet__grid a[aria-current="page"] { color: var(--as-primary); border-color: var(--as-primary); background: var(--as-primary-soft); }
+@media (max-width: 360px) { .as-sheet__grid { grid-template-columns: 1fr; } }
