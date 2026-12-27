@@ -23,6 +23,18 @@ describe('dashboard aggregate contract', () => {
   it('accepts an empty organisation without inventing attendance', () => {
     expect(parseDashboardSummary(empty).success).toBe(true);
   });
+  it('accepts the pre-0100 RPC payload while the migration is pending', () => {
+    const { activityTotals, attendance, tasks, ...legacy } = empty;
+    const result = parseDashboardSummary(legacy);
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.analyticsAvailable).toBe(false);
+      expect(result.data.attendance.weekly).toEqual([]);
+      expect(result.data.activityTotals.registered).toBe(0);
+      expect(result.data.tasks.open).toBe(0);
+    }
+  });
+
   it('accepts totals beyond the registry page limit', () => {
     expect(parseDashboardSummary({
       ...empty, memberTotal: 5000, activeTotal: 4500,
