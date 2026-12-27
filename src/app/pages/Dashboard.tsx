@@ -98,7 +98,7 @@ export function Dashboard() {
     : t('app.name');
 
   return (
-    <div className="dsh">
+    <div className="dsh" aria-busy={state.kind === 'loading'}>
       <header className="dsh-head">
         <div className="dsh-head__text">
           <p className="dsh-eyebrow">{name}</p>
@@ -112,8 +112,8 @@ export function Dashboard() {
           </svg>
         </div>
         <div className="dsh-head__meta">
-          {loadedAt ? <p className="dsh-stamp">{isSampleSummary() ? t('dashboard.sampleStamp') : t('dashboard.updatedAt', { time: formatTime(loadedAt) })}</p> : null}
-          <button type="button" className="as-btn as-btn--secondary dsh-refresh" onClick={() => setAttempt(n => n + 1)}>
+          {loadedAt ? <p className="dsh-stamp" aria-live="polite">{isSampleSummary() ? t('dashboard.sampleStamp') : t('dashboard.updatedAt', { time: formatTime(loadedAt) })}</p> : null}
+          <button type="button" className="as-btn as-btn--secondary dsh-refresh" onClick={() => setAttempt(n => n + 1)} disabled={state.kind === 'loading'}>
             <RefreshCw size={15} aria-hidden="true" /> {t('dashboard.refresh')}
           </button>
         </div>
@@ -126,6 +126,8 @@ export function Dashboard() {
             {state.reason === 'not_configured' ? t('dashboard.states.notConfigured')
               : state.reason === 'no_session' ? t('dashboard.states.noSession') : t('dashboard.states.error')}
           </div>
+          <p className="dsh-error-detail">{state.reason === 'not_configured' ? t('dashboard.states.notConfiguredBody')
+            : state.reason === 'no_session' ? t('dashboard.states.noSessionBody') : t('dashboard.states.errorBody')}</p>
           {state.reason === 'error' ? <button type="button" className="as-btn" onClick={() => setAttempt(n => n + 1)}>{t('dashboard.retry')}</button> : null}
         </div>
       ) : null}
@@ -235,7 +237,7 @@ function Body({ data, arabic, locale }: { data: Data; arabic: boolean; locale: s
         <Kpi icon={<Activity size={16} />} label={t('dashboard.kpi.attendance')} value={percent(attendanceRate, locale)}
           note={!summary.analyticsAvailable ? t('dashboard.analyticsPendingShort') : attendanceTotals.eligible > 0 ? t('dashboard.kpi.attendanceNote', { count: attendanceTotals.eligible }) : t('dashboard.kpi.noAttendance')} />
         <Kpi icon={<Layers3 size={16} />} label={t('dashboard.kpi.units')} value={formatNumber(activeUnitCount)}
-          note={t('dashboard.kpi.capacityNote', { seats: formatNumber(seatsLeft) })} />
+          note={t('dashboard.kpi.capacityNote', { seats: formatNumber(seatsLeft), units: formatNumber(activeUnitCount) })} />
         <Kpi icon={<CalendarDays size={16} />} label={t('dashboard.kpi.upcoming')} value={formatNumber(summary.upcomingTotal)}
           note={!summary.analyticsAvailable ? t('dashboard.analyticsPendingShort') : summary.activityTotals.capacityActivities > 0
             ? t('dashboard.kpi.registrationsNote', { registered: formatNumber(summary.activityTotals.registeredWithCapacity), capacity: formatNumber(summary.activityTotals.capacity) })
@@ -303,8 +305,8 @@ function Body({ data, arabic, locale }: { data: Data; arabic: boolean; locale: s
         <section className="dsh-card dsh-panel" aria-labelledby="dsh-stage-title">
           <PanelHead id="dsh-stage-title" title={t('dashboard.stages.title')} meta={t('dashboard.stages.meta', { count: summary.activeTotal })} />
           {stageData.length === 0 ? <p className="dsh-empty">{t('dashboard.stages.empty')}</p> : (
-            <div className="dsh-chart" role="img" aria-label={t('dashboard.stages.chartLabel')}>
-              <ResponsiveContainer width="100%" height={270}>
+            <div className="dsh-chart dsh-chart--stages" role="img" aria-label={t('dashboard.stages.chartLabel')}>
+              <ResponsiveContainer width="100%" height={290}>
                 <BarChart data={stageData} layout="vertical" margin={{ top: 8, right: 14, bottom: 4, left: 8 }}
                   onClick={event => {
                     const payload = (event as { activePayload?: { payload?: { stageId?: string } }[] } | null)?.activePayload?.[0]?.payload;
@@ -312,7 +314,7 @@ function Body({ data, arabic, locale }: { data: Data; arabic: boolean; locale: s
                   }}>
                   <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="var(--as-hairline)" />
                   <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11 }} />
-                  <YAxis type="category" dataKey="name" width={104} tick={{ fontSize: 11 }} />
+                  <YAxis type="category" dataKey="name" orientation={arabic ? 'right' : 'left'} width={arabic ? 120 : 104} tick={{ fontSize: 11 }} />
                   <Tooltip formatter={(value) => [formatNumber(Number(value)), t('dashboard.stages.members')]} />
                   <Bar dataKey="count" name={t('dashboard.stages.members')} fill="var(--as-primary)" radius={[0, 5, 5, 0]} cursor="pointer" />
                 </BarChart>
@@ -325,7 +327,12 @@ function Body({ data, arabic, locale }: { data: Data; arabic: boolean; locale: s
         <section className="dsh-card dsh-panel" aria-labelledby="dsh-attendance-title">
           <PanelHead id="dsh-attendance-title" title={t('dashboard.attendance.title')}
             meta={attendanceRate === null ? t('dashboard.attendance.noData') : percent(attendanceRate, locale)} />
-          {trendData.length === 0 ? <p className="dsh-empty">{t('dashboard.attendance.empty')}</p> : (
+          {trendData.length === 0 ? (
+            <div className="dsh-empty-state" role="status">
+              <strong className="dsh-empty-state__title">{t('dashboard.attendance.empty')}</strong>
+              <p className="dsh-empty-state__detail">{summary.attendance.meetingsCount === 0 ? t('dashboard.attendance.noMeetings') : t('dashboard.attendance.noMatchingRecords')}</p>
+            </div>
+          ) : (
             <div className="dsh-chart" role="img" aria-label={t('dashboard.attendance.chartLabel')}>
               <ResponsiveContainer width="100%" height={270}>
                 <LineChart data={trendData} margin={{ top: 12, right: 16, bottom: 2, left: 0 }}>
@@ -347,7 +354,12 @@ function Body({ data, arabic, locale }: { data: Data; arabic: boolean; locale: s
 
         <section className="dsh-card dsh-panel" aria-labelledby="dsh-unit-title">
           <PanelHead id="dsh-unit-title" title={t('dashboard.units.title')} meta={t('dashboard.units.meta', { count: unitData.length })} />
-          {unitData.length === 0 ? <p className="dsh-empty">{t('dashboard.units.empty')}</p> : (
+          {unitData.length === 0 ? (
+            <div className="dsh-empty-state" role="status">
+              <strong className="dsh-empty-state__title">{t('dashboard.units.empty')}</strong>
+              <p className="dsh-empty-state__detail">{summary.attendance.meetingsCount === 0 ? t('dashboard.attendance.noMeetings') : t('dashboard.attendance.noMatchingRecords')}</p>
+            </div>
+          ) : (
             <div className="dsh-chart" role="img" aria-label={t('dashboard.units.chartLabel')}>
               <ResponsiveContainer width="100%" height={270}>
                 <BarChart data={unitData.slice(0, 10)} layout="vertical" margin={{ top: 8, right: 14, bottom: 4, left: 8 }}
@@ -357,7 +369,7 @@ function Body({ data, arabic, locale }: { data: Data; arabic: boolean; locale: s
                   }}>
                   <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="var(--as-hairline)" />
                   <XAxis type="number" domain={[0, 100]} tickFormatter={value => `${value}%`} tick={{ fontSize: 11 }} />
-                  <YAxis type="category" dataKey="name" width={104} tick={{ fontSize: 11 }} />
+                  <YAxis type="category" dataKey="name" orientation={arabic ? 'right' : 'left'} width={arabic ? 120 : 104} tick={{ fontSize: 11 }} />
                   <Tooltip formatter={(value) => [`${formatNumber(Number(value))}%`, t('dashboard.attendance.rate')]} />
                   <Bar dataKey="ratePercent" name={t('dashboard.attendance.rate')} fill="var(--as-primary)" radius={[0, 5, 5, 0]} cursor="pointer" />
                 </BarChart>
@@ -393,7 +405,12 @@ function Body({ data, arabic, locale }: { data: Data; arabic: boolean; locale: s
         <section className="dsh-card dsh-panel" aria-labelledby="dsh-attendance-breakdown-title">
           <PanelHead id="dsh-attendance-breakdown-title" title={t('dashboard.attendanceBreakdown.title')}
             meta={t('dashboard.attendanceBreakdown.meta')} />
-          {attendanceTotals.eligible === 0 ? <p className="dsh-empty">{t('dashboard.attendanceBreakdown.empty')}</p> : (
+          {attendanceTotals.eligible === 0 ? (
+            <div className="dsh-empty-state" role="status">
+              <strong className="dsh-empty-state__title">{t('dashboard.attendanceBreakdown.empty')}</strong>
+              <p className="dsh-empty-state__detail">{summary.attendance.meetingsCount === 0 ? t('dashboard.attendance.noMeetings') : t('dashboard.attendance.noMatchingRecords')}</p>
+            </div>
+          ) : (
             <div className="dsh-breakdown">
               <div className="dsh-breakdown__track" role="img" aria-label={t('dashboard.attendanceBreakdown.chartLabel')}>
                 <span className="dsh-breakdown__segment dsh-breakdown__segment--present" style={{ width: `${100 * attendanceTotals.present / attendanceTotals.eligible}%` }} />
