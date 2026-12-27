@@ -70,7 +70,7 @@ describe('sign-in completion', () => {
       </MemoryRouter>,
     );
 
-    await userEvent.type(screen.getByLabelText('رقم العضوية'), 'AS-0001');
+    await userEvent.type(screen.getByLabelText('رقم العضوية أو كود الدخول'), 'AS-0001');
     await userEvent.type(screen.getByLabelText('كلمة المرور'), 'correct horse battery');
     await userEvent.click(screen.getByRole('button', { name: 'تسجيل الدخول' }));
 

@@ -27,6 +27,7 @@
     "media": "Media",
     "configuration": "Configuration",
     "roles": "Roles",
+    "accounts": "Accounts",
     "group": {
       "oversight": "Oversight",
       "people": "People and structure",
@@ -115,7 +116,7 @@
   "auth": {
     "title": "Sign in",
     "subtitle": "Sign in with your membership number and password",
-    "membershipNumber": "Membership number",
+    "membershipNumber": "Membership number or login code",
     "password": "Password",
     "signIn": "Sign in",
     "signingIn": "Checking…",
@@ -1523,6 +1524,49 @@
       "rolledBack": "The restore was published as a new version."
     }
   },
+  "accounts": {
+    "title": "Accounts",
+    "intro": "An account an administrator creates: a name, a login code the system generates, and a temporary password handed over once and changed at first sign-in.",
+    "form": {
+      "title": "New account",
+      "name": "Name",
+      "role": "Role",
+      "phone": "Phone (optional)",
+      "submit": "Create the account",
+      "creating": "Creating…"
+    },
+    "created": {
+      "title": "The account was created",
+      "once": "The code and the password are shown once, here. Hand them over; nothing else keeps a copy.",
+      "code": "Login code",
+      "password": "Temporary password"
+    },
+    "list": {
+      "title": "Existing accounts",
+      "download": "Download CSV",
+      "name": "Name",
+      "code": "Login code",
+      "role": "Role",
+      "change": "Password",
+      "pending": "Still temporary",
+      "done": "Changed",
+      "empty": "No accounts yet."
+    },
+    "states": {
+      "loading": "Loading…",
+      "error": "Could not read the accounts just now.",
+      "noSession": "You need to sign in.",
+      "notConfigured": "This build has no backend configured.",
+      "refused": "The server refused the creation"
+    },
+    "roles": {
+      "leader": "Leader",
+      "parent": "Guardian",
+      "member": "Member",
+      "admin": "Administrator"
+    }
+  },
+
   "roles": {
     "eyebrow": "Authority",
     "title": "Roles and permissions",

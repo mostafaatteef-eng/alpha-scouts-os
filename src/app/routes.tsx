@@ -219,6 +219,7 @@ export const router = createHashRouter([
         ],
       },
       { path: 'admin/permissions', lazy: async () => ({ Component: (await import('./pages/Permissions')).Permissions }) },
+      { path: 'admin/accounts', lazy: async () => ({ Component: (await import('./pages/Accounts')).Accounts }) },
       { path: 'admin/settings', element: <PortalHome portal="admin" /> },
       { path: 'leader', lazy: async () => ({ Component: (await import('./pages/LeaderCentre')).LeaderCentre }) },
       { path: 'leader/service', lazy: async () => ({ Component: (await import('./pages/ServiceHours')).ServiceHours }) },

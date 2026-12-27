@@ -76,7 +76,7 @@ describe('membership-number sign-in form', () => {
     setAuthProvider(new UnconfiguredAuthProvider());
     const user = userEvent.setup();
     render(<Login />);
-    await user.type(screen.getByLabelText('رقم العضوية'), 'S-001');
+    await user.type(screen.getByLabelText('رقم العضوية أو كود الدخول'), 'S-001');
     await user.type(screen.getByLabelText('كلمة المرور'), 'a-long-password');
     await user.click(screen.getByRole('button', { name: 'تسجيل الدخول' }));
     const alerts = await screen.findAllByText(/غير مفعّل في هذه النسخة/);
@@ -112,7 +112,7 @@ describe('sign-in failure recovery', () => {
     setAuthProvider(provider);
     const user = userEvent.setup();
     render(<Login />);
-    await user.type(screen.getByLabelText('رقم العضوية'), 'S-001');
+    await user.type(screen.getByLabelText('رقم العضوية أو كود الدخول'), 'S-001');
     await user.type(screen.getByLabelText('كلمة المرور'), 'a-long-password');
     await user.click(screen.getByRole('button', { name: 'تسجيل الدخول' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('بيانات الدخول غير صحيحة');
