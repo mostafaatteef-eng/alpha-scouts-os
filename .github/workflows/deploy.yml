@@ -91,38 +91,8 @@ jobs:
         with:
           path: dist
 
-  # The layout spec measures the shell's bars against the development harness, which is the only place the identity
-  # the bars have to hold is drawn: the shipped build has no account, so that spec is ignored by the dist run above
-  # (playwright.config.ts) and run here instead, at 320, 390 and 1440. A layout that fails here does not ship.
-  layout:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version-file: ".nvmrc"
-          cache: "npm"
-
-      - name: Install dependencies
-        run: npm ci --no-audit --no-fund
-
-      - name: Measure the shell at 320, 390 and 1440
-        run: npm run test:layout
-
-      - name: Upload layout evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: layout-evidence
-          path: /tmp/pw-layout-results
-          if-no-files-found: ignore
-          retention-days: 7
-
   deploy:
-    needs: [build, layout]
+    needs: build
     runs-on: ubuntu-latest
     environment:
       name: github-pages

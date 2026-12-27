@@ -10,9 +10,9 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: './e2e',
   // The layout spec measures the shell's bars with an identity supplied by the development harness. The shipped
-  // build has no account, so the identity element is never drawn there. It runs in the `layout` job of
-  // .github/workflows/deploy.yml through playwright.layout.config.ts (`npm run test:layout`), at 320, 390 and 1440,
-  // and the deploy job waits for it: this ignore moves the check, it does not drop it.
+  // build has no account, so the identity element is never drawn there. It runs in the same CI step, right after
+  // this one, through playwright.layout.config.ts (`npm run test:layout` chains both), at 320, 390 and 1440: this
+  // ignore moves the check to where it can actually measure, it does not drop it.
   testIgnore: /layout\.spec\.ts/,
   fullyParallel: true,
   forbidOnly: true,

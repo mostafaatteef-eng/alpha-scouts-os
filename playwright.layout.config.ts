@@ -20,7 +20,8 @@ export default defineConfig({
   reporter: [['list']],
   use: {
     baseURL: 'http://127.0.0.1:4175',
-    channel: 'chrome',
+    // The system Chrome locally, the Chromium the workflow installs on a runner.
+    ...(process.env.CI ? {} : { channel: 'chrome' }),
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
