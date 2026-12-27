@@ -6,6 +6,7 @@ import { initI18n } from '../../src/app/i18n';
 import { Badges } from '../../src/app/pages/Badges';
 import {
   setBadgeRepository,
+  withDeadline,
   type BadgeCapabilities,
   type BadgeLedger,
   type BadgeQueue,
@@ -141,5 +142,75 @@ describe('the badge screen', () => {
     expect(confirm.disabled).toBe(true);
     await userEvent.type(within(row).getByRole('textbox'), 'سُجّلت بالخطأ');
     await waitFor(() => expect((within(row).getByText('تأكيد السحب') as HTMLButtonElement).disabled).toBe(false));
+  });
+});
+
+describe('the roster read always ends', () => {
+  /**
+   * The defect these three guard: the roster card could say «جارٍ التحميل…» for ever.
+   *
+   * The readers set `loading` and then awaited a promise they did not catch and did not bound, so a rejected read or
+   * an unsettled one left the state at `loading` and the screen told the user nothing. A read that has not answered
+   * now answers: rows for a unit with members, the honest sentence for a unit with none, and a failure sentence with
+   * a way to try again for a read that broke.
+   */
+  const loading = 'جارٍ التحميل…';
+
+  it('draws the members of a unit that has them', async () => {
+    setBadgeRepository(repository(ADMIN));
+    render(<MemoryRouter><Badges /></MemoryRouter>);
+    await waitFor(() => expect(screen.getByText('ياسين سالم')).toBeTruthy());
+    expect(screen.queryByText(loading)).toBeNull();
+    expect(screen.queryByText('لا يوجد أعضاء في هذه الوحدة.')).toBeNull();
+  });
+
+  it('says the unit is empty when it is, and does not spin', async () => {
+    setBadgeRepository(repository(ADMIN, { roster: () => Promise.resolve({ ok: true as const, data: [] }) }));
+    render(<MemoryRouter><Badges /></MemoryRouter>);
+    await waitFor(() => expect(screen.getByText('لا يوجد أعضاء في هذه الوحدة.')).toBeTruthy());
+    expect(screen.queryByText(loading)).toBeNull();
+  });
+
+  it('reports a read that threw instead of spinning, and offers to try again', async () => {
+    const roster = vi.fn()
+      .mockRejectedValueOnce(new Error('network down'))
+      .mockResolvedValueOnce({ ok: true as const, data: [MEMBER] });
+    setBadgeRepository(repository(ADMIN, { roster }));
+    render(<MemoryRouter><Badges /></MemoryRouter>);
+    await waitFor(() => expect(screen.getByText('تعذّر تنفيذ الإجراء.')).toBeTruthy());
+    expect(screen.queryByText(loading)).toBeNull();
+
+    await userEvent.click(screen.getByText('إعادة المحاولة'));
+    await waitFor(() => expect(screen.getAllByText('ياسين سالم').length).toBeGreaterThan(0));
+    expect(roster).toHaveBeenCalledTimes(2);
+  });
+
+  it('reports a read the server never answered as a timeout, not as a spinner', async () => {
+    setBadgeRepository(repository(ADMIN, {
+      roster: () => Promise.resolve({ ok: false as const, reason: 'timeout' as const, messageKey: 'badges.states.timeout' }),
+    }));
+    render(<MemoryRouter><Badges /></MemoryRouter>);
+    await waitFor(() => expect(screen.getByText(/لم يستجب الخادم خلال/)).toBeTruthy());
+    expect(screen.queryByText(loading)).toBeNull();
+  });
+
+  it('reads the roster once per unit, not once per render', async () => {
+    // The loop that kept the card on «جارٍ التحميل…»: a new repository object on every render re-ran every reader.
+    const roster = vi.fn(async () => ({ ok: true as const, data: [MEMBER] }));
+    const queue = vi.fn(async () => ({ ok: true as const, data: QUEUE }));
+    const units = vi.fn(async () => ({ ok: true as const, data: [{ id: 'u-1', nameAr: 'فرقة الفتيان', scope: 'unit' }] }));
+    setBadgeRepository(repository(ADMIN, { roster, queue, units }));
+    render(<MemoryRouter><Badges /></MemoryRouter>);
+    await waitFor(() => expect(screen.getByText('ياسين سالم')).toBeTruthy());
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(units).toHaveBeenCalledTimes(1);
+    expect(roster).toHaveBeenCalledTimes(1);
+    expect(queue).toHaveBeenCalledTimes(1);
+  });
+
+  it('bounds the wait, and lets a rejection stay a rejection', async () => {
+    await expect(withDeadline(new Promise((resolve) => setTimeout(() => resolve('late'), 5000)), 20)).resolves.toBeNull();
+    await expect(withDeadline(Promise.resolve('now'), 5000)).resolves.toBe('now');
+    await expect(withDeadline(Promise.reject(new Error('boom')), 5000)).rejects.toThrow('boom');
   });
 });

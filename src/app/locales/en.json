@@ -929,7 +929,8 @@
       "overdueNote_other": "{{count}} overdue tasks",
       "registrationsNoCapacity": "{{registered}} registrations across upcoming activities; capacity is not defined.",
       "drafts": "Draft activities",
-      "draftsNote": "Activities awaiting review and approval."
+      "draftsNote": "Activities awaiting review and approval.",
+      "capacityNoteUnplaced": "{{seats}} seats open across {{units}} active units, and {{unplaced}} members with no unit yet."
     },
     "stages": {
       "title": "Distribution by stage",
@@ -1036,7 +1037,8 @@
       "rate": "Attendance rate",
       "definition": "Present {{present}} + late {{late}}; absent {{absent}}; unrecorded {{unrecorded}}",
       "noMeetings": "No past meetings linked to units with active members were found in the last 12 weeks. Check that meetings have the correct dates and unit assignments.",
-      "noMatchingRecords": "No records match the current filters. Widen the period or clear the stage and unit filters."
+      "noMatchingRecords": "No records match the current filters. Widen the period or clear the stage and unit filters.",
+      "noMeetingsTitle": "No eligible meetings"
     },
     "units": {
       "title": "Attendance by unit",
@@ -2336,13 +2338,13 @@
       "actions": "Actions",
       "shortfall": "Short by"
     },
-    "count": "{{count}} items",
-    "count_few": "{{count}} items",
-    "count_many": "{{count}} items",
-    "count_one": "1 item",
-    "count_other": "{{count}} items",
-    "count_two": "2 items",
-    "count_zero": "No items",
+    "count": "{count} items in the store",
+    "count_few": "{count} items in the store",
+    "count_many": "{count} items in the store",
+    "count_one": "1 item in the store",
+    "count_other": "{count} items in the store",
+    "count_two": "2 items in the store",
+    "count_zero": "no items in the store",
     "destination": {
       "member": "Member",
       "unit": "Unit",
@@ -3762,13 +3764,13 @@
     "eyebrow": "Library and equipment",
     "title": "Items",
     "subtitle": "One row per copy. Anything out shows who has it and until when.",
-    "count_zero": "{{count}} items",
-    "count_one": "{{count}} items",
-    "count_two": "{{count}} items",
-    "count_few": "{{count}} items",
-    "count_many": "{{count}} items",
-    "count_other": "{{count}} items",
-    "count": "{{count}} items",
+    "count_zero": "no items in the library",
+    "count_one": "1 item in the library",
+    "count_two": "2 items in the library",
+    "count_few": "{count} items in the library",
+    "count_many": "{count} items in the library",
+    "count_other": "{count} items in the library",
+    "count": "{count} items in the library",
     "outCount": "{{count}} out",
     "outCount_zero": "{{count}} out",
     "outCount_one": "{{count}} out",
@@ -4783,7 +4785,8 @@
       "badges_few": "{{count}} badges",
       "badges_many": "{{count}} badges",
       "badges_other": "{{count}} badges",
-      "badges": "{{count}} badges"
+      "badges": "{{count}} badges",
+      "retry": "Try again"
     },
     "panel": {
       "title": "Badge record",
@@ -4897,7 +4900,9 @@
       "loading": "Loading…",
       "notConfigured": "The database is not configured.",
       "noSession": "The session has ended. Sign in again.",
-      "forbidden": "You do not hold this permission."
+      "forbidden": "You do not hold this permission.",
+      "timeout": "The server did not answer within 12 seconds. Try again; if it repeats, the problem is the connection or the query.",
+      "failed": "The action could not be completed."
     },
     "problem": {
       "failed": "The action could not be completed.",

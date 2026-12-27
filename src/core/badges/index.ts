@@ -17,7 +17,7 @@ import { getSupabaseClient } from '../supabase/client';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 import { toProgrammeState, type ProgrammeState } from '../programme';
 
-export type BadgeFailure = 'not_configured' | 'no_session' | 'forbidden' | 'error';
+export type BadgeFailure = 'not_configured' | 'no_session' | 'forbidden' | 'error' | 'timeout';
 
 export type BadgeRead<T> = { ok: true; data: T } | { ok: false; reason: BadgeFailure; messageKey: string };
 
@@ -286,16 +286,47 @@ class UnconfiguredBadgeRepository implements BadgeRepository {
   withdraw = this.fail;
 }
 
+/** How long a read may stay unanswered before the screen is told, in milliseconds. */
+export const READ_TIMEOUT_MS = 12000;
+
+/**
+ * Resolves to the value, or to `null` when the promise has not settled within `ms`.
+ *
+ * A rejected promise is *not* swallowed: a caller that awaits this still sees a thrown error, so the failure path
+ * stays a failure and never becomes a timeout by accident.
+ */
+export async function withDeadline<T>(work: PromiseLike<T>, ms: number): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), ms); });
+  try {
+    return await Promise.race([Promise.resolve(work), deadline]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 class SupabaseBadgeRepository implements BadgeRepository {
   readonly isConfigured = true;
   constructor(private readonly env: AuthEnv) {}
 
+  /**
+   * Every read is bounded. A screen may wait, but it may not wait for ever.
+   *
+   * The defect this closes: `getSession()` and `rpc()` both hand back promises that can stay unsettled — a locked
+   * auth refresh, a dropped connection, a statement the server never answers — and the screen set `loading` before
+   * awaiting them and nothing after. The card then read «جارٍ التحميل…» until the tab was closed, which is
+   * indistinguishable from a slow query and told the user nothing. A read that has not answered in
+   * `READ_TIMEOUT_MS` now answers here, as `timeout`, and the screen says so and offers to try again.
+   */
   private async call<T>(fn: string, args: Record<string, unknown>, map: (data: unknown) => T): Promise<BadgeRead<T>> {
     const db = getSupabaseClient(this.env);
-    const { data: session } = await db.auth.getSession();
-    if (!session.session) return { ok: false, reason: 'no_session', messageKey: 'badges.states.noSession' };
+    const session = await withDeadline(db.auth.getSession(), READ_TIMEOUT_MS);
+    if (!session) return { ok: false, reason: 'timeout', messageKey: 'badges.states.timeout' };
+    if (!session.data.session) return { ok: false, reason: 'no_session', messageKey: 'badges.states.noSession' };
 
-    const { data, error } = await db.rpc(fn, args);
+    const answer = await withDeadline(db.rpc(fn, args), READ_TIMEOUT_MS);
+    if (!answer) return { ok: false, reason: 'timeout', messageKey: 'badges.states.timeout' };
+    const { data, error } = answer;
     if (error) {
       const problem = badgeProblem(error);
       if (error.code === '42501') return { ok: false, reason: 'forbidden', messageKey: 'badges.states.forbidden' };
@@ -369,15 +400,32 @@ class SupabaseBadgeRepository implements BadgeRepository {
  * rows without a backend, which is the project's rule for every screen that needs data to be judged.
  */
 let injected: BadgeRepository | null = null;
+let built: BadgeRepository | null = null;
 
 export function setBadgeRepository(repository: BadgeRepository | null): void {
   injected = repository;
+  built = null;
 }
 
+/**
+ * The repository is built once and kept.
+ *
+ * The defect this closes is the reason the badge screen never finished loading. `getBadgeRepository()` used to
+ * construct a new object on every call, and the screen calls it in its own body. So every render produced a new
+ * `repo`, every reader's `useCallback` identity changed with it, and the effects that read the roster and the queue
+ * re-ran on every render: read → set state → render → new repo → read again. Each pass set the card back to
+ * «جارٍ التحميل…» and fired another `programme_roster` call at the database, so the screen could not settle and the
+ * read piled up behind itself. A single object for the life of the page ends the loop.
+ *
+ * The env it holds comes from `import.meta.env` and does not change after the page loads, so one instance is safe.
+ */
 export function getBadgeRepository(): BadgeRepository {
   if (injected) return injected;
-  const env = readAuthEnv();
-  return isAuthConfigured(env) ? new SupabaseBadgeRepository(env) : new UnconfiguredBadgeRepository();
+  if (!built) {
+    const env = readAuthEnv();
+    built = isAuthConfigured(env) ? new SupabaseBadgeRepository(env) : new UnconfiguredBadgeRepository();
+  }
+  return built;
 }
 
 /** The actions a badge row offers, given its state and what the person may do. One place, so the row and the bulk

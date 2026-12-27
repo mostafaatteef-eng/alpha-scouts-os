@@ -196,7 +196,9 @@ export function Members() {
               {units.map((unit) => (
                 <option key={unit.unitId} value={unit.unitId}>
                   {name(unit.nameAr, unit.nameEn)}
-                  {arabic ? ` — ${unit.stageNameAr}` : ''}
+                  {/* The stage is a suffix only when the name does not already say it: the unplaced bucket is named
+                      «غير موزعين — الأشبال», so appending the stage read «غير موزعين — الأشبال — الأشبال». */}
+                  {arabic && unit.stageNameAr && !unit.nameAr.includes(unit.stageNameAr) ? ` — ${unit.stageNameAr}` : ''}
                 </option>
               ))}
             </select>

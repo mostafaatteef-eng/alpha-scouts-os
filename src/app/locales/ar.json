@@ -929,7 +929,8 @@
       "overdueNote_other": "{{count}} مهمة متأخرة",
       "registrationsNoCapacity": "{{registered}} تسجيلًا في الأنشطة القادمة؛ لم تُحدد سعة لها.",
       "drafts": "الأنشطة المسودة",
-      "draftsNote": "أنشطة تنتظر المراجعة والاعتماد."
+      "draftsNote": "أنشطة تنتظر المراجعة والاعتماد.",
+      "capacityNoteUnplaced": "«{{seats}}» مقعدًا متاحًا في {{units}} وحدة نشطة، و«{{unplaced}}» عضوًا بلا وحدة بعد."
     },
     "stages": {
       "title": "التوزيع على المراحل",
@@ -1036,7 +1037,8 @@
       "rate": "معدل الحضور",
       "definition": "حضور {{present}} + تأخر {{late}}؛ غياب {{absent}}؛ غير مسجل {{unrecorded}}",
       "noMeetings": "لم يُعثر على اجتماعات سابقة مرتبطة بوحدات تضم أعضاء نشطين خلال آخر 12 أسبوعًا. تأكد من تسجيل الاجتماعات بتواريخها الصحيحة وربط كل اجتماع بوحدته.",
-      "noMatchingRecords": "لا توجد سجلات تطابق الفلاتر الحالية. وسّع الفترة أو امسح فلاتر المرحلة والوحدة."
+      "noMatchingRecords": "لا توجد سجلات تطابق الفلاتر الحالية. وسّع الفترة أو امسح فلاتر المرحلة والوحدة.",
+      "noMeetingsTitle": "لا توجد اجتماعات مؤهلة"
     },
     "units": {
       "title": "مقارنة الحضور حسب الوحدة",
@@ -2336,13 +2338,13 @@
       "actions": "إجراءات",
       "shortfall": "الناقص"
     },
-    "count": "{{count}} صنف",
-    "count_few": "{{count}} أصناف",
-    "count_many": "{{count}} صنف",
-    "count_one": "صنف واحد",
-    "count_other": "{{count}} صنف",
-    "count_two": "صنفين",
-    "count_zero": "مفيش أصناف",
+    "count": "{count} صنف في المخزن",
+    "count_few": "{count} أصناف في المخزن",
+    "count_many": "{count} صنفًا في المخزن",
+    "count_one": "صنف واحد في المخزن",
+    "count_other": "{count} صنف في المخزن",
+    "count_two": "صنفان في المخزن",
+    "count_zero": "مفيش أصناف في المخزن",
     "destination": {
       "member": "عضو",
       "unit": "فرقة",
@@ -3762,13 +3764,13 @@
     "eyebrow": "المكتبة والأدوات",
     "title": "الأصناف",
     "subtitle": "كل صف نسخة واحدة. اللي بره يبان مع مين ومعاه لحد إمتى.",
-    "count_zero": "{{count}} صنف",
-    "count_one": "{{count}} صنف",
-    "count_two": "{{count}} صنف",
-    "count_few": "{{count}} صنف",
-    "count_many": "{{count}} صنف",
-    "count_other": "{{count}} صنف",
-    "count": "{{count}} صنف",
+    "count_zero": "مفيش أصناف في المكتبة",
+    "count_one": "صنف واحد في المكتبة",
+    "count_two": "صنفان في المكتبة",
+    "count_few": "{count} أصناف في المكتبة",
+    "count_many": "{count} صنفًا في المكتبة",
+    "count_other": "{count} صنف في المكتبة",
+    "count": "{count} صنف في المكتبة",
     "outCount": "{{count}} بره",
     "outCount_zero": "{{count}} بره",
     "outCount_one": "{{count}} بره",
@@ -4783,7 +4785,8 @@
       "badges_few": "{{count}} شارات",
       "badges_many": "{{count}} شارة",
       "badges_other": "{{count}} شارة",
-      "badges": "{{count}} شارة"
+      "badges": "{{count}} شارة",
+      "retry": "إعادة المحاولة"
     },
     "panel": {
       "title": "سجل الشارات",
@@ -4897,7 +4900,9 @@
       "loading": "جارٍ التحميل…",
       "notConfigured": "قاعدة البيانات غير مهيأة.",
       "noSession": "انتهت الجلسة. سجّل الدخول من جديد.",
-      "forbidden": "لا تملك صلاحية هذا الإجراء."
+      "forbidden": "لا تملك صلاحية هذا الإجراء.",
+      "timeout": "لم يستجب الخادم خلال 12 ثانية. أعد المحاولة، ولو تكرر فالمشكلة في الاتصال أو في الاستعلام.",
+      "failed": "تعذّر تنفيذ الإجراء."
     },
     "problem": {
       "failed": "تعذّر تنفيذ الإجراء.",

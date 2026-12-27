@@ -143,8 +143,20 @@ function Body({ data, arabic, locale }: { data: Data; arabic: boolean; locale: s
   const [selectedUnit, setSelectedUnit] = useState('all');
   const [periodWeeks, setPeriodWeeks] = useState(12);
   const units = org.rows.filter(unit => unit.active);
-  const seatsLeft = units.reduce((sum, unit) => sum + Math.max(0, unit.capacityLeft), 0);
-  const activeUnitCount = units.length;
+  /**
+   * The unit KPI counts units a member can be placed in, and their seats.
+   *
+   * The defect this closes: the tree carries a bucket per stage for the members who are not placed yet, marked
+   * `synthetic`, and the KPI counted those buckets as units and their standing capacity as free seats. The dashboard
+   * therefore reported eight units that nobody runs and 1,562 seats that no member can sit in, and the number went
+   * down as members got placed — the opposite of what a capacity figure should do. The buckets stay in the filter
+   * (a leader needs to find the unplaced members); they leave the count, and the members inside them are reported
+   * as what they are.
+   */
+  const placedUnits = units.filter(unit => !unit.synthetic);
+  const seatsLeft = placedUnits.reduce((sum, unit) => sum + Math.max(0, unit.capacityLeft), 0);
+  const activeUnitCount = placedUnits.length;
+  const unplacedMembers = units.filter(unit => unit.synthetic).reduce((sum, unit) => sum + unit.activeMembers, 0);
   const stageOptions = summary.stages;
   const unitOptions = units.filter(unit => selectedStage === 'all' || unit.stageId === selectedStage);
   const selectedStageName = selectedStage === 'all'
@@ -235,9 +247,10 @@ function Body({ data, arabic, locale }: { data: Data; arabic: boolean; locale: s
         <Kpi icon={<Users size={16} />} label={t('dashboard.kpi.activeMembers')} value={formatNumber(summary.activeTotal)}
           note={t('dashboard.kpi.registeredNote', { total: formatNumber(summary.memberTotal) })} hero />
         <Kpi icon={<Activity size={16} />} label={t('dashboard.kpi.attendance')} value={percent(attendanceRate, locale)}
-          note={!summary.analyticsAvailable ? t('dashboard.analyticsPendingShort') : attendanceTotals.eligible > 0 ? t('dashboard.kpi.attendanceNote', { count: attendanceTotals.eligible }) : t('dashboard.kpi.noAttendance')} />
+          note={!summary.analyticsAvailable ? t('dashboard.analyticsPendingShort') : attendanceTotals.eligible > 0 ? t('dashboard.kpi.attendanceNote', { count: attendanceTotals.eligible }) : t('dashboard.insights.noAttendance')} />
         <Kpi icon={<Layers3 size={16} />} label={t('dashboard.kpi.units')} value={formatNumber(activeUnitCount)}
-          note={t('dashboard.kpi.capacityNote', { seats: formatNumber(seatsLeft), units: formatNumber(activeUnitCount) })} />
+          note={t(unplacedMembers > 0 ? 'dashboard.kpi.capacityNoteUnplaced' : 'dashboard.kpi.capacityNote',
+            { seats: formatNumber(seatsLeft), units: formatNumber(activeUnitCount), unplaced: formatNumber(unplacedMembers) })} />
         <Kpi icon={<CalendarDays size={16} />} label={t('dashboard.kpi.upcoming')} value={formatNumber(summary.upcomingTotal)}
           note={!summary.analyticsAvailable ? t('dashboard.analyticsPendingShort') : summary.activityTotals.capacityActivities > 0
             ? t('dashboard.kpi.registrationsNote', { registered: formatNumber(summary.activityTotals.registeredWithCapacity), capacity: formatNumber(summary.activityTotals.capacity) })
@@ -329,7 +342,7 @@ function Body({ data, arabic, locale }: { data: Data; arabic: boolean; locale: s
             meta={attendanceRate === null ? t('dashboard.attendance.noData') : percent(attendanceRate, locale)} />
           {trendData.length === 0 ? (
             <div className="dsh-empty-state" role="status">
-              <strong className="dsh-empty-state__title">{t('dashboard.attendance.empty')}</strong>
+              <strong className="dsh-empty-state__title">{t(summary.attendance.meetingsCount === 0 ? 'dashboard.attendance.noMeetingsTitle' : 'dashboard.attendance.empty')}</strong>
               <p className="dsh-empty-state__detail">{summary.attendance.meetingsCount === 0 ? t('dashboard.attendance.noMeetings') : t('dashboard.attendance.noMatchingRecords')}</p>
             </div>
           ) : (
@@ -407,7 +420,7 @@ function Body({ data, arabic, locale }: { data: Data; arabic: boolean; locale: s
             meta={t('dashboard.attendanceBreakdown.meta')} />
           {attendanceTotals.eligible === 0 ? (
             <div className="dsh-empty-state" role="status">
-              <strong className="dsh-empty-state__title">{t('dashboard.attendanceBreakdown.empty')}</strong>
+              <strong className="dsh-empty-state__title">{t(summary.attendance.meetingsCount === 0 ? 'dashboard.attendance.noMeetingsTitle' : 'dashboard.attendanceBreakdown.empty')}</strong>
               <p className="dsh-empty-state__detail">{summary.attendance.meetingsCount === 0 ? t('dashboard.attendance.noMeetings') : t('dashboard.attendance.noMatchingRecords')}</p>
             </div>
           ) : (

@@ -33,6 +33,18 @@ import './badges.css';
  *    A badge the extraction flagged is shown with its page and its state, and cannot be granted at all.
  */
 type Load<T> = { kind: 'loading' } | { kind: 'failed'; messageKey: string } | { kind: 'ready'; data: T };
+
+/**
+ * A rejected read is a failed read, never a read that never happened.
+ *
+ * The defect this closes: each reader set `loading` and then awaited a promise it did not catch. A rejection escaped
+ * the effect, `setRoster` was never reached, and the card kept «جارٍ التحميل…» for as long as the tab stayed open.
+ * `withDeadline` in the repository bounds the wait; this bounds the throw.
+ */
+const thrown = (error: unknown): { ok: false; reason: 'error'; messageKey: string } => {
+  if (typeof console !== 'undefined') console.error('badges read failed', error);
+  return { ok: false, reason: 'error', messageKey: 'badges.states.failed' };
+};
 type Tab = 'ledger' | 'queue' | 'rules';
 type FormKind = 'grant' | 'reject' | 'revoke';
 type Form = { badgeId: string; kind: FormKind; text: string };
@@ -64,7 +76,7 @@ export function Badges() {
   }, [repo]);
 
   const readUnits = useCallback(async () => {
-    const result = await repo.units();
+    const result = await repo.units().catch(thrown);
     if (!result.ok) {
       setRoster({ kind: 'failed', messageKey: result.messageKey });
       return;
@@ -77,7 +89,7 @@ export function Badges() {
     async (unit: string) => {
       if (!unit) return;
       setRoster({ kind: 'loading' });
-      const result = await repo.roster(unit);
+      const result = await repo.roster(unit).catch(thrown);
       if (!result.ok) {
         setRoster({ kind: 'failed', messageKey: result.messageKey });
         return;
@@ -94,7 +106,7 @@ export function Badges() {
     async (unit: string) => {
       if (!unit) return;
       setQueue({ kind: 'loading' });
-      const result = await repo.queue(unit);
+      const result = await repo.queue(unit).catch(thrown);
       setQueue(result.ok ? { kind: 'ready', data: result.data } : { kind: 'failed', messageKey: result.messageKey });
     },
     [repo],
@@ -117,7 +129,7 @@ export function Badges() {
   const readLedger = useCallback(
     async (member: string) => {
       setLedger({ kind: 'loading' });
-      const result = await repo.ledger(member);
+      const result = await repo.ledger(member).catch(thrown);
       setLedger(result.ok ? { kind: 'ready', data: result.data } : { kind: 'failed', messageKey: result.messageKey });
     },
     [repo],
@@ -248,7 +260,14 @@ export function Badges() {
           <section className="bd-card" aria-label={t('badges.roster.title')}>
             <h2 className="bd-card__title">{t('badges.roster.title')}</h2>
             {roster.kind === 'loading' && <p className="bd-state">{t('badges.states.loading')}</p>}
-            {roster.kind === 'failed' && <p className="bd-state">{t(roster.messageKey)}</p>}
+            {roster.kind === 'failed' && (
+              <div className="bd-state">
+                <p>{t(roster.messageKey)}</p>
+                <button type="button" className="as-btn as-btn--ghost" onClick={() => void readRoster(unitId)}>
+                  {t('badges.roster.retry')}
+                </button>
+              </div>
+            )}
             {roster.kind === 'ready' && rows.length === 0 && <p className="bd-state">{t('badges.roster.empty')}</p>}
             {rows.length > 0 && (
               <ul className="bd-roster">
