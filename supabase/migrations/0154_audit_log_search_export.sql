@@ -23,7 +23,7 @@ as $$
           from user_roles ur
           join role_permissions rp on rp.role_code = ur.role_code
          where ur.user_id = app.current_user_id()
-           and (rp.permission_code like 'finance.%' or rp.permission_code like 'audit.%') or rp.permission_code like 'audit.%'
+           and (rp.permission_code like 'finance.%' or rp.permission_code like 'audit.%')
            and (ur.expires_on is null or ur.expires_on >= app.cairo_today())
       )
       or exists (
@@ -31,7 +31,7 @@ as $$
           from permission_overrides po
          where po.user_id = app.current_user_id()
            and po.effect = 'allow'
-           and (po.permission_code like 'finance.%' or po.permission_code like 'audit.%') or rp.permission_code like 'audit.%'
+           and (po.permission_code like 'finance.%' or po.permission_code like 'audit.%')
            and (po.expires_at is null or po.expires_at > now())
       )
       or exists (
@@ -41,7 +41,7 @@ as $$
          where d.to_user_id = app.current_user_id()
            and d.revoked_at is null
            and now() between d.starts_at and d.ends_at
-           and (rp.permission_code like 'finance.%' or rp.permission_code like 'audit.%') or rp.permission_code like 'audit.%'
+           and (rp.permission_code like 'finance.%' or rp.permission_code like 'audit.%')
       )
       or exists (
         select 1
@@ -52,7 +52,7 @@ as $$
            and lp.ended_at is null
            and lp.starts_on <= app.cairo_today()
            and (lp.ends_on is null or lp.ends_on >= app.cairo_today())
-           and (rp.permission_code like 'finance.%' or rp.permission_code like 'audit.%') or rp.permission_code like 'audit.%'
+           and (rp.permission_code like 'finance.%' or rp.permission_code like 'audit.%')
       )
     )
 $$;
