@@ -17,7 +17,7 @@
 
 Additional M19 assertions passed: direct members.view override reads only its unit's member profile and document link; members.update override can add a link within its unit but is denied for another unit.
 
-**Not performed:** migrations 0121–0123 were not applied to the live Supabase project, and live authenticated role-scope tests were not run. CI uses the repository's isolated PGlite database. The manual workflow .github/workflows/supabase-migrations.yml requires SUPABASE_DB_URL; review its dry-run and explicitly confirm before applying.
+**Not performed:** migrations 0121–0123 were not applied to the live Supabase project, and live authenticated role-scope tests were not run. CI uses the repository's isolated PGlite database. The manual workflow .github/workflows/supabase-migrations.yml requires SUPABASE_DB_URL. Run it first with confirm_production=no for a preview-only result; review the exact pending migration list, then run it again with confirm_production=yes only if the preview is correct.
 
 
 ## 2026-12-27 — Executive Dashboard Analytics on current main (PR #7, CI run 52095102912)

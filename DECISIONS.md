@@ -6,7 +6,7 @@
 
 A separate Neon database also labelled alpha-scouts-os contains the asos schema and belongs to a different V0.2 deployment path. It is **not** a target for these Supabase migrations. Never apply 0121–0123 to that Neon database.
 
-**Production gate:** no live Supabase migration has been run from this session. The workflow .github/workflows/supabase-migrations.yml provides a manual, guarded workflow. It requires the repository Actions secret SUPABASE_DB_URL, previews the remote migration list and dry-run, and applies only when the operator explicitly selects yes. Use a direct PostgreSQL connection URL; do not paste credentials into chat or commit them.
+**Production gate:** no live Supabase migration has been run from this session. The workflow .github/workflows/supabase-migrations.yml provides a manual, guarded workflow. It requires the repository Actions secret SUPABASE_DB_URL, runs preview-only when confirm_production=no. Only after reviewing that output should the operator run it again with confirm_production=yes to apply. The apply run repeats the preview immediately before the change. Use a direct PostgreSQL connection URL; do not paste credentials into chat or commit them.
 
 ## 2026-12-27 — member documents are external links only (B-04, 0122)
 
