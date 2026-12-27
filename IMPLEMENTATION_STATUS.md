@@ -1,3 +1,7 @@
+## Executive dashboard analytics — in progress (branch `feat/executive-dashboard-analytics`)
+
+The dashboard UI and migration 0096 have been authored in a separate branch. They are **not marked complete** until the migration is applied to the target database, the branch CI and visual layout checks pass, and the resulting deployment is opened and verified live. See the matching entry in `CHANGELOG.md` and the analytics decision in `DECISIONS.md`.
+
 # IMPLEMENTATION_STATUS.md — ALPHA SCOUTS OS (ASOS)
 
 ## Live verification is a condition, not an extra
