@@ -2,7 +2,7 @@
 -- Arabic member names are four required parts: first, father, grandfather and family.
 -- English name parts remain optional. Existing data is preserved; missing parts are never fabricated.
 alter table public.members add column if not exists father_name_ar text, add column if not exists grandfather_name_ar text, add column if not exists father_name_en text, add column if not exists grandfather_name_en text;
-create index if not exists members_full_name_search_idx on public.members using gin (to_tsvector('simple'::regconfig, coalesce(first_name_ar,'') || ' ' || coalesce(father_name_ar,'') || ' ' || coalesce(grandfather_name_ar,'') || ' ' || coalesce(last_name_ar,'')));
+create index if not exists members_full_name_search_idx on public.members using gin (to_tsvector('simple', coalesce(first_name_ar,'') || ' ' || coalesce(father_name_ar,'') || ' ' || coalesce(grandfather_name_ar,'') || ' ' || coalesce(last_name_ar,'')));
 create or replace function app.member_for_edit(p_member uuid)
 returns jsonb
 language plpgsql
