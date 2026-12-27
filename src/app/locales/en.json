@@ -125,6 +125,32 @@
     },
     "redirecting": "Redirecting…"
   },
+  "mfa": {
+    "loading": "Checking your security level…",
+    "title": "Two-step verification",
+    "subtitle": "This account has administrative or finance privileges. Verify your identity before entering the system.",
+    "setupTitle": "Set up an authenticator app",
+    "setupBody": "Use Google Authenticator, Microsoft Authenticator, or another TOTP-compatible authenticator.",
+    "setupAction": "Set up authenticator",
+    "scanTitle": "Scan the QR code",
+    "scanBody": "Add this account to your authenticator app, then enter the six-digit code.",
+    "qrAlt": "QR code for two-step verification setup",
+    "secretLabel": "Manual setup key",
+    "codeLabel": "Verification code",
+    "codeHelp": "Enter the current six-digit code from your authenticator app.",
+    "verifyAction": "Verify and continue",
+    "working": "Verifying…",
+    "retry": "Try again",
+    "pendingSetup": "An earlier setup was not completed. It will be safely restarted.",
+    "factorReady": "Authenticator: {{name}}",
+    "authenticator": "Authenticator app",
+    "securityNote": "Keep this key in a secure place and never share it.",
+    "errors": {
+      "unavailable": "MFA settings could not be checked. Retry or contact the system administrator.",
+      "invalidCode": "The verification code is invalid or expired. Enter the current code and try again.",
+      "codeRequired": "Enter a valid six-digit code."
+    }
+  },
   "org": {
     "title": "Organisation",
     "syntheticBanner": "This list contains example data",
