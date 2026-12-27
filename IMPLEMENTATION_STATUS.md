@@ -1,13 +1,17 @@
-# Current release gate — 2026-12-27 (PR #18)
+# Current release gate — 2026-12-27 (main 0ff356c)
 
 - GitHub Pages is deployed at https://mostafaatteef-eng.github.io/alpha-scouts-os/.
-- Latest main deployment passed 59 Vitest files, 1,088 PGlite schema/RLS/business-rule checks, 40 application E2E tests, 81 layout E2E tests, and 4 post-deployment desktop/mobile smoke tests.
-- The production smoke tests verify public UI, Arabic RTL, responsive overflow, and anonymous route protection only.
-- PR #18 added a manually gated, production-blocked Supabase staging workflow and a six-persona Auth/RLS integration script.
-- **Hosted role-matrix verification remains pending** until a separate Supabase staging project and GitHub environment `supabase-staging` secrets are configured. The new workflow has not been executed.
-- Do not treat green PGlite checks or anonymous production smoke tests as proof that authenticated roles are isolated on the hosted Supabase project. Production schema and membership-sign-in activation remain separate release gates.
+- Latest main CI and deployment run: https://github.com/mostafaatteef-eng/alpha-scouts-os/actions/runs/52111616200.
+- Verified gates: 59 Vitest files / 441 tests; 1,088 PGlite schema/RLS/business-rule checks; 40 application E2E; 81 responsive-layout E2E; 4 production smoke tests (desktop and mobile).
+- PR #17 carries four-part Arabic and English member names through the member portal; PR #18 and #20 add the seven-identity / three-member / two-sector staging RLS matrix; PR #21 refreshes project records; PR #22 adds the production migration preview gate.
+- Staging matrix coverage: administrator, two unit leaders, section leader, member, guardian and finance. It checks unit isolation, section visibility without cross-sector access, self-scope and finance least privilege.
+- Hosted Supabase staging remains unverified. A separate staging project and the documented GitHub environment secrets are still required. The workflow has not been executed against hosted staging.
+- Production Supabase migrations and the membership-sign-in Edge Function remain inactive until a reviewed migration preview, explicit owner approval, migration apply and live authenticated verification are completed.
+- MFA is not yet wired into the authentication provider or route gate. The existing mfa_factors table is not evidence of an enforced Supabase Auth MFA policy.
+- A searchable audit-log screen and export workflow are not yet implemented. audit_events and its RLS/read policy exist in migrations, but no application screen is registered.
+- Backup/restore rehearsal, authenticated live role tests, and end-to-end parent portal verification remain open.
 
-See [docs/STAGING-TESTS.md](docs/STAGING-TESTS.md) and [TEST_REPORT.md](TEST_REPORT.md).
+See docs/STAGING-TESTS.md, docs/AUTH-ACTIVATION.md and TEST_REPORT.md.
 
 ---
 
