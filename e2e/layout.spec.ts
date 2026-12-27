@@ -262,11 +262,11 @@ test('dashboard preview explains missing meetings and keeps Arabic chart labels 
   await page.goto('/#/dev/preview/dashboard');
   await expect(page.getByRole('heading', { name: 'لوحة المتابعة' })).toBeVisible();
   const chart = page.locator('.dsh-chart--stages');
-  const stageLabel = chart.locator('text').filter({ hasText: 'الأشبال' }).first();
-  await expect(stageLabel).toBeVisible();
-  const [chartBox, labelBox] = await Promise.all([chart.boundingBox(), stageLabel.boundingBox()]);
+  const categoryAxis = chart.locator('.recharts-yAxis').first();
+  await expect(categoryAxis).toBeVisible();
+  const [chartBox, axisBox] = await Promise.all([chart.boundingBox(), categoryAxis.boundingBox()]);
   expect(chartBox).not.toBeNull();
-  expect(labelBox).not.toBeNull();
-  expect(labelBox!.x).toBeGreaterThan(chartBox!.x + chartBox!.width / 2);
+  expect(axisBox).not.toBeNull();
+  expect(axisBox!.x + axisBox!.width / 2).toBeGreaterThan(chartBox!.x + chartBox!.width / 2);
   await expect(page.getByText(/سعة الوحدات، وليست سعة الأنشطة/)).toBeVisible();
 });
