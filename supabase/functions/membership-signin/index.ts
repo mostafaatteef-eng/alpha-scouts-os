@@ -61,25 +61,38 @@ Deno.serve(async (request: Request) => {
   }
 
   const userId = resolved as string | null;
+
+  // 1b. Not a membership number: the same field accepts the login code an administrator generated for a staff
+  //     account (0171). It is resolved with the service role exactly like a membership number, so the browser still
+  //     cannot ask whether a code exists, and a wrong code is answered with the same generic 401.
+  //     `app.resolve_code_login` records its own attempt (succeeded or not), so the unknown-code branch must not
+  //     record a second one: two rows per typo would spend a legitimate user's attempt budget twice as fast.
+  let email: string | null = null;
   if (!userId) {
-    await admin.rpc('record_login_attempt', {
-      p_identifier: membershipNumber,
+    const { data: codeEmail, error: codeError } = await admin.rpc('resolve_code_login', {
+      p_code: membershipNumber,
       p_ip: ip,
-      p_succeeded: false,
     });
-    return json(GENERIC, 401);
+    if (codeError) {
+      console.error('membership-signin: code resolve failed', codeError.message);
+      return json({ error: 'server_error' }, 500);
+    }
+    if (!codeEmail) return json(GENERIC, 401);
+    email = codeEmail as string;
   }
 
   // 2. The password is verified by GoTrue; this function never sees a hash.
-  const { data: userData, error: userError } = await admin.auth.admin.getUserById(userId);
-  const email = userData?.user?.email;
-  if (userError || !email) {
-    await admin.rpc('record_login_attempt', {
-      p_identifier: membershipNumber,
-      p_ip: ip,
-      p_succeeded: false,
-    });
-    return json(GENERIC, 401);
+  if (userId) {
+    const { data: userData, error: userError } = await admin.auth.admin.getUserById(userId);
+    email = userData?.user?.email ?? null;
+    if (userError || !email) {
+      await admin.rpc('record_login_attempt', {
+        p_identifier: membershipNumber,
+        p_ip: ip,
+        p_succeeded: false,
+      });
+      return json(GENERIC, 401);
+    }
   }
 
   const tokenResponse = await fetch(`${url}/auth/v1/token?grant_type=password`, {
