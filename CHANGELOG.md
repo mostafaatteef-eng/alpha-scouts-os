@@ -1,5 +1,27 @@
 # CHANGELOG.md — ALPHA SCOUTS OS (ASOS)
 
+## 2026-12-27 — a direct grant on a unit opens the registry (0074)
+
+- **The gap:** `app.can_access_member` asks about **appointment**, not permission — `is_admin`, the member's own
+  account, `can_access_unit` (any `user_roles` row at that unit, or an active `leadership_positions` row), or a guardian
+  link. It never looks at a permission code, a scope or an override. `app.search_members` (0066) added `members.view`,
+  but its expansion kept only `array['role']` sources, so a `permission_overrides` row granting `members.view` on a unit
+  reached nothing: an account holding exactly that saw zero members of a unit it may read.
+- **The rule now:** a role grant **or a direct grant to the person** on a scope that covers the member's unit opens the
+  registry. An override is a grant an administrator makes on the permissions screen, and a permission shown there that
+  does nothing is the screen lying to them — worse than a refusal, because it is silent.
+- **A delegation still does not open the registry.** Lent authority must not hand someone a roster of other people's
+  children. The two rules are independent and both are checked.
+- One definition: `app.member_registry_units()` is what opens the registry, and the search and the count both read it,
+  so the page and its total cannot disagree.
+- The harness proves all four cases: an override on the member's unit shows that member, an override on another unit
+  shows nothing of the first, a delegation shows only the guardian's own child, and an account with no grant and no
+  appointment reads nothing.
+- **Two sentences that were not true on the store:** a reader (`inventory.view` only) was told «مش مسموح لك تشوف
+  المخزن» while the store was on screen — it now says «مش مسموح لك تحرّك المخزن», a new key, and `inventory.states
+  .forbidden` is untouched. And an item that is not in the store came back as «قراءة المخزن فشلت» — the `22023`
+  `item_not_found` is now its own answer («الصنف مش موجود») with the way back to the picker.
+
 ## 2026-12-27 — the store answers for itself (0067)
 
 - **The move screen asked for a permission nobody holds.** `inventory_move` (0063:552) accepts `inventory.update` or

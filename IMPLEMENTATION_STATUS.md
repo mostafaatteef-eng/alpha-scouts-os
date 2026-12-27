@@ -18,8 +18,8 @@ and 97 checks against a tree holding 45 and 396).
 
 | Fact | Value | Where it comes from |
 |---|---|---|
-| Migrations | **67** (`0001` … `0067`) | `ls supabase/migrations` |
-| Database checks | **723 passed, 0 failed** | `node db/scripts/verify-schema.mjs` |
+| Migrations | **68** (`0001` … `0074`; 0068–0073 reserved for M04, M10, M16) | `ls supabase/migrations` |
+| Database checks | **730 passed, 0 failed** | `node db/scripts/verify-schema.mjs` |
 | Unit tests (Vitest) | **278 passed, 0 failed**, 36 files | `npx vitest run` |
 | Type check | **0 errors**, application and functions | `tsc -p tsconfig.json --noEmit`, `tsc -p tsconfig.functions.json` |
 | Production build | clean; bundle credential guard clean | `npm run verify` |
@@ -28,7 +28,7 @@ and 97 checks against a tree holding 45 and 396).
 | End-to-end specs | **1** file, run in two projects (desktop 1440, mobile 390) | `e2e/app.spec.ts`, `playwright.config.ts` |
 | Commits | 73 | `git rev-list --count HEAD` |
 
-The last full gate in this repository: **green** — 723 DB checks, 278 unit tests, build, seed checks, the bundle
+The last full gate in this repository: **green** — 730 DB checks, 278 unit tests, build, seed checks, the bundle
 guard, and the browser suite (`npm run verify:full`: 32/32 Playwright tests on desktop 1440 and mobile 390), all
 passing in one run.
 

@@ -3660,6 +3660,35 @@ const storeEditorMove = await asUser(storeEditor, async () => {
 check('store: the same account can record a supply without any appointment',
   typeof storeEditorMove === 'number' || storeEditorMove === 'moved', JSON.stringify(storeEditorMove));
 
+// ---------------------------------------------------------------- a direct grant on a unit counts (0074)
+const overrideA = await makeUser('override.a@asos.test');
+await q(`insert into permission_overrides (user_id,permission_code,effect,scope_type,scope_id,reason)
+  values ($1,'members.view','allow','unit',$2,'covering the unit')`, [overrideA, uA]);
+const overrideB = await makeUser('override.b@asos.test');
+await q(`insert into permission_overrides (user_id,permission_code,effect,scope_type,scope_id,reason)
+  values ($1,'members.view','allow','unit',$2,'a different unit')`, [overrideB, uB]);
+
+const registryUnitsOf = (user) => asUser(user, async () =>
+  (await q(`select unit_id from app.member_registry_units()`)).map((row) => row.unit_id));
+
+check('members: an override on a unit reaches that unit', (await registryUnitsOf(overrideA)).includes(uA));
+check('members: and not another unit', !(await registryUnitsOf(overrideA)).includes(uB));
+
+const overrideRegistry = await registryOf(overrideA);
+check('members: an override on the member\'s unit shows that member',
+  overrideRegistry.rows.includes('S-001') && !overrideRegistry.rows.includes('S-002'),
+  JSON.stringify(overrideRegistry.rows));
+check('members: the count agrees with the page for an override',
+  overrideRegistry.total === overrideRegistry.rows.length, `${overrideRegistry.total} vs ${overrideRegistry.rows.length}`);
+
+const otherUnitRegistry = await registryOf(overrideB);
+check('members: an override on a different unit shows nothing of the first',
+  otherUnitRegistry.rows.includes('S-002') && !otherUnitRegistry.rows.includes('S-001'),
+  JSON.stringify(otherUnitRegistry.rows));
+
+const noGrantRegistry = await asUser(finance, async () => (await q(`select public.count_members($1) as n`, [org]))[0].n);
+check('members: an account with no grant and no appointment still reads nothing', noGrantRegistry === 0, `${noGrantRegistry} rows`);
+
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {
   console.log('\nFailures:');

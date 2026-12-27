@@ -1971,7 +1971,8 @@
       "not_configured": "This build is not connected to a database.",
       "notConfiguredHint": "This screen needs a database and a session.",
       "error": "Reading the store failed.",
-      "goToSignIn": "Sign in"
+      "goToSignIn": "Sign in",
+      "cannotMove": "You are not allowed to move stock."
     },
     "subtitle": "What the organisation owns, and every movement that explains the count.",
     "title": "Inventory & uniform store",

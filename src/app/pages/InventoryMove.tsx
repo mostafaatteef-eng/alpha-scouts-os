@@ -270,7 +270,7 @@ export function InventoryMove() {
         </p>
       )}
 
-      {!canMove && <p className="iv-problem">{item.archived ? t('inventory.archivedNoMove') : t('inventory.states.forbidden')}</p>}
+      {!canMove && <p className="iv-problem">{item.archived ? t('inventory.archivedNoMove') : t('inventory.states.cannotMove')}</p>}
 
       {canMove && (
         <section className="iv-card">

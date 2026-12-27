@@ -281,9 +281,17 @@ export class SupabaseInventoryRepository implements InventoryRepository {
     const context = await this.organization();
     if (!context.ok) return failure<ItemDetail>(context.reason);
     const { data, error } = await context.db.rpc('inventory_item_detail', { p_item: itemId });
-    if (error) return failure<ItemDetail>(error.code === '42501' ? 'forbidden' : 'error');
+    if (error) {
+      if (error.code === '42501') return failure<ItemDetail>('forbidden');
+      // `item_not_found` (0063) is a 22023, and it is not a failed read: the store answered, and the answer is that
+      // there is no such item. Telling the person "the read failed" sends them looking in the wrong place.
+      if (error.code === '22023') {
+        return { ok: false, reason: 'error', messageKey: 'inventory.problem.item_not_found' };
+      }
+      return failure<ItemDetail>('error');
+    }
     const body = (data ?? {}) as { item?: ItemRowWire; movements?: Record<string, unknown>[] };
-    if (!body.item) return failure<ItemDetail>('error');
+    if (!body.item) return { ok: false, reason: 'error', messageKey: 'inventory.problem.item_not_found' };
     return {
       ok: true,
       data: {

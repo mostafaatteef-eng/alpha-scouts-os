@@ -1328,10 +1328,12 @@ administrator (`inventory.manage` is in the catalogue but granted to no role —
 | A draft activity and another unit's activity never reach the member's list | PASS |
 | A permission held for the whole organisation, a section or one unit expands to those units (0066) | PASS (5 checks) |
 | A role-held `members.view` opens the registry for its scope; a **delegated** one does not | PASS |
+| A direct grant (`permission_overrides`) on the member's unit opens it; on another unit it does not | PASS (0074) |
+| An account with no grant and no appointment reads nothing | PASS |
 | The member portal's three screens and their empty, refused and unknown-rate states | PASS (10 unit tests) |
 | The store answers what the caller may do; `update` without `manage` is enough to move stock | PASS (0067) |
 | A quantity placeholder other than `{{count}}` fails the i18n guard | PASS (`counter-plurals`) |
 
-Totals: **723 DB checks passed, 0 failed**; Vitest 278/278, 36 files; tsc 0 errors (application and functions); build
+Totals: **730 DB checks passed, 0 failed**; Vitest 278/278, 36 files; tsc 0 errors (application and functions); build
 clean; bundle guard clean; seed checks pass; whitespace clean (331 files); `npx playwright test` 32 passed, 0 failed;
 `check-docs` 68/68.
