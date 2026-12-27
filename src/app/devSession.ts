@@ -34,6 +34,23 @@ const STUB: AuthProvider = {
   async getSession() {
     return SESSION;
   },
+  async requiresMfa() {
+    return false;
+  },
+  async getMfaStatus() {
+    return { currentLevel: 'aal2', nextLevel: 'aal2', factors: [] };
+  },
+  async enrollMfa() {
+    throw new Error('MFA is disabled in the development-only synthetic session');
+  },
+  async challengeMfa() {
+    throw new Error('MFA is disabled in the development-only synthetic session');
+  },
+  async verifyMfa() {
+    return { ok: false, reason: 'provider_error', messageKey: 'mfa.errors.invalidCode' };
+  },
+  async removeMfaFactor() {},
+
   onSessionChange() {
     return () => {};
   },
