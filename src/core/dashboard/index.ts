@@ -41,6 +41,14 @@ const attendanceSchema = z.object({
   row.eligibleCount === row.presentCount + row.lateCount + row.absentCount + row.excusedCount + row.unrecordedCount &&
   (row.eligibleCount === 0 ? row.ratePercent === null : row.ratePercent === Math.round(100 * row.attendedCount / row.eligibleCount)));
 
+const emptyAttendance = {
+  periodWeeks: 12 as const, meetingsCount: 0, membersTracked: 0, eligibleCount: 0, attendedCount: 0,
+  presentCount: 0, lateCount: 0, absentCount: 0, excusedCount: 0, unrecordedCount: 0,
+  ratePercent: null, weekly: [],
+};
+const emptyActivityTotals = { registered: 0, registeredWithCapacity: 0, capacity: 0, capacityActivities: 0 };
+const emptyTasks = { open: 0, overdue: 0, totalVisible: 0 };
+
 const summarySchema = z.object({
   memberTotal: count,
   activeTotal: count,
@@ -52,10 +60,16 @@ const summarySchema = z.object({
     capacity: count.nullable(), registered: count,
   })).max(5),
   draftTotal: count,
-  activityTotals: z.object({ registered: count, registeredWithCapacity: count, capacity: count, capacityActivities: count }),
-  attendance: attendanceSchema,
-  tasks: z.object({ open: count, overdue: count, totalVisible: count }).refine(row => row.overdue <= row.open && row.open <= row.totalVisible),
-}).refine(s => s.activeTotal <= s.memberTotal &&
+  activityTotals: z.object({ registered: count, registeredWithCapacity: count, capacity: count, capacityActivities: count }).optional(),
+  attendance: attendanceSchema.optional(),
+  tasks: z.object({ open: count, overdue: count, totalVisible: count }).refine(row => row.overdue <= row.open && row.open <= row.totalVisible).optional(),
+}).transform(s => ({
+  ...s,
+  analyticsAvailable: Boolean(s.activityTotals && s.attendance && s.tasks),
+  activityTotals: s.activityTotals ?? emptyActivityTotals,
+  attendance: s.attendance ?? emptyAttendance,
+  tasks: s.tasks ?? emptyTasks,
+})).refine(s => s.activeTotal <= s.memberTotal &&
   s.stages.reduce((n, stage) => n + stage.count, 0) === s.activeTotal &&
   s.upcoming.length === Math.min(s.upcomingTotal, 5) &&
   s.activityTotals.registered >= s.upcoming.reduce((n, activity) => n + activity.registered, 0) &&
