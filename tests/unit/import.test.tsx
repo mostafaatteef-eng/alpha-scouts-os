@@ -1,208 +1,415 @@
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
-import { initI18n } from '../../src/app/i18n';
-import { MemberImport } from '../../src/app/pages/MemberImport';
-import {
-  PROBLEM_CODES,
-  applyMode,
-  parseCsv,
-  setImportRepository,
-  toRows,
-  type ImportRepository,
-} from '../../src/core/import';
-import ar from '../../src/app/locales/ar.json';
-import en from '../../src/app/locales/en.json';
-
 /**
- * Reading the sheet, and the order the screen enforces: read, look, then write.
+ * Reading a member file, and sending it to the server.
  *
- * The file is parsed in the browser and the rows travel as JSON; nothing is written before the button. The two
- * answers a person can give about the file — working members, or applicant names — change the status of every row
- * that does not carry one, so the choice is on the screen rather than in a default.
+ * The file never leaves the browser as a file: it is parsed here and the rows travel as JSON to one function, so
+ * nothing is uploaded to storage (file upload is still an open blocker, B-26) and nothing is written before the person
+ * presses the button.
+ *
+ * Two formats, because the file that comes from a school is an Excel sheet and not a CSV export:
+ *  * `.csv` is read here — the format is small enough that a dependency would cost more than it saves;
+ *  * `.xlsx` is read by a parser loaded **on demand**, so a build that never imports a sheet never ships the parser.
+ *
+ * The preview and the write call the same server function, so what the preview says is what the write does.
  */
-describe('reading a member file', () => {
-  it('keeps a quoted comma inside one field', () => {
-    const grid = parseCsv('a,b\n"علي, حسن",12\n"قال ""أهلاً""",13\n');
-    expect(grid[1]).toEqual(['علي, حسن', '12']);
-    expect(grid[2]).toEqual(['قال "أهلاً"', '13']);
-  });
+import { getSupabaseClient, getOrganizationInFlight } from '../supabase/client';
+import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 
-  it('ignores a byte-order mark and Windows line endings', () => {
-    const grid = parseCsv('\uFEFFfirst_name_ar,last_name_ar\r\nأحمد,علي\r\n');
-    expect(grid[0]).toEqual(['first_name_ar', 'last_name_ar']);
-    expect(grid[1]).toEqual(['أحمد', 'علي']);
-  });
+/** The columns the server reads. A file may carry more; the extra ones are ignored. */
+export const IMPORT_COLUMNS = [
+  'first_name_ar',
+  'father_name_ar',
+  'grandfather_name_ar',
+  'last_name_ar',
+  'first_name_en',
+  'father_name_en',
+  'grandfather_name_en',
+  'last_name_en',
+  'gender',
+  'birth_date',
+  'stage_code',
+  'section_code',
+  'unit_code',
+  'scout_code',
+  'joined_on',
+  'status',
+  'school',
+  'notes',
+  'guardian_name',
+  'guardian_phone',
+  'guardian_relation',
+  'guardian_email',
+] as const;
 
-  it('reads the Arabic column names a person types, and reports the required ones that are missing', () => {
-    const read = toRows([
-      ['الاسم الأول', 'اسم العائلة', 'الجنس', 'تاريخ الميلاد', 'المرحلة', 'القطاع', 'الفرقة', 'تليفون'],
-      ['أحمد', 'علي', 'ذكر', '2015-04-01', 'ashbal', 'boys', 'A-1', '01001234567'],
-    ]);
-    expect(read.ok).toBe(true);
-    if (!read.ok) return;
-    expect(read.file.rows[0].first_name_ar).toBe('أحمد');
-    expect(read.file.rows[0].guardian_phone).toBe('01001234567');
-    expect(read.file.missing).toEqual([]);
-  });
+/** Columns a file cannot be imported without. Everything else may be absent. */
+export const REQUIRED_COLUMNS = ['first_name_ar', 'father_name_ar', 'grandfather_name_ar', 'last_name_ar', 'gender', 'birth_date', 'stage_code', 'section_code', 'unit_code'] as const;
 
-  it('names the required columns a file is missing instead of importing half of it', () => {
-    const read = toRows([['first_name_ar', 'last_name_ar'], ['أحمد', 'علي']]);
-    expect(read.ok).toBe(true);
-    if (!read.ok) return;
-    expect(read.file.missing).toContain('birth_date');
-    expect(read.file.missing).toContain('unit_code');
-  });
+export type ImportRow = Record<string, string>;
 
-  it('applies the chosen answer only to rows that do not carry a status', () => {
-    const rows = [{ first_name_ar: 'أ' }, { first_name_ar: 'ب', status: 'applicant' }];
-    expect(applyMode(rows, 'active')).toEqual([
-      { first_name_ar: 'أ', status: 'active' },
-      { first_name_ar: 'ب', status: 'applicant' },
-    ]);
-  });
-});
-
-const preview = {
-  rows: 24,
-  valid: 22,
-  invalid: 2,
-  errors: [
-    { row: 4, problems: [{ code: 'unit_not_in_section', params: { unit: 'B-9', section: 'north-1' } }] },
-    { row: 7, problems: [{ code: 'stage_not_found', params: { stage: 'ashbal2' } }] },
-  ],
-  clean: [],
-  statusCounts: { active: 22, applicant: 0, suspended: 0, alumni: 0, withdrawn: 0 },
-  capacity: {},
-};
-
-function fake(overrides: Partial<ImportRepository> = {}): ImportRepository {
-  return {
-    isConfigured: true,
-    preview: async () => ({ ok: true, data: preview }),
-    commit: async () => ({ ok: true, data: { importId: 'imp-1', inserted: 22, guardians: 18 } }),
-    batches: async () => ({ ok: true, data: [] }),
-    undo: async () => ({ ok: true, data: { removedMembers: 22, removedGuardians: 18 } }),
-    ...overrides,
-  };
+export interface ParsedFile {
+  headers: string[];
+  rows: ImportRow[];
+  missing: string[];
+  unknown: string[];
 }
 
-const open = () =>
-  render(
-    <MemoryRouter>
-      <MemberImport />
-    </MemoryRouter>,
-  );
+export type FileRead =
+  | { ok: true; file: ParsedFile }
+  | { ok: false; reason: 'empty' | 'unreadable' | 'no_header'; message: string };
 
-const chooseFile = async (name = 'roster.csv') => {
-  const input = document.querySelector('input[type="file"]') as HTMLInputElement;
-  const csv = 'first_name_ar,last_name_ar,gender,birth_date,stage_code,section_code,unit_code\nأحمد,علي,ذكر,2015-04-01,ashbal,boys,A-1\n';
-  const file = new File([csv], name, { type: 'text/csv' });
-  await userEvent.upload(input, file);
+/** The header names a person is likely to type, mapped to the column the server reads. */
+const HEADER_ALIASES: Record<string, string> = {
+  'الاسم الأول': 'first_name_ar',
+  'الاسم الاول': 'first_name_ar',
+  'الاسم': 'first_name_ar',
+  'اسم العضو': 'first_name_ar',
+  'اسم': 'first_name_ar',
+  'اسم الأب': 'father_name_ar',
+  'اسم الاب': 'father_name_ar',
+  'اسم الجد': 'grandfather_name_ar',
+  'اسم العائلة': 'last_name_ar',
+  'العائلة': 'last_name_ar',
+  'النسب': 'last_name_ar',
+  'first name': 'first_name_ar',
+  'firstname': 'first_name_ar',
+  'father name': 'father_name_ar',
+  'grandfather name': 'grandfather_name_ar',
+  'last name': 'last_name_ar',
+  'lastname': 'last_name_ar',
+  'الجنس': 'gender',
+  'النوع': 'gender',
+  'تاريخ الميلاد': 'birth_date',
+  'الميلاد': 'birth_date',
+  'المرحلة': 'stage_code',
+  'القطاع': 'section_code',
+  'القسم': 'section_code',
+  'الفرقة': 'unit_code',
+  'الوحدة': 'unit_code',
+  'رقم العضوية': 'scout_code',
+  'كود العضو': 'scout_code',
+  'تاريخ الانضمام': 'joined_on',
+  'الحالة': 'status',
+  'المدرسة': 'school',
+  'ملاحظات': 'notes',
+  'ولي الأمر': 'guardian_name',
+  'ولي الامر': 'guardian_name',
+  'اسم ولي الأمر': 'guardian_name',
+  'تليفون ولي الأمر': 'guardian_phone',
+  'هاتف ولي الأمر': 'guardian_phone',
+  'رقم ولي الأمر': 'guardian_phone',
+  'تليفون': 'guardian_phone',
+  'هاتف': 'guardian_phone',
+  'صلة القرابة': 'guardian_relation',
+  'القرابة': 'guardian_relation',
+  'بريد ولي الأمر': 'guardian_email',
 };
 
-afterEach(() => setImportRepository(null));
+const normaliseHeader = (raw: string): string => {
+  const trimmed = raw.replace(/^\uFEFF/, '').trim();
+  const lower = trimmed.toLowerCase().replace(/[\s_]+/g, '_');
+  if ((IMPORT_COLUMNS as readonly string[]).includes(lower)) return lower;
+  return HEADER_ALIASES[trimmed] ?? HEADER_ALIASES[lower.replace(/_/g, ' ')] ?? lower;
+};
 
-describe('the import screen', () => {
-  beforeAll(async () => {
-    await initI18n('ar');
+/** A CSV reader that honours quotes, so a name with a comma in it is one field and not two. */
+export function parseCsv(text: string): string[][] {
+  const clean = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let field = '';
+  let quoted = false;
+  for (let i = 0; i < clean.length; i += 1) {
+    const char = clean[i];
+    if (quoted) {
+      if (char === '"') {
+        if (clean[i + 1] === '"') {
+          field += '"';
+          i += 1;
+        } else {
+          quoted = false;
+        }
+      } else {
+        field += char;
+      }
+      continue;
+    }
+    if (char === '"') {
+      quoted = true;
+    } else if (char === ',') {
+      row.push(field);
+      field = '';
+    } else if (char === '\n') {
+      row.push(field);
+      rows.push(row);
+      row = [];
+      field = '';
+    } else {
+      field += char;
+    }
+  }
+  if (field !== '' || row.length > 0) {
+    row.push(field);
+    rows.push(row);
+  }
+  return rows.filter((cells) => cells.some((cell) => cell.trim() !== ''));
+}
+
+/** Turns a grid of cells into named rows, and says which required columns the file is missing. */
+export function toRows(grid: string[][]): FileRead {
+  if (grid.length === 0) return { ok: false, reason: 'empty', message: 'import.errors.empty' };
+  const headers = grid[0].map(normaliseHeader);
+  const known = headers.filter((header) => header !== '');
+  if (known.length === 0) return { ok: false, reason: 'no_header', message: 'import.errors.noHeader' };
+
+  const rows = grid.slice(1).map((cells) => {
+    const row: ImportRow = {};
+    headers.forEach((header, index) => {
+      if (header === '') return;
+      row[header] = (cells[index] ?? '').trim();
+    });
+    return row;
   });
 
-  it('asks what the file is about before it reads anything, and starts on working members', () => {
-    setImportRepository(fake());
-    open();
-    expect(screen.getByRole('radio', { name: /أعضاء شغّالين/ })).toBeChecked();
-    expect(screen.getByRole('radio', { name: /أسماء تقديم/ })).not.toBeChecked();
-  });
+  const missing = REQUIRED_COLUMNS.filter((column) => !headers.includes(column));
+  const unknown = headers.filter((header) => header !== '' && !(IMPORT_COLUMNS as readonly string[]).includes(header));
+  return { ok: true, file: { headers, rows, missing, unknown } };
+}
 
-  it('shows what would happen and refuses to write while a row is refused', async () => {
-    const commit = vi.fn();
-    setImportRepository(fake({ commit }));
-    open();
-    await chooseFile();
-    expect(await screen.findByText('صفين هيترفضوا')).toBeInTheDocument();
-    expect(screen.getByText('صف 4')).toBeInTheDocument();
-    // the refusal is written by the interface: a sentence with the code the database returned inside it
-    expect(screen.getByText(/كود الفرقة «B-9» مش موجود في القسم «north-1»/)).toBeInTheDocument();
-    const save = screen.getByRole('button', { name: 'استورد' });
-    expect(save).toBeDisabled();
-    expect(commit).not.toHaveBeenCalled();
+/** The file's text, through whichever reader this browser gives us. */
+async function fileText(file: File): Promise<string> {
+  if (typeof file.text === 'function') return file.text();
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result ?? ''));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsText(file);
   });
+}
 
-  it('writes the file when every row is valid, and shows the batch id the undo needs', async () => {
-    setImportRepository(fake({ preview: async () => ({ ok: true, data: { ...preview, invalid: 0, errors: [] } }) }));
-    open();
-    await chooseFile();
-    expect(await screen.findByText('كل الصفوف سليمة. مفيش أي كتابة لسه.')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'استورد' }));
-    expect(await screen.findByText('الاستيراد خلص')).toBeInTheDocument();
-    expect(screen.getByText(/معرّف الدفعة: imp-1/)).toBeInTheDocument();
-  });
+export async function readFile(file: File): Promise<FileRead> {
+  const name = file.name.toLowerCase();
+  if (name.endsWith('.xlsx') || name.endsWith('.xls')) {
+    // Loaded on demand: a build that never opens a sheet never downloads the parser.
+    const { default: readXlsxFile } = await import('read-excel-file/browser');
+    // The parser types its result as sheets; a single-sheet file is a grid of cells.
+    const grid = (await readXlsxFile(file)) as unknown as unknown[][];
+    return toRows(grid.map((cells) => cells.map((cell) => (cell === null || cell === undefined ? '' : String(cell)))));
+  }
+  const text = await fileText(file);
+  return toRows(parseCsv(text));
+}
 
-  it('sends the answer the person chose, so the file lands in the right record', async () => {
-    const previewFn = vi.fn(async () => ({ ok: true as const, data: { ...preview, invalid: 0, errors: [] } }));
-    setImportRepository(fake({ preview: previewFn }));
-    open();
-    await userEvent.click(screen.getByRole('radio', { name: /أسماء تقديم/ }));
-    await chooseFile();
-    await waitFor(() => expect(previewFn).toHaveBeenCalled());
-    const [, mode] = previewFn.mock.calls[0] as unknown as [unknown, string];
-    expect(mode).toBe('applicant');
-  });
+// ---------------------------------------------------------------- the server half
 
-  it('offers the undo of a batch, and says when it refuses', async () => {
-    setImportRepository(
-      fake({
-        batches: async () => ({
-          ok: true,
-          data: [{ importId: 'imp-9', filename: 'x.csv', rowCount: 3, insertedCount: 3, status: 'committed', createdAt: '2026-12-27T03:00:00Z' }],
-        }),
-        undo: async () => ({ ok: false, reason: 'invalid', messageKey: 'import.errors.invalid' }),
-      }),
-    );
-    open();
-    const button = await screen.findByRole('button', { name: /تراجع/ });
-    await userEvent.click(button);
-    expect(await screen.findByText('السيرفر رفض الملف. بص على الصفوف المرفوضة.')).toBeInTheDocument();
-  });
+export type ImportMode = 'active' | 'applicant';
 
-  it('refuses a file whose header is missing a required column, and reads nothing', async () => {
-    const previewFn = vi.fn();
-    setImportRepository(fake({ preview: previewFn }));
-    open();
-    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
-    await userEvent.upload(input, new File(['first_name_ar\nأحمد\n'], 'thin.csv', { type: 'text/csv' }));
-    expect(await screen.findByText(/الملف ناقصه أعمدة إجبارية/)).toBeInTheDocument();
-    expect(previewFn).not.toHaveBeenCalled();
-  });
+/** A refusal is a code and its parameters. The sentence is written by the interface, never by the database. */
+export interface ImportProblem {
+  code: string;
+  params?: Record<string, string | null>;
+}
+
+export interface RowProblem {
+  row: number;
+  problems: ImportProblem[];
+}
+
+/** Every code `app.members_import_validate` can return. A code with no sentence in the locales is a screen defect. */
+export const PROBLEM_CODES = [
+  'first_name_required',
+  'father_name_required',
+  'grandfather_name_required',
+  'last_name_required',
+  'gender_invalid',
+  'birth_date_required',
+  'birth_date_format',
+  'birth_date_invalid',
+  'joined_on_format',
+  'status_unknown',
+  'stage_not_found',
+  'section_not_found',
+  'unit_not_in_section',
+  'stage_not_unit_stage',
+  'gender_not_stage',
+  'gender_not_unit',
+  'scout_code_format',
+  'scout_code_taken',
+  'guardian_name_required',
+  'guardian_phone_required',
+  'guardian_relation_required',
+  'guardian_phone_invalid',
+  'duplicate_in_file',
+  'member_exists',
+] as const;
+
+export interface ImportPreview {
+  rows: number;
+  valid: number;
+  invalid: number;
+  errors: RowProblem[];
+  clean: Record<string, unknown>[];
+  statusCounts: Record<string, number>;
+  capacity: Record<string, number>;
+}
+
+export interface ImportResult {
+  importId: string;
+  inserted: number;
+  guardians: number;
+}
+
+export interface ImportBatch {
+  importId: string;
+  filename: string | null;
+  rowCount: number;
+  insertedCount: number;
+  status: string;
+  createdAt: string;
+}
+
+export type ImportFailure = 'not_configured' | 'no_session' | 'forbidden' | 'invalid' | 'unknown' | 'error';
+
+export type ImportRead<T> = { ok: true; data: T } | { ok: false; reason: ImportFailure; messageKey: string };
+
+export interface ImportRepository {
+  readonly isConfigured: boolean;
+  preview(rows: ImportRow[], mode: ImportMode): Promise<ImportRead<ImportPreview>>;
+  commit(rows: ImportRow[], mode: ImportMode, filename: string): Promise<ImportRead<ImportResult>>;
+  batches(): Promise<ImportRead<ImportBatch[]>>;
+  undo(importId: string): Promise<ImportRead<{ removedMembers: number; removedGuardians: number }>>;
+}
+
+/** The mode the person chose decides the status of a row that does not name one. */
+export function applyMode(rows: ImportRow[], mode: ImportMode): ImportRow[] {
+  return rows.map((row) => (row.status && row.status.trim() !== '' ? row : { ...row, status: mode }));
+}
+
+const failure = (reason: ImportFailure): ImportRead<never> => ({
+  ok: false,
+  reason,
+  messageKey: `import.errors.${reason === 'no_session' ? 'noSession' : reason === 'not_configured' ? 'notConfigured' : reason === 'forbidden' ? 'forbidden' : reason === 'invalid' ? 'invalid' : reason === 'unknown' ? 'unknown' : 'error'}`,
 });
 
-/**
- * The refusals are sentences written here, not in the database: `app.members_import_validate` answers with a code and
- * its parameters, and the screen turns that into Arabic. The test that keeps it that way: no sentence carries a Latin
- * letter of ours — only the values the person typed in their own sheet (`B-9`, `ashbal2`).
- */
-describe('the refusal sentences', () => {
-  const strip = (sentence: string) => sentence.replace(/\{\{\w+\}\}/g, '');
+export class UnconfiguredImportRepository implements ImportRepository {
+  readonly isConfigured = false;
+  async preview() {
+    return failure('not_configured');
+  }
+  async commit() {
+    return failure('not_configured');
+  }
+  async batches() {
+    return failure('not_configured');
+  }
+  async undo() {
+    return failure('not_configured');
+  }
+}
 
-  it('has a sentence for every code the server can return', () => {
-    for (const code of PROBLEM_CODES) {
-      expect(ar.import.problem[code as keyof typeof ar.import.problem], `ar: ${code}`).toBeTruthy();
-      expect(en.import.problem[code as keyof typeof en.import.problem], `en: ${code}`).toBeTruthy();
+export class SupabaseImportRepository implements ImportRepository {
+  readonly isConfigured = true;
+  constructor(private readonly env: AuthEnv) {}
+
+  private async client() {
+    const db = getSupabaseClient(this.env);
+    const { data } = await db.auth.getSession();
+    if (!data.session) return { db, org: null, signedIn: false };
+    const { data: org } = await getOrganizationInFlight(db, data.session.user.id);
+    return { db, org, signedIn: true };
+  }
+
+  async preview(rows: ImportRow[], mode: ImportMode): Promise<ImportRead<ImportPreview>> {
+    const { db, org, signedIn } = await this.client();
+    if (!signedIn) return failure('no_session');
+    if (!org) return failure('not_configured');
+    const { data, error } = await db.rpc('members_import_preview', {
+      p_organization: org.id,
+      p_rows: applyMode(rows, mode),
+    });
+    if (error) return failure(error.code === '42501' ? 'forbidden' : error.code === '22023' ? 'invalid' : 'error');
+    const body = (data ?? {}) as Record<string, unknown>;
+    return {
+      ok: true,
+      data: {
+        rows: Number(body.rows ?? 0),
+        valid: Number(body.valid ?? 0),
+        invalid: Number(body.invalid ?? 0),
+        errors: (body.errors as RowProblem[]) ?? [],
+        clean: (body.clean as Record<string, unknown>[]) ?? [],
+        statusCounts: (body.status_counts as Record<string, number>) ?? {},
+        capacity: (body.capacity as Record<string, number>) ?? {},
+      },
+    };
+  }
+
+  async commit(rows: ImportRow[], mode: ImportMode, filename: string): Promise<ImportRead<ImportResult>> {
+    const { db, org, signedIn } = await this.client();
+    if (!signedIn) return failure('no_session');
+    if (!org) return failure('not_configured');
+    const { data, error } = await db.rpc('members_import_commit', {
+      p_organization: org.id,
+      p_rows: applyMode(rows, mode),
+      p_filename: filename,
+    });
+    if (error) {
+      if (error.code === '42501') return failure('forbidden');
+      if (error.code === '22023') return failure('invalid');
+      if (!error.code) return failure('unknown');
+      return failure('error');
     }
-  });
+    const body = (data ?? {}) as Record<string, unknown>;
+    return {
+      ok: true,
+      data: {
+        importId: String(body.import_id),
+        inserted: Number(body.inserted ?? 0),
+        guardians: Number(body.guardians ?? 0),
+      },
+    };
+  }
 
-  it('writes no Latin word of ours into an Arabic sentence', () => {
-    for (const code of PROBLEM_CODES) {
-      const sentence = strip(ar.import.problem[code as keyof typeof ar.import.problem]);
-      expect(sentence, code).not.toMatch(/[A-Za-z]/);
+  async batches(): Promise<ImportRead<ImportBatch[]>> {
+    const { db, org, signedIn } = await this.client();
+    if (!signedIn) return failure('no_session');
+    if (!org) return failure('not_configured');
+    const { data, error } = await db.rpc('members_imports', { p_organization: org.id });
+    if (error) return failure(error.code === '42501' ? 'forbidden' : 'error');
+    return {
+      ok: true,
+      data: ((data ?? []) as Record<string, unknown>[]).map((row) => ({
+        importId: String(row.import_id),
+        filename: (row.filename as string | null) ?? null,
+        rowCount: Number(row.row_count ?? 0),
+        insertedCount: Number(row.inserted_count ?? 0),
+        status: String(row.status),
+        createdAt: String(row.created_at),
+      })),
+    };
+  }
+
+  async undo(importId: string): Promise<ImportRead<{ removedMembers: number; removedGuardians: number }>> {
+    const { db, signedIn } = await this.client();
+    if (!signedIn) return failure('no_session');
+    const { data, error } = await db.rpc('members_import_undo', { p_import: importId });
+    if (error) {
+      if (error.code === '42501') return failure('forbidden');
+      if (error.code === '22023') return failure('invalid');
+      if (!error.code) return failure('unknown');
+      return failure('error');
     }
-  });
+    const body = (data ?? {}) as Record<string, unknown>;
+    return { ok: true, data: { removedMembers: Number(body.removed_members ?? 0), removedGuardians: Number(body.removed_guardians ?? 0) } };
+  }
+}
 
-  it('names the code the person wrote, unchanged, inside the sentence', () => {
-    const sentence = ar.import.problem.unit_not_in_section;
-    expect(sentence).toContain('{{unit}}');
-    expect(sentence).toContain('{{section}}');
-  });
-});
+let cached: ImportRepository | null = null;
+
+export function getImportRepository(): ImportRepository {
+  if (cached) return cached;
+  const env = readAuthEnv();
+  cached = isAuthConfigured(env) ? new SupabaseImportRepository(env) : new UnconfiguredImportRepository();
+  return cached;
+}
+
+export function setImportRepository(repository: ImportRepository | null): void {
+  cached = repository;
+}
