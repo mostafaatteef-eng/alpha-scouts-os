@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   Activity, AlertTriangle, ArrowLeft, Award, CalendarDays, CheckCircle2, ClipboardList,
-  Download, Filter, Layers3, RefreshCw, Users,
+  Download, Filter, Layers3, Printer, RefreshCw, Users,
 } from 'lucide-react';
 import {
   Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer,
@@ -270,6 +270,9 @@ function Body({ data, arabic, locale }: { data: Data; arabic: boolean; locale: s
         <button type="button" className="dsh-filter-clear" onClick={clearFilters}>{t('dashboard.filters.clear')}</button>
         <button type="button" className="as-btn as-btn--secondary dsh-export" onClick={exportData}>
           <Download size={15} aria-hidden="true" /> {t('dashboard.exportCsv')}
+        </button>
+        <button type="button" className="as-btn as-btn--secondary dsh-export dsh-print" onClick={() => window.print()}>
+          <Printer size={15} aria-hidden="true" /> {t('dashboard.printPdf')}
         </button>
       </section>
 
