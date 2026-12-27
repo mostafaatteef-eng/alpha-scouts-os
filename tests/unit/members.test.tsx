@@ -66,7 +66,7 @@ describe('members registry screen', () => {
   it('renders real rows with their count and the example label', async () => {
     setMembersRepository(repository({ ok: true, page: { rows: [member], total: 1 } }));
     renderPage();
-    expect(await screen.findByText('أحمد علي')).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'أحمد علي' })).toHaveAttribute('href', '/admin/members/m-1');
     expect(screen.getByText('AS-0001')).toBeInTheDocument();
     // When every row fits on the page the count is the registry total; "showing 1 of 1" next to
     // "1 member in the registry" said the same thing twice.
