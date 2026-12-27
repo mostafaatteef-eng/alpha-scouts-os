@@ -252,3 +252,10 @@ for (const [name, hash] of SCREENS) {
     }
   });
 }
+
+
+test('dashboard preview explains why attendance is unavailable when no eligible meetings exist', async ({ page }) => {
+  await page.goto('/#/dev/preview/dashboard?empty=1');
+  await expect(page.getByRole('heading', { name: 'لوحة المتابعة' })).toBeVisible();
+  await expect(page.locator('.dsh-empty-state').first().getByText(/لم يُعثر على اجتماعات سابقة مرتبطة بوحدات تضم أعضاء نشطين/)).toBeVisible();
+});
