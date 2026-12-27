@@ -356,7 +356,12 @@
         "no_session": "The session ended. Sign in again."
       },
       "noCreatePermission": "You do not have permission to add a member. Ask an administrator.",
-      "noUpdatePermission": "You do not have permission to edit a member. Ask an administrator."
+      "noUpdatePermission": "You do not have permission to edit a member. Ask an administrator.",
+      "fullNameHint": "Four-part name: first name, father's name, grandfather's name and family name",
+      "fatherNameAr": "Father name (Arabic)",
+      "grandfatherNameAr": "Grandfather name (Arabic)",
+      "fatherNameEn": "Father name (English)",
+      "grandfatherNameEn": "Grandfather name (English)"
     },
     "newMember": "New member",
     "tabs": {
