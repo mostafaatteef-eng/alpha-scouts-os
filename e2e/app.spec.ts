@@ -279,4 +279,3 @@ test('member detail route opens from the registry and renders the digital profil
   await expect(page.getByRole('heading', { name: 'ملف العضو' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'المستندات' })).toBeVisible();
 });
-
