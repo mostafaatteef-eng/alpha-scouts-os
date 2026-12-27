@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -28,9 +28,9 @@ const number = (value: number, locale: string) => new Intl.NumberFormat(locale).
 const percent = (value: number | null, locale: string) => value === null ? '—' : `${number(value, locale)}%`;
 const csvCell = (value: string | number) => `"${String(value).replaceAll('"', '""')}"`;
 
-function downloadCsv(summary: DashboardSummary, stageName: string, unitName: string, weeks: number, locale: string) {
-  const selectedWeeks = [...new Set(summary.attendance.weekly.map(row => row.weekStart))].sort().slice(-weeks);
-  const weekly = summary.attendance.weekly.filter(row => selectedWeeks.includes(row.weekStart));
+function downloadCsv(summary: DashboardSummary, weekly: DashboardSummary['attendance']['weekly'], stageName: string, unitName: string, weeks: number) {
+  const attendance = weekly.reduce((acc, row) => ({ eligible: acc.eligible + row.eligibleCount, attended: acc.attended + row.attendedCount }), { eligible: 0, attended: 0 });
+  const filteredRate = attendance.eligible > 0 ? Math.round(100 * attendance.attended / attendance.eligible) : 'N/A';
   const rows: (string | number)[][] = [
     ['ALPHA SCOUTS OS — Executive dashboard'],
     ['Exported at', new Date().toISOString()],
@@ -44,8 +44,8 @@ function downloadCsv(summary: DashboardSummary, stageName: string, unitName: str
     ['Upcoming activities', summary.upcomingTotal],
     ['Upcoming registrations', summary.activityTotals.registered],
     ['Upcoming capacity', summary.activityTotals.capacity],
-    ['Attendance rate (12-week source)', summary.attendance.ratePercent ?? 'N/A'],
-    ['Meetings counted', summary.attendance.meetingsCount],
+    ['Attendance rate (selected filters)', filteredRate],
+    ['Eligible member-meeting records (selected filters)', attendance.eligible],
     ['Open tasks visible to this account', summary.tasks.open],
     ['Overdue tasks visible to this account', summary.tasks.overdue],
     ['Members with rank history', summary.programme.membersWithRank],
@@ -64,7 +64,6 @@ function downloadCsv(summary: DashboardSummary, stageName: string, unitName: str
   anchor.download = `alpha-scouts-dashboard-${new Date().toISOString().slice(0, 10)}.csv`;
   anchor.click();
   URL.revokeObjectURL(url);
-  void locale;
 }
 
 export function Dashboard() {
@@ -225,7 +224,7 @@ function Body({ data, arabic, locale }: { data: Data; arabic: boolean; locale: s
   ];
 
   const clearFilters = () => { setSelectedStage('all'); setSelectedUnit('all'); setPeriodWeeks(12); };
-  const exportData = () => downloadCsv(summary, selectedStageName, selectedUnitName, periodWeeks, locale);
+  const exportData = () => downloadCsv(summary, attendanceRows, selectedStageName, selectedUnitName, periodWeeks);
 
   return (
     <>
@@ -426,7 +425,7 @@ function Body({ data, arabic, locale }: { data: Data; arabic: boolean; locale: s
   );
 }
 
-function Kpi({ icon, label, value, note, hero = false }: { icon: React.ReactNode; label: string; value: string; note: string; hero?: boolean }) {
+function Kpi({ icon, label, value, note, hero = false }: { icon: ReactNode; label: string; value: string; note: string; hero?: boolean }) {
   return (
     <article className={`dsh-card dsh-kpi${hero ? ' dsh-kpi--hero' : ''}`}>
       <div className="dsh-kpi__label">{icon}{label}</div>
@@ -439,7 +438,7 @@ function Kpi({ icon, label, value, note, hero = false }: { icon: React.ReactNode
   );
 }
 
-function PanelHead({ id, title, meta, action }: { id: string; title: string; meta?: string; action?: React.ReactNode }) {
+function PanelHead({ id, title, meta, action }: { id: string; title: string; meta?: string; action?: ReactNode }) {
   return <header className="dsh-panel__head"><h2 id={id}>{title}</h2>{action ?? (meta ? <span className="dsh-panel__meta">{meta}</span> : null)}</header>;
 }
 
