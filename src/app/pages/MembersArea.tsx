@@ -9,7 +9,7 @@ import { MembersTabs } from './MembersTabs';
  */
 export function MembersArea() {
   return (
-    <div className="ma-area">
+    <div className="aa-area">
       <MembersTabs />
       <Outlet />
     </div>

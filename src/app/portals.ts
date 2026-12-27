@@ -3,6 +3,8 @@ import {
   GitBranch, ListChecks, ShieldCheck, HandHeart, Megaphone, Package, SlidersHorizontal, TriangleAlert, Upload, User, UserCog, UserPlus, Users, Wallet, type LucideIcon,
 } from 'lucide-react';
 
+import type { Capability } from '../core/capabilities';
+
 export type PortalId = 'admin' | 'leader' | 'member' | 'parent';
 
 export interface PortalNavItem {
@@ -23,6 +25,12 @@ export interface PortalNavItem {
    * `screen: false` until their screen exists; the navigation renders only the true ones.
    */
   screen: boolean;
+  /**
+   * The area this entry belongs to. An entry whose area the account does not hold is **not rendered at all** — the
+   * owner's rule: a link a person cannot use is not shown and then refused (0075, `app.my_capabilities`). An entry
+   * with no capability is shown to anyone signed in.
+   */
+  capability?: Capability;
 }
 
 export interface Portal {
@@ -42,19 +50,17 @@ export const PORTALS: Record<PortalId, Portal> = {
     // flat one, because the headings then lie about the shape of the list.
     nav: [
       { key: 'dashboard', path: '/admin', labelKey: 'nav.dashboard', icon: LayoutDashboard, screen: true, group: 'nav.group.oversight' },
-      { key: 'applications', path: '/admin/applications', labelKey: 'nav.applications', icon: FilePlus2, screen: true, group: 'nav.group.oversight' },
-      { key: 'organization', path: '/admin/organization', labelKey: 'nav.organization', icon: Network, screen: true, group: 'nav.group.people' },
-      { key: 'members', path: '/admin/members', labelKey: 'nav.members', icon: Users, screen: true, group: 'nav.group.people' },
-      { key: 'activities', path: '/admin/activities', labelKey: 'nav.activities', icon: CalendarCheck, screen: true, group: 'nav.group.programme' },
-      { key: 'announcements', path: '/admin/announcements', labelKey: 'nav.announcements', icon: Megaphone, screen: true, group: 'nav.group.programme' },
-      { key: 'media', path: '/admin/media', labelKey: 'nav.media', icon: Images, screen: true, group: 'nav.group.programme' },
-      { key: 'activityFields', path: '/admin/activity-fields', labelKey: 'nav.activityFields', icon: ListChecks, screen: true, group: 'nav.group.programme' },
-      { key: 'inventory', path: '/admin/inventory', labelKey: 'nav.inventory', icon: Package, screen: true, group: 'nav.group.stores' },
-      { key: 'inventoryMove', path: '/admin/inventory/move', labelKey: 'nav.inventoryMove', icon: ArrowDownToLine, screen: true, group: 'nav.group.stores' },
-      { key: 'inventoryLow', path: '/admin/inventory/low', labelKey: 'nav.inventoryLow', icon: TriangleAlert, screen: true, group: 'nav.group.stores' },
-      { key: 'configuration', path: '/admin/configuration', labelKey: 'nav.configuration', icon: SlidersHorizontal, screen: true, group: 'nav.group.governance' },
-      { key: 'roles', path: '/admin/roles', labelKey: 'nav.roles', icon: ShieldCheck, screen: true, group: 'nav.group.governance' },
-      { key: 'workflow', path: '/admin/workflow', labelKey: 'nav.workflow', icon: GitBranch, screen: true, group: 'nav.group.governance' },
+      { key: 'applications', path: '/admin/applications', labelKey: 'nav.applications', capability: 'applications', icon: FilePlus2, screen: true, group: 'nav.group.oversight' },
+      { key: 'organization', path: '/admin/organization', labelKey: 'nav.organization', capability: 'organization', icon: Network, screen: true, group: 'nav.group.people' },
+      { key: 'members', path: '/admin/members', labelKey: 'nav.members', capability: 'members', icon: Users, screen: true, group: 'nav.group.people' },
+      { key: 'activities', path: '/admin/activities', labelKey: 'nav.activities', capability: 'activities', icon: CalendarCheck, screen: true, group: 'nav.group.programme' },
+      { key: 'announcements', path: '/admin/announcements', labelKey: 'nav.announcements', capability: 'announcements', icon: Megaphone, screen: true, group: 'nav.group.programme' },
+      { key: 'media', path: '/admin/media', labelKey: 'nav.media', capability: 'media', icon: Images, screen: true, group: 'nav.group.programme' },
+      { key: 'activityFields', path: '/admin/activity-fields', labelKey: 'nav.activityFields', capability: 'activityFields', icon: ListChecks, screen: true, group: 'nav.group.programme' },
+      { key: 'inventory', path: '/admin/inventory', labelKey: 'nav.inventory', capability: 'inventory', icon: Package, screen: true, group: 'nav.group.stores' },
+      { key: 'configuration', path: '/admin/configuration', labelKey: 'nav.configuration', capability: 'configuration', icon: SlidersHorizontal, screen: true, group: 'nav.group.governance' },
+      { key: 'roles', path: '/admin/roles', labelKey: 'nav.roles', capability: 'roles', icon: ShieldCheck, screen: true, group: 'nav.group.governance' },
+      { key: 'workflow', path: '/admin/workflow', labelKey: 'nav.workflow', capability: 'workflow', icon: GitBranch, screen: true, group: 'nav.group.governance' },
       { key: 'permissions', path: '/admin/permissions', labelKey: 'nav.permissions', icon: ShieldCheck, screen: false, group: 'nav.group.governance' },
       { key: 'finance', path: '/admin/finance', labelKey: 'nav.finance', icon: Wallet, screen: false, group: 'nav.group.money' },
       { key: 'settings', path: '/admin/settings', labelKey: 'nav.settings', icon: Settings, screen: false, group: 'nav.group.governance' },
@@ -65,9 +71,9 @@ export const PORTALS: Record<PortalId, Portal> = {
     labelKey: 'portal.leader',
     home: '/leader',
     nav: [
-      { key: 'centre', path: '/leader', labelKey: 'nav.centre', icon: ClipboardList, screen: true },
-      { key: 'attendance', path: '/leader/attendance', labelKey: 'nav.attendance', icon: ClipboardList, screen: true },
-      { key: 'service', path: '/leader/service', labelKey: 'nav.service', icon: HandHeart, screen: true },
+      { key: 'centre', path: '/leader', labelKey: 'nav.centre', capability: 'attendance', icon: ClipboardList, screen: true },
+      { key: 'attendance', path: '/leader/attendance', labelKey: 'nav.attendance', capability: 'attendance', icon: ClipboardList, screen: true },
+      { key: 'service', path: '/leader/service', labelKey: 'nav.service', capability: 'service', icon: HandHeart, screen: true },
       { key: 'members', path: '/leader/members', labelKey: 'nav.unitMembers', icon: Users, screen: false },
       { key: 'awards', path: '/leader/awards', labelKey: 'nav.progression', icon: Award, screen: false },
     ],

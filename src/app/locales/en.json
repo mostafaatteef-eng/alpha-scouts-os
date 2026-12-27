@@ -1985,7 +1985,13 @@
       "kit": "Kit"
     },
     "unknownActor": "Unknown user",
-    "movePickAnother": "Pick another item"
+    "movePickAnother": "Pick another item",
+    "tabs": {
+      "label": "Store sections",
+      "items": "Items",
+      "move": "Move stock",
+      "low": "Below minimum"
+    }
   },
   "memberPortal": {
     "states": {

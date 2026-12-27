@@ -1,6 +1,5 @@
-import { useTranslation } from 'react-i18next';
-import { NavLink, useLocation } from 'react-router-dom';
-import './members-tabs.css';
+import { useLocation } from 'react-router-dom';
+import { AreaTabs, type AreaTab } from './AreaTabs';
 
 /**
  * One entry in the menu, five screens behind it.
@@ -10,16 +9,15 @@ import './members-tabs.css';
  * path still works**: the tab bar is a way of moving between screens, not a new router. A link someone bookmarked, a
  * message someone sent, and the back button all keep landing where they did.
  */
-const TABS = [
-  { key: 'list', to: '/admin/members', labelKey: 'members.tabs.list' },
-  { key: 'new', to: '/admin/members/new', labelKey: 'members.tabs.new' },
-  { key: 'import', to: '/admin/members/import', labelKey: 'members.tabs.import' },
-  { key: 'appointments', to: '/admin/appointments', labelKey: 'members.tabs.appointments' },
-  { key: 'activation', to: '/admin/activation', labelKey: 'members.tabs.activation' },
-] as const;
+const TABS: AreaTab[] = [
+  { key: 'list', to: '/admin/members', labelKey: 'members.tabs.list', capability: null },
+  { key: 'new', to: '/admin/members/new', labelKey: 'members.tabs.new', capability: 'membersCreate' },
+  { key: 'import', to: '/admin/members/import', labelKey: 'members.tabs.import', capability: 'membersCreate' },
+  { key: 'appointments', to: '/admin/appointments', labelKey: 'members.tabs.appointments', capability: 'appointments' },
+  { key: 'activation', to: '/admin/activation', labelKey: 'members.tabs.activation', capability: 'membersCreate' },
+];
 
 export function MembersTabs() {
-  const { t } = useTranslation();
   const { pathname } = useLocation();
 
   // The edit screen belongs to the registry tab: it is the same list, one row opened.
@@ -33,19 +31,5 @@ export function MembersTabs() {
           ? 'activation'
           : 'list';
 
-  return (
-    <nav className="mt-bar" aria-label={t('members.tabs.label')}>
-      {TABS.map((tab) => (
-        <NavLink
-          key={tab.key}
-          to={tab.to}
-          end={tab.key === 'list'}
-          className={`mt-tab${active === tab.key ? ' is-on' : ''}`}
-          aria-current={active === tab.key ? 'page' : undefined}
-        >
-          {t(tab.labelKey)}
-        </NavLink>
-      ))}
-    </nav>
-  );
+  return <AreaTabs labelKey="members.tabs.label" tabs={TABS} active={active} />;
 }

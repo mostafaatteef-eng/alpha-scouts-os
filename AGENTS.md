@@ -168,6 +168,28 @@ The application contains no model calls, no generated text, no recommendations, 
   function that asks for a `*.manage` / `*.archive` code without that guard is the defect, and it is fixed in its own
   module. No function may be closed to everyone in production. (Written after M15's `inventory_move` shipped asking
   `inventory.manage`, which no role holds: the button refused the owner.)
+- **A tab, a link or a button the person cannot use is not shown at all.** Not shown and then refused: absent from the
+  DOM. A menu entry that opens a screen which refuses is the interface promising something the product will not do, and
+  the person reads that as a broken product rather than as a permission they do not hold. The mechanism is one server
+  answer — `app.my_capabilities()` (0075) — that the navigation, the area tab bars and each screen's own gate all read,
+  so they cannot disagree after the first change to a permission. **The interface never interprets a permission code
+  for itself**: `is_admin() or has_permission(...)` is computed once, in SQL, and the screen is told which areas the
+  person has. An area with two entry codes names both in that function. The test is absence, not styling: an account
+  without the area finds no element in the document, and an account with it finds one that opens. A failed or missing
+  answer hides nothing — the menu stays as it was and the screen reports its own state, because a network blink must
+  not take away a link the person may use. (Written after the owner's rule, 2026-12-27; `app.inventory_capabilities`
+  (0067) is the same idea inside one area.)
+- **A bundle that carries a shared file is checked against HEAD, not against the tree it was cut from.** Agents take
+  a copy of the tree and work on it for hours, so their copy of `src/app/locales/ar.json`, `en.json`, `routes.tsx`,
+  `portals.ts`, `preview/registry.tsx`, `preview/links.ts`, `tests/unit/i18n.test.ts` and `db/scripts/verify-schema.mjs`
+  goes stale while they work. Merging one of those files whole reverts every key, route, entry or check added after the
+  snapshot — silently, because the bundle's own tests pass on the bundle's own copy. So before any merge, each shared
+  file in the bundle is compared with the current tree: **a bundle missing a single key, route, preview entry or check
+  that exists at HEAD is rejected automatically**, and the agent is told which ones. Additions are taken from the
+  bundle; the file itself is never taken whole. `db/scripts/verify-schema.mjs` is the sharpest case: it is always a
+  whole-file replacement in a bundle and always loses the checks added since — its new block is moved into the current
+  file, above the summary line, and the file is never copied over. (Written after the M10 bundle arrived carrying a
+  locale file from before 0067, which would have deleted `inventory.states.cannotMove` and the two import counters.)
 - **One source per number and per sentence.** A number computed in two places will disagree, and a sentence written in
   two places will contradict itself: the same version printed twice in one list, a count where a version number was
   meant, a refusal built in SQL and again in the screen. The database stores facts and codes; the interface writes

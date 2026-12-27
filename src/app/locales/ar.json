@@ -2033,7 +2033,13 @@
       "kit": "شنطة"
     },
     "unknownActor": "مستخدم غير معروف",
-    "movePickAnother": "اختر صنف تاني"
+    "movePickAnother": "اختر صنف تاني",
+    "tabs": {
+      "label": "أقسام المخزن",
+      "items": "الأصناف",
+      "move": "حركة على صنف",
+      "low": "نواقص المخزون"
+    }
   },
   "memberPortal": {
     "states": {

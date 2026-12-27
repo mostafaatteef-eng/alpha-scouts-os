@@ -55,6 +55,7 @@ export const PREVIEWS: PreviewEntry[] = [
   entry('register', 'كشف الحضور', 'MeetingRegisterPreview', () => import('../pages/MeetingRegisterPreview').then((m) => ({ default: m.MeetingRegisterPreview }))),
   entry('service', 'ساعات الخدمة', 'ServiceHoursPreview', () => import('../pages/ServiceHoursPreview').then((m) => ({ default: m.ServiceHoursPreview }))),
   entry('service-totals', 'إجمالي ساعات الخدمة', 'ServiceTotalsPreview', () => import('../pages/ServiceTotalsPreview').then((m) => ({ default: m.ServiceTotalsPreview }))),
+  entry('inventory-tabs', 'المخزون بالتابات', 'InventoryTabsPreview', () => import('../pages/InventoryTabsPreview').then((m) => ({ default: m.InventoryTabsPreview }))),
   entry('inventory', 'المخزون', 'InventoryPreview', () => import('../pages/InventoryPreview').then((m) => ({ default: m.InventoryPreview }))),
   entry('inventory-move', 'حركة مخزن', 'InventoryMovePreview', () => import('../pages/InventoryMovePreview').then((m) => ({ default: m.InventoryMovePreview }))),
   entry('inventory-low', 'تحت الحد الأدنى', 'InventoryLowStockPreview', () => import('../pages/InventoryLowStockPreview').then((m) => ({ default: m.InventoryLowStockPreview }))),

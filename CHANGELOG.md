@@ -1,5 +1,23 @@
 # CHANGELOG.md — ALPHA SCOUTS OS (ASOS)
 
+## 2026-12-27 — what the interface offers is what the account can use (0075)
+
+- **The owner's rule:** a tab, a link or a button the person cannot use is **not shown at all** — absent from the DOM,
+  not hidden by CSS. A menu entry that opens a screen which refuses is the interface promising something the product
+  will not do.
+- **One server answer, read by everything:** `app.my_capabilities()` (0075) returns the areas this account holds, each
+  computed as `is_admin() or has_permission(...)`. The navigation (`portals.ts` → `capability` on the item), the area
+  tab bars and each screen's own gate read it, so a link and its screen cannot disagree. No screen interprets a
+  permission code for itself any more.
+- **The store is one menu entry with three tabs** — items, a movement, below minimum — the same shape the members area
+  took, with every old path unchanged (`/admin/inventory/move?item=…`, `/admin/inventory/low`). The movement tab is
+  gated on `inventoryMove`, which is the same expression `app.inventory_move` uses, so a reader sees the items and the
+  shortages and not the movement.
+- **One bar, not two:** `AreaTabs` and `area-tabs.css` replaced the members-only copy, so the next area does not invent
+  a third.
+- **The tests assert absence:** a store reader finds no «حركة على صنف» in the document; an account with `members` alone
+  finds one tab in the members bar; a failed capability answer hides nothing.
+
 ## 2026-12-27 — a direct grant on a unit opens the registry (0074)
 
 - **The gap:** `app.can_access_member` asks about **appointment**, not permission — `is_admin`, the member's own
@@ -10,6 +28,10 @@
 - **The rule now:** a role grant **or a direct grant to the person** on a scope that covers the member's unit opens the
   registry. An override is a grant an administrator makes on the permissions screen, and a permission shown there that
   does nothing is the screen lying to them — worse than a refusal, because it is silent.
+- **What the registry asks, audited:** the role templates holding `members.view` are admin, dgsl, gsl, leader,
+  membership, unit_editor and unit_leader — **not** `parent` and **not** `member`, so a guardian link and a scout's own
+  activation open nothing. A guardian with no administrative grant holds no `members.view`, reaches no unit, and reads
+  their own child only, from the link. All four are checks now.
 - **A delegation still does not open the registry.** Lent authority must not hand someone a roster of other people's
   children. The two rules are independent and both are checked.
 - One definition: `app.member_registry_units()` is what opens the registry, and the search and the count both read it,
@@ -17,6 +39,10 @@
 - The harness proves all four cases: an override on the member's unit shows that member, an override on another unit
   shows nothing of the first, a delegation shows only the guardian's own child, and an account with no grant and no
   appointment reads nothing.
+- **`AGENTS.md` §10 gained the bundle rule:** a bundle that carries a shared file is compared with HEAD before the
+  merge, and one missing a single key, route, preview entry or check that exists at HEAD is rejected automatically.
+  Shared files are merged by addition; `db/scripts/verify-schema.mjs` is never copied over. (Written after the M10
+  bundle arrived with a locale file from before 0067.)
 - **Two sentences that were not true on the store:** a reader (`inventory.view` only) was told «مش مسموح لك تشوف
   المخزن» while the store was on screen — it now says «مش مسموح لك تحرّك المخزن», a new key, and `inventory.states
   .forbidden` is untouched. And an item that is not in the store came back as «قراءة المخزن فشلت» — the `22023`

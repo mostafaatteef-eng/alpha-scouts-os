@@ -7,6 +7,7 @@ import { AuthReturn } from './AuthReturn';
 import { isProviderReturn } from '../core/auth/urls';
 import { RequireSession } from './RequireSession';
 import { MembersArea } from './pages/MembersArea';
+import { InventoryArea } from './pages/InventoryArea';
 import { PortalGuard } from './PortalGuard';
 
 /**
@@ -93,9 +94,15 @@ export const router = createHashRouter([
       { path: 'admin/activities/new', lazy: async () => ({ Component: (await import('./pages/ActivityForm')).ActivityForm }) },
       { path: 'admin/activity-fields', lazy: async () => ({ Component: (await import('./pages/ActivityFields')).ActivityFields }) },
       { path: 'admin/workflow', lazy: async () => ({ Component: (await import('./pages/WorkflowSettings')).WorkflowSettings }) },
-      { path: 'admin/inventory', lazy: async () => ({ Component: (await import('./pages/Inventory')).Inventory }) },
-      { path: 'admin/inventory/move', lazy: async () => ({ Component: (await import('./pages/InventoryMove')).InventoryMove }) },
-      { path: 'admin/inventory/low', lazy: async () => ({ Component: (await import('./pages/InventoryLowStock')).InventoryLowStock }) },
+      {
+        // One menu entry, three screens: the tab bar is a layout route, so the paths below are untouched.
+        element: <InventoryArea />,
+        children: [
+          { path: 'admin/inventory', lazy: async () => ({ Component: (await import('./pages/Inventory')).Inventory }) },
+          { path: 'admin/inventory/move', lazy: async () => ({ Component: (await import('./pages/InventoryMove')).InventoryMove }) },
+          { path: 'admin/inventory/low', lazy: async () => ({ Component: (await import('./pages/InventoryLowStock')).InventoryLowStock }) },
+        ],
+      },
       { path: 'admin/finance', element: <PortalHome portal="admin" /> },
       { path: 'admin/permissions', element: <PortalHome portal="admin" /> },
       { path: 'admin/settings', element: <PortalHome portal="admin" /> },

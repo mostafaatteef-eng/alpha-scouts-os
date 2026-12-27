@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 
 import { applyDocumentLocale, type Locale } from './i18n';
 import { PORTALS, type PortalId } from './portals';
+import { useCapabilities } from './useCapabilities';
 import {
   applyTheme,
   nextPreference,
@@ -44,6 +45,9 @@ export function Layout() {
   const auth = getAuthProvider();
   const locale: Locale = i18n.language === 'en' ? 'en' : 'ar';
   const portal = PORTALS[portalForPath(location.pathname)];
+  // One answer from the server decides what the menu offers (0075): a link the person cannot use is not rendered.
+  const capabilities = useCapabilities();
+  const visible = portal.nav.filter((item) => item.screen && (!item.capability || capabilities[item.capability]));
 
   // The document gets the resolved theme, and the browser's own chrome follows it, so a phone's address bar is not
   // white above a dark page.
@@ -125,8 +129,7 @@ export function Layout() {
           </div>
         </div>
         <nav className="as-nav" aria-label={t(portal.labelKey)}>
-          {portal.nav
-            .filter((item) => item.screen)
+          {visible
             .map((item, index, items) => {
               const Icon = item.icon;
               // A heading is emitted where the group changes, and never twice in a row.
@@ -195,7 +198,7 @@ export function Layout() {
         <nav className="as-mobilebar" aria-label={t(portal.labelKey)}>
           {/* Every item of the portal, not the first four: on a phone the bar scrolls
               horizontally, so nothing becomes unreachable. */}
-          {portal.nav.filter((item) => item.screen).map((item) => {
+          {visible.map((item) => {
             const Icon = item.icon;
             return (
               <NavLink key={item.key} to={item.path} end>

@@ -1330,10 +1330,16 @@ administrator (`inventory.manage` is in the catalogue but granted to no role —
 | A role-held `members.view` opens the registry for its scope; a **delegated** one does not | PASS |
 | A direct grant (`permission_overrides`) on the member's unit opens it; on another unit it does not | PASS (0074) |
 | An account with no grant and no appointment reads nothing | PASS |
+| No guardian role and no member role grants `members.view` — nothing opens the registry by accident | PASS |
+| A guardian with no administrative grant holds no `members.view` and sees only their own child | PASS |
+| An organisation-wide grant opens every unit: the scope it was given, on purpose | PASS |
+| An administrator holds every capability; a store reader holds the store and not the movement | PASS (0075) |
+| A guardian holds no administrative area at all; a visitor with no session is refused | PASS |
+| A tab whose area the account lacks is absent from the document, not hidden | PASS (7 unit tests) |
 | The member portal's three screens and their empty, refused and unknown-rate states | PASS (10 unit tests) |
 | The store answers what the caller may do; `update` without `manage` is enough to move stock | PASS (0067) |
 | A quantity placeholder other than `{{count}}` fails the i18n guard | PASS (`counter-plurals`) |
 
-Totals: **730 DB checks passed, 0 failed**; Vitest 278/278, 36 files; tsc 0 errors (application and functions); build
+Totals: **741 DB checks passed, 0 failed**; Vitest 285/285, 37 files; tsc 0 errors (application and functions); build
 clean; bundle guard clean; seed checks pass; whitespace clean (331 files); `npx playwright test` 32 passed, 0 failed;
 `check-docs` 68/68.

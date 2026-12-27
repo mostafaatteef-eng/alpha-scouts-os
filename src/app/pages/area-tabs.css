@@ -1,0 +1,15 @@
+/* The tabs above a group of screens that are one subject. A bar, not a second menu: it scrolls sideways on a phone
+   rather than wrapping into two rows that push the content down. */
+.at-bar { display: flex; gap: 4px; overflow-x: auto; padding: 3px; border: 1px solid var(--as-hairline); border-radius: 12px; background: var(--as-surface-2); scrollbar-width: none; }
+.at-bar::-webkit-scrollbar { display: none; }
+.at-tab { flex: 0 0 auto; padding: 8px 12px; border-radius: 9px; font-size: 13px; font-weight: 600; color: var(--as-ink-2); text-decoration: none; white-space: nowrap; }
+.at-tab:hover { color: var(--as-ink); background: var(--as-surface); }
+.at-tab.is-on { color: var(--as-on-primary); background: var(--as-primary); }
+.at-tab:focus-visible { outline: 2px solid var(--as-primary); outline-offset: 2px; }
+
+@media (max-width: 700px) {
+  .at-tab { padding: 8px 10px; font-size: 12px; }
+}
+
+/* The area wrapper: the tabs sit above the screen, and the screen keeps its own spacing. */
+.aa-area { display: flex; flex-direction: column; gap: 14px; }

@@ -3689,6 +3689,65 @@ check('members: an override on a different unit shows nothing of the first',
 const noGrantRegistry = await asUser(finance, async () => (await q(`select public.count_members($1) as n`, [org]))[0].n);
 check('members: an account with no grant and no appointment still reads nothing', noGrantRegistry === 0, `${noGrantRegistry} rows`);
 
+// ---------------------------------------------------------------- nothing grants the registry by accident
+// The question this answers: is there any path — a role template, a guardian link, a member's own activation — that
+// hands `members.view` to someone who was never given it on purpose? If there were, every rule above would be moot.
+const rolesWithMembersView = (await q(`select distinct rp.role_code from role_permissions rp
+  where rp.permission_code = 'members.view' order by 1`)).map((row) => row.role_code);
+check('registry: no guardian role and no member role grants members.view',
+  !rolesWithMembersView.includes('parent') && !rolesWithMembersView.includes('member'),
+  JSON.stringify(rolesWithMembersView));
+
+const plainGuardian = await makeUser('guardian.plain@asos.test');
+await q(`insert into user_roles (user_id,role_code,scope_type) values ($1,'parent','organization') on conflict do nothing`, [plainGuardian]);
+const gPlain = (await q(`insert into guardians (user_id,full_name,phone) values ($1,'ولي أمر بلا صلاحية','+201000000009') returning id`, [plainGuardian]))[0].id;
+await q(`insert into member_guardians (member_id,guardian_id,relation,is_primary) values ($1,$2,'father',true)`, [mA, gPlain]);
+
+const plainGuardianView = await asUser(plainGuardian, async () => ({
+  hasView: (await q(`select app.has_permission('members.view', null) as a`))[0].a,
+  units: (await q(`select count(*)::int n from app.member_registry_units()`))[0].n,
+  rows: (await q(`select scout_code from public.search_members($1) order by 1`, [org])).map((row) => row.scout_code),
+  total: (await q(`select public.count_members($1) as n`, [org]))[0].n,
+}));
+check('registry: a guardian with no administrative grant holds no members.view',
+  plainGuardianView.hasView === false && plainGuardianView.units === 0, JSON.stringify(plainGuardianView));
+check('registry: and sees their own child only, from the link and not from a permission',
+  eq(plainGuardianView.rows, ['S-001']) && plainGuardianView.total === 1, JSON.stringify(plainGuardianView.rows));
+
+// The decided rule, written down: an organisation-wide grant opens the whole registry, deliberately.
+const orgWideGrant = await makeUser('override.org@asos.test');
+await q(`insert into permission_overrides (user_id,permission_code,effect,scope_type,reason)
+  values ($1,'members.view','allow','organization','the whole registry, on purpose')`, [orgWideGrant]);
+const orgWideUnits = await asUser(orgWideGrant, async () => (await q(`select count(*)::int n from app.member_registry_units()`))[0].n);
+const orgWideRows = await asUser(orgWideGrant, async () => (await q(`select public.count_members($1) as n`, [org]))[0].n);
+check('registry: an organisation-wide grant opens every unit — the scope it was given, not a bug',
+  orgWideUnits >= 3 && orgWideRows === (await q(`select count(*)::int n from members where organization_id = $1`, [org]))[0].n,
+  JSON.stringify({ units: orgWideUnits, rows: orgWideRows }));
+
+// ---------------------------------------------------------------- what the interface may offer (0075)
+const caps = (user) => asUser(user, async () => (await q(`select public.my_capabilities() as c`))[0].c);
+const adminCapsAll = await caps(admin);
+check('capabilities: an administrator holds every area',
+  Object.values(adminCapsAll).every((value) => value === true), JSON.stringify(adminCapsAll));
+
+const readerCaps = await caps(storeViewer);
+check('capabilities: a store reader holds the store and not the movement',
+  readerCaps.inventory === true && readerCaps.inventoryMove === false, JSON.stringify(readerCaps));
+check('capabilities: and holds nothing of the members registry',
+  readerCaps.members === false && readerCaps.membersCreate === false);
+
+const editorCaps2 = await caps(storeEditor);
+check('capabilities: the ordinary administrator holds the movement',
+  editorCaps2.inventoryMove === true, JSON.stringify(editorCaps2));
+
+const guardianCaps = await caps(plainGuardian);
+check('capabilities: a guardian holds no administrative area at all',
+  Object.values(guardianCaps).every((value) => value === false), JSON.stringify(guardianCaps));
+
+const anonCaps = await ivRefusal(async () => { await db.exec(`reset role`); await db.exec(`set role anon`);
+  try { return await q(`select public.my_capabilities()`); } finally { await db.exec(`reset role`); } });
+check('capabilities: a visitor with no session is refused', anonCaps !== null, JSON.stringify(anonCaps));
+
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {
   console.log('\nFailures:');
