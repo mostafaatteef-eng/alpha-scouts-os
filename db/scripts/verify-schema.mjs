@@ -4594,15 +4594,6 @@ check('history: the withdrawn answer is still readable after the wording changed
 check('history: a guardian cannot read another family\'s history',
   (await m09Refusal(parent, `select public.consent_history($1)`, [mB])) !== null);
 
-
-
-console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
-if (failures.length) {
-  console.log('\nFailures:');
-  failures.forEach((f) => console.log(' - ' + f));
-  process.exit(1);
-}
-
 const dIntakeCode = (await q(`select app.intake_unit_code($1) as c`, [dStage.code]))[0].c;
 check('distribution: the intake code is computed in one place',
   dIntakeCode === `INTAKE-${dStage.code.toUpperCase()}`, dIntakeCode);
@@ -4697,3 +4688,66 @@ const dNoView = await asUserExpectError(childUser,
   'distribution: an account without members.view cannot read the distribution',
   `select * from public.unit_distribution($1::uuid)`, [msOrg]);
 check('distribution: the read is gated on members.view', /not allowed/.test(dNoView), dNoView.slice(0, 60));
+
+// ---------------------------------------------------------------- 0095: the waiting room is designated, not guessed
+// The live organisation puts its unplaced members in units it named itself (`UN-ASHBAL`, `UN-ZAHRAT`, …). 0094 counted
+// only the units whose code was `INTAKE-<stage>`, so every stage said "nobody waiting" while thirty-eight members sat
+// in exactly those units. These checks hold the fix: the designation wins, the code is only the default, and a
+// designated unit's members are the number the screen shows.
+
+const diStage = msStage;
+const diCodeRows = await asUser(admin, async () => (await q(`select * from public.unit_distribution($1::uuid)`, [msOrg])));
+const diByCode = diCodeRows.find((r) => r.unit_id === dIntake);
+check('designation: before anybody designates, the code-named unit is the waiting room',
+  diByCode?.is_intake === true && diByCode?.intake_designated === false,
+  JSON.stringify({ is_intake: diByCode?.is_intake, designated: diByCode?.intake_designated }));
+
+const diNamed = msTinyUnit; // a unit of the same stage holding two active members, with an ordinary code
+const diSet = await asUser(admin, async () => (await q(
+  `select public.set_intake_unit($1::uuid, $2::uuid) as m`, [diStage.id, diNamed]))[0].m);
+check('designation: naming a unit records it for that stage', diSet[diStage.id]?.unit === diNamed,
+  JSON.stringify(diSet));
+
+const diAfter = (await asUser(admin, async () => (await q(
+  `select * from public.unit_distribution($1::uuid)`, [msOrg])))).filter((r) => r.stage_id === diStage.id);
+const diNamedRow = diAfter.find((r) => r.unit_id === diNamed);
+const diCodeRow = diAfter.find((r) => r.unit_id === dIntake);
+check('designation: the named unit is the intake unit and the code-named one is not',
+  diNamedRow?.is_intake === true && diNamedRow?.intake_designated === true && diCodeRow?.is_intake === false,
+  JSON.stringify({ named: diNamedRow && { is: diNamedRow.is_intake, d: diNamedRow.intake_designated },
+    code: diCodeRow && { is: diCodeRow.is_intake, d: diCodeRow.intake_designated } }));
+check('designation: the count the screen shows follows the designation, not the code',
+  diNamedRow?.members === 2 && diCodeRow?.members === 0,
+  JSON.stringify({ named: diNamedRow?.members, code: diCodeRow?.members }));
+
+const diWrongStage = (await q(`select u.id from units u where u.stage_id <> $1 limit 1`, [diStage.id]))[0]?.id;
+const diWrong = await (async () => {
+  try {
+    await asUser(admin, async () => q(`select public.set_intake_unit($1::uuid, $2::uuid)`, [diStage.id, diWrongStage]));
+    return null;
+  } catch (e) {
+    return { code: e.code, message: e.message };
+  }
+})();
+check('designation: a unit of another stage is refused', diWrong?.code === '22023', JSON.stringify(diWrong));
+
+const diLeader = await asUserExpectError(leaderA,
+  'designation: a leader may move members but may not decide the waiting room',
+  `select public.set_intake_unit($1::uuid, $2::uuid)`, [diStage.id, diNamed]);
+check('designation: and the refusal is the configuration gate', /not allowed/.test(diLeader), diLeader.slice(0, 60));
+
+const diCleared = await asUser(admin, async () => (await q(
+  `select public.set_intake_unit($1::uuid, null) as m`, [diStage.id]))[0].m);
+check('designation: clearing it returns the stage to the code default', !(diStage.id in diCleared), JSON.stringify(diCleared));
+const diBack = (await asUser(admin, async () => (await q(
+  `select * from public.unit_distribution($1::uuid)`, [msOrg])))).filter((r) => r.stage_id === diStage.id);
+check('designation: and the code-named unit is the waiting room again',
+  diBack.find((r) => r.unit_id === dIntake)?.is_intake === true,
+  JSON.stringify(diBack.find((r) => r.unit_id === dIntake) ?? null));
+
+console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
+if (failures.length) {
+  console.log('\nFailures:');
+  failures.forEach((f) => console.log(' - ' + f));
+  process.exit(1);
+}

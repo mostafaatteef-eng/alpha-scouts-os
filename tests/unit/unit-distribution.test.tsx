@@ -1,10 +1,11 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { initI18n } from '../../src/app/i18n';
 import { UnitDistribution } from '../../src/app/pages/UnitDistribution';
 import { NO_CAPABILITIES, setCapabilityRepository, type Capabilities } from '../../src/core/capabilities';
+import { setAuthProvider } from '../../src/core/auth';
 import { setMembersRepository, type MemberRow, type MembersQuery, type MembersRepository } from '../../src/core/members';
 import {
   setDistributionRepository,
@@ -29,6 +30,7 @@ const unit = (over: Partial<DistributionStage['units'][number]> & { unitId: stri
   capacity: 24,
   active: true,
   isIntake: false,
+  intakeDesignated: false,
   members: 0,
   activeMembers: 0,
   capacityLeft: 24,
@@ -127,6 +129,9 @@ const distribution = (options: { stages?: DistributionStage[]; move?: () => Prom
     async createIntakeUnit() {
       return { ok: true, unitId: 'u-new-intake' };
     },
+    async designateIntake() {
+      return { ok: true, unitId: 'u-1' };
+    },
   };
   return { repo, recorded };
 };
@@ -160,6 +165,7 @@ afterEach(() => {
   setDistributionRepository(null);
   setMembersRepository(null);
   setCapabilityRepository(null);
+  setAuthProvider(null);
 });
 
 describe('the distribution screen', () => {
@@ -268,6 +274,100 @@ describe('the distribution screen', () => {
     expect(screen.queryByRole('button', { name: 'اعمل فرقة استقبال' })).toBeNull();
   });
 
+  it('counts the members of a unit the owner named as the waiting room, not only a coded one', async () => {
+    // The live case, which 0094 got wrong: the organisation's waiting rooms are units it named itself (`UN-KASHAFA`,
+    // …). 0094 counted only units whose code was `INTAKE-<stage>`, so every stage said «مفيش حد مستني» while 38 members
+    // sat in exactly those units. The counter has to follow the designation, and the members have to be visible.
+    const named: DistributionStage = {
+      stageId: 'st-kashafa',
+      code: 'kashafa',
+      nameAr: 'الكشافة',
+      nameEn: 'Scouts',
+      sort: 20,
+      intakeCode: 'INTAKE-KASHAFA',
+      units: [
+        unit({
+          unitId: 'u-named', unitCode: 'UN-KASHAFA', unitNameAr: 'غير موزعين — كشافة',
+          isIntake: true, intakeDesignated: true, capacity: 500, members: 12, activeMembers: 12, capacityLeft: 488,
+        }),
+        unit({ unitId: 'u-k-1', unitCode: 'UN-KASHAFA-1', unitNameAr: 'كشافة 1' }),
+      ],
+    };
+    const waiting = Array.from({ length: 12 }, (_, index) =>
+      member(`k-${index}`, `كشاف ${index + 1}`, `AS-20${index}`, 'u-named', 'غير موزعين — كشافة'));
+
+    const { repo } = distribution({ stages: [named] });
+    setDistributionRepository(repo);
+    setMembersRepository(members(waiting).repo);
+    setCapabilityRepository(capabilities({ members: true, membersUpdate: true }));
+    renderScreen();
+
+    expect(await screen.findByText('الكشافة')).toBeInTheDocument();
+    // Twelve, not zero: the number the person opens the screen to see.
+    // 12 takes the Arabic `many` form, so the sentence is «12 مستني التوزيع».
+    expect(await screen.findByText(/12\s*مستني/)).toBeInTheDocument();
+    expect(await screen.findByText('كشاف 1')).toBeInTheDocument();
+    expect(screen.getByText('كشاف 12')).toBeInTheDocument();
+    // And it says the waiting room is the one he named, not one a code named for him.
+    expect(screen.getByText('فرقة الاستقبال اللي حددتها: غير موزعين — كشافة')).toBeInTheDocument();
+  });
+
+  it('never says nobody is waiting for a stage that has no waiting room at all', async () => {
+    // The live state before anybody designates: members sit in units the organisation named itself, no unit is the
+    // waiting room, so the stage cannot count them. «مفيش حد مستني» would read as an answer and hide 11 people. The head
+    // asks for the room instead.
+    const undesignated: DistributionStage = {
+      stageId: 'st-murshidat',
+      code: 'murshidat',
+      nameAr: 'المرشدات',
+      nameEn: 'Rangers',
+      sort: 25,
+      intakeCode: 'INTAKE-MURSHIDAT',
+      units: [
+        unit({ unitId: 'u-m-1', unitCode: 'UN-MURSHIDAT', unitNameAr: 'غير موزعين — مرشدات', members: 11, activeMembers: 11 }),
+      ],
+    };
+    const { repo } = distribution({ stages: [undesignated] });
+    setDistributionRepository(repo);
+    setMembersRepository(members([]).repo);
+    setCapabilityRepository(capabilities({ members: true, membersUpdate: true }));
+    renderScreen();
+
+    const stage = await screen.findByRole('button', { name: /المرشدات/ });
+    expect(within(stage).getByText('محتاجة فرقة استقبال')).toBeInTheDocument();
+    expect(within(stage).queryByText(/مفيش حد مستني/)).toBeNull();
+  });
+
+  it('lets the owner name the waiting room when the stage has none', async () => {
+    const user = userEvent.setup();
+    const named: DistributionStage = {
+      stageId: 'st-zahrat',
+      code: 'zahrat',
+      nameAr: 'الزهرات',
+      nameEn: 'Guides',
+      sort: 30,
+      intakeCode: 'INTAKE-ZAHRAT',
+      units: [unit({ unitId: 'u-z-1', unitCode: 'UN-ZAHRAT', unitNameAr: 'غير موزعين — زهرات', members: 10, activeMembers: 10 })],
+    };
+    const calls: { stageId: string; unitId: string | null }[] = [];
+    const { repo } = distribution({ stages: [named] });
+    setDistributionRepository({
+      ...repo,
+      async designateIntake(stageId, unitId) {
+        calls.push({ stageId, unitId });
+        return { ok: true, unitId: unitId ?? '' };
+      },
+    });
+    setMembersRepository(members([]).repo);
+    setCapabilityRepository(capabilities({ members: true, membersUpdate: true, configuration: true }));
+    renderScreen();
+
+    await user.click(await screen.findByRole('button', { name: /الزهرات/ }));
+    await user.click(await screen.findByRole('button', { name: 'دي فرقة الاستقبال' }));
+    expect(calls).toEqual([{ stageId: 'st-zahrat', unitId: 'u-z-1' }]);
+    expect(await screen.findByText(/بقت فرقة استقبال مرحلة «الزهرات»/)).toBeInTheDocument();
+  });
+
   it('shows the record of moves with who, when, from and to', async () => {
     const user = userEvent.setup();
     const { repo } = distribution();
@@ -297,5 +397,67 @@ describe('the distribution screen', () => {
     expect(await screen.findByText('أحمد سيد إبراهيم')).toBeInTheDocument();
     expect(screen.queryByLabelText('اختار أحمد سيد إبراهيم')).toBeNull();
     expect(screen.queryByRole('button', { name: 'انقل المحدد' })).toBeNull();
+  });
+
+  it('turns a refused read into a way forward, not a dead end', async () => {
+    const user = userEvent.setup();
+    // The live case: the session that read the screen held nothing, so the function refused with 42501. That answer is
+    // about the moment, not about the person — the screen has to say which account is wrong and let them try again.
+    let calls = 0;
+    const { repo } = distribution();
+    const refusing: DistributionRepository = {
+      ...repo,
+      async load() {
+        calls += 1;
+        if (calls === 1) return { ok: false, reason: 'forbidden', messageKey: 'members.distribution.states.forbidden' };
+        return repo.load();
+      },
+    };
+    setDistributionRepository(refusing);
+    setMembersRepository(members(WAITING).repo);
+    setCapabilityRepository(capabilities({ members: true, membersUpdate: true }));
+    renderScreen();
+
+    expect(await screen.findByText('مالكش صلاحية عرض التوزيع')).toBeInTheDocument();
+    expect(screen.getByText(/الحساب اللي داخل دلوقتي مش عليه صلاحية عرض الأعضاء/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'الذهاب إلى تسجيل الدخول' })).toHaveAttribute('href', '/login');
+
+    await user.click(screen.getByRole('button', { name: 'إعادة المحاولة' }));
+    expect(await screen.findByText('الأشبال')).toBeInTheDocument();
+    expect(calls).toBe(2);
+  });
+
+  it('reads again when the session changes, so a sign-in is enough and a reload is not needed', async () => {
+    const listeners: (() => void)[] = [];
+    setAuthProvider({
+      isConfigured: true,
+      onSessionChange: (listener: () => void) => {
+        listeners.push(listener);
+        return () => {};
+      },
+    } as unknown as Parameters<typeof setAuthProvider>[0] & object);
+
+    let calls = 0;
+    const { repo } = distribution();
+    const refusing: DistributionRepository = {
+      ...repo,
+      async load() {
+        calls += 1;
+        if (calls === 1) return { ok: false, reason: 'forbidden', messageKey: 'members.distribution.states.forbidden' };
+        return repo.load();
+      },
+    };
+    setDistributionRepository(refusing);
+    setMembersRepository(members(WAITING).repo);
+    setCapabilityRepository(capabilities({ members: true, membersUpdate: true }));
+    renderScreen();
+
+    expect(await screen.findByText('مالكش صلاحية عرض التوزيع')).toBeInTheDocument();
+    // The provider reports a session; the screen asks the database again without anyone clicking anything.
+    act(() => {
+      for (const listener of listeners) listener();
+    });
+    expect(await screen.findByText('الأشبال')).toBeInTheDocument();
+    expect(calls).toBe(2);
   });
 });

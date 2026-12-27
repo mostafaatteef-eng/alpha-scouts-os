@@ -30,6 +30,8 @@ export interface DistributionUnit {
   active: boolean;
   /** The stage's intake unit: where the members who are not placed yet are sitting. */
   isIntake: boolean;
+  /** True when the owner named this unit the waiting room, rather than the code naming it (0095). */
+  intakeDesignated: boolean;
   /** Every member in the unit, whatever their status. */
   members: number;
   /** The ones capacity applies to. */
@@ -112,6 +114,12 @@ export interface DistributionRepository {
   move(memberIds: string[], unitId: string, reason?: string | null): Promise<MoveResult>;
   moves(limit?: number): Promise<MovesResult>;
   createIntakeUnit(input: IntakeInput): Promise<IntakeResult>;
+  /**
+   * Names the unit a stage's unplaced members wait in — or clears it with `null`, which returns the stage to the code
+   * default. This is the fix for the live organisation: its waiting rooms are units it named itself (`UN-ASHBAL`, …),
+   * and no convention in the code could have known that.
+   */
+  designateIntake(stageId: string, unitId: string | null): Promise<IntakeResult>;
 }
 
 interface DistributionRow {
@@ -130,6 +138,7 @@ interface DistributionRow {
   unit_capacity: number;
   unit_active: boolean;
   is_intake: boolean;
+  intake_designated: boolean;
   members: number;
   active_members: number;
   capacity_left: number;
@@ -162,6 +171,7 @@ export function groupByStage(rows: DistributionRow[]): DistributionStage[] {
       capacity: Number(row.unit_capacity ?? 0),
       active: row.unit_active !== false,
       isIntake: row.is_intake === true,
+      intakeDesignated: row.intake_designated === true,
       members: Number(row.members ?? 0),
       activeMembers: Number(row.active_members ?? 0),
       capacityLeft: Number(row.capacity_left ?? 0),
@@ -188,6 +198,9 @@ export class UnconfiguredDistributionRepository implements DistributionRepositor
     return { ok: false, reason: 'not_configured', messageKey: 'members.distribution.states.not_configured' };
   }
   async createIntakeUnit(): Promise<IntakeResult> {
+    return { ok: false, problem: { code: 'not_configured', params: {} } };
+  }
+  async designateIntake(): Promise<IntakeResult> {
     return { ok: false, problem: { code: 'not_configured', params: {} } };
   }
 }
@@ -304,6 +317,26 @@ export class SupabaseDistributionRepository implements DistributionRepository {
       });
       if (error) return { ok: false, problem: refusal(error) };
       return { ok: true, unitId: String(data ?? '') };
+    } catch {
+      return { ok: false, problem: { code: 'unknown', params: {} } };
+    }
+  }
+
+  async designateIntake(stageId: string, unitId: string | null): Promise<IntakeResult> {
+    try {
+      const { db, signedIn } = await this.client();
+      if (!signedIn) return { ok: false, problem: { code: 'no_session', params: {} } };
+
+      const { data, error } = await db.rpc('set_intake_unit', { p_stage: stageId, p_unit: unitId });
+      if (error) {
+        // The refusal is a code the screen turns into a sentence: a 42501 is the configuration gate, anything else is
+        // the store refusing the shape, and neither is a crash.
+        if (error.code === '42501') return { ok: false, problem: { code: 'intake_forbidden', params: {} } };
+        return { ok: false, problem: { code: 'designate_failed', params: {} } };
+      }
+      const body = (data ?? {}) as Record<string, unknown>;
+      const designated = (body[stageId] as { unit?: string } | undefined)?.unit;
+      return { ok: true, unitId: designated ?? '' };
     } catch {
       return { ok: false, problem: { code: 'unknown', params: {} } };
     }

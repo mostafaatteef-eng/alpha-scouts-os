@@ -29,6 +29,8 @@ interface FixtureUnit {
   sectionName: string;
   capacity: number;
   isIntake: boolean;
+  /** The owner named this unit as the stage's waiting room, whatever its code says. */
+  designated?: boolean;
 }
 
 interface FixtureStage {
@@ -64,7 +66,9 @@ const STAGES: FixtureStage[] = [
     units: [
       { unitId: 'u-ka-1', code: 'A-KA-1', nameAr: 'كشافة أ 1', nameEn: 'Scouts A1', sectionId: 'sec-a', sectionName: 'قطاع أ', capacity: 32, isIntake: false },
       { unitId: 'u-ka-2', code: 'A-KA-2', nameAr: 'كشافة أ 2', nameEn: 'Scouts A2', sectionId: 'sec-a', sectionName: 'قطاع أ', capacity: 32, isIntake: false },
-      { unitId: 'u-ka-intake', code: 'INTAKE-KASHAFA', nameAr: 'غير موزعين — الكشافة', nameEn: 'Unplaced — Scouts', sectionId: 'sec-a', sectionName: 'قطاع أ', capacity: 500, isIntake: true },
+      // The live case: the organisation named its own waiting room (`UN-KASHAFA`), so nothing about the code
+      // identifies it. The owner designated it, and that designation is what the count follows.
+      { unitId: 'u-ka-intake', code: 'UN-KASHAFA', nameAr: 'غير موزعين — الكشافة', nameEn: 'Unplaced — Scouts', sectionId: 'sec-a', sectionName: 'قطاع أ', capacity: 500, isIntake: false, designated: true },
     ],
   },
   {
@@ -86,6 +90,18 @@ const MEMBERS: FixtureMember[] = [
   { memberId: 'm-07', scoutCode: 'AS-1007', nameAr: 'مالك أشرف', unitId: 'u-as-1', status: 'active' },
   { memberId: 'm-08', scoutCode: 'AS-1008', nameAr: 'حسن عمرو', unitId: 'u-as-1', status: 'active' },
   { memberId: 'm-09', scoutCode: 'AS-1009', nameAr: 'مريم خالد حسن', unitId: 'u-zh-1', status: 'active' },
+  { memberId: 'm-10', scoutCode: 'AS-1010', nameAr: 'سيف الدين عادل', unitId: 'u-ka-intake', status: 'active' },
+  { memberId: 'm-11', scoutCode: 'AS-1011', nameAr: 'طه محمود شريف', unitId: 'u-ka-intake', status: 'active' },
+  { memberId: 'm-12', scoutCode: 'AS-1012', nameAr: 'أنس خالد فؤاد', unitId: 'u-ka-intake', status: 'active' },
+  { memberId: 'm-13', scoutCode: 'AS-1013', nameAr: 'يحيى سامي رشاد', unitId: 'u-ka-intake', status: 'active' },
+  { memberId: 'm-14', scoutCode: 'AS-1014', nameAr: 'عبد الرحمن عمرو', unitId: 'u-ka-intake', status: 'active' },
+  { memberId: 'm-15', scoutCode: 'AS-1015', nameAr: 'مروان أحمد صابر', unitId: 'u-ka-intake', status: 'active' },
+  { memberId: 'm-16', scoutCode: 'AS-1016', nameAr: 'حمزة إبراهيم', unitId: 'u-ka-intake', status: 'active' },
+  { memberId: 'm-17', scoutCode: 'AS-1017', nameAr: 'زياد مصطفى كامل', unitId: 'u-ka-intake', status: 'active' },
+  { memberId: 'm-18', scoutCode: 'AS-1018', nameAr: 'علي حسام', unitId: 'u-ka-intake', status: 'active' },
+  { memberId: 'm-19', scoutCode: 'AS-1019', nameAr: 'كريم وليد سمير', unitId: 'u-ka-intake', status: 'active' },
+  { memberId: 'm-20', scoutCode: 'AS-1020', nameAr: 'محمد أشرف نبيل', unitId: 'u-ka-intake', status: 'active' },
+  { memberId: 'm-21', scoutCode: 'AS-1021', nameAr: 'إياد طارق', unitId: 'u-ka-intake', status: 'active' },
 ];
 
 const MOVES: MoveRecord[] = [
@@ -123,7 +139,8 @@ const snapshot = (): DistributionSnapshot => ({
         sectionNameAr: unit.sectionName,
         capacity: unit.capacity,
         active: true,
-        isIntake: unit.isIntake,
+        isIntake: unit.isIntake || unit.designated === true,
+        intakeDesignated: unit.designated === true,
         members: rows.length,
         activeMembers: active,
         capacityLeft: unit.capacity - active,
@@ -186,6 +203,12 @@ const distribution: DistributionRepository = {
   async moves(): Promise<MovesResult> {
     return { ok: true, moves: MOVES };
   },
+  async designateIntake(stageId, unitId): Promise<IntakeResult> {
+    const stage = STAGES.find((candidate) => candidate.stageId === stageId);
+    if (!stage) return { ok: false, problem: { code: 'unknown', params: {} } };
+    for (const unit of stage.units) unit.designated = unit.unitId === unitId;
+    return { ok: true, unitId: unitId ?? '' };
+  },
   async createIntakeUnit(input): Promise<IntakeResult> {
     const stage = STAGES.find((candidate) => candidate.stageId === input.stageId);
     if (!stage) return { ok: false, problem: { code: 'unknown', params: {} } };
@@ -216,6 +239,9 @@ const EMPTY: DistributionRepository = {
     return { ok: true, moves: [] };
   },
   async createIntakeUnit() {
+    return { ok: false, problem: { code: 'not_configured', params: {} } };
+  },
+  async designateIntake() {
     return { ok: false, problem: { code: 'not_configured', params: {} } };
   },
 };

@@ -57,12 +57,12 @@ const UNITS: DistributionRepository = {
             units: [
               {
                 unitId: 'u-as-1', unitCode: 'A-AS-1', unitNameAr: 'أشبال أ 1', unitNameEn: 'Cubs A1',
-                sectionId: 'sec-a', sectionNameAr: 'قطاع أ', capacity: 24, active: true, isIntake: false,
+                sectionId: 'sec-a', sectionNameAr: 'قطاع أ', capacity: 24, active: true, isIntake: false, intakeDesignated: false,
                 members: 12, activeMembers: 12, capacityLeft: 12,
               },
               {
                 unitId: 'u-as-intake', unitCode: 'INTAKE-ASHBAL', unitNameAr: 'غير موزعين — الأشبال', unitNameEn: 'Unplaced — Cubs',
-                sectionId: 'sec-a', sectionNameAr: 'قطاع أ', capacity: 500, active: true, isIntake: true,
+                sectionId: 'sec-a', sectionNameAr: 'قطاع أ', capacity: 500, active: true, isIntake: true, intakeDesignated: false,
                 members: 6, activeMembers: 6, capacityLeft: 494,
               },
             ],
@@ -72,7 +72,7 @@ const UNITS: DistributionRepository = {
             units: [
               {
                 unitId: 'u-ka-1', unitCode: 'A-KA-1', unitNameAr: 'كشافة أ 1', unitNameEn: 'Scouts A1',
-                sectionId: 'sec-a', sectionNameAr: 'قطاع أ', capacity: 32, active: true, isIntake: false,
+                sectionId: 'sec-a', sectionNameAr: 'قطاع أ', capacity: 32, active: true, isIntake: false, intakeDesignated: false,
                 members: 20, activeMembers: 20, capacityLeft: 12,
               },
             ],
@@ -88,6 +88,9 @@ const UNITS: DistributionRepository = {
     return { ok: true, moves: [] };
   },
   async createIntakeUnit() {
+    return { ok: false, problem: { code: 'not_configured', params: {} } };
+  },
+  async designateIntake() {
     return { ok: false, problem: { code: 'not_configured', params: {} } };
   },
 };

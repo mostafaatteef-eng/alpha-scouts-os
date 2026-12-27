@@ -15,6 +15,7 @@ import {
   type MoveRecord,
 } from '../../core/members/distribution';
 import type { MemberProblem } from '../../core/members/form';
+import { getAuthProvider } from '../../core/auth';
 import { useCapabilities } from '../useCapabilities';
 import './unit-distribution.css';
 
@@ -62,6 +63,9 @@ export function UnitDistribution() {
   const memberRepo = getMembersRepository();
   const canMove = capabilities.membersUpdate === true;
   const canCreateUnit = capabilities.organization === true;
+  // Naming the waiting room is a configuration act (0095); the answer the shell holds for the configuration area is
+  // the closest question it can ask, and the database refuses the call if the account may read but not publish.
+  const canDesignate = capabilities.configuration === true;
 
   const [state, setState] = useState<LoadState>({ kind: 'loading' });
   const [panel, setPanel] = useState<Panel>('waiting');
@@ -77,6 +81,7 @@ export function UnitDistribution() {
   const [problem, setProblem] = useState<string | null>(null);
   const [moves, setMoves] = useState<MovesState>({ kind: 'idle' });
   const [sections, setSections] = useState<Record<string, string>>({});
+  const [choices, setChoices] = useState<Record<string, string>>({});
   const [version, setVersion] = useState(0);
   const [attempt, setAttempt] = useState(0);
 
@@ -94,6 +99,15 @@ export function UnitDistribution() {
       alive = false;
     };
   }, [repo, version, attempt]);
+
+  // The session is watched, not assumed. A read that lands before a sign-in finishes — or as an account that holds
+  // nothing — is an answer about that moment, not about the person: without this, a screen that was refused stays
+  // refused after the right account signs in, and the only way out is a reload the person has no reason to know about.
+  useEffect(() => {
+    const provider = getAuthProvider();
+    if (!provider.isConfigured) return;
+    return provider.onSessionChange(() => setAttempt((value) => value + 1));
+  }, []);
 
   const stages = state.kind === 'ready' ? state.stages : [];
 
@@ -217,8 +231,7 @@ export function UnitDistribution() {
     setVersion((value) => value + 1);
   };
 
-  const createIntake = async (stage: DistributionStage, sectionId: string) => {
-    setBusy(true);
+  const createIntake = async (stage: DistributionStage, sectionId: string) => {    setBusy(true);
     setProblem(null);
     const result = await repo.createIntakeUnit({
       stageId: stage.stageId,
@@ -233,6 +246,25 @@ export function UnitDistribution() {
       return;
     }
     setNotice(t('members.distribution.intakeCreated', { stage: name(stage.nameAr, stage.nameEn) }));
+    setVersion((value) => value + 1);
+  };
+
+  // The waiting room is named by the person, not guessed from a code: the live organisation's unplaced members sit in
+  // units it called `UN-ASHBAL` and the like, and a screen that only reads codes counted zero of them.
+  const designate = async (stage: DistributionStage, unitId: string) => {
+    setBusy(true);
+    setProblem(null);
+    const result = await repo.designateIntake(stage.stageId, unitId);
+    setBusy(false);
+    if (!result.ok) {
+      setProblem(sentence(result.problem));
+      return;
+    }
+    const unit = stage.units.find((candidate) => candidate.unitId === unitId);
+    setNotice(t('members.distribution.intakeDesignated', {
+      stage: name(stage.nameAr, stage.nameEn),
+      unit: unit ? name(unit.unitNameAr, unit.unitNameEn) : '',
+    }));
     setVersion((value) => value + 1);
   };
 
@@ -258,10 +290,10 @@ export function UnitDistribution() {
         <TriangleAlert aria-hidden="true" className="as-state__icon" />
         <div className="as-state__title">{t(key)}</div>
         <p className="as-state__body">{t(`${key}Body`)}</p>
-        {reason === 'no_session' ? (
+        {reason === 'no_session' || reason === 'forbidden' ? (
           <Link className="as-btn as-btn--primary" to="/login">{t('members.distribution.goToSignIn')}</Link>
         ) : null}
-        {reason === 'error' ? (
+        {reason === 'error' || reason === 'forbidden' ? (
           <button className="as-btn" type="button" onClick={() => setAttempt((value) => value + 1)}>
             {t('members.distribution.retry')}
           </button>
@@ -410,7 +442,13 @@ export function UnitDistribution() {
                 >
                   <ChevronDown size={16} className="ud-stage__chev" aria-hidden="true" />
                   <span className="ud-stage__name">{name(stage.nameAr, stage.nameEn)}</span>
-                  <span className="ud-stage__count">{t('members.distribution.waiting', { count: waiting })}</span>
+                  {/* With no waiting room the stage cannot say how many are waiting, and a zero here would read as an
+                      answer. It asks for the room instead — the count follows once one is named. */}
+                  <span className="ud-stage__count">
+                    {intake.length === 0
+                      ? t('members.distribution.stage.needIntake')
+                      : t('members.distribution.waiting', { count: waiting })}
+                  </span>
                   <span className="ud-stage__places">{t('members.distribution.places', { count: places })}</span>
                 </button>
 
@@ -419,6 +457,34 @@ export function UnitDistribution() {
                     {intake.length === 0 ? (
                       <div className="ud-intake">
                         <p className="ud-intake__title">{t('members.distribution.stage.noIntake')}</p>
+                        {canDesignate && stage.units.length > 0 ? (
+                          <div className="ud-intake__form">
+                            <label className="ud-field">
+                              <span>{t('members.distribution.stage.designateIn')}</span>
+                              <select
+                                className="as-input ud-field__select"
+                                value={choices[stage.stageId] ?? stage.units[0].unitId}
+                                onChange={(event) =>
+                                  setChoices((prev) => ({ ...prev, [stage.stageId]: event.target.value }))
+                                }
+                              >
+                                {stage.units.map((unit) => (
+                                  <option key={unit.unitId} value={unit.unitId}>
+                                    {`${name(unit.unitNameAr, unit.unitNameEn)} · ${formatNumber(unit.members)}`}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                            <button
+                              className="as-btn as-btn--primary"
+                              type="button"
+                              disabled={busy}
+                              onClick={() => void designate(stage, choices[stage.stageId] ?? stage.units[0].unitId)}
+                            >
+                              {t('members.distribution.stage.designate')}
+                            </button>
+                          </div>
+                        ) : null}
                         {canCreateUnit && missing.length > 0 ? (
                           <div className="ud-intake__form">
                             <label className="ud-field">
@@ -453,7 +519,16 @@ export function UnitDistribution() {
                         ) : null}
                       </div>
                     ) : (
-                      picker(key, selection)
+                      <>
+                        {intake.some((unit) => unit.intakeDesignated) ? (
+                          <p className="ud-intake__hint">
+                            {t('members.distribution.stage.designatedHint', {
+                              unit: name(intake[0].unitNameAr, intake[0].unitNameEn),
+                            })}
+                          </p>
+                        ) : null}
+                        {picker(key, selection)}
+                      </>
                     )}
                   </div>
                 ) : null}
