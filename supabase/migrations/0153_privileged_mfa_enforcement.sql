@@ -45,7 +45,7 @@ as $$
           join role_permissions rp on rp.role_code = ur.role_code
          where ur.user_id = app.current_user_id()
            and rp.permission_code like 'finance.%'
-           and (ur.expires_on is null or ur.expires_on >= current_date)
+           and (ur.expires_on is null or ur.expires_on >= app.cairo_today())
       )
       or exists (
         select 1
@@ -62,6 +62,17 @@ as $$
          where d.to_user_id = app.current_user_id()
            and d.revoked_at is null
            and now() between d.starts_at and d.ends_at
+           and rp.permission_code like 'finance.%'
+      )
+      or exists (
+        select 1
+          from leadership_positions lp
+          join position_definitions pd on pd.id = lp.position_definition_id
+          join role_permissions rp on rp.role_code = pd.role_code
+         where lp.user_id = app.current_user_id()
+           and lp.ended_at is null
+           and lp.starts_on <= app.cairo_today()
+           and (lp.ends_on is null or lp.ends_on >= app.cairo_today())
            and rp.permission_code like 'finance.%'
       )
     )
