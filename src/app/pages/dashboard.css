@@ -233,3 +233,13 @@
   .dsh-filter { flex-basis: 100%; }
   .dsh-head__meta { width: 100%; justify-content: space-between; }
 }
+
+@media print {
+  .dsh-filters, .dsh-refresh, .dsh-print, .dsh-export, .dsh-link, .dsh-filter-clear { display: none !important; }
+  .dsh { min-height: 0; color: #172b2d; }
+  .dsh-card { break-inside: avoid; box-shadow: none; border-color: #d8d8d8; }
+  .dsh-analytics-grid, .dsh-bottom-grid { break-inside: avoid; }
+  .dsh-chart { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .dsh-insight { box-shadow: none; }
+  .dsh-foot { margin-top: 12px; }
+}
