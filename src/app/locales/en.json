@@ -26,6 +26,7 @@
     "media": "Media",
     "configuration": "Configuration",
     "roles": "Roles",
+    "audit": "Audit log",
     "group": {
       "oversight": "Oversight",
       "people": "People and structure",
