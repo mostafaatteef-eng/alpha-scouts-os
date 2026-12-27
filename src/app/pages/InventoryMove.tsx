@@ -188,7 +188,16 @@ export function InventoryMove() {
         </header>
         <section className="iv-card">
           {detail.kind === 'loading' && <p className="iv-empty">{t('inventory.states.loading')}</p>}
-          {detail.kind === 'failed' && <p className="iv-empty">{t(detail.messageKey)}</p>}
+          {detail.kind === 'failed' && (
+            <p className="iv-empty">
+              {t(detail.messageKey)}
+              {/* A link to an item that is not in the store is not a permission problem, and it must not read as one:
+                  the way back to the picker is right here. */}
+              <button type="button" className="as-btn" style={{ marginInlineStart: 8 }} onClick={() => setDetail({ kind: 'idle' })}>
+                {t('inventory.movePickAnother')}
+              </button>
+            </p>
+          )}
           {items.length === 0 ? (
             <p className="iv-empty">{t('inventory.empty')}</p>
           ) : (
@@ -230,7 +239,7 @@ export function InventoryMove() {
     );
   }
 
-  const canMove = capabilities.manage && !item.archived;
+  const canMove = capabilities.move && !item.archived;
 
   return (
     <div className="iv-page">

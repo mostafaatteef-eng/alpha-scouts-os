@@ -1329,7 +1329,9 @@ administrator (`inventory.manage` is in the catalogue but granted to no role —
 | A permission held for the whole organisation, a section or one unit expands to those units (0066) | PASS (5 checks) |
 | A role-held `members.view` opens the registry for its scope; a **delegated** one does not | PASS |
 | The member portal's three screens and their empty, refused and unknown-rate states | PASS (10 unit tests) |
+| The store answers what the caller may do; `update` without `manage` is enough to move stock | PASS (0067) |
+| A quantity placeholder other than `{{count}}` fails the i18n guard | PASS (`counter-plurals`) |
 
-Totals: **718 DB checks passed, 0 failed**; Vitest 277/277, 36 files; tsc 0 errors (application and functions); build
+Totals: **723 DB checks passed, 0 failed**; Vitest 278/278, 36 files; tsc 0 errors (application and functions); build
 clean; bundle guard clean; seed checks pass; whitespace clean (331 files); `npx playwright test` 32 passed, 0 failed;
 `check-docs` 68/68.

@@ -1970,7 +1970,8 @@
       "metre": "Metre",
       "kit": "Kit"
     },
-    "unknownActor": "Unknown user"
+    "unknownActor": "Unknown user",
+    "movePickAnother": "Pick another item"
   },
   "memberPortal": {
     "states": {

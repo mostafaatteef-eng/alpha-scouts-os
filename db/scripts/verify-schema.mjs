@@ -3626,6 +3626,40 @@ const memberRegistry = await registryOf(childUser);
 check('members: a scout with no administrative role reads their own record and nobody else',
   eq(memberRegistry.rows, ['S-001']), JSON.stringify(memberRegistry.rows));
 
+// ---------------------------------------------------------------- the store says what it may do (0067)
+const capsOf = (user) => asUser(user, async () => (await q(`select public.inventory_capabilities() as c`))[0].c);
+const adminCaps = await capsOf(admin);
+check('store: an administrator may do everything, and move is part of it',
+  adminCaps.view && adminCaps.create && adminCaps.update && adminCaps.move, JSON.stringify(adminCaps));
+
+const storeViewer = await makeUser('store.viewer@asos.test');
+await q(`insert into roles (code,name_ar,name_en) values ('store_reader','قارئ المخزن','Store reader') on conflict do nothing`);
+await q(`insert into role_permissions (role_code,permission_code) values ('store_reader','inventory.view') on conflict do nothing`);
+await q(`insert into user_roles (user_id,role_code,scope_type) values ($1,'store_reader','organization') on conflict do nothing`, [storeViewer]);
+const viewerCaps = await capsOf(storeViewer);
+check('store: a reader may look and may not move', viewerCaps.view === true && viewerCaps.move === false, JSON.stringify(viewerCaps));
+
+// The ordinary administrator of the live check: view, create and update, and **no** `inventory.manage`.
+const storeEditor = await makeUser('store.editor@asos.test');
+await q(`insert into roles (code,name_ar,name_en) values ('store_editor','محرر المخزن','Store editor') on conflict do nothing`);
+await q(`insert into role_permissions (role_code,permission_code)
+  select 'store_editor', code from permissions where code in ('inventory.view','inventory.create','inventory.update')
+  on conflict do nothing`);
+await q(`insert into user_roles (user_id,role_code,scope_type) values ($1,'store_editor','organization') on conflict do nothing`, [storeEditor]);
+const editorCaps = await capsOf(storeEditor);
+check('store: update without manage is enough to record a movement',
+  editorCaps.update === true && editorCaps.manage === false && editorCaps.move === true, JSON.stringify(editorCaps));
+
+const storeEditorMove = await asUser(storeEditor, async () => {
+  const item = (await q(`select item_id from public.inventory_items_list($1) limit 1`, [ivOrg]))[0].item_id;
+  try {
+    const body = (await q(`select public.inventory_move($1::uuid, 'supply', 2::numeric, 'purchase') as b`, [item]))[0].b;
+    return body?.balance_after ?? 'moved';
+  } catch (e) { return 'ERR ' + e.code + ' ' + e.message; }
+});
+check('store: the same account can record a supply without any appointment',
+  typeof storeEditorMove === 'number' || storeEditorMove === 'moved', JSON.stringify(storeEditorMove));
+
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {
   console.log('\nFailures:');

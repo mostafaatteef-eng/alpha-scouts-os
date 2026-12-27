@@ -2018,7 +2018,8 @@
       "metre": "متر",
       "kit": "شنطة"
     },
-    "unknownActor": "مستخدم غير معروف"
+    "unknownActor": "مستخدم غير معروف",
+    "movePickAnother": "اختر صنف تاني"
   },
   "memberPortal": {
     "states": {

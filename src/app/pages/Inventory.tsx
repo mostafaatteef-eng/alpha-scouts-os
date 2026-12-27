@@ -382,7 +382,7 @@ export function Inventory() {
                   </td>
                   <td data-label={t('inventory.columns.actions')}>
                     <div className="iv-row-actions">
-                      {capabilities.manage && !item.archived && (
+                      {capabilities.move && !item.archived && (
                         <Link className="as-btn as-btn--sm" to={`/admin/inventory/move?item=${item.itemId}`}>
                           <ArrowDownToLine size={13} aria-hidden="true" /> {t('inventory.move')}
                         </Link>

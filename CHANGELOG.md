@@ -1,5 +1,22 @@
 # CHANGELOG.md — ALPHA SCOUTS OS (ASOS)
 
+## 2026-12-27 — the store answers for itself (0067)
+
+- **The move screen asked for a permission nobody holds.** `inventory_move` (0063:552) accepts `inventory.update` or
+  `inventory.manage`, but the screen's own gate was `capabilities.manage`, and so was the link into it from the list.
+  An account holding `inventory.view`, `create` and `update` — the ordinary administrator — could open the store, see
+  an item, and not record a movement. Both gates now use `move`.
+- **`app.inventory_capabilities()` is the store's own answer**: `is_admin() or has_permission(...)` for each action,
+  including `move`, which is named for the action rather than for a code. A screen that reads `my_permissions` and
+  decides for itself what a code means is a second opinion about authorization; this one asks the server. The harness
+  proves the case that failed: an account with view + create + update and **no** `manage` gets `move: true` and records
+  a supply with no appointment.
+- **An item that is not in the store no longer reads as a permission problem.** When the detail call fails, the screen
+  says so and offers the way back to the picker instead of leaving the refusal to speak for itself.
+- **The i18n guard got its second rule:** a quantity placeholder that is not `{{count}}` — `{{hours}}`, `{{pending}}`,
+  `{{members}}` — is a counter that never met the plural function, and the test now fails on it. The three values that
+  genuinely quote a number are named one by one, and the list only shrinks.
+
 ## 2026-12-27 — the scout's portal (0065) and one scope expansion (0066)
 
 - **The scout's own portal.** `/member` is a real screen: the member's own record, their attendance, their approved

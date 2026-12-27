@@ -93,7 +93,7 @@ const SEED: FixtureItem[] = [
   },
 ];
 
-const CAPABILITIES: Capabilities = { view: true, create: true, update: true, archive: true, manage: true };
+const CAPABILITIES: Capabilities = { view: true, create: true, update: true, archive: true, manage: true, move: true };
 
 export function createInventoryFixture(options: { capabilities?: Partial<Capabilities> } = {}): InventoryRepository {
   const store: FixtureItem[] = SEED.map((entry) => ({

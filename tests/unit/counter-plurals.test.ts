@@ -76,3 +76,39 @@ describe('counters', () => {
     }
   });
 });
+
+/**
+ * A counter spelled with its own placeholder name is a counter that never met the plural function.
+ *
+ * «{{pending}} ساعة» and «{{hours}} ساعة» read as counters and are written as if they were numbers with a word glued on:
+ * they render «10 ساعة» where Arabic wants «10 ساعات». The plural function is reached through `{{count}}`, so a quantity
+ * placeholder with any other name is either a mistake or a value that is being quoted rather than counted — and quoting
+ * is rare enough to name one by one here. This list only shrinks.
+ */
+const QUANTITY_NAMES = ['pending', 'hours', 'members', 'guardians', 'meetings', 'activities', 'days', 'minutes', 'sessions', 'rows'];
+
+/** Placeholders that carry a quantity but are not counters, with the reason each is allowed. */
+const QUOTED_QUANTITY = new Set([
+  // «عدد الساعات «{{hours}}» مش رقم» — the value is quoted back to the person, not counted with a noun.
+  'service.problem.hours_invalid',
+  'service.problem.hours_not_positive',
+  // «{{members}} عضو اتسجلوا، و{{guardians}} ولي أمر» — two counters in one sentence, still waiting for the plural
+  // function. Recorded here so it cannot be copied into a new screen; the fix is its own change.
+  'import.doneBody',
+]);
+
+describe('quantity placeholders', () => {
+  it('a quantity is spelled {{count}} unless it is a value being quoted', () => {
+    const offenders: string[] = [];
+    for (const [locale, data] of [['ar', ar], ['en', en]] as const) {
+      for (const [key, value] of leaves(data as unknown as Record<string, unknown>)) {
+        if (typeof value !== 'string') continue;
+        if (QUOTED_QUANTITY.has(key)) continue;
+        for (const match of value.matchAll(/\{\{(\w+)\}\}/g)) {
+          if (QUANTITY_NAMES.includes(match[1])) offenders.push(`${locale}:${key} uses {{${match[1]}}}`);
+        }
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+});

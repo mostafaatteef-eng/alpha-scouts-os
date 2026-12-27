@@ -96,10 +96,17 @@ export interface Capabilities {
   update: boolean;
   archive: boolean;
   manage: boolean;
+  /**
+   * Whether a movement may be recorded. Named for the action, not for a permission code: the store decides it
+   * (`app.inventory_capabilities`, 0067) with the same expression its own `inventory_move` uses, so the button and
+   * the function cannot disagree — and a screen never has to know that `inventory.update` is what a movement asks for.
+   */
+  move: boolean;
 }
 
 export const NO_CAPABILITIES: Capabilities = {
   view: false, create: false, update: false, archive: false, manage: false,
+  move: false,
 };
 
 export type InventoryFailure = 'not_configured' | 'no_session' | 'forbidden' | 'error';
@@ -241,17 +248,19 @@ export class SupabaseInventoryRepository implements InventoryRepository {
   async capabilities(): Promise<InventoryResult<Capabilities>> {
     const context = await this.organization();
     if (!context.ok) return failure<Capabilities>(context.reason);
-    const { data, error } = await context.db.rpc('my_permissions');
+    // The store answers for itself (0067): one call, the same expressions its write functions use.
+    const { data, error } = await context.db.rpc('inventory_capabilities');
     if (error) return failure<Capabilities>(error.code === '42501' ? 'forbidden' : 'error');
-    const codes = new Set(((data ?? []) as { permission_code: string }[]).map((row) => row.permission_code));
+    const body = (data ?? {}) as Record<string, unknown>;
     return {
       ok: true,
       data: {
-        view: codes.has('inventory.view'),
-        create: codes.has('inventory.create'),
-        update: codes.has('inventory.update'),
-        archive: codes.has('inventory.archive'),
-        manage: codes.has('inventory.manage'),
+        view: body.view === true,
+        create: body.create === true,
+        update: body.update === true,
+        archive: body.archive === true,
+        manage: body.manage === true,
+        move: body.move === true,
       },
     };
   }
