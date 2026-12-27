@@ -69,12 +69,13 @@ grant select, insert, update on public.member_document_links to authenticated;
 -- RLS policy would re-apply members_read and hide members granted by registry overrides.
 create or replace function app.can_view_member_document_links(p_member uuid)
 returns boolean
-language sql
+language plpgsql
 stable
 security definer
 set search_path = pg_catalog, public, app
-as $fn$
-  select app.is_admin()
+as $$
+begin
+  return app.is_admin()
     or exists (
       select 1
         from public.members m
@@ -83,25 +84,26 @@ as $fn$
            app.can_access_member(m.id)
            or m.unit_id in (select unit_id from app.member_registry_units())
          )
-    )
-$;
+    );
+end $$;
 
 create or replace function app.can_update_member_document_links(p_member uuid)
 returns boolean
-language sql
+language plpgsql
 stable
 security definer
 set search_path = pg_catalog, public, app
-as $fn$
-  select app.is_admin()
+as $$
+begin
+  return app.is_admin()
     or exists (
       select 1
         from public.members m
         join app.my_permitted_units(array['members.update'], array['role', 'override']) permitted
           on permitted.unit_id = m.unit_id
        where m.id = p_member
-    )
-$;
+    );
+end $$;
 
 revoke all on function app.can_view_member_document_links(uuid) from public, anon;
 revoke all on function app.can_update_member_document_links(uuid) from public, anon;
