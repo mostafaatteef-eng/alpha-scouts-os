@@ -42,6 +42,8 @@ export const router = createHashRouter([
     errorElement: <RouteError />,
     children: [
   { path: '/login', lazy: async () => ({ Component: (await import('./pages/Login')).Login }) },
+  // AAL1 sessions must be able to complete TOTP before the protected administration shell loads.
+  { path: '/mfa', lazy: async () => ({ Component: (await import('./pages/Mfa')).Mfa }) },
   // Public: a member activating an account has no session yet, so this route sits outside the gate.
   // The guardian's form: a link, no account, no session. It sits outside the gate for the same reason the
   // activation route does — the person opening it is not signed in and never will be.
