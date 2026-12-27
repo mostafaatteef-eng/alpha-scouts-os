@@ -314,6 +314,9 @@ check('MFA: a non-finance unit leader is not forced into MFA', leaderAal1.requir
 const guardianAal1 = await asUserAtAal(parent, 'aal1', async () => (await q(`select app.mfa_required() as required`))[0].required);
 check('MFA: a guardian account is not forced into administrative MFA', guardianAal1 === false);
 
+// Restore the administrator JWT context expected by the following direct finance-function assertions.
+await asUser(admin, async () => {});
+
 const asUserBool = (userId, sql) => asUser(userId, async () => (await q(sql))[0].r);
 
 check('authz: leader holds members.read through the role',
