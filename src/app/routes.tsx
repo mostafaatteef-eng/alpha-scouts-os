@@ -125,6 +125,7 @@ export const router = createHashRouter([
       { path: 'admin/media', lazy: async () => ({ Component: (await import('./pages/Media')).Media }) },
       { path: 'admin/configuration', lazy: async () => ({ Component: (await import('./pages/Configuration')).Configuration }) },
       { path: 'admin/roles', lazy: async () => ({ Component: (await import('./pages/Roles')).Roles }) },
+      { path: 'admin/audit', lazy: async () => ({ Component: (await import('./pages/AuditLog')).AuditLog }) },
       { path: 'admin/consents', lazy: async () => ({ Component: (await import('./pages/Consents')).Consents }) },
       { path: 'admin/calendar', lazy: async () => ({ Component: (await import('./pages/Calendar')).Calendar }) },
       {
