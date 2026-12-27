@@ -1,6 +1,6 @@
-# Release verification — 2026-12-27 (PR #18, main 3684284)
+# Release verification — 2026-12-27 (PR #18 and #20, main 431cc4f)
 
-**Result: SUCCESS — Pages deployed and production smoke checks passed.**
+**Result: SUCCESS — application release smoke-tested; staging workflow hardening passed CI.**
 
 | Gate | Result |
 |---|---:|
@@ -12,15 +12,18 @@
 | Production Pages smoke — desktop and mobile | **4 passed, 0 failed** |
 | GitHub Pages deployment | SUCCESS |
 | Staging integration script syntax | PASS |
+| Unit and section-scope staging matrix code | PASS — seven identities, three synthetic members across two sectors |
+| Staging migration preview/apply separation | PASS — apply requires the successful preview run ID for the exact same commit |
 | Supabase staging role-matrix execution | **Not run — staging project and environment secrets must be configured first** |
 
 The production smoke tests opened the deployed Pages URL, checked Arabic RTL and the login page, verified no horizontal overflow at desktop/mobile viewports, and confirmed the anonymous session gate on the administration, leader, member and parent route groups.
 
-PR #18 adds `db/scripts/verify-supabase-staging.mjs` and the manually gated workflow `.github/workflows/supabase-staging-integration.yml`. That workflow is designed to create six temporary synthetic Auth identities and two synthetic members on a separate Supabase staging project, verify RLS isolation and membership-number sign-in, then remove its generated records and users. It was not run in this release because the connected workspace cannot create Supabase projects or manage GitHub environment secrets.
+PR #18 adds `db/scripts/verify-supabase-staging.mjs` and the manually gated workflow `.github/workflows/supabase-staging-integration.yml`. PR #20 extends it to seven temporary synthetic Auth identities and three synthetic members across two sectors. It verifies unit-leader isolation, section-level visibility without cross-sector access, member and guardian self-scope, finance least-privilege and membership-number sign-in, then removes the generated records and users. The hosted run was not executed because the connected workspace cannot create Supabase projects or manage GitHub environment secrets.
 
 **Important distinction:** the successful PGlite RLS checks and public-site smoke tests do not certify authenticated role isolation against the hosted Supabase database. Production Supabase migrations and the membership-sign-in Edge Function remain a separate activation gate. The staging workflow blocks the known production project ref and never falls back to production.
 
-CI/deployment run: https://github.com/mostafaatteef-eng/alpha-scouts-os/actions/runs/52109885996
+Application deployment and production smoke run: https://github.com/mostafaatteef-eng/alpha-scouts-os/actions/runs/52109885996
+PR #20 regression run: https://github.com/mostafaatteef-eng/alpha-scouts-os/actions/runs/52110700464
 Staging setup: [docs/STAGING-TESTS.md](docs/STAGING-TESTS.md)
 
 ---
