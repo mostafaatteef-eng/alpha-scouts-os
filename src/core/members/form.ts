@@ -282,6 +282,6 @@ export function getMemberRepository(): MemberRepository {
   return repository;
 }
 
-export function setMemberRepository(next: MemberRepository): void {
+export function setMemberRepository(next: MemberRepository | null): void {
   repository = next;
 }
