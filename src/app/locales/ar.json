@@ -26,6 +26,7 @@
     "media": "الميديا",
     "configuration": "الإعداد",
     "roles": "الأدوار",
+    "audit": "سجل التدقيق",
     "group": {
       "oversight": "المتابعة",
       "people": "الأعضاء والهيكل",
