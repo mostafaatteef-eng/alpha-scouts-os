@@ -31,6 +31,8 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Run isolated browser tests
         run: npm run test:e2e
+      - name: Validate production smoke-test collection
+        run: npx playwright test -c playwright.production.config.ts --list
       - name: Upload browser test evidence
         if: always()
         uses: actions/upload-artifact@v4

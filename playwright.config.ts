@@ -13,7 +13,7 @@ export default defineConfig({
   // build has no account, so the identity element is never drawn there. It runs in the same CI step, right after
   // this one, through playwright.layout.config.ts (`npm run test:layout` chains both), at 320, 390 and 1440: this
   // ignore moves the check to where it can actually measure, it does not drop it.
-  testIgnore: /layout\.spec\.ts/,
+  testIgnore: [/layout\.spec\.ts/, /production-smoke\.spec\.ts/],
   fullyParallel: true,
   forbidOnly: true,
   retries: 0,
