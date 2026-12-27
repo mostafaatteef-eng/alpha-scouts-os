@@ -4,18 +4,19 @@
 
 This workflow tests the deployed Supabase platform and GoTrue authentication with temporary synthetic accounts. It is separate from GitHub Pages production deployment and refuses the known production Supabase project ref.
 
-It creates six temporary identities:
+It creates seven temporary identities:
 
 | Identity | Scope | Expected access |
 |---|---|---|
-| Administrator | Organization | Both synthetic test members |
+| Administrator | Organization | All three synthetic test members |
 | Leader A | Unit A only | Member A only |
-| Leader B | Unit B only | Member B only |
+| Leader B | Unit A, second unit | Member B only |
+| Section leader A | Sector A | Members A and B, never member C in sector B |
 | Member | Own linked member row | Self only; member portal |
 | Guardian | Own linked child | Child A only |
 | Finance | Organization finance role | Finance permission, no member registry access |
 
-Two synthetic members are created through `app.members_save` in the two development-only units from `supabase/seed/dev-synthetic.sql`. All records carry a unique `ASOS_STAGING_*` marker and are deleted after the test. Auth identities are created with GoTrue's Admin API and removed in the cleanup block. Passwords and tokens are never printed.
+Three synthetic members are created through `app.members_save` in two development-only sectors: two units in sector A and one unit in sector B, from `supabase/seed/dev-synthetic.sql`. All records carry a unique `ASOS_STAGING_*` marker and are deleted after the test. Auth identities are created with GoTrue's Admin API and removed in the cleanup block. Passwords and tokens are never printed.
 
 The test also calls the deployed `membership-signin` Edge Function and verifies that:
 - a valid membership number and password produce a real Supabase session;
@@ -40,16 +41,19 @@ The connected GitHub and Supabase tools in this workspace do not expose Supabase
 | `SUPABASE_ACCESS_TOKEN` | Supabase personal access token with access to the staging project, used only by the CLI to deploy the Edge Function and set its secrets |
 
 4. Keep production credentials out of this environment. The workflow explicitly blocks production project ref `stuqksfglmttcgidjbhs` in both the workflow and the Node test script.
-5. Open Actions → **Supabase staging integration tests** → Run workflow. Leave the confirmation as `no` for a non-mutating skip; choose `yes` only after verifying the environment secrets point to the new staging project.
+5. Open Actions → **Supabase staging integration tests** → Run workflow with `confirm_staging=yes` and `apply_migrations=no`. This performs a read-only migration preview and uploads the proposed migration list as an artifact.
+6. Review the preview artifact and confirm it contains only the expected migrations.
+7. Run the workflow again with `confirm_staging=yes` and `apply_migrations=yes`, and provide the numeric run ID of the successful preview-only run. The workflow verifies that the preview run was successful, made no changes, and used the exact same commit before it permits migration application.
 
 ## What the workflow does
 
 1. Validates all staging secrets and rejects the known production project.
-2. Applies pending migrations using `supabase db push` against the staging database URL only.
-3. Loads the reference seed and development-only synthetic structure.
-4. Sets the three Edge Function secrets on the staging project and deploys only `membership-signin`.
-5. Runs `npm run test:supabase:staging`.
-6. Prints a final migration-history summary.
+2. Reads the current migration history and runs `supabase db push --dry-run`; this stage makes no database changes and uploads the preview artifact.
+3. Applies migrations only when a second workflow run explicitly sets `apply_migrations=yes`.
+4. Loads the reference seed and development-only synthetic structure.
+5. Sets the three Edge Function secrets on the staging project and deploys only `membership-signin`.
+6. Runs `npm run test:supabase:staging`.
+7. Prints a final migration-history summary.
 
 No GitHub Pages deployment is triggered. No production migration is run. No real member, child, guardian, finance or health data is read or written.
 

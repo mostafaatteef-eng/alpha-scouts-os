@@ -11,8 +11,21 @@ on:
         options:
           - "no"
           - "yes"
+      apply_migrations:
+        description: "Apply pending migrations and run tests only after a separate preview-only run has been reviewed."
+        type: choice
+        required: true
+        default: "no"
+        options:
+          - "no"
+          - "yes"
+      reviewed_preview_run_id:
+        description: "Required when apply_migrations=yes: numeric Actions run ID of the successful preview-only run for this exact commit."
+        type: string
+        required: false
 
 permissions:
+  actions: read
   contents: read
 
 concurrency:
@@ -89,14 +102,69 @@ jobs:
           sudo apt-get install -y postgresql-client
           npx --yes supabase@latest --version
 
-      - name: Apply migrations to the isolated staging database
+      - name: Show current staging migration history
+        run: npx --yes supabase@latest migration list --remote="$SUPABASE_STAGING_DB_URL"
+
+      - name: Preview pending migrations (no writes)
         shell: bash
         run: |
           set -euo pipefail
-          npx --yes supabase@latest migration list --db-url "$SUPABASE_STAGING_DB_URL"
-          npx --yes supabase@latest db push --db-url "$SUPABASE_STAGING_DB_URL" --yes
+          preview="$RUNNER_TEMP/asos-migration-preview.txt"
+          npx --yes supabase@latest db push --dry-run --remote="$SUPABASE_STAGING_DB_URL" 2>&1 | tee "$preview"
+
+      - name: Upload migration preview
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: supabase-staging-migration-preview
+          path: ${{ runner.temp }}/asos-migration-preview.txt
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Preview-only run — no database changes made
+        if: github.event.inputs.apply_migrations != 'yes'
+        run: echo "Preview complete. Review the migration artifact, then run this workflow again with apply_migrations=yes."
+
+      - name: Verify reviewed preview run before applying
+        if: github.event.inputs.apply_migrations == 'yes'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIEW_RUN_ID: ${{ github.event.inputs.reviewed_preview_run_id }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$PREVIEW_RUN_ID" =~ ^[0-9]+$ ]]; then
+            echo "::error::Provide the numeric run ID of the successful preview-only workflow run."
+            exit 1
+          fi
+          run_json="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PREVIEW_RUN_ID")"
+          if [[ "$(jq -r '.name' <<<"$run_json")" != "Supabase staging integration tests" ||
+                "$(jq -r '.event' <<<"$run_json")" != "workflow_dispatch" ||
+                "$(jq -r '.head_sha' <<<"$run_json")" != "$GITHUB_SHA" ||
+                "$(jq -r '.conclusion' <<<"$run_json")" != "success" ]]; then
+            echo "::error::The supplied preview run must be successful, manual, and for this exact commit."
+            exit 1
+          fi
+          jobs_json="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PREVIEW_RUN_ID/jobs")"
+          if ! jq -e '
+            [.jobs[].steps[]?] as $steps
+            | any($steps[]; .name == "Preview-only run — no database changes made" and .conclusion == "success")
+              and any($steps[]; .name == "Apply reviewed migrations to the isolated staging database" and .conclusion == "skipped")
+          ' <<<"$jobs_json" >/dev/null; then
+            echo "::error::The supplied run was not a completed preview-only run."
+            exit 1
+          fi
+          echo "A successful preview-only run for this exact commit was verified."
+
+      - name: Apply reviewed migrations to the isolated staging database
+        if: github.event.inputs.apply_migrations == 'yes'
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx --yes supabase@latest db push --remote="$SUPABASE_STAGING_DB_URL" --yes
 
       - name: Load reference and synthetic-only structure
+        if: github.event.inputs.apply_migrations == 'yes'
         shell: bash
         run: |
           set -euo pipefail
@@ -104,6 +172,7 @@ jobs:
           psql "$SUPABASE_STAGING_DB_URL" -v ON_ERROR_STOP=1 -f supabase/seed/dev-synthetic.sql
 
       - name: Configure staging Edge Function secrets
+        if: github.event.inputs.apply_migrations == 'yes'
         shell: bash
         run: |
           set -euo pipefail
@@ -113,15 +182,17 @@ jobs:
             "$SUPABASE_STAGING_URL" \
             "$SUPABASE_STAGING_ANON_KEY" \
             "$SUPABASE_STAGING_SERVICE_ROLE_KEY" > "$edge_env"
-          npx --yes supabase@latest secrets set --project-ref "$SUPABASE_STAGING_PROJECT_REF" --env-file "$edge_env"
+          npx --yes supabase@latest secrets set --project-ref "$SUPABASE_STAGING_PROJECT_REF" --env-file "$edge_env" --yes
           rm -f "$edge_env"
 
       - name: Deploy the membership sign-in function to staging
-        run: npx --yes supabase@latest functions deploy membership-signin --project-ref "$SUPABASE_STAGING_PROJECT_REF"
+        if: github.event.inputs.apply_migrations == 'yes'
+        run: npx --yes supabase@latest functions deploy membership-signin --project-ref "$SUPABASE_STAGING_PROJECT_REF" --yes
 
-      - name: Run six-persona authentication and RLS tests
+      - name: Run seven-persona authentication and RLS tests
+        if: github.event.inputs.apply_migrations == 'yes'
         run: npm run test:supabase:staging
 
       - name: Show final staging migration history
-        if: always() && env.SUPABASE_STAGING_DB_URL != ''
-        run: npx --yes supabase@latest migration list --db-url "$SUPABASE_STAGING_DB_URL"
+        if: always() && github.event.inputs.apply_migrations == 'yes' && env.SUPABASE_STAGING_DB_URL != ''
+        run: npx --yes supabase@latest migration list --remote="$SUPABASE_STAGING_DB_URL"

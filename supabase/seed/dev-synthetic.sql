@@ -30,6 +30,7 @@ from (values
   ('demo-a', 'baraem',   'A-BR-1', 'براعم أ ١',  'Cubs A1',   24),
   ('demo-a', 'ashbal',   'A-AS-1', 'أشبال أ ١',  'Scouts A1', 32),
   ('demo-a', 'kashafa',  'A-KA-1', 'كشافة أ ١',  'Scouts A2', 40),
+  ('demo-b', 'ashbal',   'B-AS-1', 'أشبال ب ١',  'Scouts B1', 32),
   ('demo-b', 'zahrat',   'B-ZH-1', 'زهرات ب ١',  'Guides B1', 24),
   ('demo-b', 'murshidat','B-MU-1', 'مرشدات ب ١', 'Guides B2', 32)
 ) as v(section_code, stage_code, code, name_ar, name_en, capacity)
