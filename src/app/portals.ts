@@ -1,7 +1,7 @@
 import {
   ArrowDownToLine, Award, CalendarCheck, CalendarDays, ClipboardList, FilePlus2, Images, KeyRound, LayoutDashboard, Network, Settings,
   BookOpen,
-  GitBranch, ListChecks, ShieldCheck, HandHeart, Megaphone, MessageSquare, Package, SlidersHorizontal, TriangleAlert, Upload, User, UserCog, UserPlus, Users, Wallet, type LucideIcon,
+  GitBranch, ListChecks, ShieldCheck, HandHeart, Megaphone, MessageSquare, Package, Receipt, SlidersHorizontal, TriangleAlert, Upload, User, UserCog, UserPlus, Users, Wallet, type LucideIcon,
 } from 'lucide-react';
 
 import type { Capability } from '../core/capabilities';
@@ -75,6 +75,9 @@ export const PORTALS: Record<PortalId, Portal> = {
       // The money area: five screens behind one entry (0099 owns the `finance` key, M14 reads the same one).
       { key: 'settings', path: '/admin/settings', labelKey: 'nav.settings', icon: Settings, screen: false, group: 'nav.group.governance' },
       { key: 'finance', path: '/admin/finance', labelKey: 'nav.finance', capability: 'finance', icon: Wallet, screen: true, group: 'nav.group.money' },
+      // M14's spending screens: a second entry in the same group and on the same key. Money in and money out are
+      // two subjects done by two people, and the permissions that separate them show in the menu.
+      { key: 'expenses', path: '/admin/expenses', labelKey: 'nav.expenses', capability: 'finance', icon: Receipt, screen: true, group: 'nav.group.money' },
     ],
   },
   leader: {

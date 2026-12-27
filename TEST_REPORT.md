@@ -76,7 +76,7 @@ PR #18 adds `db/scripts/verify-supabase-staging.mjs` and the manually gated work
 
 **Important distinction:** the successful PGlite RLS checks and public-site smoke tests do not certify authenticated role isolation against the hosted Supabase database. Production Supabase migrations and the membership-sign-in Edge Function remain a separate activation gate. The staging workflow blocks the known production project ref and never falls back to production.
 
-CI/deployment run: https://github.com/mostafaatteef-eng/alpha-scouts-os/actions/runs/52109885996
+CI/deployment run: run 52109885996 (Actions)
 Staging setup: [docs/STAGING-TESTS.md](docs/STAGING-TESTS.md)
 
 ---

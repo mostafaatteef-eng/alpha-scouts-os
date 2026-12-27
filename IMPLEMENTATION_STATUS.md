@@ -55,7 +55,8 @@ and 97 checks against a tree holding 45 and 396).
 
 | Fact | Value | Where it comes from |
 |---|---|---|
-| Migrations | **111** (`0001` … `0100`, `0112`–`0114`, `0120`–`0124`, `0130`–`0131`, `0151`; 0048, 0072, 0073, `0101`–`0119`, `0125`–`0129` and `0132`–`0150` free) | `ls supabase/migrations` |
+| Migrations | **116** (`0001` … `0100`, `0112`–`0114`, `0120`–`0124`, `0130`–`0135`, `0151`–`0152`; 0048, 0072, 0073, `0101`–`0119`, `0125`–`0129` and `0136`–`0150` free) | `ls supabase/migrations` |
+| Migrations | **104** (`0001` … `0086`, `0090` … `0099`, `0100` … `0103` for M14, `0120`; 0072/0073 reserved for M16, 0087–0089 free) | `ls supabase/migrations` |
 | Database checks | **958 passed, 0 failed** | `node db/scripts/verify-schema.mjs` |
 | Unit tests (Vitest) | **381 passed, 0 failed**, 50 files | `npx vitest run` |
 | Type check | **0 errors**, application and functions | `tsc -p tsconfig.json --noEmit`, `tsc -p tsconfig.functions.json` |
@@ -231,3 +232,21 @@ live verification.**
 | Four screens: the shelf, lending, returns, overdue | written, not yet opened live | `/admin/library`, `/lend`, `/returns`, `/overdue`, previews `library*` |
 | Money | **not built on purpose** | A damage or loss charge belongs to M13's ledger and approval chain, and M13 has no screens yet. The condition (`good`/`damaged`/`lost`) is recorded; no amount is. |
 | Permissions | done, on existing codes | `inventory.view/create/update(/archive/manage)` + `is_admin()`, and `app.library_capabilities()` answering view/create/update/archive/lend/return (0114). No new capability key, no new permission code. |
+## M14 — Finance and expenses (2026-12-27)
+
+**Status: partial — the schema, the server rules and the three screens exist; the package awaits review.**
+
+| Item | State | Evidence |
+|---|---|---|
+| Expense headings, as data with a stable code | done | `expense_categories` (0100), `app.finance_categories` |
+| Suppliers, optional on an expense | done | `suppliers` (0100), `app.finance_suppliers` |
+| One purchase: amount, date, heading, shop, who paid, description | done | `expenses` (0101), `amount_minor bigint` |
+| A removed purchase leaves the totals and stays a row | done | `expenses.deleted_at`, `app.finance_expense_delete` |
+| A heading or a shop with history cannot be retired | done | `app.finance_category_archive`, `app.finance_supplier_archive` |
+| A plan per heading per calendar month | done | `budgets` reshaped (0102), `app.finance_budget_save` |
+| Plan against actual, with "not planned" kept apart from zero | done | `app.finance_budget_period` |
+| Screens | done | `/admin/expenses`, `/admin/expenses/suppliers`, `/admin/expenses/budget`; previews `expenses`, `expenses-suppliers`, `expenses-budget`, `expenses-tabs` |
+| The module's own capability answer | done | `app.finance_capabilities` (0103) |
+| Menu entry | done | second entry in `nav.group.money`, on the `finance` key M13 owns (0099) |
+| Receipt attachments | **blocked** | B-04: private document storage is not provisioned |
+| Income | out of scope | M13 owns revenue; the budget screen shows spending only |

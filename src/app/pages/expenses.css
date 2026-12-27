@@ -1,0 +1,75 @@
+/* The money: what was spent, the shops it went to, and the month's plan against its spending. One stylesheet for the
+   three screens, because they are one module and a row has to look the same in all of them. */
+.fn-page { display: flex; flex-direction: column; gap: 14px; }
+.fn-eyebrow { margin: 0 0 6px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: var(--as-ink-3); }
+.fn-title { margin: 0; font-size: 30px; line-height: 38px; font-weight: 600; color: var(--as-gold-ink); }
+[data-theme="dark"] .fn-title { color: var(--as-gold); }
+.fn-sub { margin: 6px 0 0; font-size: 13px; color: var(--as-ink-2); }
+.fn-hint { margin: 0; font-size: 12px; color: var(--as-ink-3); }
+.fn-link { display: inline-flex; align-items: center; gap: 5px; color: var(--as-primary); font-weight: 600; text-decoration: none; }
+.fn-link:hover { text-decoration: underline; }
+
+.fn-card { background: var(--as-surface); border: 1px solid var(--as-hairline); border-radius: 12px; padding: 14px 16px; box-shadow: var(--as-elev-1); min-width: 0; }
+.fn-empty { margin: 0; padding: 16px 0; font-size: 13px; color: var(--as-ink-3); }
+.fn-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-block-end: 10px; }
+.fn-bar__spacer { flex: 1 1 0; }
+.fn-count { font-size: 12px; color: var(--as-ink-2); font-variant-numeric: tabular-nums; }
+.fn-count--strong { font-size: 13px; font-weight: 600; color: var(--as-ink); }
+.fn-select { min-height: 34px; }
+.fn-search { flex: 1 1 160px; max-width: 280px; }
+
+.fn-problem { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--as-warn-soft, #fdf1d8); border: 1px solid var(--as-hairline); font-size: 13px; color: var(--as-ink); }
+.fn-saved { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--as-primary-soft); border: 1px solid var(--as-hairline); font-size: 13px; color: var(--as-ink); }
+.fn-saved svg { color: var(--as-primary); }
+.fn-note { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 0; padding: 8px 10px; border-radius: 10px; background: var(--as-warn-soft, #fdf1d8); border: 1px solid var(--as-hairline); font-size: 12px; color: var(--as-ink); }
+
+/* The month's figures. Three numbers side by side on a desktop, stacked on a phone where three columns would be three
+   clipped labels. */
+.fn-summary { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin-block-end: 10px; }
+.fn-summary--totals { gap: 14px 28px; padding: 10px 12px; border-radius: 10px; background: var(--as-surface-2); }
+.fn-summary > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.fn-summary__label { font-size: 12px; color: var(--as-ink-3); }
+.fn-summary__value { font-size: 16px; font-weight: 600; color: var(--as-ink); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.fn-over { color: var(--as-danger, #b3261e); }
+.fn-under { color: var(--as-primary); }
+.fn-unknown { color: var(--as-ink-3); font-style: normal; }
+
+.fn-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.fn-table th { text-align: start; font-weight: 600; font-size: 12px; color: var(--as-ink-3); padding: 6px 8px; border-block-end: 1px solid var(--as-hairline); }
+.fn-table td { padding: 8px; border-block-end: 1px solid var(--as-surface-2); vertical-align: middle; }
+.fn-table tr[data-removed="true"] td { opacity: 0.6; }
+.fn-table tr[data-over="true"] td { background: var(--as-warn-soft, #fdf1d8); }
+.fn-code { font-variant-numeric: tabular-nums; color: var(--as-ink-2); }
+.fn-name { font-weight: 600; color: var(--as-ink); }
+.fn-desc { color: var(--as-ink); }
+.fn-ref { font-size: 12px; color: var(--as-ink-3); font-variant-numeric: tabular-nums; }
+.fn-date { font-variant-numeric: tabular-nums; color: var(--as-ink-2); white-space: nowrap; }
+.fn-num { font-variant-numeric: tabular-nums; text-align: end; white-space: nowrap; }
+.fn-row-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.fn-amount-input { max-width: 130px; min-height: 32px; }
+
+@media (max-width: 720px) {
+  .fn-table thead { display: none; }
+  .fn-table, .fn-table tbody, .fn-table tr, .fn-table td { display: block; width: 100%; }
+  .fn-table tr { border: 1px solid var(--as-hairline); border-radius: 10px; padding: 8px 10px; margin-block-end: 8px; min-width: 0; }
+  .fn-table td { border: 0; padding: 3px 0; display: flex; justify-content: space-between; gap: 4px 10px; text-align: start; flex-wrap: wrap; }
+  .fn-table td::before { content: attr(data-label); color: var(--as-ink-3); font-size: 12px; flex: 0 0 auto; }
+  .fn-table td > * { min-width: 0; overflow-wrap: anywhere; }
+  .fn-num { text-align: start; white-space: normal; }
+  .fn-row-actions { justify-content: flex-start; }
+  .fn-amount-input { max-width: 100%; }
+  .fn-search { max-width: 100%; }
+}
+
+.fn-form { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); align-items: start; }
+.fn-form--tight { margin-block-start: 10px; }
+.fn-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.fn-field--inline { flex-direction: row; align-items: center; gap: 6px; }
+.fn-field--wide { grid-column: 1 / -1; }
+.fn-label { font-size: 12px; font-weight: 600; color: var(--as-ink-2); }
+.fn-actions { display: flex; flex-wrap: wrap; gap: 8px; grid-column: 1 / -1; }
+
+.fn-categories { display: flex; flex-direction: column; gap: 10px; }
+.fn-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.fn-list__row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid var(--as-hairline); border-radius: 10px; min-width: 0; }
+.fn-list__name { flex: 1 1 120px; font-size: 13px; color: var(--as-ink); min-width: 0; overflow-wrap: anywhere; }

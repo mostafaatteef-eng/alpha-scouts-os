@@ -51,7 +51,8 @@
     "more": "More",
     "moreTitle": "All screens",
     "library": "Library",
-    "childAttendance": "Children's attendance"
+    "childAttendance": "Children's attendance",
+    "expenses": "Finance and expenses"
   },
   "page": {
     "title": "Dashboard",
@@ -3602,6 +3603,191 @@
     "empty": {
       "title": "No children linked to this account",
       "body": "If you are a guardian and cannot see your child, the administration links your account to the child."
+    }
+  },
+  "finance": {
+    "eyebrow": "Finance",
+    "title": "Expenses",
+    "subtitle": "Every purchase with its amount, its date, its heading, its supplier and who paid. Every figure comes from the server — the screen adds nothing up.",
+    "newExpense": "New expense",
+    "newTitle": "Record an expense",
+    "editTitle": "Correct an expense",
+    "save": "Save",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "edit": "Edit",
+    "remove": "Remove",
+    "restore": "Restore",
+    "removed": "Removed",
+    "retired": "Retired",
+    "noSupplier": "No supplier",
+    "readOnly": "You are reading only — recording and editing are not yours.",
+    "includeRemoved": "Show removed as well",
+    "budgetLink": "See budget against actual",
+    "expenseCount": "{{count}} expenses",
+    "expenseCount_zero": "No expenses",
+    "expenseCount_one": "One expense",
+    "expenseCount_two": "{{count}} expenses",
+    "expenseCount_few": "{{count}} expenses",
+    "expenseCount_many": "{{count}} expenses",
+    "expenseCount_other": "{{count}} expenses",
+    "supplierCount": "{{count}} suppliers",
+    "supplierCount_zero": "No suppliers",
+    "supplierCount_one": "One supplier",
+    "supplierCount_two": "{{count}} suppliers",
+    "supplierCount_few": "{{count}} suppliers",
+    "supplierCount_many": "{{count}} suppliers",
+    "supplierCount_other": "{{count}} suppliers",
+    "period": {
+      "month": "Month",
+      "year": "Year",
+      "months": {
+        "1": "January",
+        "2": "February",
+        "3": "March",
+        "4": "April",
+        "5": "May",
+        "6": "June",
+        "7": "July",
+        "8": "August",
+        "9": "September",
+        "10": "October",
+        "11": "November",
+        "12": "December"
+      }
+    },
+    "filters": {
+      "category": "Heading",
+      "allCategories": "All headings"
+    },
+    "summary": {
+      "spent": "Spent this month",
+      "count": "Expenses"
+    },
+    "columns": {
+      "spentOn": "Date",
+      "category": "Heading",
+      "description": "Description",
+      "supplier": "Supplier",
+      "expenseAmount": "Amount",
+      "actions": "Actions"
+    },
+    "fields": {
+      "category": "Heading",
+      "categoryPlaceholder": "Pick a heading",
+      "supplier": "Supplier",
+      "supplierNone": "No supplier",
+      "expenseAmount": "Amount (EGP)",
+      "amountHint": "Two decimals at most, for example 1250.50",
+      "spentOn": "Date paid",
+      "description": "Description",
+      "reference": "Invoice number (optional)"
+    },
+    "notices": {
+      "recorded": "The expense is recorded.",
+      "corrected": "The correction is saved.",
+      "removed": "The expense left the total.",
+      "restored": "The expense is back in the total.",
+      "categoryAdded": "The heading is added.",
+      "categoryRetired": "The heading is retired — it will not appear on the form again.",
+      "supplierAdded": "The supplier is added.",
+      "supplierUpdated": "The supplier is updated.",
+      "supplierRetired": "The supplier is retired.",
+      "supplierRestored": "The supplier is back."
+    },
+    "empty": {
+      "expenses": "No expenses this month."
+    },
+    "categories": {
+      "toggle": "Expense headings",
+      "hint": "The headings are what an expense is filed under — named once, used everywhere.",
+      "empty": "No headings yet. Add one before recording an expense.",
+      "retire": "Retire",
+      "code": "Code",
+      "nameAr": "Arabic name",
+      "nameEn": "English name",
+      "add": "Add heading"
+    },
+    "suppliers": {
+      "title": "Suppliers",
+      "subtitle": "The shops and organisations the money is paid to. A supplier is optional on an expense.",
+      "search": "Search by name or code",
+      "includeRetired": "Show retired as well",
+      "new": "New supplier",
+      "newTitle": "New supplier",
+      "editTitle": "Edit supplier",
+      "empty": "No suppliers recorded.",
+      "retire": "Retire",
+      "fields": {
+        "code": "Code",
+        "nameAr": "Arabic name",
+        "nameEn": "English name",
+        "phone": "Phone",
+        "contactName": "Contact",
+        "notes": "Notes"
+      }
+    },
+    "budget": {
+      "title": "Budget against actual",
+      "subtitle": "The planned amount per heading for the month, and the difference from what was actually spent.",
+      "spendingOnly": "This shows spending only — subscription income is not here.",
+      "planned": "Planned",
+      "actual": "Actual",
+      "variance": "Variance",
+      "expenses": "Expenses",
+      "notPlanned": "Not planned",
+      "unknown": "Not known",
+      "partialPlan": "This month is not fully planned — the variance is not exact yet.",
+      "unbudgeted": "{{amount}} was spent under headings with no budget, and is not in the variance.",
+      "empty": "No headings and no plan for this month yet.",
+      "savePlan": "Save",
+      "readOnly": "You are reading only — planning needs the finance permission.",
+      "saved": "The plan is saved.",
+      "backToExpenses": "Back to expenses",
+      "under": "{{amount}} under",
+      "over": "{{amount}} over"
+    },
+    "tabs": {
+      "label": "Finance sections",
+      "expenses": "Expenses",
+      "suppliers": "Suppliers",
+      "budget": "Budget"
+    },
+    "states": {
+      "loading": "Loading…",
+      "not_configured": "This build is not connected to the database.",
+      "no_session": "Sign in first.",
+      "forbidden": "You do not hold the finance permission.",
+      "error": "The read failed. Try again.",
+      "goToSignIn": "Sign in",
+      "notConfiguredHint": "The finance figures come from the database, and this build has no configuration."
+    },
+    "problem": {
+      "category_missing": "No heading data in the request.",
+      "category_not_found": "That heading is not in this organisation.",
+      "code_required": "The code is required.",
+      "code_format": "The code «{{code}}» is not valid — lower-case letters, digits and dashes, 2 to 30 characters.",
+      "code_taken": "The code «{{code}}» is already used.",
+      "code_fixed": "The code «{{code}}» cannot change once it is written. Rename the heading instead.",
+      "name_required": "The Arabic name is required.",
+      "supplier_missing": "No supplier data in the request.",
+      "supplier_not_found": "That supplier does not exist or is retired.",
+      "expense_missing": "No expense data in the request.",
+      "expense_not_found": "That expense does not exist.",
+      "expense_deleted": "That expense is removed — restore it before editing it.",
+      "category_required": "Pick a heading.",
+      "category_archived": "The heading «{{category}}» is retired and cannot take an expense.",
+      "description_required": "The description is required — an expense without one makes no sense in a month.",
+      "amount_required": "The amount is required.",
+      "amount_invalid": "The amount «{{value}}» is not a valid figure — digits and at most two decimals.",
+      "amount_positive": "The amount has to be greater than zero.",
+      "date_required": "The date is required.",
+      "date_invalid": "The date «{{value}}» is not valid.",
+      "date_in_future": "The date «{{date}}» is in the future — an expense is recorded after it happens.",
+      "period_required": "Pick the period.",
+      "period_reversed": "The period starts after it ends.",
+      "category_in_use": "The heading «{{category}}» has expenses filed under it and cannot be retired.",
+      "supplier_in_use": "The supplier «{{supplier}}» has expenses filed against it and cannot be retired."
     }
   }
 }

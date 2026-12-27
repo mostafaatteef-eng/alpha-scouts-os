@@ -1,3 +1,5 @@
+# Change log
+
 ## 2026-12-27 — isolated Supabase staging integration gate (PR #18)
 
 - Added a manually triggered GitHub Actions workflow bound to the `supabase-staging` environment. It refuses the known production project ref and verifies that the database URL identifies the configured staging project.
@@ -1534,3 +1536,28 @@ The owner chose: keep counter entry **and** open a public form. Built as instruc
 - **Screens** the shelf, the lending desk, the returns desk and the overdue list, under one menu entry with a tab bar,
   with previews at `/dev/preview/library*`.
 - **Overdue** is derived from `due_on` in one function; there is no stored flag to go stale.
+## 2026-12-27 — M14: expenses, suppliers and budgets (0100–0103)
+
+- **Where it lives.** `/admin/expenses` with three screens behind one menu entry — expenses, suppliers, budget against
+  actual — beside the fees area (`/admin/finance`, M13) and not inside it. Money in and money out are two subjects, done
+  by two people, and they read the same `finance` capability key that `0099` owns.
+- **What was added.** `expense_categories` (the headings an expense is filed under, as data with a stable code),
+  `suppliers` (optional on an expense), `expenses` (one purchase: amount, date, heading, shop, who paid, description), and
+  `budgets` reshaped into a planned amount per heading per calendar month.
+- **Money.** `amount_minor bigint` — EGP piastres, the convention `0006_finance.sql`, `ARCHITECTURE.md` and
+  `REQUIREMENTS.md` set. No decimal, no float, at any layer: the screen turns pounds into piastres with string arithmetic
+  and formats piastres with `formatMoneyMinor`.
+- **No payments, no revenue.** Nothing here collects money and nothing here counts income; that is M13's.
+- **Soft delete.** A removed purchase leaves every list and every total and stays a row (`deleted_at`), and restoring it
+  puts it back in the same sum.
+- **`budgets` was reshaped, not duplicated.** 0006's table was never written by any screen or function (M14 was "schema
+  only"); `0102` adds `category_id` and a real `period_start`/`period_end`, keeps `amount_minor`, and drops `category`
+  text, `fiscal_year`, `status`, `approved_by`, `approved_at` and `activity_id`. It stops rather than drop columns if the
+  table holds any row.
+- **The total says which way.** A month's variance reads «وفر EGP …» or «زيادة EGP …», from the sign of the number the
+  server computed; a bare figure does not say whether the month came in under its plan or over it.
+- **Capability keys.** None added: `0103` adds the module's own answer (`app.finance_capabilities`) and nothing else, and
+  the menu entry reads the `finance` key M13 owns.
+- **Receipt attachments are not in this module.** Private document storage is B-04 and is not provisioned.
+- **Checks.** Database gate **986 passed, 0 failed** (+28 for M14); `expenses.test.tsx` 4 tests; the nine layout
+  measurements at 320, 390 and 1440 are shipped as `e2e/m14-layout.spec.ts`.
