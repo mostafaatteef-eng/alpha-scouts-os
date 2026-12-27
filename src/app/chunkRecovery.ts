@@ -43,6 +43,26 @@ function safeStorage(): Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | un
 }
 
 /**
+ * Whether the failure in front of us came from a deploy, rather than from the screen itself.
+ *
+ * `installChunkRecovery` records the moment it reloads for a stale chunk. Inside the same window, a second failure is
+ * that stale file again — the deploy is the cause. Outside it, nothing was reloaded, so whatever broke is the page's
+ * own bug, and telling the person "a new version is live, press reload" would be false: reloading cannot fix a render
+ * error, it only hides it. The error screen asks this before it chooses its words.
+ */
+export function isStaleChunkFailure(
+  storage: Pick<Storage, 'getItem'> | undefined = safeStorage(),
+  now: () => number = Date.now,
+): boolean {
+  try {
+    const last = Number(storage?.getItem(CHUNK_RELOAD_KEY) ?? 0);
+    return Number.isFinite(last) && last > 0 && now() - last < CHUNK_RELOAD_WINDOW_MS;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Reloads the page on the first stale chunk, and stays out of the way on the second.
  *
  * Returns a function that removes the listener, so a test can install it without leaking into the next one.

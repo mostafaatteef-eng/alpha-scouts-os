@@ -437,15 +437,33 @@ class SupabaseProgrammeRepository implements ProgrammeRepository {
  * rows without a backend, which is the project's rule for every screen that needs data to be judged.
  */
 let injected: ProgrammeRepository | null = null;
+let cached: ProgrammeRepository | null = null;
+let cachedKey = '';
 
 export function setProgrammeRepository(repository: ProgrammeRepository | null): void {
   injected = repository;
+  cached = null;
+  cachedKey = '';
 }
 
+/**
+ * One repository per configuration, like `getAuthProvider`.
+ *
+ * Screens call this in their component body and put the result in a `useCallback` dependency list. Returning a new
+ * object on every call made those callbacks change identity on every render, so the effect that reads the ladder ran
+ * again on each render, set state, rendered again, and never stopped: React error #185 ("Maximum update depth
+ * exceeded"). Measured on the live site: `/leader/awards` (Progression) and `/member/progress` (MemberProgress) both
+ * died that way, the first one behind the "a new version of the site is available" screen, which is the wrong thing to
+ * tell a person whose page is looping. A stable identity ends it at the source instead of memoising at each call site.
+ */
 export function getProgrammeRepository(): ProgrammeRepository {
   if (injected) return injected;
   const env = readAuthEnv();
-  return isAuthConfigured(env) ? new SupabaseProgrammeRepository(env) : new UnconfiguredProgrammeRepository();
+  const key = `${env.VITE_SUPABASE_URL ?? ''}|${env.VITE_SUPABASE_ANON_KEY ?? ''}|${env.VITE_SUPABASE_PUBLISHABLE_KEY ?? ''}`;
+  if (cached && cachedKey === key) return cached;
+  cachedKey = key;
+  cached = isAuthConfigured(env) ? new SupabaseProgrammeRepository(env) : new UnconfiguredProgrammeRepository();
+  return cached;
 }
 
 
