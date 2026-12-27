@@ -1,3 +1,12 @@
+## 2026-12-27 — executive dashboard analytics (0096, in review)
+
+- Extended the existing `public.dashboard_summary(uuid)` contract with privacy-preserving attendance aggregates for the latest 12 Cairo weeks, grouped by stage and unit; upcoming registration/capacity totals; visible operational task counts; and official scouting progression counts.
+- Rebuilt `/admin` as an interactive executive dashboard: six KPIs, stage distribution, weekly attendance trend, attendance by unit, upcoming registration-versus-capacity chart, operational insights, progression and task summaries, and upcoming activities.
+- Added attendance filters for stage, unit and latest 4/8/12 recorded weeks. Stage and unit chart selection updates the attendance analysis. Added aggregate-only CSV export and browser print-to-PDF styling.
+- Kept the dashboard on the existing summary RPC and `SECURITY INVOKER`; the analytics payload does not include member identifiers, names, birth dates, guardian data or health data.
+- Limitations intentionally visible: no historical membership-growth chart without membership event history; no financial or safeguarding detail in the general dashboard; progression figures are rank/badge/journey records rather than competency scores; PDF is browser print, and native XLSX generation/saved views are not part of this increment.
+- Status: awaiting migration and CI verification; not merged or deployed.
+
 # CHANGELOG.md — ALPHA SCOUTS OS (ASOS)
 
 ## 2026-12-27 — members can be distributed into their units (0094)
