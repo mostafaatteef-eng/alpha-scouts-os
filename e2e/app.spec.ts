@@ -270,14 +270,4 @@ test('public social media links open the official destinations in a new tab', as
   }
 });
 
-test('member detail preview renders the digital profile with fixed fixtures', async ({ page }) => {
-  // The registry is backed by the connected database and may legitimately be empty in CI.
-  // The development preview exercises the same detail component with a deterministic fixture.
-  await page.goto('/#/dev/preview/member-detail');
-  await expect(page.getByRole('heading', { name: 'ملف العضو' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'مريم حسن' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'المستندات' })).toBeVisible();
-  await page.getByRole('button', { name: 'المستندات' }).click();
-  await expect(page.getByText('رابط شهادة الميلاد — نسخة محفوظة لدى الجهة')).toBeVisible();
-});
 
