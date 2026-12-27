@@ -235,16 +235,21 @@ async function run() {
   if (!org) throw new Error('The staging reference seed is missing organization alpha-scouts.');
 
   const units = (await db.query(
-    `select u.id as unit_id, u.stage_id, s.code as stage_code, s.gender::text as stage_gender
+    `select u.id as unit_id, u.stage_id, u.section_id, s.code as stage_code, s.gender::text as stage_gender
        from public.units u
        join public.scout_stages s on s.id = u.stage_id
       where u.is_synthetic = true
-        and u.code in ('A-AS-1', 'A-KA-1')
+        and u.code in ('A-AS-1', 'A-KA-1', 'B-AS-1')
         and s.gender = 'male'
       order by u.code`,
   )).rows;
-  if (units.length !== 2 || units[0].unit_id === units[1].unit_id) {
-    throw new Error('Expected the two separate synthetic male units A-AS-1 and A-KA-1. No real units will be used as fixtures.');
+  if (
+    units.length !== 3 ||
+    new Set(units.map((unit) => unit.unit_id)).size !== 3 ||
+    units[0].section_id !== units[1].section_id ||
+    units[2].section_id === units[0].section_id
+  ) {
+    throw new Error('Expected two synthetic male units in demo-a and one in demo-b. No real units will be used as fixtures.');
   }
 
   check('staging project identity guard', true, `Supabase project ${projectRef}`);
@@ -252,6 +257,7 @@ async function run() {
   const admin = await createIdentity('admin', 'مدير تجريبي');
   const leaderA = await createIdentity('leader-a', 'قائد وحدة تجريبية أ');
   const leaderB = await createIdentity('leader-b', 'قائد وحدة تجريبية ب');
+  const sectionLeaderA = await createIdentity('section-leader-a', 'قائد قطاع تجريبي أ');
   const memberUser = await createIdentity('member', 'عضو تجريبي');
   const guardianUser = await createIdentity('guardian', 'ولي أمر تجريبي');
   const finance = await createIdentity('finance', 'مسؤول مالي تجريبي');
@@ -259,17 +265,19 @@ async function run() {
   await assignRole(admin, 'admin');
   await assignRole(leaderA, 'leader', 'unit', units[0].unit_id);
   await assignRole(leaderB, 'leader', 'unit', units[1].unit_id);
+  await assignRole(sectionLeaderA, 'leader', 'section', units[0].section_id);
   await assignRole(memberUser, 'member');
   await assignRole(guardianUser, 'parent');
   await assignRole(finance, 'finance');
 
   const memberA = await createSyntheticMember(admin, org.id, units[0], 'A', '2018-06-01');
   const memberB = await createSyntheticMember(admin, org.id, units[1], 'B', '2013-06-01');
+  const memberC = await createSyntheticMember(admin, org.id, units[2], 'C', '2018-06-01');
 
   await db.query(`update public.members set user_id = $1 where id = $2`, [memberUser.id, memberA.id]);
   await db.query(`update public.guardians set user_id = $1 where id = $2`, [guardianUser.id, memberA.guardianId]);
 
-  const ids = [memberA.id, memberB.id];
+  const ids = [memberA.id, memberB.id, memberC.id];
   const adminClient = await signIn(admin);
   check('administrator can read both synthetic units', sameIds(await visibleMemberIds(adminClient, ids), ids));
 
@@ -278,6 +286,10 @@ async function run() {
 
   const leaderBClient = await signIn(leaderB);
   check('leader B is confined to unit B', sameIds(await visibleMemberIds(leaderBClient, ids), [memberB.id]));
+
+  const sectionLeaderClient = await signIn(sectionLeaderA);
+  check('section leader A can read both units in sector A but not sector B',
+    sameIds(await visibleMemberIds(sectionLeaderClient, ids), [memberA.id, memberB.id]));
 
   const parentClient = await signIn(guardianUser);
   check('guardian can read the linked child only', sameIds(await visibleMemberIds(parentClient, ids), [memberA.id]));
