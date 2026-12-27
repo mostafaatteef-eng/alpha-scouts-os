@@ -84,6 +84,7 @@ describe('a click inside the preview stays inside the preview', () => {
   it('maps a real path to the preview that draws the same screen, keeping the query', () => {
     expect(previewHref('/leader/attendance?meeting=m-2')).toBe('/dev/preview/register?meeting=m-2');
     expect(previewHref('/admin/members')).toBe('/dev/preview/members');
+    expect(previewHref('/admin/members/6f9a2c10-5a45-4d35-b10c-3c2b8c5e8d10')).toBe('/dev/preview/member-detail');
     expect(previewHref('/leader')).toBe('/dev/preview/centre');
   });
 
