@@ -2,6 +2,7 @@ import { createHashRouter, Navigate, useLocation } from 'react-router-dom';
 import { Layout } from './Layout';
 import { PortalHome } from './pages/PortalHome';
 import { NotFound } from './pages/NotFound';
+import { RouteError } from './pages/RouteError';
 import { lazy, Suspense } from 'react';
 import { AuthReturn } from './AuthReturn';
 import { isProviderReturn } from '../core/auth/urls';
@@ -31,7 +32,12 @@ function RootShell() {
   return pathname === '/' ? <Suspense fallback={<div role="status" aria-label="Loading" />}><PublicHome /></Suspense> : <Layout />;
 }
 
+// A root route with no path of its own: it adds one thing to every route below it — the screen shown when a
+// route cannot be drawn at all, which after a deploy is a chunk the deploy removed. See `RouteError`.
 export const router = createHashRouter([
+  {
+    errorElement: <RouteError />,
+    children: [
   { path: '/login', lazy: async () => ({ Component: (await import('./pages/Login')).Login }) },
   // Public: a member activating an account has no session yet, so this route sits outside the gate.
   // The guardian's form: a link, no account, no session. It sits outside the gate for the same reason the
@@ -160,4 +166,5 @@ export const router = createHashRouter([
       { path: '*', element: <NotFound /> },
     ],
   },
+] },
 ]);

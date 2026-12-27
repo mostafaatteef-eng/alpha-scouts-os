@@ -93,6 +93,9 @@
     "parent": "Parent portal"
   },
   "shell": {
+    "staleTitle": "A newer version of the site is live",
+    "staleBody": "The page you asked for changed after the last deploy. Reload to open it.",
+    "staleAction": "Reload the page",
     "notFoundTitle": "Page not found",
     "notFoundBody": "This route does not exist in the application.",
     "back": "Back to the dashboard",

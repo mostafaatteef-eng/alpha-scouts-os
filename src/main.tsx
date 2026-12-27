@@ -5,6 +5,7 @@ import './styles/index.css';
 import { initI18n } from './app/i18n';
 import { router } from './app/routes';
 import { installDevSession } from './app/devSession';
+import { installChunkRecovery } from './app/chunkRecovery';
 
 // Development harnesses that need the signed-in shell ask for it in the URL. Nothing here exists
 // in a production build: `import.meta.env.DEV` is false there, so the branch never runs and the
@@ -53,6 +54,12 @@ if (import.meta.env.PROD && typeof __BUILD_ID__ === 'string') {
     void check();
   });
 }
+
+// A deploy removes the chunk files the open page still names. Vite announces that one case before it throws, and
+// `installChunkRecovery` reloads the page once so the current names arrive with it; a repeat inside its window is
+// left to throw, and the router's `RouteError` explains it in Arabic with a button. Production only: a development
+// server that restarts should not reload the page under the person editing it.
+if (import.meta.env.PROD) installChunkRecovery();
 
 const rootElement = document.getElementById('root');
 if (!rootElement) throw new Error('Root element #root is missing from index.html');
