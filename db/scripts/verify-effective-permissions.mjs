@@ -92,7 +92,7 @@ async function as(userId, fn) {
   await db.exec('reset role');
   await db.exec('set role authenticated');
   await q(`select set_config('request.jwt.claims', $1, false)`,
-    [JSON.stringify({ sub: userId, role: 'authenticated', session_id: 'sess-' + String(userId).slice(0, 8) })]);
+    [JSON.stringify({ sub: userId, role: 'authenticated', aal: 'aal2', session_id: 'sess-' + String(userId).slice(0, 8) })]);
   try {
     return await fn();
   } finally {
