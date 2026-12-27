@@ -374,7 +374,7 @@ function Body({ data, arabic, locale }: { data: Data; arabic: boolean; locale: s
               <ResponsiveContainer width="100%" height={270}>
                 <BarChart data={activityData} margin={{ top: 8, right: 12, bottom: 28, left: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--as-hairline)" />
-                  <XAxis dataKey="name" interval={0} angle={-12} textAnchor="end" height={58} tick={{ fontSize: 10 }} />
+                  <XAxis dataKey="name" interval={0} height={42} tickMargin={6} tickFormatter={value => { const label = String(value); return label.length > 9 ? `${label.slice(0, 9)}…` : label; }} tick={{ fontSize: 9 }} />
                   <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
                   <Tooltip formatter={(value, name) => [formatNumber(Number(value)), name]} />
                   <Legend />
