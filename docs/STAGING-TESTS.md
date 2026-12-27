@@ -1,0 +1,64 @@
+# Supabase staging integration tests
+
+## Purpose
+
+This workflow tests the deployed Supabase platform and GoTrue authentication with temporary synthetic accounts. It is separate from GitHub Pages production deployment and refuses the known production Supabase project ref.
+
+It creates six temporary identities:
+
+| Identity | Scope | Expected access |
+|---|---|---|
+| Administrator | Organization | Both synthetic test members |
+| Leader A | Unit A only | Member A only |
+| Leader B | Unit B only | Member B only |
+| Member | Own linked member row | Self only; member portal |
+| Guardian | Own linked child | Child A only |
+| Finance | Organization finance role | Finance permission, no member registry access |
+
+Two synthetic members are created through `app.members_save` in the two development-only units from `supabase/seed/dev-synthetic.sql`. All records carry a unique `ASOS_STAGING_*` marker and are deleted after the test. Auth identities are created with GoTrue's Admin API and removed in the cleanup block. Passwords and tokens are never printed.
+
+The test also calls the deployed `membership-signin` Edge Function and verifies that:
+- a valid membership number and password produce a real Supabase session;
+- an unknown membership number and a wrong password produce the same generic response;
+- the resulting session retains the member's RLS scope.
+
+## Required one-time setup
+
+The connected GitHub and Supabase tools in this workspace do not expose Supabase project creation or environment-secret administration. Therefore, this workflow is intentionally dormant until the owner creates a separate staging project and configures its secrets.
+
+1. Create a **separate Supabase staging project** on the free tier. Do not reuse the production project.
+2. In GitHub, open the repository Settings → Environments and create an environment named `supabase-staging`.
+3. Add the following secrets to that environment (not to source files and never to chat):
+
+| Secret | Value |
+|---|---|
+| `SUPABASE_STAGING_PROJECT_REF` | The staging project's project ref |
+| `SUPABASE_STAGING_URL` | `https://<staging-project-ref>.supabase.co` |
+| `SUPABASE_STAGING_ANON_KEY` | Staging project's anon/publishable-compatible anon JWT |
+| `SUPABASE_STAGING_SERVICE_ROLE_KEY` | Staging project's service-role key |
+| `SUPABASE_STAGING_DB_URL` | Staging project's direct PostgreSQL connection URL |
+| `SUPABASE_ACCESS_TOKEN` | Supabase personal access token with access to the staging project, used only by the CLI to deploy the Edge Function and set its secrets |
+
+4. Keep production credentials out of this environment. The workflow explicitly blocks production project ref `stuqksfglmttcgidjbhs` in both the workflow and the Node test script.
+5. Open Actions → **Supabase staging integration tests** → Run workflow. Leave the confirmation as `no` for a non-mutating skip; choose `yes` only after verifying the environment secrets point to the new staging project.
+
+## What the workflow does
+
+1. Validates all staging secrets and rejects the known production project.
+2. Applies pending migrations using `supabase db push` against the staging database URL only.
+3. Loads the reference seed and development-only synthetic structure.
+4. Sets the three Edge Function secrets on the staging project and deploys only `membership-signin`.
+5. Runs `npm run test:supabase:staging`.
+6. Prints a final migration-history summary.
+
+No GitHub Pages deployment is triggered. No production migration is run. No real member, child, guardian, finance or health data is read or written.
+
+## Local command
+
+With the five `SUPABASE_STAGING_*` values set in a local environment, run:
+
+```bash
+npm run test:supabase:staging
+```
+
+The Edge Function must already be deployed to that staging project for the membership sign-in checks to pass. The script refuses the production project ref even when invoked locally.
