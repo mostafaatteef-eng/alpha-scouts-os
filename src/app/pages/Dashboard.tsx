@@ -247,21 +247,21 @@ function Body({ data, arabic, locale }: { data: Data; arabic: boolean; locale: s
         <div className="dsh-filters__title"><Filter size={16} aria-hidden="true" /><strong>{t('dashboard.filters.title')}</strong></div>
         <label className="dsh-filter">
           <span>{t('dashboard.filters.stage')}</span>
-          <select value={selectedStage} onChange={event => { setSelectedStage(event.target.value); setSelectedUnit('all'); }}>
+          <select className="dsh-filter__select" value={selectedStage} onChange={event => { setSelectedStage(event.target.value); setSelectedUnit('all'); }}>
             <option value="all">{t('dashboard.filters.allStages')}</option>
             {stageOptions.map(stage => <option key={stage.id} value={stage.id}>{arabic ? stage.nameAr : stage.nameEn || stage.nameAr}</option>)}
           </select>
         </label>
         <label className="dsh-filter">
           <span>{t('dashboard.filters.unit')}</span>
-          <select value={selectedUnit} onChange={event => setSelectedUnit(event.target.value)}>
+          <select className="dsh-filter__select" value={selectedUnit} onChange={event => setSelectedUnit(event.target.value)}>
             <option value="all">{t('dashboard.filters.allUnits')}</option>
             {unitOptions.map(unit => <option key={unit.unitId} value={unit.unitId}>{arabic ? unit.unitNameAr : unit.unitNameEn || unit.unitNameAr}</option>)}
           </select>
         </label>
         <label className="dsh-filter">
           <span>{t('dashboard.filters.period')}</span>
-          <select value={periodWeeks} onChange={event => setPeriodWeeks(Number(event.target.value))}>
+          <select className="dsh-filter__select" value={periodWeeks} onChange={event => setPeriodWeeks(Number(event.target.value))}>
             <option value={4}>{t('dashboard.filters.weeks4')}</option>
             <option value={8}>{t('dashboard.filters.weeks8')}</option>
             <option value={12}>{t('dashboard.filters.weeks12')}</option>
