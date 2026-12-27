@@ -1,3 +1,16 @@
+# Current release gate — 2026-12-27 (PR #18)
+
+- GitHub Pages is deployed at https://mostafaatteef-eng.github.io/alpha-scouts-os/.
+- Latest main deployment passed 59 Vitest files, 1,088 PGlite schema/RLS/business-rule checks, 40 application E2E tests, 81 layout E2E tests, and 4 post-deployment desktop/mobile smoke tests.
+- The production smoke tests verify public UI, Arabic RTL, responsive overflow, and anonymous route protection only.
+- PR #18 added a manually gated, production-blocked Supabase staging workflow and a six-persona Auth/RLS integration script.
+- **Hosted role-matrix verification remains pending** until a separate Supabase staging project and GitHub environment `supabase-staging` secrets are configured. The new workflow has not been executed.
+- Do not treat green PGlite checks or anonymous production smoke tests as proof that authenticated roles are isolated on the hosted Supabase project. Production schema and membership-sign-in activation remain separate release gates.
+
+See [docs/STAGING-TESTS.md](docs/STAGING-TESTS.md) and [TEST_REPORT.md](TEST_REPORT.md).
+
+---
+
 # IMPLEMENTATION_STATUS.md — ALPHA SCOUTS OS (ASOS)
 
 ## M19 — member profile and external document links (0121–0123)

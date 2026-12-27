@@ -1,3 +1,21 @@
+# Capability update — 2026-12-27
+
+This addendum supersedes the 2026-12-26 capability table below wherever it conflicts with current evidence.
+
+| Capability | Current verified status | Evidence |
+|---|---|---|
+| GitHub repository read/write | Available | PR #18 merged to `main`; latest main commit `3684284` |
+| GitHub Actions | Available | CI, Pages deployment and post-deployment smoke workflow completed successfully |
+| Hosting | Available | GitHub Pages deployed at https://mostafaatteef-eng.github.io/alpha-scouts-os/ |
+| Supabase production project | Exists, but application schema/auth activation remains deliberately gated | `docs/AUTH-ACTIVATION.md`; production project ref is blocked from staging scripts |
+| Supabase project creation through connected tools | Unavailable | No Supabase project-management connector/action is exposed in this workspace |
+| GitHub environment-secret administration through connected tools | Unavailable | Environment secrets must be configured by the owner in GitHub Settings |
+| Hosted staging role-matrix tests | Implemented, not executed | `docs/STAGING-TESTS.md`; requires a separate staging Supabase project and six documented GitHub environment secrets |
+
+The previous B-01 and B-02 entries are historical and are no longer blockers: repository write access and GitHub Pages deployment have since been verified. The current external dependency is a separately provisioned Supabase staging project plus its environment secrets. Do not substitute the production project.
+
+---
+
 # BLOCKERS.md — ALPHA SCOUTS OS (ASOS)
 
 **Stage:** 0 · **Checked:** 2026-12-26, Africa/Cairo

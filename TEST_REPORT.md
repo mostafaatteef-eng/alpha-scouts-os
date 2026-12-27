@@ -1,3 +1,30 @@
+# Release verification — 2026-12-27 (PR #18, main 3684284)
+
+**Result: SUCCESS — Pages deployed and production smoke checks passed.**
+
+| Gate | Result |
+|---|---:|
+| TypeScript, application build and bundle guard | PASS |
+| Vitest | 59 test files passed |
+| PostgreSQL/PGlite schema, RLS and business-rule checks | **1,088 passed, 0 failed** |
+| Application browser E2E | **40 passed** |
+| Responsive/layout E2E | **81 passed** |
+| Production Pages smoke — desktop and mobile | **4 passed, 0 failed** |
+| GitHub Pages deployment | SUCCESS |
+| Staging integration script syntax | PASS |
+| Supabase staging role-matrix execution | **Not run — staging project and environment secrets must be configured first** |
+
+The production smoke tests opened the deployed Pages URL, checked Arabic RTL and the login page, verified no horizontal overflow at desktop/mobile viewports, and confirmed the anonymous session gate on the administration, leader, member and parent route groups.
+
+PR #18 adds `db/scripts/verify-supabase-staging.mjs` and the manually gated workflow `.github/workflows/supabase-staging-integration.yml`. That workflow is designed to create six temporary synthetic Auth identities and two synthetic members on a separate Supabase staging project, verify RLS isolation and membership-number sign-in, then remove its generated records and users. It was not run in this release because the connected workspace cannot create Supabase projects or manage GitHub environment secrets.
+
+**Important distinction:** the successful PGlite RLS checks and public-site smoke tests do not certify authenticated role isolation against the hosted Supabase database. Production Supabase migrations and the membership-sign-in Edge Function remain a separate activation gate. The staging workflow blocks the known production project ref and never falls back to production.
+
+CI/deployment run: https://github.com/mostafaatteef-eng/alpha-scouts-os/actions/runs/52109885996
+Staging setup: [docs/STAGING-TESTS.md](docs/STAGING-TESTS.md)
+
+---
+
 # TEST_REPORT.md — ALPHA SCOUTS OS (ASOS)
 
 ## 2026-12-27 — M19 member profile / external document links (0121–0123)
