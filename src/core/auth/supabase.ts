@@ -84,8 +84,14 @@ export class SupabaseAuthProvider implements AuthProvider {
 
   async requiresMfa(): Promise<boolean> {
     const { data, error } = await this.client.rpc('mfa_required');
-    if (error) throw error;
-    return data === true;
+    if (!error) return data === true;
+
+    // Compatibility while the additive enforcement migration is awaiting its reviewed production apply.
+    // The existing capability door already answers these two privileged areas; the migration adds the backend AAL2 gate.
+    const fallback = await this.client.rpc('my_capabilities');
+    if (fallback.error || !fallback.data) throw error;
+    const capabilities = fallback.data as Record<string, unknown>;
+    return capabilities.roles === true || capabilities.finance === true;
   }
 
   async getMfaStatus(): Promise<MfaStatus> {
