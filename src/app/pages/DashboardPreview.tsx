@@ -18,6 +18,7 @@ const makeSummary = (empty: boolean) => ({
   ok: true as const,
   data: empty
     ? {
+        analyticsAvailable: true,
         memberTotal: 0, activeTotal: 0, stages: [], upcomingTotal: 0, upcoming: [], draftTotal: 0,
         activityTotals: { registered: 0, registeredWithCapacity: 0, capacity: 0, capacityActivities: 0 },
         attendance: {
@@ -28,6 +29,7 @@ const makeSummary = (empty: boolean) => ({
         tasks: { open: 0, overdue: 0, totalVisible: 0 },
       }
     : {
+        analyticsAvailable: true,
         memberTotal: 92, activeTotal: 86, draftTotal: 2, upcomingTotal: 3,
         stages: [
           { id: 's1', nameAr: 'الأشبال', nameEn: 'Cubs', count: 34 },
