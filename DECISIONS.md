@@ -1,5 +1,16 @@
 # DECISIONS.md — ALPHA SCOUTS OS (ASOS)
 
+## 2026-12-27 — three product decisions that shape what is not built
+
+| Decision | What it closes | What it means in the code |
+|---|---|---|
+| **Guardian consent is removed** | B-10, B-29 | No consent step in enrolment or event registration, no consent screen, no legal wording authored by us. `consents` stays in the schema, unused and undeleted. |
+| **Documents are external links** | B-04 | An attachment is a URL with a description and a date. No bucket, no storage cost, no upload path. A link works for anyone holding it and the system cannot verify the file still exists. |
+| **No public application form** | B-30, B-31 | Applications are entered at the office. `otp_delivery` stays `none`, the public window stays closed, and no verification code is sent. The queue, review and approval screens are the route that serves counter entry. |
+
+The three were open blockers whose decision belonged to the owner, not to the implementation. Each one had a built part
+that did not depend on it, and that part was kept.
+
 Every reversible assumption made while building, per rule 17. Each entry: what was decided, why, what was rejected, what it costs to reverse, and whether the owner has confirmed it.
 
 **Status legend:** `assumed` (made by the build team, awaiting review) · `confirmed` (owner agreed) · `superseded` (replaced by a later ADR).

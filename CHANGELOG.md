@@ -1,5 +1,44 @@
 # CHANGELOG.md — ALPHA SCOUTS OS (ASOS)
 
+## 2026-12-27 — every date field is the product's own, and the registry has a way in
+
+- **The member form shipped with the browser's date control**, which draws `mm/dd/yyyy` in the browser's language on an
+  Arabic screen: `lang` is ignored for `input type="date"`. The product already had `DateField` for exactly this, so the
+  fix is not two fields — **every date in the product now passes through it**. `DateField` gained a `date` mode that
+  drops the two time boxes and answers `YYYY-MM-DD`, and `Applications` (which still had a native date input) was moved
+  onto it too.
+- **A test now fails if any screen draws its own date control**: `tests/unit/date-inputs.test.ts` scans `src/` for
+  `type="date"`, `datetime-local`, `time`, `month` and `week`. A second implementation cannot come back quietly.
+- **«عضو جديد» is a button inside the registry**, not only a menu entry: the menu asks a person to know the screen
+  exists, and the registry is where they look for a member.
+- **Required fields say so before the save**: first name, family name, gender, stage and unit carry a marker drawn by the
+  label, so the field's accessible name stays the label and the mark is the same asterisk `DateField` uses.
+- **The small glyph in the notes box was the textarea's resize grip** — a browser affordance that lands in the corner a
+  control is expected in, in a right-to-left layout. The box no longer resizes; three lines is what notes need.
+
+
+## 2026-12-27 — adding a member and editing one, from the screen (0059)
+
+- **The registry could read and search; nothing in the product could write a member** except an approved application and
+  the import. `app.members_save` writes a new member or an existing one, and `app.member_for_edit` gives the form the
+  values it starts from.
+- **A refusal is a code here too.** The function raises with `message` = a code and `detail` = its parameters as JSON
+  (`app.save_problem`), so the screen writes the sentence under the field the code belongs to. The rules stay in the
+  triggers — placement, gender, capacity — and the function asks them first only so the screen can name the field; if
+  the two ever disagree, the trigger wins and the write fails.
+- **The number is the registry's.** `app.issue_membership_number` allocates it inside the transaction; a number typed
+  into the form for a new member is checked and used only if it is free, and an existing member's number never changes
+  (0015 refuses it).
+- **One guardian per phone**, the same normalisation as the import (`0…` → `+20…`, Arabic digits translated), and
+  clearing the guardian on an edit removes the link without deleting the person — a parent may still have another child
+  in the unit.
+- **A unit that is full is a refusal with a name**: «الفرقة «n1-a» كاملة (24 أعضاء)», not a silent save.
+- **`/admin/members/new` and `/admin/members/:id/edit`**, with the units filtered to the chosen stage, and a preview
+  entry (`/dev/preview/member-form`) over fixed fixtures.
+- **Three product decisions recorded** (`DECISIONS.md`, `BLOCKERS.md`): guardian consent removed, documents are external
+  links, no public application form. B-04, B-10, B-29, B-30 and B-31 are decided, not open.
+
+
 ## 2026-12-27 — 0055 was restored byte for byte, and the refusal codes moved to 0058
 
 - **A process error, corrected in the right direction.** `0055_member_import.sql` had been applied to the database and

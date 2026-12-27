@@ -1198,3 +1198,45 @@ bundle guard clean (spreadsheet parser still 53,894 bytes in its own chunk); whi
 
 Vitest 222/222 (28 files); tsc 0 errors; build clean; seed checks pass; bundle guard clean; whitespace clean;
 `npx playwright test` 32 passed, 0 failed.
+
+---
+
+## 49. Adding and editing a member (0059) — 2026-12-27
+
+| Check | Result |
+|---|---|
+| A member is created from the form and gets the registry's own number | PASS |
+| The new member is in the unit and stage the form sent | PASS |
+| A unit from another stage is refused as `unit_not_in_stage` | PASS |
+| The refusal carries parameters, not a sentence (no Arabic in `detail`) | PASS |
+| A member with no first name is refused as `first_name_required` | PASS |
+| Editing a member that does not exist is refused as `member_not_found` | PASS |
+| An edit changes the name and leaves the membership number alone | PASS |
+| The guardian phone is stored as `+20…` | PASS |
+| Two children with one phone share one guardian | PASS |
+| An active member into a full unit is refused as `unit_full`, naming the unit | PASS |
+| `member_for_edit` returns the names, placement, status and guardian the form shows | PASS |
+| Creating and editing are both audited | PASS |
+| A refused write leaves the registry as it was | PASS |
+| The form sends what the person typed (unit test) | PASS |
+| The unit list offers only the units of the chosen stage (unit test) | PASS |
+| A refusal is written under the field the code names (unit test) | PASS |
+| An edit starts from the member as they are, with the number shown (unit test) | PASS |
+
+Totals: **562 DB checks passed, 0 failed**; Vitest 226/226, 29 files; tsc 0 errors; build clean; seed checks pass;
+bundle guard clean; whitespace clean; `npx playwright test` 32 passed, 0 failed.
+
+---
+
+## 50. One date field, and a way into the registry — 2026-12-27
+
+| Check | Result |
+|---|---|
+| No screen in `src/` draws `input type="date"`, `datetime-local`, `time`, `month` or `week` | PASS (`tests/unit/date-inputs.test.ts`) |
+| The member form's birth date is typed into the product's boxes and saved as `YYYY-MM-DD` | PASS (unit) |
+| `DateField` in `date` mode reads and writes `YYYY-MM-DD` | PASS |
+| «عضو جديد» appears in the registry header and links to the form | PASS |
+| Five fields carry the required marker without changing their accessible name | PASS |
+
+Totals: **562 DB checks passed, 0 failed**; Vitest 227/227, 30 files; tsc 0 errors; build clean; seed checks pass;
+bundle guard clean; whitespace clean (280 files); `npx playwright test` 32 passed, 0 failed; `check-docs` 68/68.

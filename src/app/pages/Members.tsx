@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { TriangleAlert, Users } from 'lucide-react';
+import { TriangleAlert, UserPlus, Users } from 'lucide-react';
 import { formatCode, formatNumber } from '../../core/format';
 import {
   getMembersRepository,
@@ -79,6 +79,9 @@ export function Members() {
           />
         </svg>
       </div>
+      <Link className="as-btn as-btn--primary mb-head__action" to="/admin/members/new">
+        <UserPlus size={16} aria-hidden="true" /> {t('members.newMember')}
+      </Link>
     </div>
   );
 

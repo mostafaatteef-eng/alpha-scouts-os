@@ -53,4 +53,5 @@ export const PREVIEWS: PreviewEntry[] = [
   entry('centre', 'مركز القائد', 'LeaderCentrePreview', () => import('../pages/LeaderCentrePreview').then((m) => ({ default: m.LeaderCentrePreview }))),
   entry('import', 'استيراد أعضاء', 'MemberImportPreview', () => import('../pages/MemberImportPreview').then((m) => ({ default: m.MemberImportPreview }))),
   entry('register', 'كشف الحضور', 'MeetingRegisterPreview', () => import('../pages/MeetingRegisterPreview').then((m) => ({ default: m.MeetingRegisterPreview }))),
+  entry('member-form', 'عضو جديد / تعديل', 'MemberFormPreview', () => import('../pages/MemberFormPreview').then((m) => ({ default: m.MemberFormPreview }))),
 ];

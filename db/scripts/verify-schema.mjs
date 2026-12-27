@@ -2711,6 +2711,96 @@ try {
 } catch (e) { impBusyUndo = e.code; }
 check('import: undo refuses when a member of the batch already has a record (22023)', impBusyUndo === '22023', String(impBusyUndo));
 
+// ---------------------------------------------------------------- adding and editing a member (0059)
+// The screen's half of the registry: one function writes a new member or an existing one, and a refusal is a code the
+// interface turns into a sentence. The rules themselves live in the triggers; the function asks them first so the
+// screen can name the field, and the trigger stays the enforcement.
+
+const msOrg = impOrg;
+const msStage = (await q(`select id, code, gender::text as gender from scout_stages where organization_id=$1 order by sort_order limit 1`, [msOrg]))[0];
+const msUnit = (await q(`select u.id, u.code, u.capacity, u.gender::text as gender from units u
+  join organizational_sections s on s.id = u.section_id
+  where s.organization_id=$1 and u.stage_id=$2 order by u.capacity desc limit 1`, [msOrg, msStage.id]))[0];
+const msGender = msStage.gender === 'female' ? 'female' : 'male';
+const msBody = (over = {}) => ({
+  first_name_ar: 'عضو', last_name_ar: 'جديد', gender: msGender, birth_date: '2015-06-01',
+  stage_id: msStage.id, unit_id: msUnit.id, status: 'active', joined_on: '2026-09-01',
+  ...over,
+});
+const msCall = async (body, id = null) => asUser(admin, async () => (await q(
+  `select public.members_save($1::uuid, $2::jsonb, $3::uuid) as body`, [msOrg, JSON.stringify(body), id]))[0].body);
+const msRefusal = async (body, id = null) => {
+  try { await msCall(body, id); return null; } catch (e) { return { code: e.code, message: e.message, detail: e.detail }; }
+};
+
+const msBefore = (await q(`select count(*)::int n from members`))[0].n;
+const msCreated = await msCall(msBody());
+check('members_save: a member is created from the form and gets the registry\'s own number',
+  typeof msCreated.member_id === 'string' && msCreated.created === true
+    && /^[A-Za-z0-9-]{2,20}$/.test(msCreated.scout_code), JSON.stringify(msCreated));
+check('members_save: the new member is in the registry, in the unit and stage the form sent',
+  (await q(`select count(*)::int n from members where id=$1::uuid and unit_id=$2::uuid and stage_id=$3::uuid and status='active'`,
+    [msCreated.member_id, msUnit.id, msStage.id]))[0].n === 1, 'placed');
+
+// A refusal is a code and its parameters — the sentence is the interface's.
+const msWrongUnit = await msRefusal(msBody({ unit_id: (await q(`select u.id from units u join organizational_sections s on s.id=u.section_id
+  where s.organization_id=$1 and u.stage_id <> $2 limit 1`, [msOrg, msStage.id]))[0]?.id ?? msUnit.id }));
+check('members_save: a unit from another stage is refused with the code unit_not_in_stage',
+  msWrongUnit?.code === '22023' && msWrongUnit.message === 'unit_not_in_stage', JSON.stringify(msWrongUnit));
+check('members_save: the refusal carries the parameters the sentence needs, not a sentence',
+  typeof msWrongUnit?.detail === 'string' && msWrongUnit.detail.startsWith('{')
+    && !/[\u0600-\u06FF]/.test(msWrongUnit.detail), String(msWrongUnit?.detail));
+
+const msNoName = await msRefusal(msBody({ first_name_ar: '' }));
+check('members_save: a member with no first name is refused as first_name_required',
+  msNoName?.message === 'first_name_required', JSON.stringify(msNoName));
+
+const msUnknown = await msRefusal(msBody(), '00000000-0000-4000-8000-000000000000');
+check('members_save: editing a member that does not exist is refused as member_not_found',
+  msUnknown?.message === 'member_not_found', JSON.stringify(msUnknown));
+
+// Editing keeps the number: an issued number that can be edited is a number that cannot be quoted.
+const msEdited = await msCall(msBody({ first_name_ar: 'اسم معدّل', scout_code: 'IGNORED-1' }), msCreated.member_id);
+const msRow = (await q(`select first_name_ar, scout_code from members where id=$1::uuid`, [msCreated.member_id]))[0];
+check('members_save: an edit changes the name and leaves the membership number alone',
+  msEdited.created === false && msRow.first_name_ar === 'اسم معدّل' && msRow.scout_code === msCreated.scout_code,
+  JSON.stringify({ row: msRow, result: msEdited }));
+
+// The guardian: one per phone, normalised, and the same parent for a second child.
+const msGuardian = await msCall(msBody({ first_name_ar: 'أخ', guardian_name: 'ولي الأمر', guardian_phone: '01099887766', guardian_relation: 'أب' }));
+const msSecond = await msCall(msBody({ first_name_ar: 'أخت', guardian_name: 'ولي الأمر', guardian_phone: '01099887766', guardian_relation: 'أب' }));
+check('members_save: the guardian phone is stored in the form the system uses',
+  (await q(`select count(*)::int n from guardians where phone='+201099887766'`))[0].n === 1, 'one guardian row');
+check('members_save: two children with one phone share one guardian',
+  (await q(`select count(distinct guardian_id)::int n from member_guardians where member_id in ($1::uuid, $2::uuid)`,
+    [msGuardian.member_id, msSecond.member_id]))[0].n === 1, 'shared');
+
+// Capacity: a unit of N does not take an active member N+1, and the refusal names the unit.
+const msFullUnit = (await q(`select id, code, capacity from units u
+  where u.stage_id=$1 and u.capacity <= (select count(*) from members m where m.unit_id=u.id and m.status='active')
+  limit 1`, [msStage.id]))[0];
+let msFull = null;
+if (msFullUnit) msFull = await msRefusal(msBody({ unit_id: msFullUnit.id }));
+check('members_save: an active member into a full unit is refused with unit_full',
+  !msFullUnit || (msFull?.message === 'unit_full' && msFull.detail.includes(msFullUnit.code)),
+  msFullUnit ? JSON.stringify(msFull) : 'no full unit in the fixture');
+
+// The form's read: the values it starts from, including the guardian it shows.
+const msEdit = await asUser(admin, async () => (await q(`select public.member_for_edit($1::uuid) as body`, [msGuardian.member_id]))[0].body);
+check('member_for_edit: the form gets the names, the placement, the status and the guardian',
+  msEdit.first_name_ar === 'أخ' && msEdit.stage_id === msStage.id && msEdit.unit_id === msUnit.id
+    && msEdit.status === 'active' && msEdit.guardian_phone === '+201099887766' && msEdit.guardian_relation === 'أب',
+  JSON.stringify(msEdit));
+
+check('members_save: writing a member is audited',
+  (await q(`select count(*)::int n from audit_events where event_type='members.created' and resource_id=$1::uuid`,
+    [msCreated.member_id]))[0].n === 1, 'audited');
+check('members_save: editing a member is audited as an update',
+  (await q(`select count(*)::int n from audit_events where event_type='members.updated' and resource_id=$1::uuid`,
+    [msCreated.member_id]))[0].n === 1, 'audited');
+check('members_save: a refused write leaves the registry as it was',
+  (await q(`select count(*)::int n from members`))[0].n === msBefore + 3, `${(await q(`select count(*)::int n from members`))[0].n} vs ${msBefore + 3}`);
+
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {
   console.log('\nFailures:');

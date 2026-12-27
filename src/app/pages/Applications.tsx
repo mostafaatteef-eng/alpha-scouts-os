@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { ClipboardList, TriangleAlert } from 'lucide-react';
 import { formatCode } from '../../core/format';
 import { getOrgRepository } from '../../core/org';
+import { DateField } from '../components/DateField';
 import './applications.css';
 import {
   getEnrollmentRepository,
@@ -275,9 +276,14 @@ export function Applications() {
             <label className="as-label" htmlFor="last_name_ar">{t('applications.form.lastName')}</label>
             <input id="last_name_ar" className="as-input" required value={form.lastNameAr}
               onChange={(e) => setForm({ ...form, lastNameAr: e.target.value })} />
-            <label className="as-label" htmlFor="birth_date">{t('applications.form.birthDate')}</label>
-            <input id="birth_date" className="as-input" type="date" required value={form.birthDate}
-              onChange={(e) => setForm({ ...form, birthDate: e.target.value })} />
+            <DateField
+              mode="date"
+              required
+              id="birth_date"
+              label={t('applications.form.birthDate')}
+              value={form.birthDate}
+              onChange={(next) => setForm({ ...form, birthDate: next })}
+            />
             <label className="as-label" htmlFor="gender">{t('applications.form.gender')}</label>
             <select id="gender" className="as-input" value={form.gender}
               onChange={(e) => setForm({ ...form, gender: e.target.value as 'male' | 'female' })}>

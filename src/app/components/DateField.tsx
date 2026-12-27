@@ -26,6 +26,7 @@ export function DateField({
   hint,
   id,
   required,
+  mode = 'datetime',
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -33,10 +34,13 @@ export function DateField({
   hint?: string;
   id?: string;
   required?: boolean;
+  /** `date` drops the two time boxes and answers `YYYY-MM-DD`; the boxes and the order stay the same. */
+  mode?: 'date' | 'datetime';
 }) {
   const { t } = useTranslation();
   const generated = useId();
   const fieldId = id ?? generated;
+  const partsOrder: (keyof DateParts)[] = mode === 'date' ? ['day', 'month', 'year'] : ['day', 'month', 'year', 'hour', 'minute'];
   const [parts, setParts] = useState<DateParts>(() => toParts(value));
   const [touched, setTouched] = useState(false);
   const inputs = useRef<Record<keyof DateParts, HTMLInputElement | null>>({ day: null, month: null, year: null, hour: null, minute: null });
@@ -50,13 +54,13 @@ export function DateField({
     setParts(next);
     setTouched(true);
     const assembled = fromParts(next);
-    onChange(assembled ?? '');
+    onChange(assembled ? (mode === 'date' ? assembled.slice(0, 10) : assembled) : '');
   };
 
   const set = (part: keyof DateParts, raw: string) => commit({ ...parts, [part]: clean(part, raw) });
 
   const onKeyDown = (part: keyof DateParts) => (event: React.KeyboardEvent<HTMLInputElement>) => {
-    const order: (keyof DateParts)[] = ['day', 'month', 'year', 'hour', 'minute'];
+    const order = partsOrder;
     const index = order.indexOf(part);
     if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
       event.preventDefault();
@@ -78,7 +82,7 @@ export function DateField({
   };
 
   const invalid = touched && value === '';
-  const order: (keyof DateParts)[] = ['day', 'month', 'year', 'hour', 'minute'];
+  const order = partsOrder;
 
   return (
     <div className={`df${invalid ? ' is-invalid' : ''}`}>
@@ -104,13 +108,13 @@ export function DateField({
               onFocus={(event) => event.target.select()}
               className={`df__input df__input--${part}`}
             />
-            {SEPARATORS[index] ? <span className="df__sep" aria-hidden="true">{SEPARATORS[index]}</span> : null}
+            {index < order.length - 1 && SEPARATORS[index] ? <span className="df__sep" aria-hidden="true">{SEPARATORS[index]}</span> : null}
           </span>
         ))}
         <CalendarDays size={14} aria-hidden="true" className="df__icon" />
       </div>
       <span className="df__hint">
-        {invalid ? t('dateField.invalid') : (hint ?? t('dateField.hint'))}
+        {invalid ? t('dateField.invalid') : (hint ?? t(mode === 'date' ? 'dateField.dateHint' : 'dateField.hint'))}
       </span>
     </div>
   );

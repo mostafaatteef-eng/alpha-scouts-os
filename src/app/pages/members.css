@@ -128,3 +128,7 @@
   .mb-person__name { max-width: 42vw; }
   .mb-card { overflow-x: auto; }
 }
+
+/* The way into the form from the registry: the menu entry alone asks a person to know that the screen exists. */
+.mb-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.mb-head__action { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; }

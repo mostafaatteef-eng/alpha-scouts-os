@@ -57,7 +57,14 @@ Rule 5 requires an honest inspection of what can actually be executed. This file
 
 ---
 
-## B-04 — Object storage: needs a provider
+## B-04 — DECIDED 2026-12-27: external links only, no storage
+
+**The owner chose links.** Documents and attachments are an external URL with a description and a date; nothing is
+uploaded and no bucket is opened. The consequence, recorded here so nobody is surprised later: **a link works for
+anyone who has it**, and the system cannot verify that the file still exists — a dead link is discovered by a person
+opening it, not by the system.
+
+## B-04 (original note) — Object storage: needs a provider
 **Blocked:** Member documents, photos and generated PDFs in production.
 **Checked:** No storage integration.
 **Needed:** A free-tier S3-compatible bucket (the natural pairing with the chosen host), authorized by the owner.
@@ -101,7 +108,12 @@ Rule 5 requires an honest inspection of what can actually be executed. This file
 
 ---
 
-## B-10 — Consent and data-protection wording
+## B-10 — DECIDED 2026-12-27: no consent collection, no wording written by us
+
+The owner removed guardian consent from the product. No consent step, no consent screen, and **no legal text authored
+by the implementation**. The `consents` table remains in the schema, unused.
+
+## B-10 (original note) — Consent and data-protection wording
 **Blocked:** The guardian consent flow (M09) and the privacy notice.
 **Checked:** No legal or policy text exists for the organization.
 **Needed:** The consent text the organization is willing to stand behind for a child's participation, photography and health data, or authorization for the build to draft one for review. This is a legal document, not a technical one — it will be drafted for the owner's approval, never invented and presented as approved.
@@ -197,9 +209,9 @@ Items 1–5 are the ones that gate a deployment. Items 6–11 do not stop stage 
 | B-25 | The JavaScript bundle is 702 kB (207 kB gzipped) in one chunk | slower first load on a phone network | route-level code splitting, planned with the dashboard stage |
 | B-26 | The remote database is at 0011; 0012-0014 are applied by the provider-side agent | the organisational screen cannot read real rows until 0014 lands, and the seed is not applied remotely | confirmation that 0012-0014 applied, then the owner applying `supabase/seed.sql` when he wants the nine stages |
 | B-28 | **RESOLVED 2026-12-26 — the owner asked for both: counter entry and a public window.** The window, the verification and the limits are built in `0017`. What remains open is the delivery of the one-time code: see B-30 | — | — |
-| B-30 | **One-time code delivery needs a provider, and that is a paid service.** The code is generated and verified in the database, but nothing sends it. `otp_delivery` is `none`, so the public window reports `verification_not_configured` and stays closed | the public form cannot open | the owner's approval of a provider and its per-message price. I will obtain live quotes (Twilio/Vonage and Egyptian aggregators) and confirm whether sender-ID registration is required before recommending one; no paid service is connected without his approval |
-| B-31 | Legacy item, kept for the record: public self-registration was an owner decision The system accepts an application only from a signed-in user holding `applications.create`; there is no public form and no anonymous endpoint | without a decision, families cannot apply online and every application is entered at the counter | the owner's answer: is there a public form, what does it collect, what stops spam, and who approves. It changes the threat model, so it is not built on assumption |
-| B-29 | Consent text for participation, photography, medical and transport is not written | the enrolment screen cannot collect a valid consent, and `consents` stays empty | the organisation's approved consent wording (also B-10) |
+| B-30 | **DECIDED 2026-12-27 — there is no public form.** The owner closed it: applications are entered at the office, not by families online. `otp_delivery` stays `none`, the public window stays closed, and nothing sends a code. The enrolment screen (queue, review, approval) is the route that serves counter entry | — (no longer blocks anything) | — |
+| B-31 | **DECIDED 2026-12-27 — no public form, so no public endpoint and no anonymous registration.** Recorded as decided, not built | — | — |
+| B-29 | **DECIDED 2026-12-27 — consents are out of the product.** The owner removed guardian consent: no consent step in enrolment, no consent step in event registration, no consent screen, and no legal wording written by us. The `consents` table stays where it is, unused and undeleted; deleting it would be a database change with no reason | — | — |
 | B-27 | Group type sizes are defaults (طليعة 4-8, سداسية 4-6, رهط 4-8) | a group can be created outside the organisation's own rule | the real group sizes |
 
 ## G. Public RPC wrappers (2026-12-26) — closed

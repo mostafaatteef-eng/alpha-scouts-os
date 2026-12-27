@@ -18,9 +18,9 @@ and 97 checks against a tree holding 45 and 396).
 
 | Fact | Value | Where it comes from |
 |---|---|---|
-| Migrations | **58** (`0001` … `0058`; `0058` is the import refusal codes) | `ls supabase/migrations` |
-| Database checks | **547 passed, 0 failed** | `node db/scripts/verify-schema.mjs` |
-| Unit tests (Vitest) | **222 passed, 0 failed**, 28 files | `npx vitest run` |
+| Migrations | **59** (`0001` … `0059`; `0059` is `members_save`) | `ls supabase/migrations` |
+| Database checks | **562 passed, 0 failed** | `node db/scripts/verify-schema.mjs` |
+| Unit tests (Vitest) | **227 passed, 0 failed**, 30 files | `npx vitest run` |
 | Type check | **0 errors**, application and functions | `tsc -p tsconfig.json --noEmit`, `tsc -p tsconfig.functions.json` |
 | Production build | clean; bundle credential guard clean | `npm run verify` |
 | Screens that exist | **21** (below), 58 route entries | `src/app/pages/*.tsx`, `src/app/routes.tsx` |
@@ -28,7 +28,7 @@ and 97 checks against a tree holding 45 and 396).
 | End-to-end specs | **1** file, run in two projects (desktop 1440, mobile 390) | `e2e/app.spec.ts`, `playwright.config.ts` |
 | Commits | 73 | `git rev-list --count HEAD` |
 
-The last full gate in this repository: **green** — 547 DB checks, 222 unit tests, build, seed checks, the bundle
+The last full gate in this repository: **green** — 562 DB checks, 227 unit tests, build, seed checks, the bundle
 guard, and the browser suite (`npm run verify:full`: 32/32 Playwright tests on desktop 1440 and mobile 390), all
 passing in one run.
 
@@ -46,6 +46,8 @@ A screen is listed here because a route renders it, not because it was planned.
 | `/admin` | `Dashboard` | the administrator's home: what needs attention, from real queries | session |
 | `/admin/organization` | `Organization` | the unit tree, with structure writes | session + `organization.update` / `.assign` / `.archive` |
 | `/admin/members` | `Members` | the registry and search | session; rows are scoped by RLS |
+| `/admin/members/new` | `MemberForm` | adding a member: names, placement, status and an optional guardian | session + `members.create` |
+| `/admin/members/:id/edit` | `MemberForm` | editing one member, with the number fixed | session + `members.update` |
 | `/admin/members/import` | `MemberImport` | importing a roster from `.csv` or `.xlsx`: a dry run that writes nothing, a write of the whole file or none of it, and an undo per batch | session + `members.create` |
 | `/admin/applications` | `Applications` | the application queue and decisions | session + `applications.view` / `.review` / `.approve` |
 | `/admin/activation` | `ActivationCodes` | activation codes: generate, hand out, revoke | session + `members.create` |
@@ -62,7 +64,7 @@ A screen is listed here because a route renders it, not because it was planned.
 
 Development harnesses (`/dev/*`, development builds only, never in a production bundle): activities,
 activity form, dashboard, members, activation, organization, appointments, media, applications, public page,
-configuration, leader centre, register, import. Each is the real component over a fixed repository, and anything captured from one is a
+configuration, leader centre, register, import, member form. Each is the real component over a fixed repository, and anything captured from one is a
 harness, not live data.
 
 ---
@@ -76,7 +78,7 @@ started**.
 | ID | Module | Status | Database | Screen | Missing |
 |---|---|---|---|---|---|
 | M01 | Organization & Units | **partial** — structure and writes work | `0014`, `0031`, `0033` | `Organization` | official chart (B-18); 15 position codes are opaque (B-23) |
-| M02 | Members Registry | **partial** — read, search and bulk import work | `0015`, `0055` | `Members`, `MemberImport` | creating and editing one member from the screen; the guardian link (M04) |
+| M02 | Members Registry | **partial** — read, search, import, add and edit work | `0015`, `0055`, `0059` | `Members`, `MemberImport`, `MemberForm` | the guardian link (M04); member photographs |
 | M03 | Enrollment & Applications | **partial** — server side and queue work | `0016`, `0017`, `0026` | `Applications` | the public form is behind an endpoint whose delivery is blocked (B-30); consent text (B-10) |
 | M04 | Guardians & Family Links | **schema only** | `0004` | — | linking, the "no guardian" exception list |
 | M05 | Stages & Advancement | **schema only** | `0005`, `0027`, `0028` | — | real stage rules (B-07) |

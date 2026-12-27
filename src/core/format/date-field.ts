@@ -20,12 +20,12 @@ export const EMPTY_PARTS: DateParts = { day: '', month: '', year: '', hour: '', 
 
 const pad = (value: string, length = 2) => value.padStart(length, '0');
 
-/** `YYYY-MM-DDTHH:mm` → its five parts. Anything unreadable becomes empty parts, never a guessed date. */
+/** `YYYY-MM-DDTHH:mm` or `YYYY-MM-DD` → its parts. Anything unreadable becomes empty parts, never a guessed date. */
 export function toParts(value: string | null | undefined): DateParts {
   if (!value) return { ...EMPTY_PARTS };
-  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(value);
+  const match = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/.exec(value);
   if (!match) return { ...EMPTY_PARTS };
-  const [, year, month, day, hour, minute] = match;
+  const [, year, month, day, hour = '', minute = ''] = match;
   return { day, month, year, hour, minute };
 }
 
