@@ -749,7 +749,8 @@
       "overdueNote_two": "مهمتان متأخرتان",
       "overdueNote_few": "{{count}} مهام متأخرة",
       "overdueNote_many": "{{count}} مهمة متأخرة",
-      "overdueNote_other": "{{count}} مهمة متأخرة"
+      "overdueNote_other": "{{count}} مهمة متأخرة",
+      "registrationsNoCapacity": "{{registered}} تسجيلًا في الأنشطة القادمة؛ لم تُحدد سعة لها."
     },
     "stages": {
       "chartLabel": "توزيع الأعضاء النشطين حسب المرحلة",
