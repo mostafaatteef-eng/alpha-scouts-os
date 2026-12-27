@@ -364,8 +364,11 @@
       "errors": {
         "not_configured": "This screen is not connected to the database.",
         "no_session": "The session ended. Sign in again.",
-        "forbidden": "You do not have permission for this.",
-        "unknown": "Something went wrong. Try again."
+        "forbidden": "You do not have permission for this action.",
+        "unknown": "An unknown error occurred. Try again, and tell the administrator if it repeats.",
+        "invalid_identifier": "The member identifier in the link is not valid. Check the link, or open the member from the members list.",
+        "not_found": "The member does not exist, or is outside your permission scope.",
+        "network": "The server could not be reached. Check the connection and try again."
       },
       "problem": {
         "first_name_required": "First name is required",
@@ -2200,7 +2203,10 @@
       "noSession": "Your session ended. Sign in again.",
       "forbidden": "You do not have permission to do that.",
       "unknown": "The request did not come back — it is unknown whether it was written. Retrying is safe.",
-      "goToSignIn": "Sign in"
+      "goToSignIn": "Sign in",
+      "invalid_identifier": "The identifier in the link is not valid. Check the link, or open the record from its list.",
+      "not_found": "The record does not exist, or is outside your permission scope.",
+      "network": "The server could not be reached. Check the connection and try again."
     },
     "form": {
       "label": "Record service hours",
@@ -2691,7 +2697,10 @@
       "noSession": "Your session ended. Sign in again.",
       "forbidden": "You do not have permission to do that.",
       "unknown": "The request did not come back — it is unknown whether it was written.",
-      "goToSignIn": "Sign in"
+      "goToSignIn": "Sign in",
+      "invalid_identifier": "The identifier in the link is not valid. Check the link, or open the record from its list.",
+      "not_found": "The record does not exist, or is outside your permission scope.",
+      "network": "The server could not be reached. Check the connection and try again."
     },
     "form": {
       "label": "Add an entry",
@@ -3549,7 +3558,10 @@
       "noSession": "Sign in first.",
       "forbidden": "You do not hold this area.",
       "unknown": "The read failed. Try again.",
-      "goToSignIn": "Sign in"
+      "goToSignIn": "Sign in",
+      "invalid_identifier": "The identifier in the link is not valid. Check the link, or open the record from its list.",
+      "not_found": "The record does not exist, or is outside your permission scope.",
+      "network": "The server could not be reached. Check the connection and try again."
     },
     "actions": {
       "save": "Save",
@@ -4203,7 +4215,10 @@
       "notConfigured": "This build is not connected to a database.",
       "noSession": "The session ended. Sign in again.",
       "forbidden": "You do not have permission for this.",
-      "unknown": "The request did not come back — the outcome is unknown. Retrying is safe."
+      "unknown": "The request did not come back — the outcome is unknown. Retrying is safe.",
+      "invalid_identifier": "The identifier in the link is not valid. Check the link, or open the record from its list.",
+      "not_found": "The record does not exist, or is outside your permission scope.",
+      "network": "The server could not be reached. Check the connection and try again."
     },
     "actions": {
       "retry": "Try again",
@@ -4977,7 +4992,10 @@
       "emptyGroups": "No breakdown in the chosen period",
       "noSession": "You need to sign in",
       "notConfigured": "The database connection is not configured",
-      "unknown": "Something went wrong while reading the report"
+      "unknown": "Something went wrong while reading the report",
+      "invalid_identifier": "The identifier in the link is not valid. Check the link, or open the record from its list.",
+      "not_found": "The record does not exist, or is outside your permission scope.",
+      "network": "The server could not be reached. Check the connection and try again."
     },
     "totals": {
       "label": "Totals",

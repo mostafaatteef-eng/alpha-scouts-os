@@ -12,6 +12,7 @@
  * 100 in exactly one place (`formatMoneyMinor`); a null is never turned into a 0 here — it travels as null and the
  * screen and the export both print «مش معروف».
  */
+import { classifyFailure, type FailureKind } from '../errors';
 import { z } from 'zod';
 import { getSupabaseClient, getOrganizationInFlight } from '../supabase/client';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
@@ -66,7 +67,7 @@ export const NO_CAPABILITIES: Record<ReportKind, boolean> = {
   attendance: false, fees: false, progression: false, activities: false, library: false,
 };
 
-export type ReportFailure = 'not_configured' | 'no_session' | 'forbidden' | 'unknown';
+export type ReportFailure = FailureKind;
 export type ReportRead<T> = { ok: true; data: T } | { ok: false; reason: ReportFailure; messageKey: string };
 export interface ReportProblem { code: string; params: Record<string, string> }
 
@@ -118,7 +119,7 @@ export class SupabaseReportsRepository implements ReportsRepository {
     if (!signedIn) return failure('no_session');
     if (!orgId) return failure('unknown');
     const { data, error } = await db.rpc('report_filters', { p_organization: orgId });
-    if (error) return failure(error.code === '42501' ? 'forbidden' : 'unknown');
+    if (error) return failure(classifyFailure(error));
     const body = (data ?? {}) as Record<string, unknown>;
     const can = (body.can ?? {}) as Record<string, unknown>;
     const list = <T,>(value: unknown, map: (row: Record<string, unknown>) => T): T[] =>
@@ -159,7 +160,7 @@ export class SupabaseReportsRepository implements ReportsRepository {
       p_unit: query.unitId,
       p_year: query.yearId,
     });
-    if (error) return failure(error.code === '42501' ? 'forbidden' : 'unknown');
+    if (error) return failure(classifyFailure(error));
     const parsed = payloadSchema.safeParse(data);
     if (!parsed.success) return failure('unknown');
     return { ok: true, data: parsed.data as ReportPayload };
