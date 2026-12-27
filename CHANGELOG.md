@@ -7,7 +7,7 @@
 - Restricted rank/badge/journey tables are excluded rather than receiving broader grants. Financial and safeguarding detail is not included in the general dashboard.
 - Added backward compatibility: until migration 0100 is applied, the existing RPC payload remains readable and the dashboard explicitly labels the new analytics as pending rather than reporting false zeroes.
 - Limitations: no historical membership-growth chart without membership event history; browser print-to-PDF rather than a native PDF pipeline; no XLSX generation or saved views.
-- Status: rebased onto current `main`; combined-branch CI pending. Production migration 0100 and live verification remain release gates.
+- Status: synchronized with current `main`; CI passed on run 52095102912 (395 unit tests, 1,003 database checks, 34 app E2E and 55 responsive-layout E2E). Production migration 0100 and live verification remain release gates.
 
 # CHANGELOG.md — ALPHA SCOUTS OS (ASOS)
 
