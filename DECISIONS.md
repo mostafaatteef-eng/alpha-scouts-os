@@ -715,3 +715,49 @@ certificate": the screens behind it ask `app.certificate_capabilities()` and hid
 write re-checks on the server. When `certificates` exists, the entry moves to it.
 
 **Reversal cost.** One migration that creates the codes and grants them, plus the two lines above.
+### ADR-043 — M17: the health key is owed, the menu entry stands on `members`, and two authorities are two permissions
+
+**Decision (owner, 2026-12-27).**
+1. **No capability key is added by M17.** The menu entry for `/admin/health` stands on the existing key `members`, and
+   the screens read the module's own door, `app.health_capabilities()` (0105). The key `health` is **required and
+   recorded here**: `'health', (app.is_admin() or app.has_permission('health.view', null) or
+   app.has_permission('health.create', null) or app.has_permission('health.update', null) or
+   app.has_permission('health.manage', null))`. It is added in the **one combined migration** that adds every module's
+   key after all six modules merge — not by this module, and not by six rebuilds of the door.
+   **Consequence, accepted and temporary:** an account that holds `health.*` without `members.view` (a pure safety
+   officer) does not see the health entry in the menu; the module reaches them from the member's file. That is written
+   down here rather than left to be discovered.
+2. **Recording an incident and reading the medical record are two authorities.**
+   - `health.create` = **record an incident** (description, immediate action, date), at the member's unit. This is the
+     unit leader's authority: they are the person with the unit when it happens.
+   - `health.view` = **read the medical record**; `health.update` / `health.manage` = change it. This is the safety
+     officer's authority, and it is not granted to a plain leader.
+   - The register itself is readable by both, scoped per member (`app.can_report_incident` or `app.can_read_health`), so
+     a reporter can check what they reported. The medical record is not opened by the reporting gate.
+   **Note for the owner:** the `leader` role template does not hold `health.create` today — 0012 granted the health
+   codes to `safety` only. The gates are ready; the grant is the owner's decision.
+3. **No self-access.** A scout cannot read their own medical record and a guardian cannot read their child's. The module
+   is staff work. Self-access, if ever wanted, is a separate permission (`health.view_self`) and a separate decision.
+4. **The emergency contact is two fields, not one sentence.** `emergency_contact_name_enc` and
+   `emergency_contact_phone_enc`, both ciphertext, with the phone shown `dir="ltr"` and validated as digits
+   (`^[0-9+()\-\s]{6,24}$`, refusal code `emergency_phone_invalid`). 0083's single `emergency_contact_enc` is retired in
+   place: nothing reads or writes it, and no environment ever held a value in it because no screen had ever written a
+   health record. Reason: a phone number inside an Arabic sentence has its digit groups reordered on screen — the same
+   bidi defect that drew `O+` as `+O` — and no styling fixes a number that lives inside a sentence.
+5. **An incident is never deleted, not even softly.** A register that can lose a row is not a register. A correction is a
+   new row plus a note. The table has no delete path and no client grant.
+
+**Why.** The alternative to (1) was six modules each rebuilding `app.my_capabilities()` in parallel — the door that broke
+three times on 2026-12-27 — and six orders in which the renames could run. The alternative to (2) was one permission
+meaning both "I saw the injury" and "I may read this child's allergies", which hands every unit leader the medical file
+to solve a reporting problem. The alternative to (4) was a field that looks correct to the person typing it and is
+misread by the person dialling it.
+
+**Verification.** `verify-schema.mjs` holds 46 M17 checks: the ciphertext of every field including the phone, the audit
+row written on every read (and that it carries no medical text), the reporter fixture (`health.create` only) recording an
+incident for its own unit, being refused for another unit, and being refused on the record read and write, the coverage
+arithmetic (a row whose fields are all empty is not data), and the absence of any ciphertext column in a list function.
+
+**Reversal cost.** (1) one migration at merge. (2) one line in each of three gate functions. (4) one migration that
+re-joins the two fields — the values are there to re-join. (5) a migration adding a delete path, which is a policy
+decision, not a schema one.

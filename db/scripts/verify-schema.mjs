@@ -251,8 +251,14 @@ check('RLS: finance role reads the ledger', financeSees === 1, `saw ${financeSee
 const memberOwnMoney = await asUser(childUser, async () => (await q(`select count(*)::int n from transactions`))[0].n);
 check('RLS: member sees own transaction', memberOwnMoney === 1, `saw ${memberOwnMoney}`);
 
-const healthDenied = await asUser(leaderA, async () => (await q(`select count(*)::int n from member_health`))[0].n);
-check('RLS: plain leader cannot read health records', healthDenied === 0, `saw ${healthDenied}`);
+const healthDenied = await asUser(leaderA, async () => {
+  try {
+    return (await q(`select count(*)::int n from member_health`))[0].n;
+  } catch (error) {
+    return /permission denied/i.test(String(error)) ? 'denied' : String(error);
+  }
+});
+check('health: a plain leader has no grant on the table at all — not even an empty result', healthDenied === 'denied', `saw ${healthDenied}`);
 
 const auditDenied = await asUser(admin, async () => {
   try { await q(`insert into audit_log (action,entity_type) values ('fake','members')`); return 'inserted'; }
@@ -4228,9 +4234,16 @@ const leaderWrite = await asUserExpectError(leaderA, 'encryption: nor write one'
   `select app.member_health_write($1, '{"allergies":"x"}'::jsonb)`, [mA]);
 check('encryption: the write refusal is the gate too', /not allowed/.test(leaderWrite), leaderWrite.slice(0, 60));
 
-// RLS still stands behind the function: the table itself is not readable by a leader
-const leaderDirect = await asUser(leaderA, async () => (await q(`select count(*)::int n from member_health`))[0].n);
-check('encryption: a leader sees no row even reading the table directly', leaderDirect === 0, String(leaderDirect));
+// The table itself is closed to a leader: the function is the only door, so the refusal is a missing privilege, not an
+// empty result set. A select grant that RLS happens to filter would still hand the ciphertext to the client.
+const leaderDirect = await asUser(leaderA, async () => {
+  try {
+    return (await q(`select count(*)::int n from member_health`))[0].n;
+  } catch (error) {
+    return /permission denied/i.test(String(error)) ? 'denied' : String(error);
+  }
+});
+check('encryption: the table itself is closed to a leader, so the function is the only door', leaderDirect === 'denied', String(leaderDirect));
 
 
 // ---------------------------------------------------------------- distributing members into units (0094)
@@ -5675,6 +5688,238 @@ check('certificates: a leader who reads the programme sees and prints, and is no
   JSON.stringify(certCapsLeader));
 check('certificates: the module adds no key to the door the whole menu reads',
   (await q(`select app.my_capabilities() as c`))[0].c.certificates === undefined);
+
+
+// ---------------------------------------------------------------- M17: health and safety (0104–0107)
+// The module's own facts: the blood type is ciphertext, every read is recorded, the gates ask the permission catalogue
+// at the member's unit, the incident register is closed to clients, and the coverage number is the database's number.
+// Placed after every block that moves member data, because the coverage counts read the members table as it stands.
+
+// A second officer, holding the same permissions but scoped to one unit: the account that proves the scope is real.
+// The unit is read from the member rather than assumed, because earlier blocks move members between units.
+const hUnitOfA = (await q(`select unit_id from members where id = $1`, [mA]))[0].unit_id;
+const hUnitOfB = (await q(`select unit_id from members where id = $1`, [mB]))[0].unit_id;
+check('health: the two fixtures sit in two different units', hUnitOfA !== hUnitOfB,
+  JSON.stringify({ a: hUnitOfA, b: hUnitOfB }));
+const hUnitName = (await q(`select name_ar from units where id = $1`, [hUnitOfA]))[0].name_ar;
+const hUnitOfficer = await makeUser('health.unit@asos.test');
+await q(`insert into user_roles (user_id,role_code,scope_type,scope_id) values ($1,'safety','unit',$2)`, [hUnitOfficer, hUnitOfA]);
+
+const hCaps = async (user) => asUser(user, async () => (await q(`select public.health_capabilities() as c`))[0].c);
+const hAdminCaps = await hCaps(admin);
+check('health: the administrator may read and write', hAdminCaps.view === true && hAdminCaps.write === true,
+  JSON.stringify(hAdminCaps));
+const hLeaderCaps = await hCaps(leaderA);
+check('health: a plain leader is told neither', hLeaderCaps.view === false && hLeaderCaps.write === false,
+  JSON.stringify(hLeaderCaps));
+const hSafetyCaps = await hCaps(safetyUser);
+check('health: the safety officer is told both', hSafetyCaps.view === true && hSafetyCaps.write === true,
+  JSON.stringify(hSafetyCaps));
+check('health: the answer is three named booleans — read the record, write the record, report an incident',
+  eq(Object.keys(hAdminCaps).sort(), ['report', 'view', 'write']), JSON.stringify(Object.keys(hAdminCaps)));
+
+// the record: the fifth field, written and read back through the gated functions
+const hWritten = await asUser(safetyUser, async () => (await q(
+  `select public.member_health_write($1, $2::jsonb) as r`, [mA, JSON.stringify({
+    blood_type: 'O+', allergies: 'بنسلين', conditions: 'ربو', medication: 'فنتولين',
+    emergency_contact_name: 'أم أحمد', emergency_contact_phone: '+201000000002',
+  })]))[0].r);
+check('health: the officer writes a record with a blood type', hWritten?.blood_type === 'O+',
+  JSON.stringify(hWritten).slice(0, 90));
+check('health: and the record names the member it belongs to',
+  hWritten?.member?.scout_code === 'S-001', JSON.stringify(hWritten?.member ?? null).slice(0, 90));
+
+const hBlood = (await q(`select blood_type_enc from member_health where member_id = $1`, [mA]))[0].blood_type_enc;
+const hBloodHex = Buffer.from(hBlood ?? []).toString('hex');
+check('health: the blood type is stored as ciphertext',
+  hBloodHex.length > Buffer.from('O+', 'utf8').toString('hex').length * 2 && hBloodHex !== Buffer.from('O+', 'utf8').toString('hex'),
+  `${hBloodHex.length} hex chars`);
+
+const hPhone = (await q(`select emergency_contact_phone_enc from member_health where member_id = $1`, [mA]))[0]
+  .emergency_contact_phone_enc;
+const hPhoneHex = Buffer.from(hPhone ?? []).toString('hex');
+check('health: the emergency phone has a column of its own, encrypted',
+  hPhoneHex.length > 40 && hPhoneHex !== Buffer.from('+201000000002', 'utf8').toString('hex'),
+  `${hPhoneHex.length} hex chars`);
+check('health: and it comes back as digits, not inside a sentence',
+  hWritten?.emergency_contact_phone === '+201000000002' && hWritten?.emergency_contact_name === 'أم أحمد',
+  JSON.stringify({ phone: hWritten?.emergency_contact_phone, name: hWritten?.emergency_contact_name }));
+
+const hBadPhone = await asUserExpectError(safetyUser, 'health: an emergency phone that cannot be dialled is refused',
+  `select public.member_health_write($1, $2::jsonb)`, [mA, JSON.stringify({ emergency_contact_phone: 'اتصل بأمه' })]);
+check('health: and the refusal is the code the screen writes', hBadPhone === 'emergency_phone_invalid',
+  hBadPhone.slice(0, 60));
+
+const hBadBlood = await asUserExpectError(safetyUser, 'health: a blood type outside the eight is refused',
+  `select public.member_health_write($1, $2::jsonb)`, [mA, JSON.stringify({ blood_type: 'O positive' })]);
+check('health: and the refusal is the code the screen turns into a sentence', hBadBlood === 'blood_type_invalid',
+  hBadBlood.slice(0, 60));
+
+// every read is an event, and the event carries no medical text
+const hReadsBefore = (await q(`select count(*)::int n from audit_events
+  where event_type = 'health.record_read' and resource_id = $1`, [mA]))[0].n;
+const hRead = await asUser(safetyUser, async () => (await q(`select public.member_health_read($1) as r`, [mA]))[0].r);
+const hReadsAfter = (await q(`select count(*)::int n from audit_events
+  where event_type = 'health.record_read' and resource_id = $1`, [mA]))[0].n;
+check('health: every read of a record is recorded', hReadsAfter === hReadsBefore + 1,
+  `${hReadsBefore} → ${hReadsAfter}`);
+check('health: and the officer reads it decrypted', hRead?.allergies === 'بنسلين' && hRead?.blood_type === 'O+',
+  JSON.stringify({ blood: hRead?.blood_type, allergies: hRead?.allergies }));
+const hReadEvent = (await q(`select redacted_change_summary as s, security_classification as c from audit_events
+  where event_type = 'health.record_read' and resource_id = $1 order by id desc limit 1`, [mA]))[0];
+check('health: the event says whether a record existed and nothing it contained',
+  eq(Object.keys(hReadEvent.s), ['recorded']), JSON.stringify(hReadEvent.s));
+check('health: and it is classified as restricted data', hReadEvent.c === 'highly_restricted', String(hReadEvent.c));
+
+// the gates: a plain leader is refused on every door of the module
+const hLeaderRead = await asUserExpectError(leaderA, 'health: a plain leader cannot read a record',
+  `select public.member_health_read($1)`, [mA]);
+check('health: the read refusal is the gate', /not allowed to read a health record/.test(hLeaderRead), hLeaderRead.slice(0, 60));
+const hLeaderWrite = await asUserExpectError(leaderA, 'health: nor write one',
+  `select public.member_health_write($1, $2::jsonb)`, [mA, JSON.stringify({ allergies: 'x' })]);
+check('health: the write refusal is the write gate', /not allowed to write a health record/.test(hLeaderWrite),
+  hLeaderWrite.slice(0, 60));
+const hLeaderCov = await asUserExpectError(leaderA, 'health: nor read the coverage alert',
+  `select public.health_coverage($1)`, [org]);
+check('health: the coverage refusal is the gate', /not allowed to read health coverage/.test(hLeaderCov),
+  hLeaderCov.slice(0, 60));
+const hLeaderIncidents = await asUserExpectError(leaderA, 'health: nor read the incident register',
+  `select * from public.health_incidents_list($1, null, null, 10)`, [org]);
+check('health: the register refusal is the gate', /not allowed to read the incident register/.test(hLeaderIncidents),
+  hLeaderIncidents.slice(0, 60));
+const hLeaderReport = await asUserExpectError(leaderA, 'health: nor record an incident',
+  `select public.health_incident_write($1::jsonb)`,
+  [JSON.stringify({ member_id: mA, kind_code: 'injury', occurred_on: '2026-12-20', description: 'x' })]);
+check('health: the reporting refusal is the write gate', /not allowed to record an incident/.test(hLeaderReport),
+  hLeaderReport.slice(0, 60));
+
+// the split the owner decided on 2026-12-27: `health.create` records an incident, `health.view` reads the file
+const hReporter = await makeUser('health.reporter@asos.test');
+await q(`insert into permission_overrides (user_id, permission_code, effect, scope_type, scope_id, reason)
+  values ($1, 'health.create', 'allow', 'unit', $2, 'M17 verification')`, [hReporter, hUnitOfA]);
+const hReporterCaps = await hCaps(hReporter);
+check('health: a reporter is told it may report and not read or write the record',
+  hReporterCaps.report === true && hReporterCaps.view === false && hReporterCaps.write === false,
+  JSON.stringify(hReporterCaps));
+const hReporterRead = await asUserExpectError(hReporter, 'health: the reporter cannot open the medical record',
+  `select public.member_health_read($1)`, [mA]);
+check('health: and the refusal is the read gate, not a missing row',
+  /not allowed to read a health record/.test(hReporterRead), hReporterRead.slice(0, 60));
+const hReporterWrite = await asUserExpectError(hReporter, 'health: nor change it',
+  `select public.member_health_write($1, $2::jsonb)`, [mA, JSON.stringify({ allergies: 'x' })]);
+check('health: the write refusal is the write gate', /not allowed to write a health record/.test(hReporterWrite),
+  hReporterWrite.slice(0, 60));
+
+// the register: recorded, encrypted at rest, decrypted for the officer
+const hIncident = await asUser(safetyUser, async () => (await q(
+  `select public.health_incident_write($1::jsonb) as r`, [JSON.stringify({
+    member_id: mA, kind_code: 'injury', occurred_on: '2026-12-20',
+    description: 'سقط على السلم، جرح في الركبة', action_taken: 'تطهير الجرح ورباط، وإبلاغ ولي الأمر',
+  })]))[0].r);
+check('health: an incident is recorded', Boolean(hIncident?.id) && hIncident.kind_code === 'injury',
+  JSON.stringify(hIncident));
+
+const hIncidentRow = (await q(`select description_enc, action_taken_enc from health_incidents where id = $1`,
+  [hIncident.id]))[0];
+const hDescHex = Buffer.from(hIncidentRow.description_enc ?? []).toString('hex');
+check('health: the incident description is ciphertext',
+  hDescHex.length > 80 && hDescHex !== Buffer.from('سقط على السلم، جرح في الركبة', 'utf8').toString('hex'),
+  `${hDescHex.length} hex chars`);
+
+const hList = await asUser(safetyUser, async () => q(
+  `select * from public.health_incidents_list($1, null, null, 50)`, [org]));
+const hRow = hList.find((row) => row.id === hIncident.id);
+check('health: the register decrypts it for the officer',
+  hRow?.description === 'سقط على السلم، جرح في الركبة', String(hRow?.description).slice(0, 40));
+check('health: and names the member, the unit and the type as data',
+  hRow?.scout_code === 'S-001' && hRow?.unit_name_ar === hUnitName && hRow?.kind_name_ar === 'إصابة',
+  JSON.stringify({ code: hRow?.scout_code, unit: hRow?.unit_name_ar, kind: hRow?.kind_name_ar }));
+check('health: the register never returns a ciphertext column',
+  !Object.keys(hRow ?? {}).some((key) => key.endsWith('_enc')), JSON.stringify(Object.keys(hRow ?? {})));
+
+// the second incident belongs to a member of another unit
+const hIncidentB = await asUser(safetyUser, async () => (await q(
+  `select public.health_incident_write($1::jsonb) as r`, [JSON.stringify({
+    member_id: mB, kind_code: 'illness', occurred_on: '2026-12-21', description: 'إغماء أثناء النشاط',
+  })]))[0].r);
+const hUnitList = await asUser(hUnitOfficer, async () => q(
+  `select member_id from public.health_incidents_list($1, null, null, 50)`, [org]));
+check('health: an officer scoped to one unit reads that unit and not the other',
+  hUnitList.some((row) => row.member_id === mA) && !hUnitList.some((row) => row.member_id === mB),
+  JSON.stringify(hUnitList.map((row) => row.member_id === mA ? 'A' : 'other')));
+const hUnitReport = await asUserExpectError(hUnitOfficer, 'health: and cannot record one for unit B',
+  `select public.health_incident_write($1::jsonb)`,
+  [JSON.stringify({ member_id: mB, kind_code: 'injury', occurred_on: '2026-12-21', description: 'x' })]);
+check('health: the unit officer is refused for another unit', /not allowed to record an incident/.test(hUnitReport),
+  hUnitReport.slice(0, 60));
+
+// the reporter's own path: it records one, and sees the register of the members it may reach
+const hReported = await asUser(hReporter, async () => (await q(
+  `select public.health_incident_write($1::jsonb) as r`, [JSON.stringify({
+    member_id: mA, kind_code: 'injury', occurred_on: '2026-12-22',
+    description: 'شوكة في القدم أثناء النشاط', action_taken: 'نزع الشوكة وتطهير المكان',
+  })]))[0].r);
+check('health: a leader holding health.create records an incident', Boolean(hReported?.id),
+  JSON.stringify(hReported));
+const hReporterList = await asUser(hReporter, async () => q(
+  `select member_id from public.health_incidents_list($1, null, null, 50)`, [org]));
+check('health: and reads the register of its own unit only',
+  hReporterList.some((row) => row.member_id === mA) && !hReporterList.some((row) => row.member_id === mB),
+  JSON.stringify(hReporterList.map((row) => row.member_id)));
+const hReporterOther = await asUserExpectError(hReporter, 'health: but cannot record one for another unit',
+  `select public.health_incident_write($1::jsonb)`,
+  [JSON.stringify({ member_id: mB, kind_code: 'injury', occurred_on: '2026-12-22', description: 'x' })]);
+check('health: the reporter is refused outside its unit', /not allowed to record an incident/.test(hReporterOther),
+  hReporterOther.slice(0, 60));
+
+// refusals as codes, so the screen writes the sentence
+const hFuture = await asUserExpectError(safetyUser, 'health: an incident dated in the future is refused',
+  `select public.health_incident_write($1::jsonb)`,
+  [JSON.stringify({ member_id: mA, kind_code: 'injury', occurred_on: '2099-01-01', description: 'x' })]);
+check('health: the future date is a code', hFuture === 'incident_date_future', hFuture.slice(0, 60));
+const hKind = await asUserExpectError(safetyUser, 'health: an unknown incident type is refused',
+  `select public.health_incident_write($1::jsonb)`,
+  [JSON.stringify({ member_id: mA, kind_code: 'earthquake', occurred_on: '2026-12-20', description: 'x' })]);
+check('health: the unknown type is a code, not a string the screen invented',
+  hKind === 'incident_kind_invalid', hKind.slice(0, 60));
+const hNoText = await asUserExpectError(safetyUser, 'health: an incident with no description is refused',
+  `select public.health_incident_write($1::jsonb)`,
+  [JSON.stringify({ member_id: mA, kind_code: 'injury', occurred_on: '2026-12-20', description: '   ' })]);
+check('health: the missing description is a code', hNoText === 'incident_description_required', hNoText.slice(0, 60));
+
+// the table is closed to clients: the ciphertext is not readable, and neither is the list of who has an incident
+const hTablePrivs = await q(`select has_table_privilege('authenticated','health_incidents','select') as auth,
+                                     has_table_privilege('anon','health_incidents','select') as anon`);
+check('health: no client role holds select on the incident table',
+  hTablePrivs[0].auth === false && hTablePrivs[0].anon === false, JSON.stringify(hTablePrivs[0]));
+
+// coverage: the number above the list is the number of the list
+await q(`insert into member_health (member_id) values ($1)
+  on conflict (member_id) do update set blood_type_enc = null, allergies_enc = null, conditions_enc = null,
+    medication_enc = null, emergency_contact_enc = null`, [mB]);
+const hCoverage = await asUser(safetyUser, async () => (await q(`select public.health_coverage($1) as c`, [org]))[0].c);
+check('health: the coverage adds up', hCoverage.members === hCoverage.with_record + hCoverage.missing,
+  JSON.stringify({ members: hCoverage.members, with: hCoverage.with_record, missing: hCoverage.missing }));
+check('health: a row with every field empty is not medical data',
+  hCoverage.rows.some((row) => row.member_id === mB), JSON.stringify(hCoverage.rows.map((row) => row.member_id)));
+check('health: a member with a record is not in the missing list',
+  !hCoverage.rows.some((row) => row.member_id === mA), String(hCoverage.missing));
+check('health: the missing list carries no medical value',
+  hCoverage.rows.every((row) => !Object.keys(row).some((key) => /blood|allerg|condition|medic|emergency/.test(key))),
+  JSON.stringify(Object.keys(hCoverage.rows[0] ?? {})));
+
+// the picker the incident form searches: names and a flag, never a value
+const hMembers = await asUser(safetyUser, async () => q(`select * from public.health_members($1, 'S-00')`, [org]));
+check('health: the picker answers names, codes and a record flag',
+  hMembers.length >= 2 && hMembers.every((row) => typeof row.has_record === 'boolean'),
+  JSON.stringify(hMembers.map((row) => [row.scout_code, row.has_record])));
+check('health: and carries no medical column',
+  hMembers.every((row) => !Object.keys(row).some((key) => /blood|allerg|condition|medic|emergency/.test(key))),
+  JSON.stringify(Object.keys(hMembers[0] ?? {})));
+check('health: the flag agrees with the record that exists',
+  hMembers.find((row) => row.scout_code === 'S-001')?.has_record === true
+  && hMembers.find((row) => row.scout_code === 'S-002')?.has_record === false,
+  JSON.stringify(hMembers.map((row) => [row.scout_code, row.has_record])));
 
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {

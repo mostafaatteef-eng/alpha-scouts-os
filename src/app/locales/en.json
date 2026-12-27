@@ -19,6 +19,7 @@
     "profile": "My profile",
     "myChildren": "My children",
     "consents": "Consents",
+  "health": "Health and safety",
     "fees": "Fees",
     "organization": "Organisation",
     "activation": "Activation codes",
@@ -3149,6 +3150,118 @@
       "no_session": "Sign in first.",
       "error": "Something failed. Try again."
     }
+  },
+  "health": {
+    "eyebrow": "Health and safety",
+    "title": "Incident register",
+    "subtitle": "Every health incident or injury involving a member, with its date, what was done and who reported it. The description is stored encrypted, and reading it needs an explicit permission and is logged.",
+    "tabs": {
+      "label": "Health and safety sections",
+      "incidents": "Incident register",
+      "coverage": "Members with no medical data"
+    },
+    "states": {
+      "loading": "Loading…",
+      "not_configured": "This build is not connected to the database.",
+      "no_session": "This page needs a signed-in account.",
+      "forbidden": "This account does not hold access to health data.",
+      "error": "The read failed. Try again.",
+      "goToSignIn": "Sign in",
+      "retry": "Try again"
+    },
+    "summary": {
+      "incidents": "Incidents in the list",
+      "missing": "Members with no medical data",
+      "withRecord": "With a medical record",
+      "members": "Active members",
+      "unknown": "Not known",
+      "missingLink": "Open the list of members missing a medical record"
+    },
+    "filters": {
+      "label": "Filter by incident type",
+      "all": "All"
+    },
+    "columns": {
+      "member": "Member",
+      "code": "Code",
+      "stage": "Stage",
+      "unit": "Unit",
+      "actions": "Action"
+    },
+    "list": {
+      "title": "Recorded incidents",
+      "empty": "No incidents recorded.",
+      "description": "Description:",
+      "action": "Action taken:",
+      "reportedBy": "Reported by",
+      "reporterUnknown": "Not known",
+      "openRecord": "The member's medical record"
+    },
+    "form": {
+      "title": "Record an incident",
+      "subtitle": "Choose the member, then write what happened and what was done.",
+      "member": "Member",
+      "searchMember": "Search by name or code",
+      "search": "Search",
+      "noResults": "No matching members.",
+      "chosen": "Chosen member: {{name}}",
+      "change": "Change",
+      "kind": "Incident type",
+      "date": "Date of the incident",
+      "description": "Description — what happened",
+      "actionTaken": "Action taken",
+      "save": "Record the incident",
+      "cancel": "Cancel",
+      "saved": "The incident was recorded for {{name}}.",
+      "choose": "Choose",
+      "hasRecord": "Has a record",
+      "noRecord": "No record",
+      "hint": "The description is stored encrypted and opens only for an account that holds health permission on the member's unit."
+    },
+    "record": {
+      "title": "Medical record",
+      "formTitle": "The member's medical details",
+      "bloodType": "Blood type",
+      "allergies": "Allergies",
+      "conditions": "Chronic conditions",
+      "medication": "Medication",
+      "emergencyContactName": "Emergency contact — name",
+      "emergencyContactPhone": "Emergency phone number",
+      "emergencyContactHint": "Digits only, e.g. +201000000000",
+      "notRecorded": "Not recorded",
+      "save": "Save the record",
+      "saved": "The medical record was saved.",
+      "noChanges": "Nothing has changed, so there is nothing to save.",
+      "readOnly": "This account may read the record only; it does not hold the permission to change it.",
+      "empty": "No medical record is recorded for this member yet. Fill in what is available — blood type and allergies matter most in an incident.",
+      "encryptionHint": "These details are encrypted in the database, and every time the record is opened is written to the audit trail.",
+      "updatedAt": "Last updated {{date}}",
+      "incidents": "The member's incidents",
+      "incidentsEmpty": "No incidents recorded for this member.",
+      "open": "Open the medical record"
+    },
+    "coverage": {
+      "title": "Members with no medical data",
+      "subtitle": "Active members with no medical record, or a record that is empty. These are the ones to record first: in an incident there is no time to ask.",
+      "list": "Members missing data",
+      "empty": "Every active member has medical data recorded.",
+      "openRecord": "Open the record",
+      "truncated": "The list shows up to 500 members — narrow the scope if you need the rest."
+    },
+    "problem": {
+      "blood_type_invalid": "The blood type must be one of the eight known types.",
+      "emergency_phone_invalid": "The emergency phone must be digits only (with +, hyphens or brackets).",
+      "member_not_found": "That member does not exist.",
+      "incident_member_required": "Choose the member the incident happened to.",
+      "incident_kind_invalid": "Choose the incident type from the list.",
+      "incident_date_required": "Write the date of the incident.",
+      "incident_date_invalid": "The date of the incident is not valid.",
+      "incident_date_future": "An incident cannot be dated in the future.",
+      "incident_description_required": "Write a description of the incident.",
+      "not_configured": "This build is not connected to the database.",
+      "no_session": "This page needs a signed-in account."
+    },
+    "backToIncidents": "Back to the incident register"
   },
   "consentForm": {
     "title": "Guardian consent",

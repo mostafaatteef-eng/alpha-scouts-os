@@ -46,6 +46,8 @@ const PATH_TO_PREVIEW: Record<string, string> = {
   '/admin/activity-fields': 'activity-fields',
   '/admin/workflow': 'workflow',
   '/admin/roles': 'roles',
+  '/admin/health': 'health-incidents',
+  '/admin/health/coverage': 'health-coverage',
   '/admin/finance': 'fees-plans',
   '/admin/finance/subscriptions': 'fees-subscriptions',
   '/admin/finance/invoices': 'fees-invoices',

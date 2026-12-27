@@ -1,7 +1,7 @@
 import {
   ArrowDownToLine, Award, CalendarCheck, CalendarDays, ClipboardList, FilePlus2, Images, KeyRound, LayoutDashboard, Network, Settings,
   BookOpen,
-  FileBadge, GitBranch, ListChecks, ShieldCheck, HandHeart, Megaphone, MessageSquare, Package, Receipt, SlidersHorizontal, TriangleAlert, Upload, User, UserCog, UserPlus, Users, Wallet, type LucideIcon,
+  FileBadge, GitBranch, ListChecks, ShieldCheck, HandHeart, HeartPulse, Megaphone, MessageSquare, Package, Receipt, SlidersHorizontal, TriangleAlert, Upload, User, UserCog, UserPlus, Users, Wallet, type LucideIcon,
 } from 'lucide-react';
 
 import type { Capability } from '../core/capabilities';
@@ -57,6 +57,11 @@ export const PORTALS: Record<PortalId, Portal> = {
       { key: 'members', path: '/admin/members', labelKey: 'nav.members', capability: 'members', icon: Users, screen: true, group: 'nav.group.people' },
       // The consent register: a screen that shipped with no way in is a screen nobody has. The parent portal keeps its
       // own «الموافقات» entry on `/parent/consents` — a different route for a different person, untouched here.
+      // M17. The entry stands on an area the account already holds — the registry the record belongs to — because
+      // this module adds no key of its own to the shell's answer (the owner's rule, 2026-12-27: one migration adds
+      // every new key at the end). What the person may do inside is `app.health_capabilities` (0105), which the
+      // screens read themselves.
+      { key: 'health', path: '/admin/health', labelKey: 'nav.health', capability: 'members', icon: HeartPulse, screen: true, group: 'nav.group.people' },
       { key: 'consents', path: '/admin/consents', labelKey: 'nav.consents', capability: 'consents', icon: ShieldCheck, screen: true, group: 'nav.group.people' },
       { key: 'activities', path: '/admin/activities', labelKey: 'nav.activities', capability: 'activities', icon: CalendarCheck, screen: true, group: 'nav.group.programme' },
       { key: 'media', path: '/admin/media', labelKey: 'nav.media', capability: 'media', icon: Images, screen: true, group: 'nav.group.programme' },

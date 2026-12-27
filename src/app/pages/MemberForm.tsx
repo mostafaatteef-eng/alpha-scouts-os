@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { AlertTriangle, Check, UserPlus } from 'lucide-react';
+import { AlertTriangle, Check, HeartPulse, UserPlus } from 'lucide-react';
 import {
   EMPTY_MEMBER,
   PROBLEM_FIELD,
@@ -13,6 +13,7 @@ import {
 } from '../../core/members/form';
 import { formatDate, formatNumber } from '../../core/format';
 import { DateField } from '../components/DateField';
+import { getHealthRepository } from '../../core/health';
 import './member-form.css';
 
 const STATUSES = ['applicant', 'active', 'suspended', 'alumni', 'withdrawn'] as const;
@@ -63,6 +64,29 @@ export function MemberForm() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // M17: the way into the member's medical record. It is offered only when the health module's own door says this
+  // account may read it (`app.health_capabilities`, 0105) — a link that opens a refusal teaches the person the product
+  // is broken rather than a permission they do not hold.
+  const [healthView, setHealthView] = useState(false);
+  useEffect(() => {
+    if (!memberId) {
+      setHealthView(false);
+      return;
+    }
+    let alive = true;
+    void getHealthRepository()
+      .capabilities()
+      .then((result) => {
+        if (alive) setHealthView(result.ok && result.data.view);
+      })
+      .catch(() => {
+        if (alive) setHealthView(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [memberId]);
 
   const set = <K extends keyof MemberFormValues>(key: K, value: MemberFormValues[K]) => {
     setValues((current) => ({ ...current, [key]: value }));
@@ -151,6 +175,14 @@ export function MemberForm() {
             : t('members.form.newSub')}
         </p>
       </header>
+
+      {memberId && healthView ? (
+        <p>
+          <Link className="as-btn" to={`/admin/health/member/${memberId}`}>
+            <HeartPulse size={15} aria-hidden="true" /> {t('health.record.open')}
+          </Link>
+        </p>
+      ) : null}
 
       {saved && (
         <p className="mf-ok" role="status">

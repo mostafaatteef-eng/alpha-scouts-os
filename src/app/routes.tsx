@@ -15,6 +15,7 @@ import { ExpensesArea } from './pages/ExpensesArea';
 import { ActivitiesArea } from './pages/ActivitiesArea';
 import { PortalGuard } from './PortalGuard';
 import { CertificatesArea } from './pages/CertificatesArea';
+import { HealthArea } from './pages/HealthArea';
 
 /**
  * Hash routing keeps the static build deployable on any host without rewrite
@@ -180,6 +181,16 @@ export const router = createHashRouter([
           { path: 'admin/expenses/budget', lazy: async () => ({ Component: (await import('./pages/ExpensesBudget')).ExpensesBudget }) },
         ],
       },
+      {
+        // M17: one menu entry, two screens and one member screen. The medical record is a detail route — it belongs to
+        // the member, not to a bar — so it is reached from the member's file and from the coverage list.
+        element: <HealthArea />,
+        children: [
+          { path: 'admin/health', lazy: async () => ({ Component: (await import('./pages/HealthIncidents')).HealthIncidents }) },
+          { path: 'admin/health/coverage', lazy: async () => ({ Component: (await import('./pages/HealthCoverage')).HealthCoverage }) },
+          { path: 'admin/health/member/:memberId', lazy: async () => ({ Component: (await import('./pages/MemberHealth')).MemberHealth }) },
+        ],
+      },
       { path: 'admin/permissions', element: <PortalHome portal="admin" /> },
       { path: 'admin/settings', element: <PortalHome portal="admin" /> },
       { path: 'leader', lazy: async () => ({ Component: (await import('./pages/LeaderCentre')).LeaderCentre }) },
@@ -208,6 +219,10 @@ export const router = createHashRouter([
       ...(import.meta.env.DEV ? [{ path: 'dev/announcements', lazy: async () => ({ Component: (await import('./pages/AnnouncementsPreview')).AnnouncementsPreview }) }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/dashboard', lazy: async () => ({ Component: (await import('./pages/DashboardPreview')).DashboardPreview }) }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/members', lazy: async () => ({ Component: (await import('./pages/MembersPreview')).MembersPreview }) }] : []),
+      // M17: the health screens inside the real shell, so the header and the phone bar are measured with them.
+      ...(import.meta.env.DEV ? [{ path: 'dev/health', lazy: async () => ({ Component: (await import('./pages/HealthIncidentsPreview')).HealthIncidentsPreview }) }] : []),
+      ...(import.meta.env.DEV ? [{ path: 'dev/health-coverage', lazy: async () => ({ Component: (await import('./pages/HealthCoveragePreview')).HealthCoveragePreview }) }] : []),
+      ...(import.meta.env.DEV ? [{ path: 'dev/health-record', lazy: async () => ({ Component: (await import('./pages/MemberHealthPreview')).MemberHealthPreview }) }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/distribution', lazy: async () => ({ Component: (await import('./pages/UnitDistributionPreview')).UnitDistributionPreview }) }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/activation', lazy: async () => ({ Component: (await import('./pages/ActivationCodesPreview')).ActivationCodesPreview }) }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/organization', lazy: async () => ({ Component: (await import('./pages/OrganizationPreview')).OrganizationPreview }) }] : []),
