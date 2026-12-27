@@ -60,6 +60,10 @@ jobs:
             echo "::error::The database URL identifies the production project."
             exit 1
           fi
+          if [[ "$db_identity" != *"$SUPABASE_STAGING_PROJECT_REF"* ]]; then
+            echo "::error::The database URL does not identify the configured staging project."
+            exit 1
+          fi
           echo "::add-mask::$SUPABASE_STAGING_ANON_KEY"
           echo "::add-mask::$SUPABASE_STAGING_SERVICE_ROLE_KEY"
           echo "::add-mask::$SUPABASE_ACCESS_TOKEN"
@@ -119,5 +123,5 @@ jobs:
         run: npm run test:supabase:staging
 
       - name: Show final staging migration history
-        if: always()
+        if: always() && env.SUPABASE_STAGING_DB_URL != ''
         run: npx --yes supabase@latest migration list --db-url "$SUPABASE_STAGING_DB_URL"
