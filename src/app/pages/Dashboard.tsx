@@ -49,7 +49,6 @@ function downloadCsv(summary: DashboardSummary, weekly: DashboardSummary['attend
     ['Eligible member-meeting records (selected filters)', attendance.eligible],
     ['Open tasks visible to this account', summary.tasks.open],
     ['Overdue tasks visible to this account', summary.tasks.overdue],
-    ['Members with rank history', summary.programme.membersWithRank],
     [],
     ['Week', 'Stage', 'Unit', 'Eligible records', 'Attended', 'Absent', 'Excused', 'Unrecorded', 'Attendance rate'],
     ...weekly.map(row => [
