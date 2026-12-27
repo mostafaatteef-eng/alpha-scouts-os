@@ -4887,6 +4887,32 @@ const m13ByStage = await asUser(admin, async () => q(`select stage_name_ar, bala
 check('M13: the arrears are grouped by the member\'s stage',
   m13ByStage.length === 1 && Number(m13ByStage[0].balance_minor) === 120000, JSON.stringify(m13ByStage));
 
+// 0120: a promotion must not move last term's arrears to the new stage. The member is moved after the invoice exists,
+// which is exactly the case the snapshot column was written for.
+const m13StageBefore = (await q(`select st.name_ar from members m join scout_stages st on st.id = m.stage_id where m.id = $1`, [mB]))[0].name_ar;
+const m13OtherStage = (await q(`insert into scout_stages (organization_id,gender,code,name_ar,name_en,min_age,max_age)
+  values ($1,'female','m13move','مرحلة ترقية','Promoted',6,9) returning id`, [org]))[0].id;
+const m13OtherSection = (await q(`insert into organizational_sections (organization_id,code,name_ar,name_en)
+  values ($1,'m13sec','قسم ترقية','Section') returning id`, [org]))[0].id;
+const m13OtherUnit = (await q(`insert into units (section_id,stage_id,code,name_ar,name_en)
+  values ($1,$2,'M13U','وحدة ترقية','Unit') returning id`, [m13OtherSection, m13OtherStage]))[0].id;
+await q(`update members set unit_id = $1, stage_id = $2 where id = $3`, [m13OtherUnit, m13OtherStage, mB]);
+const m13ArrearsAfterMove = await asUser(admin, async () =>
+  q(`select stage_name_ar from public.fees_arrears($1::uuid)`, [m13YearId]));
+check('M13: a promotion does not move last term\'s arrears to the new stage',
+  m13ArrearsAfterMove.length === 1 && m13ArrearsAfterMove[0].stage_name_ar === m13StageBefore,
+  `${JSON.stringify(m13ArrearsAfterMove)} — was ${m13StageBefore}`);
+
+// 0120: a plan that has subscribers stays in its year. An invoice dated by the wrong year's due date is worse than a
+// refused save.
+const m13NextYear = await feesTry(admin, `select public.fees_year_save($1::jsonb) as id`,
+  [JSON.stringify({ code: '2027/2028', starts_on: '2027-09-01', ends_on: '2028-08-31', is_current: false })]);
+const m13MovePlan = await feesTry(admin, `select public.fees_plan_save($1::jsonb)`,
+  [JSON.stringify({ id: m13PlanId, membership_year_id: m13NextYear.rows[0].id, code: 'SUB-CUB',
+    name_ar: 'اشتراك أشبال', amount_minor: '120000', due_on: '2027-10-15' })]);
+check('M13: a plan with subscribers cannot be moved to another year',
+  m13MovePlan.ok === false && /plan_year_locked/.test(m13MovePlan.message), m13MovePlan.message);
+
 const m13LeaderReads = await asUser(leaderA, async () => (await q(`select count(*)::int n from invoices`))[0].n);
 check('M13: a unit leader holds no finance area, so RLS shows no invoices', m13LeaderReads === 0, String(m13LeaderReads));
 const m13Caps = await asUser(admin, async () => (await q(`select public.fees_capabilities() c`))[0].c);
@@ -4940,6 +4966,7 @@ check('dashboard analytics: weekly attendance is grouped by stage and unit witho
 check('dashboard analytics: overdue task count excludes completed tasks',
   dashSummary.tasks.open === 1 && dashSummary.tasks.overdue === 1 && dashSummary.tasks.totalVisible === 2,
   JSON.stringify(dashSummary.tasks));
+
 
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {
