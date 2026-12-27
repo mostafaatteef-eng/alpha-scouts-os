@@ -33,7 +33,9 @@ export function MemberHome() {
   }
 
   const { member, attendance, service, announcements, activities, badges } = state.portal;
-  const name = arabic ? `${member.firstNameAr} ${member.lastNameAr}` : `${member.firstNameEn ?? member.firstNameAr} ${member.lastNameEn ?? member.lastNameAr}`;
+  const nameAr = [member.firstNameAr, member.fatherNameAr, member.grandfatherNameAr, member.lastNameAr].filter(Boolean).join(' ');
+  const nameEn = [member.firstNameEn, member.fatherNameEn, member.grandfatherNameEn, member.lastNameEn].filter(Boolean).join(' ');
+  const name = arabic || !nameEn ? nameAr : nameEn;
   const stage = arabic ? member.stageNameAr : (member.stageNameEn ?? member.stageNameAr);
   const unit = arabic ? member.unitNameAr : (member.unitNameEn ?? member.unitNameAr);
   const earned = badges.filter((badge) => badge.earned);
