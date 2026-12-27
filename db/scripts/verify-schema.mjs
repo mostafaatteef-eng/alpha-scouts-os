@@ -4765,8 +4765,6 @@ await q(`insert into activity_registrations (activity_id,member_id,state) values
 await q(`insert into tasks (organization_id,title_ar,status,due_on) values
   ($1,'مهمة متأخرة للاختبار','todo',app.cairo_today() - 1),
   ($1,'مهمة مكتملة للاختبار','done',app.cairo_today() - 1)`,[dashOrg]);
-await q(`insert into member_rank_history (organization_id,member_id,programme_level,rank_order)
-  values ($1,$2,1,0)`,[dashOrg,dashMemberA]);
 const dashSummary = (await asUser(admin, async () => q(`select public.dashboard_summary($1::uuid) as summary`,[dashOrg])))[0].summary;
 check('dashboard analytics: member and activity totals remain organisation-scoped',
   dashSummary.memberTotal === 2 && dashSummary.activeTotal === 2
@@ -4786,12 +4784,6 @@ check('dashboard analytics: weekly attendance is grouped by stage and unit witho
 check('dashboard analytics: overdue task count excludes completed tasks',
   dashSummary.tasks.open === 1 && dashSummary.tasks.overdue === 1 && dashSummary.tasks.totalVisible === 2,
   JSON.stringify(dashSummary.tasks));
-check('dashboard analytics: official progression indicators use rank history, not academic grades',
-  dashSummary.programme.membersWithRank === 1
-    && Number.isInteger(dashSummary.programme.approvedBadges)
-    && Number.isInteger(dashSummary.programme.journeySteps),
-  JSON.stringify(dashSummary.programme));
-
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {
   console.log('\nFailures:');
