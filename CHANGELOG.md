@@ -4,7 +4,7 @@
 - Rebuilt `/admin` as an interactive executive dashboard: six KPIs, stage distribution, weekly attendance trend, attendance by unit, upcoming registration-versus-capacity chart, operational insights, progression and task summaries, and upcoming activities.
 - Added attendance filters for stage, unit and latest 4/8/12 recorded weeks. Stage and unit chart selection updates the attendance analysis. Added aggregate-only CSV export and browser print-to-PDF styling.
 - Kept the dashboard on the existing summary RPC and `SECURITY INVOKER`; the analytics payload does not include member identifiers, names, birth dates, guardian data or health data.
-- Limitations intentionally visible: no historical membership-growth chart without membership event history; no financial or safeguarding detail in the general dashboard; progression figures are rank/badge/journey records rather than competency scores; PDF is browser print, and native XLSX generation/saved views are not part of this increment.
+- Limitations intentionally visible: no historical membership-growth chart without membership event history; no financial, safeguarding or restricted progression detail in the general dashboard; PDF is browser print, and native XLSX generation/saved views are not part of this increment.
 - Status: awaiting migration and CI verification; not merged or deployed.
 
 # CHANGELOG.md — ALPHA SCOUTS OS (ASOS)
