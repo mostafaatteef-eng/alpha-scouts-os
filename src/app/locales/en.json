@@ -419,7 +419,7 @@
         "loading": "Reading the members…",
         "loadFailed": "The members of this stage could not be loaded",
         "noIntake": "This stage has no intake unit yet",
-      "needIntake": "Needs an intake unit",
+        "needIntake": "Needs an intake unit",
         "designateIn": "The unit holding the unplaced members",
         "designate": "Make it the intake unit",
         "designatedHint": "The intake unit you named: {{unit}}",
@@ -726,19 +726,23 @@
     "updatedAt": "Read from the server at {{time}}",
     "kpis": "Indicators",
     "kpi": {
-      "members": "Active members",
-      "membersUnit": "of {{total}} registered",
-      "membersNote": "Counted from member records with status \"active\"",
-      "units": "Units",
-      "unitsNote": "{{seats}} seats free across the units",
+      "activeMembers": "Active members",
+      "registeredNote": "of {{total}} registered members",
+      "attendance": "Attendance rate",
+      "attendanceNote": "Across {{count}} eligible member-meeting records",
+      "noAttendance": "No records in selected filters",
+      "capacityNote": "{{seats}} available places",
       "upcoming": "Upcoming activities",
-      "nextIs": "Next one {{date}}",
-      "noneScheduled": "Nothing scheduled ahead"
+      "registrationsNote": "{{registered}} registrations of {{capacity}} places",
+      "openTasks": "Open tasks",
+      "overdueNote": "{{count}} overdue",
+      "rankProgress": "Rank progression",
+      "rankProgressNote": "{{badges}} approved badges · {{steps}} steps"
     },
     "stages": {
-      "title": "Distribution by stage",
-      "meta": "of {{count}} active members",
-      "empty": "No active members in the records yet, so there is nothing to draw."
+      "chartLabel": "Active members by scout stage",
+      "members": "Active members",
+      "hint": "Select a stage bar to filter attendance analysis by stage."
     },
     "upcoming": {
       "title": "Upcoming activities",
@@ -753,14 +757,80 @@
       "draftsMeta": "A draft cannot open registration before approval",
       "open": "Open"
     },
-    "foot": "Every figure here was read from the database when the page loaded. Attendance and finance are not read yet, so they are not drawn here.",
+    "foot": "Figures are read from the database. Attendance includes started meetings only; personal data is excluded from analytics.",
     "states": {
       "loading": "Loading the group's figures…",
       "notConfigured": "The server is not connected yet",
       "noSession": "Sign-in required",
       "error": "The group's figures could not be read"
     },
-    "sampleStamp": "Sample data — not from the server"
+    "sampleStamp": "Sample data — not from the server",
+    "refresh": "Refresh data",
+    "exportCsv": "Export CSV",
+    "filters": {
+      "title": "Analytics filters",
+      "stage": "Scout stage",
+      "unit": "Unit",
+      "period": "Period",
+      "allStages": "All stages",
+      "allUnits": "All units",
+      "weeks4": "Latest 4 recorded weeks",
+      "weeks8": "Latest 8 recorded weeks",
+      "weeks12": "Latest 12 recorded weeks",
+      "clear": "Clear filters"
+    },
+    "insights": {
+      "eyebrow": "Operational signals",
+      "title": "Needs attention",
+      "meta": "{{count}} signals",
+      "clear": "No operational signals require attention right now.",
+      "drafts": "{{count}} activities are still drafts",
+      "draftsMeta": "Review draft activities before approval.",
+      "fullUnits": "{{count}} units have reached capacity",
+      "fullUnitsMeta": "Review unit capacity or member distribution.",
+      "capacity": "{{count}} activities are nearing full registration",
+      "capacityMeta": "Registration has reached at least 80% of capacity in one of the next five activities.",
+      "noAttendance": "No attendance records in the analysis period",
+      "noAttendanceMeta": "Attendance analytics will appear after meetings and registers are recorded.",
+      "open": "View details"
+    },
+    "attendance": {
+      "title": "Attendance analysis",
+      "noData": "No data",
+      "empty": "No attendance records match the selected filters.",
+      "chartLabel": "Weekly attendance-rate trend",
+      "rate": "Attendance rate",
+      "definition": "Present {{present}} + late {{late}}; absent {{absent}}; unrecorded {{unrecorded}}"
+    },
+    "units": {
+      "title": "Attendance by unit",
+      "meta": "{{count}} units",
+      "empty": "No attendance data for the selected units.",
+      "chartLabel": "Attendance rates by unit",
+      "hint": "Select a unit bar to filter the attendance analysis."
+    },
+    "activities": {
+      "title": "Registrations vs capacity",
+      "empty": "No upcoming activities have a defined capacity.",
+      "chartLabel": "Registrations compared with capacity for the next five activities",
+      "registered": "Registered",
+      "capacity": "Capacity",
+      "hint": "This chart shows the next five activities only; the registration KPI above includes all upcoming activities."
+    },
+    "programme": {
+      "title": "Scouting progression",
+      "meta": "Recorded programme progress",
+      "membersWithRank": "Members with rank history",
+      "approvedBadges": "Approved badges",
+      "journeySteps": "Recorded journey steps",
+      "note": "Curriculum-based rank, badge and journey indicators; these are not academic grades or exams."
+    },
+    "tasks": {
+      "title": "Operational tasks",
+      "openCount": "Open tasks",
+      "overdue": "Overdue tasks",
+      "note": "Out of {{total}} tasks visible to the current account."
+    }
   },
   "activation": {
     "eyebrow": "Identity and access",
