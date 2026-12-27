@@ -65,66 +65,67 @@ create index member_document_links_member_date_idx
 alter table public.member_document_links enable row level security;
 grant select, insert, update on public.member_document_links to authenticated;
 
--- Read access mirrors the member registry: direct member/guardian/appointment access,
--- or a members.view role/override whose scope covers the member's unit.
-create policy member_document_links_read
-  on public.member_document_links for select to authenticated
-  using (
-    app.is_admin()
+-- SECURITY DEFINER helpers are required here: querying public.members directly from an
+-- RLS policy would re-apply members_read and hide members granted by registry overrides.
+create or replace function app.can_view_member_document_links(p_member uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = pg_catalog, public, app
+as $
+  select app.is_admin()
     or exists (
       select 1
         from public.members m
-       where m.id = member_document_links.member_id
+       where m.id = p_member
          and (
            app.can_access_member(m.id)
            or m.unit_id in (select unit_id from app.member_registry_units())
          )
     )
-  );
+$;
 
--- Writing documents requires members.update on a role/override scope covering the unit.
--- Delegations do not open the member registry and do not grant this write path.
-create policy member_document_links_insert
-  on public.member_document_links for insert to authenticated
-  with check (
-    created_by = app.current_user_id()
-    and updated_by = app.current_user_id()
-    and (
-      app.is_admin()
-      or exists (
-        select 1
-          from public.members m
-          join app.my_permitted_units(array['members.update'], array['role', 'override']) permitted
-            on permitted.unit_id = m.unit_id
-         where m.id = member_document_links.member_id
-      )
-    )
-  );
-
-create policy member_document_links_update
-  on public.member_document_links for update to authenticated
-  using (
-    app.is_admin()
+create or replace function app.can_update_member_document_links(p_member uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = pg_catalog, public, app
+as $
+  select app.is_admin()
     or exists (
       select 1
         from public.members m
         join app.my_permitted_units(array['members.update'], array['role', 'override']) permitted
           on permitted.unit_id = m.unit_id
-       where m.id = member_document_links.member_id
+       where m.id = p_member
     )
-  )
+$;
+
+revoke all on function app.can_view_member_document_links(uuid) from public, anon;
+revoke all on function app.can_update_member_document_links(uuid) from public, anon;
+grant execute on function app.can_view_member_document_links(uuid) to authenticated;
+grant execute on function app.can_update_member_document_links(uuid) to authenticated;
+
+create policy member_document_links_read
+  on public.member_document_links for select to authenticated
+  using (app.can_view_member_document_links(member_id));
+
+create policy member_document_links_insert
+  on public.member_document_links for insert to authenticated
+  with check (
+    created_by = app.current_user_id()
+    and updated_by = app.current_user_id()
+    and app.can_update_member_document_links(member_id)
+  );
+
+create policy member_document_links_update
+  on public.member_document_links for update to authenticated
+  using (app.can_update_member_document_links(member_id))
   with check (
     updated_by = app.current_user_id()
-    and (
-      app.is_admin()
-      or exists (
-        select 1
-          from public.members m
-          join app.my_permitted_units(array['members.update'], array['role', 'override']) permitted
-            on permitted.unit_id = m.unit_id
-         where m.id = member_document_links.member_id
-      )
-    )
+    and app.can_update_member_document_links(member_id)
   );
 
 create or replace function app.member_document_link_touch()
