@@ -42,7 +42,8 @@ function downloadCsv(summary: DashboardSummary, weekly: DashboardSummary['attend
     ['Registered members', summary.memberTotal],
     ['Active members', summary.activeTotal],
     ['Upcoming activities', summary.upcomingTotal],
-    ['Upcoming registrations', summary.activityTotals.registered],
+    ['Upcoming registrations (all upcoming activities)', summary.activityTotals.registered],
+    ['Upcoming registrations (activities with capacity)', summary.activityTotals.registeredWithCapacity],
     ['Upcoming capacity', summary.activityTotals.capacity],
     ['Attendance rate (selected filters)', filteredRate],
     ['Eligible member-meeting records (selected filters)', attendance.eligible],
@@ -236,7 +237,7 @@ function Body({ data, arabic, locale }: { data: Data; arabic: boolean; locale: s
         <Kpi icon={<Layers3 size={16} />} label={t('dashboard.kpi.units')} value={formatNumber(activeUnitCount)}
           note={t('dashboard.kpi.capacityNote', { seats: formatNumber(seatsLeft) })} />
         <Kpi icon={<CalendarDays size={16} />} label={t('dashboard.kpi.upcoming')} value={formatNumber(summary.upcomingTotal)}
-          note={t('dashboard.kpi.registrationsNote', { registered: formatNumber(summary.activityTotals.registered), capacity: formatNumber(summary.activityTotals.capacity) })} />
+          note={t('dashboard.kpi.registrationsNote', { registered: formatNumber(summary.activityTotals.registeredWithCapacity), capacity: formatNumber(summary.activityTotals.capacity) })} />
         <Kpi icon={<ClipboardList size={16} />} label={t('dashboard.kpi.openTasks')} value={formatNumber(summary.tasks.open)}
           note={t('dashboard.kpi.overdueNote', { count: summary.tasks.overdue })} />
         <Kpi icon={<Award size={16} />} label={t('dashboard.kpi.rankProgress')} value={formatNumber(summary.programme.membersWithRank)}
