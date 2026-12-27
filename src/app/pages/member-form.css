@@ -1,4 +1,7 @@
-/* One member, added or edited: the fields in the order the database checks them. */
+/* One member, added or edited: the fields in the order the database checks them.
+   Every rule here is scoped to a class this page owns. A rule on a bare element (`input`, `select`, `textarea`) reaches
+   inside every component rendered in the card — which is how the shared DateField's 22px boxes were eaten by this page's
+   padding. `tests/unit/page-css-scope.test.ts` fails on the pattern. */
 .mf-page { display: flex; flex-direction: column; gap: 14px; max-width: 980px; }
 .mf-eyebrow { margin: 0 0 6px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: var(--as-ink-3); }
 .mf-title { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 28px; line-height: 36px; font-weight: 600; color: var(--as-gold-ink); }
@@ -12,12 +15,12 @@
 .mf-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px 14px; }
 .mf-field { display: flex; flex-direction: column; gap: 4px; }
 .mf-field > span { font-size: 12px; font-weight: 600; color: var(--as-ink-2); }
-.mf-field input, .mf-field select, .mf-field textarea {
+.mf-field__input {
   min-height: 40px; padding: 8px 10px; border: 1px solid var(--as-hairline); border-radius: 10px;
   background: var(--as-surface-2); color: var(--as-ink); font: inherit; font-size: 14px;
 }
-.mf-field textarea { min-height: 76px; resize: vertical; }
-.mf-field input:focus-visible, .mf-field select:focus-visible, .mf-field textarea:focus-visible {
+.mf-field__input--area { min-height: 76px; }
+.mf-field__input:focus-visible {
   outline: 2px solid var(--as-primary); outline-offset: 1px;
 }
 .mf-field--wide { grid-column: 1 / -1; }
@@ -44,4 +47,4 @@
 .mf-field--required > span::after { content: ' *'; color: var(--as-warn-ink, #8a5a00); }
 /* No resize grip: it is a browser affordance drawn in the corner of the box, and in a right-to-left layout it lands
    where a control is expected. The box is three lines, which is what the notes need. */
-.mf-field textarea { resize: none; }
+.mf-field__input--area { resize: none; }

@@ -119,7 +119,7 @@ describe('a click inside the preview stays inside the preview', () => {
     );
     // The fixture's twelve members, with the four states and a corrected row.
     expect(await screen.findByText('أحمد علي')).toBeInTheDocument();
-    expect(screen.getByText('متصحّح')).toBeInTheDocument();
+    expect(screen.getByText('صحّحها أ. هالة')).toBeInTheDocument();
     const save = screen.getByRole('button', { name: 'احفظ الكشف' });
     expect(save).toBeDisabled();
     const group = screen.getByRole('group', { name: 'حالة طه رمضان' });

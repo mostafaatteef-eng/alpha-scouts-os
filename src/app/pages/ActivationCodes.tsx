@@ -327,6 +327,7 @@ export function ActivationCodes() {
                 <tr key={r.memberId} className={r.eligible ? undefined : 'is-blocked'}>
                   <td className="ac-table__check">
                     <input
+                      className="ac-table__check-box"
                       type="checkbox"
                       checked={selected.has(r.memberId)}
                       onChange={() => toggle(r.memberId)}

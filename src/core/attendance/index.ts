@@ -38,6 +38,13 @@ export interface RegisterRow {
   state: AttendanceState | null;
   reason: string | null;
   corrected: boolean;
+  /** Who first wrote the row, and who changed it last — names, because a register is read by people. */
+  recordedBy: string | null;
+  correctedBy: string | null;
+  correctedAt: string | null;
+  /** The member's attendance over the unit's started meetings, as the database defines it. */
+  ratePercent: number | null;
+  meetingsCount: number | null;
 }
 
 export type AttendanceFailure = 'not_configured' | 'no_session' | 'forbidden' | 'error';
@@ -167,6 +174,11 @@ export class SupabaseAttendanceRepository implements AttendanceRepository {
         state: (row.state as AttendanceState | null) ?? null,
         reason: (row.reason as string | null) ?? null,
         corrected: row.corrected === true,
+        recordedBy: (row.recorded_by_name as string | null) ?? null,
+        correctedBy: (row.corrected_by_name as string | null) ?? null,
+        correctedAt: (row.corrected_at as string | null) ?? null,
+        ratePercent: typeof row.rate_percent === 'number' ? row.rate_percent : null,
+        meetingsCount: typeof row.meetings_count === 'number' ? row.meetings_count : null,
       })),
     };
   }

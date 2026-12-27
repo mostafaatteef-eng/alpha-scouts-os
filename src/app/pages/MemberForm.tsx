@@ -70,7 +70,7 @@ export function MemberForm() {
 
   /** The units the chosen stage admits. A unit belongs to one stage; showing the others would offer a refusal. */
   const units = useMemo(
-    () => structure.units.filter((unit) => !values.stage_id || unit.stage_id === values.stage_id),
+    () => (values.stage_id ? structure.units.filter((unit) => unit.stage_id === values.stage_id) : []),
     [structure.units, values.stage_id],
   );
 
@@ -152,25 +152,25 @@ export function MemberForm() {
         <div className="mf-grid">
           <label className="mf-field mf-field--required">
             <span>{t('members.form.firstNameAr')}</span>
-            <input required aria-required="true" value={values.first_name_ar} onChange={(e) => set('first_name_ar', e.target.value)} autoComplete="off" />
+            <input className="mf-field__input" required aria-required="true" value={values.first_name_ar} onChange={(e) => set('first_name_ar', e.target.value)} autoComplete="off" />
             {field('first_name_ar')}
           </label>
           <label className="mf-field mf-field--required">
             <span>{t('members.form.lastNameAr')}</span>
-            <input required aria-required="true" value={values.last_name_ar} onChange={(e) => set('last_name_ar', e.target.value)} autoComplete="off" />
+            <input className="mf-field__input" required aria-required="true" value={values.last_name_ar} onChange={(e) => set('last_name_ar', e.target.value)} autoComplete="off" />
             {field('last_name_ar')}
           </label>
           <label className="mf-field">
             <span>{t('members.form.firstNameEn')}</span>
-            <input dir="ltr" value={values.first_name_en} onChange={(e) => set('first_name_en', e.target.value)} autoComplete="off" />
+            <input className="mf-field__input" dir="ltr" value={values.first_name_en} onChange={(e) => set('first_name_en', e.target.value)} autoComplete="off" />
           </label>
           <label className="mf-field">
             <span>{t('members.form.lastNameEn')}</span>
-            <input dir="ltr" value={values.last_name_en} onChange={(e) => set('last_name_en', e.target.value)} autoComplete="off" />
+            <input className="mf-field__input" dir="ltr" value={values.last_name_en} onChange={(e) => set('last_name_en', e.target.value)} autoComplete="off" />
           </label>
           <label className="mf-field mf-field--required">
             <span>{t('members.form.gender')}</span>
-            <select value={values.gender} onChange={(e) => set('gender', e.target.value as 'male' | 'female')}>
+            <select className="mf-field__input" value={values.gender} onChange={(e) => set('gender', e.target.value as 'male' | 'female')}>
               <option value="male">{t('org.gender.male')}</option>
               <option value="female">{t('org.gender.female')}</option>
             </select>
@@ -188,11 +188,11 @@ export function MemberForm() {
           </div>
           <label className="mf-field">
             <span>{t('members.form.school')}</span>
-            <input value={values.school} onChange={(e) => set('school', e.target.value)} autoComplete="off" />
+            <input className="mf-field__input" value={values.school} onChange={(e) => set('school', e.target.value)} autoComplete="off" />
           </label>
           <label className="mf-field">
             <span>{t('members.form.status')}</span>
-            <select value={values.status} onChange={(e) => set('status', e.target.value)}>
+            <select className="mf-field__input" value={values.status} onChange={(e) => set('status', e.target.value)}>
               {STATUSES.map((status) => (
                 <option key={status} value={status}>
                   {t(`import.status.${status}`)}
@@ -232,7 +232,7 @@ export function MemberForm() {
           </label>
           <label className="mf-field mf-field--required">
             <span>{t('members.form.unit')}</span>
-            <select value={values.unit_id} onChange={(e) => set('unit_id', e.target.value)}>
+            <select className="mf-field__input" value={values.unit_id} disabled={!values.stage_id} onChange={(e) => set('unit_id', e.target.value)}>
               <option value="">{t('members.form.choose')}</option>
               {units.map((unit) => (
                 <option key={unit.id} value={unit.id}>
@@ -261,22 +261,22 @@ export function MemberForm() {
         <div className="mf-grid">
           <label className="mf-field">
             <span>{t('members.form.guardianName')}</span>
-            <input value={values.guardian_name} onChange={(e) => set('guardian_name', e.target.value)} autoComplete="off" />
+            <input className="mf-field__input" value={values.guardian_name} onChange={(e) => set('guardian_name', e.target.value)} autoComplete="off" />
             {field('guardian_name')}
           </label>
           <label className="mf-field">
             <span>{t('members.form.guardianPhone')}</span>
-            <input dir="ltr" inputMode="tel" value={values.guardian_phone} onChange={(e) => set('guardian_phone', e.target.value)} autoComplete="off" />
+            <input className="mf-field__input" dir="ltr" inputMode="tel" value={values.guardian_phone} onChange={(e) => set('guardian_phone', e.target.value)} autoComplete="off" />
             {field('guardian_phone')}
           </label>
           <label className="mf-field">
             <span>{t('members.form.guardianRelation')}</span>
-            <input value={values.guardian_relation} onChange={(e) => set('guardian_relation', e.target.value)} autoComplete="off" />
+            <input className="mf-field__input" value={values.guardian_relation} onChange={(e) => set('guardian_relation', e.target.value)} autoComplete="off" />
             {field('guardian_relation')}
           </label>
           <label className="mf-field">
             <span>{t('members.form.guardianEmail')}</span>
-            <input dir="ltr" type="email" value={values.guardian_email} onChange={(e) => set('guardian_email', e.target.value)} autoComplete="off" />
+            <input className="mf-field__input" dir="ltr" type="email" value={values.guardian_email} onChange={(e) => set('guardian_email', e.target.value)} autoComplete="off" />
           </label>
         </div>
       </section>
@@ -284,7 +284,7 @@ export function MemberForm() {
       <section className="mf-card" aria-label={t('members.form.notes')}>
         <label className="mf-field mf-field--wide">
           <span>{t('members.form.notes')}</span>
-          <textarea rows={3} value={values.notes} onChange={(e) => set('notes', e.target.value)} />
+          <textarea className="mf-field__input mf-field__input--area" rows={3} value={values.notes} onChange={(e) => set('notes', e.target.value)} />
         </label>
       </section>
 

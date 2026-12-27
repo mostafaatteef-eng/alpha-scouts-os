@@ -119,3 +119,7 @@
   .rg-seg__btn { flex: 1 1 0; padding: 6px 4px; }
   .rg-pick__when { min-width: 0; }
 }
+
+/* The rate chip is a fact about the member, not a state of the register: quieter than the correction chip, which
+   is about the row in front of you. */
+.rg-chip--rate { color: var(--as-ink-2); background: var(--as-surface-2); }

@@ -2419,6 +2419,7 @@ check('permissions: the wrapper takes no user parameter, so it cannot be asked a
 // wrong quietly: recorded before the meeting, recorded for another unit's member, and a correction with no name on it.
 
 const attUnit = (await q(`select id from units order by name_ar limit 1`))[0].id;
+const attOrg = (await q(`select s.organization_id from units u join organizational_sections s on s.id = u.section_id where u.id = $1`, [attUnit]))[0].organization_id;
 const attMember = (await q(`select id from members where unit_id = $1 and status = 'active' limit 1`, [attUnit]))[0].id;
 
 // A meeting in the past, so recording is open.
@@ -2493,6 +2494,56 @@ const register = await asUser(admin, async () =>
 check('attendance: the register lists the unit members with their recorded state',
   register.length >= 1 && register.some((row) => row.member_id === attMember && row.state === 'excused'),
   `${register.length} rows`);
+
+// 0060: the register names who wrote the row and who corrected it, and it carries the member's rate.
+const regNamed = (await asUser(admin, async () => q(
+  `select member_id, recorded_by_name, corrected_by_name, corrected_at, rate_percent, meetings_count
+     from public.meeting_register($1::uuid) where member_id = $2::uuid`, [pastMeeting, attMember])))[0];
+const adminName = (await q(`select full_name_ar from profiles where id = $1`, [admin]))[0].full_name_ar;
+const editorName = (await q(`select full_name_ar from profiles where id = $1`, [configEditor]))[0].full_name_ar;
+check('attendance: the register names who recorded the row and who corrected it',
+  regNamed.recorded_by_name === adminName && regNamed.corrected_by_name === editorName && regNamed.corrected_at !== null,
+  JSON.stringify(regNamed));
+
+// The rate: a meeting that has started counts, `present` and `late` are attendance, and a member with no row was not
+// there. One more past meeting, present, must move both the count and the rate.
+const rateBefore = (await asUser(admin, async () => q(
+  `select meetings_count, rate_percent from public.meeting_register($1::uuid) where member_id = $2::uuid`,
+  [pastMeeting, attMember])))[0];
+const secondMeeting = await asUser(admin, async () =>
+  (await q(`select public.create_meeting($1::uuid, $2::jsonb) as id`,
+    [attUnit, JSON.stringify({ title_ar: 'اجتماع تاني', starts_at: '2026-12-08T16:00:00Z' })])).at(0).id);
+await asUser(admin, async () => q(`select public.record_attendance($1::uuid, $2::jsonb)`,
+  [secondMeeting, JSON.stringify([{ member_id: attMember, state: 'present' }])]));
+const rateAfter = (await asUser(admin, async () => q(
+  `select meetings_count, rate_percent from public.meeting_register($1::uuid) where member_id = $2::uuid`,
+  [pastMeeting, attMember])))[0];
+check('attendance: a second started meeting raises the count by one',
+  rateAfter.meetings_count === rateBefore.meetings_count + 1, `${rateBefore.meetings_count} -> ${rateAfter.meetings_count}`);
+check('attendance: the rate is the share of started meetings the member attended',
+  rateAfter.rate_percent === Math.round((100 * (rateAfter.meetings_count - 1)) / rateAfter.meetings_count),
+  JSON.stringify(rateAfter));
+
+// A meeting that has not started is not a meeting the member missed.
+const futureCount = (await asUser(admin, async () => q(
+  `select meetings_count from public.meeting_register($1::uuid) where member_id = $2::uuid`, [futureMeeting, attMember])))[0];
+check('attendance: a meeting that has not started is not counted against anybody',
+  futureCount.meetings_count === rateAfter.meetings_count, `${futureCount.meetings_count} vs ${rateAfter.meetings_count}`);
+
+// The rate on its own, for a leader's summary: same definition, per member, over a range.
+const rateRows = await asUser(admin, async () => q(
+  `select member_id, meetings_count, present_count, late_count, absent_count, rate_percent
+     from public.attendance_rates($1::uuid, date '2026-12-01', date '2026-12-31') where member_id = $2::uuid`,
+  [attOrg, attMember]));
+check('attendance_rates: the same member and the same numbers as the register',
+  rateRows.length === 1 && rateRows[0].meetings_count === rateAfter.meetings_count
+    && rateRows[0].rate_percent === rateAfter.rate_percent,
+  JSON.stringify(rateRows));
+let ratesReversed = null;
+try {
+  await asUser(admin, async () => q(`select * from public.attendance_rates($1::uuid, date '2026-12-31', date '2026-12-01')`, [attOrg]));
+} catch (e) { ratesReversed = e.code; }
+check('attendance_rates: a range that ends before it starts is refused (22023)', ratesReversed === '22023', String(ratesReversed));
 
 const meetings = await asUser(admin, async () =>
   q(`select meeting_id, member_count, recorded_count, can_record from public.unit_meetings($1::uuid, 10)`, [attUnit]));

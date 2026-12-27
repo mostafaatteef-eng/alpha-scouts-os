@@ -145,7 +145,7 @@
   /* The checkbox is the first line of the card, not a corner ornament: on a phone a 16px box
      floating over a rounded corner is a target people miss. */
   .ac-table__check { position: static; width: auto; height: auto; padding: 0 0 8px; }
-  .ac-table__check input { margin: 0; width: 18px; height: 18px; }
+  .ac-table__check-box { margin: 0; width: 18px; height: 18px; }
   .ac-table__name { padding-inline-end: 0; font-size: 15px; }
   .ac-table__action { text-align: start; padding-block-start: 6px; }
   .ac-badge { white-space: normal; text-align: start; }

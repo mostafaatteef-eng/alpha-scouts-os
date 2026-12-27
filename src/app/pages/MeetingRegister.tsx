@@ -298,7 +298,18 @@ export function MeetingRegister() {
                     <span className="rg-row__code" dir="ltr">
                       {row.scoutCode}
                     </span>
-                    {row.corrected && <span className="rg-chip">{t('centre.register.correctedChip')}</span>}
+                    {row.corrected && (
+                      <span className="rg-chip">
+                        {row.correctedBy
+                          ? t('centre.register.correctedBy', { name: row.correctedBy })
+                          : t('centre.register.correctedChip')}
+                      </span>
+                    )}
+                    {row.ratePercent !== null && (
+                      <span className="rg-chip rg-chip--rate">
+                        {t('centre.register.rate', { percent: formatNumber(row.ratePercent), count: row.meetingsCount ?? 0 })}
+                      </span>
+                    )}
                   </div>
                   <div className="rg-seg" role="group" aria-label={t('centre.register.stateFor', { name: row.name })}>
                     {ATTENDANCE_STATES.map((state) => (

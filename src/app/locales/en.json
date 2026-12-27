@@ -1419,7 +1419,9 @@
       "dirtyCount_zero": "No changes",
       "dirtyCount_one": "One unsaved change",
       "dirtyCount_other": "{{count}} unsaved changes",
-      "nothingChanged": "No change yet — pick a state to start"
+      "nothingChanged": "No change yet — pick a state to start",
+      "correctedBy": "Corrected by {{name}}",
+      "rate": "{{percent}}% of {{count}} meetings"
     }
   },
   "dateField": {

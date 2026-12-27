@@ -50,6 +50,11 @@ const rows = (meetingId: string): RegisterRow[] =>
       state: row?.state ?? null,
       reason: row?.reason ?? null,
       corrected: row?.corrected ?? false,
+      recordedBy: row?.state ? 'أ. سامي' : null,
+      correctedBy: row?.corrected ? 'أ. هالة' : null,
+      correctedAt: row?.corrected ? '2026-12-20T18:30:00Z' : null,
+      ratePercent: 80,
+      meetingsCount: 5,
     };
   });
 

@@ -1455,7 +1455,9 @@
       "dirtyCount_few": "{{count}} تغييرات لسه متحفظوش",
       "dirtyCount_many": "{{count}} تغيير لسه متحفظش",
       "dirtyCount_other": "{{count}} تغيير لسه متحفظش",
-      "nothingChanged": "مفيش تغيير لسه — اضغط حالة عشان تبدأ"
+      "nothingChanged": "مفيش تغيير لسه — اضغط حالة عشان تبدأ",
+      "correctedBy": "صحّحها {{name}}",
+      "rate": "حضور {{percent}}٪ من {{count}} اجتماع"
     }
   },
   "dateField": {
