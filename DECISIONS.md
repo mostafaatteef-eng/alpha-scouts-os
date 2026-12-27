@@ -1,5 +1,10 @@
 # DECISIONS.md — ALPHA SCOUTS OS (ASOS)
 
+## 2026-12-27 — member documents are external links only (B-04, 0122)
+
+**Owner decision:** store a typed record containing an HTTPS URL, description and document date. Do not upload file bytes, create a storage bucket, proxy downloads, or issue signed URLs. Anyone who has the external URL may be able to open it; the system cannot verify availability. Medical and safeguarding documents remain outside this general member-document screen. Reversal requires a new owner decision and a reviewed storage/security/retention design.
+
+
 ## 2026-12-27 — executive dashboard analytics uses one aggregate contract (0100)
 
 **Decision.** Extend `public.dashboard_summary(uuid)` rather than create a parallel analytics engine. The function remains `STABLE SECURITY INVOKER`; every underlying table continues to apply its existing grants and RLS. The payload contains aggregate counts and weekly unit/stage buckets only, never member identifiers, names, birth dates, guardian details or health data.
