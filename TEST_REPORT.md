@@ -1091,3 +1091,25 @@ whitespace check clean (261 files); `npx playwright test` 32 passed, 0 failed.
 no function created a section — so the screen was asking a question only the catalogue could answer, and the structure
 had no way to begin. Both are fixed; the rule check above is what stops the "a table with rows reads as zero" family
 from returning a third time.
+
+---
+
+## 44. The preview, outside the shell and with the register in it — 2026-12-27
+
+| Check | Result |
+|---|---|
+| The preview routes are root routes, not children of the application shell | PASS |
+| Measured in the browser at `/dev/preview/register`: no shell element, the preview strip present | PASS |
+| The register draws twelve members across the four states, a corrected row, and the counters | PASS |
+| The save button is disabled with nothing to save, and enabled after one state is chosen | PASS (unit test and browser) |
+| At 390 the save button is 194×40, inside the viewport, and the element at its centre is the button | PASS |
+| At 1440 the save button is 1244×40, same checks | PASS |
+| A real path maps to the preview that draws it, keeping the query (`/leader/attendance?meeting=m-2` → `/dev/preview/register?meeting=m-2`) | PASS |
+| A path with no preview is left alone, so a real link still works | PASS |
+| Clicking the screen's own link inside the preview stays on the preview route | PASS |
+
+Totals: **520 DB checks passed, 0 failed**; Vitest 204/204, 26 files; tsc 0 errors; build clean; bundle guard clean
+(`no development preview`); whitespace check clean (262 files); `npx playwright test` 32 passed, 0 failed.
+
+**Coverage of the preview registry:** the seventeen entries cover every routed screen that needs data to be judged.
+The two portal landings (`/member`, `/parent`) draw no data of their own, so they have no fixture.

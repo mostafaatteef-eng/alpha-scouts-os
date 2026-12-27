@@ -1,9 +1,11 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import userEvent from '@testing-library/user-event';
 import { initI18n } from '../../src/app/i18n';
 import { PREVIEWS, PREVIEW_SENTINEL } from '../../src/app/preview/registry';
+import { previewHref } from '../../src/app/preview/links';
 import { PreviewScreen } from '../../src/app/pages/PreviewScreen';
 
 /**
@@ -71,5 +73,57 @@ describe('the development preview', () => {
     const registry = readFileSync('src/app/preview/registry.tsx', 'utf8');
     expect(registry).toContain(`'${PREVIEW_SENTINEL}'`);
     expect(check).toMatch(/is a development preview chunk/);
+  });
+});
+
+describe('a click inside the preview stays inside the preview', () => {
+  beforeAll(async () => {
+    await initI18n('ar');
+  });
+
+  it('maps a real path to the preview that draws the same screen, keeping the query', () => {
+    expect(previewHref('/leader/attendance?meeting=m-2')).toBe('/dev/preview/register?meeting=m-2');
+    expect(previewHref('/admin/members')).toBe('/dev/preview/members');
+    expect(previewHref('/leader')).toBe('/dev/preview/centre');
+  });
+
+  it('leaves a path it cannot draw alone, so a real link still works', () => {
+    expect(previewHref('/login')).toBeNull();
+    expect(previewHref('https://example.com')).toBeNull();
+    expect(previewHref('//example.com')).toBeNull();
+    expect(previewHref('#anchor')).toBeNull();
+  });
+
+  it('navigates within the preview when the screen’s own link is clicked', async () => {
+    render(
+      <MemoryRouter initialEntries={['/dev/preview/centre']}>
+        <Routes>
+          <Route path="/dev/preview/:screen" element={<PreviewScreen />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    const [link] = await screen.findAllByRole('link', { name: 'افتح الكشف' });
+    await userEvent.click(link);
+    // Still on the preview route, with the meeting carried over.
+    expect(await screen.findByText('كشف الحضور')).toBeInTheDocument();
+    expect(window.location.hash).not.toContain('/leader/attendance');
+  });
+
+  it('draws the register with rows, states and a save button that is off until something changes', async () => {
+    render(
+      <MemoryRouter initialEntries={['/dev/preview/register?meeting=m-2']}>
+        <Routes>
+          <Route path="/dev/preview/:screen" element={<PreviewScreen />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    // The fixture's twelve members, with the four states and a corrected row.
+    expect(await screen.findByText('أحمد علي')).toBeInTheDocument();
+    expect(screen.getByText('متصحّح')).toBeInTheDocument();
+    const save = screen.getByRole('button', { name: 'احفظ الكشف' });
+    expect(save).toBeDisabled();
+    const group = screen.getByRole('group', { name: 'حالة طه رمضان' });
+    await userEvent.click(within(group).getByRole('button', { name: 'غايب' }));
+    expect(screen.getByRole('button', { name: 'احفظ الكشف' })).toBeEnabled();
   });
 });

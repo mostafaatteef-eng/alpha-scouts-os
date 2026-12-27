@@ -1,7 +1,8 @@
 import { Suspense } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Eye } from 'lucide-react';
 import { PREVIEWS } from '../preview/registry';
+import { previewHref } from '../preview/links';
 import './preview-screen.css';
 
 /**
@@ -16,6 +17,7 @@ import './preview-screen.css';
  */
 export function PreviewScreen() {
   const { screen } = useParams();
+  const navigate = useNavigate();
   const entry = PREVIEWS.find((candidate) => candidate.key === screen);
 
   if (!entry) {
@@ -54,7 +56,19 @@ export function PreviewScreen() {
           كل الشاشات
         </Link>
       </header>
-      <main className="pv-frame">
+      <main
+        className="pv-frame"
+        // A click on one of the screen's own links stays in the preview when the preview can draw that screen.
+        onClickCapture={(event) => {
+          const anchor = (event.target as HTMLElement).closest('a');
+          const href = anchor?.getAttribute('href');
+          if (!href) return;
+          const inside = previewHref(href);
+          if (!inside) return;
+          event.preventDefault();
+          navigate(inside);
+        }}
+      >
         <Suspense fallback={<p className="pv-loading">…</p>}>
           <Screen />
         </Suspense>

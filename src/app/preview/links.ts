@@ -1,0 +1,36 @@
+/**
+ * Keeping the preview inside the preview.
+ *
+ * A screen drawn in the preview still holds its own links: the register's "open the register" button points at
+ * `/leader/attendance?meeting=…`, which is the real route. Clicked inside the preview it left the fixtures and landed
+ * on a screen with no backend — the preview stopped being a preview at the first click.
+ *
+ * This maps a real path to the preview that draws the same screen, carrying the query along, so a click inside the
+ * preview stays inside the preview. A path with no preview is left alone: a link the preview cannot draw must behave
+ * like the real link, not like a dead end.
+ */
+const PATH_TO_PREVIEW: Record<string, string> = {
+  '/leader': 'centre',
+  '/leader/attendance': 'register',
+  '/admin': 'dashboard',
+  '/admin/members': 'members',
+  '/admin/organization': 'organization',
+  '/admin/applications': 'applications',
+  '/admin/appointments': 'appointments',
+  '/admin/activation': 'activation',
+  '/admin/media': 'media',
+  '/admin/activities': 'activities',
+  '/admin/activities/new': 'activity-form',
+  '/admin/configuration': 'configuration',
+  '/admin/activity-fields': 'activity-fields',
+  '/admin/workflow': 'workflow',
+  '/admin/roles': 'roles',
+};
+
+export function previewHref(href: string): string | null {
+  if (!href.startsWith('/') || href.startsWith('//')) return null;
+  const [path, query] = href.split('?');
+  const key = PATH_TO_PREVIEW[path];
+  if (!key) return null;
+  return `/dev/preview/${key}${query ? `?${query}` : ''}`;
+}

@@ -34,6 +34,7 @@ const saved: Record<string, Record<string, Saved>> = {
     'mb-07': { state: 'present', reason: null, corrected: false },
     'mb-08': { state: 'present', reason: null, corrected: false },
     'mb-09': { state: 'present', reason: null, corrected: false },
+    'mb-10': { state: 'excused', reason: 'عذر من ولي الأمر', corrected: false },
   },
   'm-1': {},
   'm-3': {},

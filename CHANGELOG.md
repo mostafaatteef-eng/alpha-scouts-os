@@ -18,6 +18,16 @@
   `import.meta.env.DEV`, the registry carries a sentinel, and `scripts/check-bundle.mjs` fails the build if it finds the
   sentinel or any chunk named after a preview. `AGENTS.md` now requires a preview entry for every screen that needs
   data to be judged.
+- **The preview sits outside the application shell.** It was registered among the shell's children, so the shell's
+  top bar and bottom navigation were drawn around every preview — the very bars that hid the save button. It is a root
+  route now, and a browser measurement confirms it: no shell element on the page, the strip present.
+- **A click inside the preview stays inside the preview.** A previewed screen's own links point at real routes
+  (`/leader/attendance?meeting=…`), so the first click left the fixtures. `previewHref` maps a real path to the preview
+  that draws the same screen and carries the query, and a path with no preview is left alone.
+- **The register is previewable with a full fixture**: twelve members across the four states, a corrected row, the
+  counters, and the save bar in both conditions — off with nothing to save, on after a change. Measured at 1440 and 390:
+  the button is 1244×40 and 194×40, the element at its centre point is the button itself, and the page carries no shell.
+
 - **Every reference table a form reads is checked as a rule**: for each of `scout_stages`, `organizational_sections`,
   `subunit_types`, `position_definitions` and `configuration`, an administrator and a unit leader must read every row
   that exists. A missing policy is a failing check, not a report from the owner.
