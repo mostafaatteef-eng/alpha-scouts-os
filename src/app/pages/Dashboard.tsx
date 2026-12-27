@@ -232,13 +232,13 @@ function Body({ data, arabic, locale }: { data: Data; arabic: boolean; locale: s
         <Kpi icon={<Users size={16} />} label={t('dashboard.kpi.activeMembers')} value={formatNumber(summary.activeTotal)}
           note={t('dashboard.kpi.registeredNote', { total: formatNumber(summary.memberTotal) })} hero />
         <Kpi icon={<Activity size={16} />} label={t('dashboard.kpi.attendance')} value={percent(attendanceRate, locale)}
-          note={attendanceTotals.eligible > 0 ? t('dashboard.kpi.attendanceNote', { count: formatNumber(attendanceTotals.eligible) }) : t('dashboard.kpi.noAttendance')} />
+          note={attendanceTotals.eligible > 0 ? t('dashboard.kpi.attendanceNote', { count: attendanceTotals.eligible }) : t('dashboard.kpi.noAttendance')} />
         <Kpi icon={<Layers3 size={16} />} label={t('dashboard.kpi.units')} value={formatNumber(activeUnitCount)}
           note={t('dashboard.kpi.capacityNote', { seats: formatNumber(seatsLeft) })} />
         <Kpi icon={<CalendarDays size={16} />} label={t('dashboard.kpi.upcoming')} value={formatNumber(summary.upcomingTotal)}
           note={t('dashboard.kpi.registrationsNote', { registered: formatNumber(summary.activityTotals.registered), capacity: formatNumber(summary.activityTotals.capacity) })} />
         <Kpi icon={<ClipboardList size={16} />} label={t('dashboard.kpi.openTasks')} value={formatNumber(summary.tasks.open)}
-          note={t('dashboard.kpi.overdueNote', { count: formatNumber(summary.tasks.overdue) })} />
+          note={t('dashboard.kpi.overdueNote', { count: summary.tasks.overdue })} />
         <Kpi icon={<Award size={16} />} label={t('dashboard.kpi.rankProgress')} value={formatNumber(summary.programme.membersWithRank)}
           note={t('dashboard.kpi.rankProgressNote', { badges: formatNumber(summary.programme.approvedBadges), steps: formatNumber(summary.programme.journeySteps) })} />
       </section>
@@ -298,7 +298,7 @@ function Body({ data, arabic, locale }: { data: Data; arabic: boolean; locale: s
 
       <div className="dsh-analytics-grid">
         <section className="dsh-card dsh-panel" aria-labelledby="dsh-stage-title">
-          <PanelHead id="dsh-stage-title" title={t('dashboard.stages.title')} meta={t('dashboard.stages.meta', { count: formatNumber(summary.activeTotal) })} />
+          <PanelHead id="dsh-stage-title" title={t('dashboard.stages.title')} meta={t('dashboard.stages.meta', { count: summary.activeTotal })} />
           {stageData.length === 0 ? <p className="dsh-empty">{t('dashboard.stages.empty')}</p> : (
             <div className="dsh-chart" role="img" aria-label={t('dashboard.stages.chartLabel')}>
               <ResponsiveContainer width="100%" height={270}>
@@ -343,7 +343,7 @@ function Body({ data, arabic, locale }: { data: Data; arabic: boolean; locale: s
         </section>
 
         <section className="dsh-card dsh-panel" aria-labelledby="dsh-unit-title">
-          <PanelHead id="dsh-unit-title" title={t('dashboard.units.title')} meta={t('dashboard.units.meta', { count: formatNumber(unitData.length) })} />
+          <PanelHead id="dsh-unit-title" title={t('dashboard.units.title')} meta={t('dashboard.units.meta', { count: unitData.length })} />
           {unitData.length === 0 ? <p className="dsh-empty">{t('dashboard.units.empty')}</p> : (
             <div className="dsh-chart" role="img" aria-label={t('dashboard.units.chartLabel')}>
               <ResponsiveContainer width="100%" height={270}>
