@@ -55,7 +55,7 @@ export function previewHref(href: string): string | null {
   if (!href.startsWith('/') || href.startsWith('//')) return null;
   const [path, query] = href.split('?');
   const memberDetail = path.match(/^\\/admin\\/members\\/([^/]+)$/);
-  const key = memberDetail ? 'member-detail' : PATH_TO_PREVIEW[path];
+  const key = memberDetail && !['new', 'distribution', 'import'].includes(memberDetail[1]) ? 'member-detail' : PATH_TO_PREVIEW[path];
   if (!key) return null;
   return `/dev/preview/${key}${query ? `?${query}` : ''}`;
 }
