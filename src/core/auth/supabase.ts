@@ -94,7 +94,7 @@ export class SupabaseAuthProvider implements AuthProvider {
     const fallback = await this.client.rpc('my_capabilities');
     if (fallback.error || !fallback.data) throw error;
     const capabilities = fallback.data as Record<string, unknown>;
-    return capabilities.roles === true || capabilities.finance === true;
+    return (capabilities.roles === true && capabilities.configuration === true) || capabilities.finance === true;
   }
 
   async getMfaStatus(): Promise<MfaStatus> {
