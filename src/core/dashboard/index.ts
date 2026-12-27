@@ -55,7 +55,6 @@ const summarySchema = z.object({
   activityTotals: z.object({ registered: count, registeredWithCapacity: count, capacity: count, capacityActivities: count }),
   attendance: attendanceSchema,
   tasks: z.object({ open: count, overdue: count, totalVisible: count }).refine(row => row.overdue <= row.open && row.open <= row.totalVisible),
-  programme: z.object({ membersWithRank: count, approvedBadges: count, journeySteps: count }),
 }).refine(s => s.activeTotal <= s.memberTotal &&
   s.stages.reduce((n, stage) => n + stage.count, 0) === s.activeTotal &&
   s.upcoming.length === Math.min(s.upcomingTotal, 5) &&
