@@ -163,3 +163,36 @@ test('the admin dashboard measures its state instead of printing a permanent FAI
   await expect(page.locator('.dsh-kpis')).toHaveCount(0);
   await expect(page.getByText('قاعدة البيانات غير متحقق منها')).toHaveCount(0);
 });
+
+test('the public landing page navigation and calls to action work', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('مجموعات ألفا الكشفية والإرشادية');
+
+  const valuesLink = page.getByRole('link', { name: 'قيمنا' }).first();
+  await expect(valuesLink).toBeVisible();
+  await valuesLink.click();
+  await expect(page.locator('#values')).toBeInViewport();
+
+  const explore = page.locator('.ph-primary');
+  await expect(explore).toBeVisible();
+  await explore.click();
+  await expect(page.locator('#values')).toBeInViewport();
+
+  const signIn = page.locator('.ph-signin');
+  await expect(signIn).toBeVisible();
+  await signIn.click();
+  await expect(page).toHaveURL(/#\\/login$/);
+  await expect(page.getByRole('heading', { name: 'تسجيل الدخول' })).toBeVisible();
+});
+
+test('the public landing page navigation remains usable on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await page.getByRole('link', { name: 'قيمنا' }).first().click();
+  await expect(page.locator('#values')).toBeInViewport();
+  const signIn = page.locator('.ph-signin');
+  await expect(signIn).toBeVisible();
+  await signIn.click();
+  await expect(page.getByRole('heading', { name: 'تسجيل الدخول' })).toBeVisible();
+});
