@@ -1,5 +1,10 @@
 # TEST_REPORT.md — ALPHA SCOUTS OS (ASOS)
 
+## 2026-12-27 — M19 member profile / external document links (0121–0122)
+
+**Result: PENDING.** The upload-based draft was superseded by owner decision B-04. The revised implementation uses HTTPS-only external links, member-scoped RLS, redacted audit events, a development preview and schema assertions. No passing result is claimed until the combined CI run completes. The target Supabase migration has not been applied or verified in this session.
+
+
 ## 2026-12-27 — Executive Dashboard Analytics on current main (PR #7, CI run 52095102912)
 
 **Result: SUCCESS.** This run includes the latest finance migrations 0096–0099 and dashboard migration 0100.
