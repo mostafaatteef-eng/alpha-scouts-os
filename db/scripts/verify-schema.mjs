@@ -1992,6 +1992,28 @@ const twinLeader = await asUser(leaderA, async () => (await q(
 check('roles: the twin agrees with the product function for a leader',
   twinLeader.product === false && twinLeader.twin === false, JSON.stringify(twinLeader));
 
+// Direct RPC access to the twin must be guarded too. The explanation RPC has a guard,
+// but authenticated clients can otherwise call app.has_permission_for directly.
+let leaderReadsAdminPermission = 'accepted';
+try {
+  await asUser(leaderA, async () => {
+    await q(`select app.has_permission_for($1, 'roles.manage', null) as allowed`, [admin]);
+  });
+} catch (e) { leaderReadsAdminPermission = e.code; }
+check('roles: a leader cannot directly query another person\'s permission (42501)',
+  leaderReadsAdminPermission === '42501', String(leaderReadsAdminPermission));
+
+const adminReadsLeaderPermission = await asUser(admin, async () =>
+  (await q(`select app.has_permission_for($1, 'roles.manage', null) as allowed`, [leaderA]))[0].allowed);
+check('roles: an administrator can directly query another person\'s permission',
+  adminReadsLeaderPermission === false, String(adminReadsLeaderPermission));
+
+const leaderReadsOwnPermission = await asUser(leaderA, async () =>
+  (await q(`select app.has_permission_for(app.current_user_id(), 'roles.manage', null) as allowed`))[0].allowed);
+check('roles: a person can still query their own permission',
+  leaderReadsOwnPermission === false, String(leaderReadsOwnPermission));
+
+
 // ---------------------------------------------------------------- 0050: the permission catalogue
 
 // The matrix needs every permission with its module; `permissions` is not granted to clients, so the reader is the
