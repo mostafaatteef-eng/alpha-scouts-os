@@ -2,7 +2,7 @@
 
 | Capability | Verified state | Remaining gate |
 |---|---|---|
-| GitHub Pages | Production smoke passed on 0ff356c9; current main e0c53b8 deployment is in progress | Verify run 52113898901 |
+| GitHub Pages | Current main e0c53b8 deployed; build, deployment and production smoke all passed | Run 52113898901 |
 | Staging role matrix | Seven identities, three synthetic members across two sectors; real TOTP flow added to script | Separate staging project + six GitHub environment secrets |
 | Production migration workflow | Main-only, preview-first, exact-commit preview run ID required before apply | Owner review and explicit approval |
 | Privileged MFA | PR #26 implements TOTP UI and AAL2 database enforcement | CI pass, merge, staging verification, reviewed production apply of 0153 |
