@@ -1,0 +1,127 @@
+name: Supabase staging integration tests
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_staging:
+        description: "Run migrations and temporary synthetic-account tests against the isolated STAGING project only."
+        type: choice
+        required: true
+        default: "no"
+        options:
+          - "no"
+          - "yes"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-staging-integration
+  cancel-in-progress: false
+
+jobs:
+  staging-integration:
+    if: github.event.inputs.confirm_staging == 'yes'
+    runs-on: ubuntu-latest
+    environment: supabase-staging
+    timeout-minutes: 35
+    env:
+      SUPABASE_STAGING_PROJECT_REF: ${{ secrets.SUPABASE_STAGING_PROJECT_REF }}
+      SUPABASE_STAGING_URL: ${{ secrets.SUPABASE_STAGING_URL }}
+      SUPABASE_STAGING_ANON_KEY: ${{ secrets.SUPABASE_STAGING_ANON_KEY }}
+      SUPABASE_STAGING_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_STAGING_SERVICE_ROLE_KEY }}
+      SUPABASE_STAGING_DB_URL: ${{ secrets.SUPABASE_STAGING_DB_URL }}
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Reject missing or production credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in SUPABASE_STAGING_PROJECT_REF SUPABASE_STAGING_URL SUPABASE_STAGING_ANON_KEY SUPABASE_STAGING_SERVICE_ROLE_KEY SUPABASE_STAGING_DB_URL SUPABASE_ACCESS_TOKEN; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "::error::Missing GitHub environment secret: $name"
+              exit 1
+            fi
+          done
+          if [[ "$SUPABASE_STAGING_PROJECT_REF" == "stuqksfglmttcgidjbhs" ]]; then
+            echo "::error::The production project ref is explicitly blocked."
+            exit 1
+          fi
+          expected_url="https://${SUPABASE_STAGING_PROJECT_REF}.supabase.co"
+          if [[ "$SUPABASE_STAGING_URL" != "$expected_url" ]]; then
+            echo "::error::SUPABASE_STAGING_URL must match SUPABASE_STAGING_PROJECT_REF."
+            exit 1
+          fi
+          db_identity="$(node -e "const u=new URL(process.env.SUPABASE_STAGING_DB_URL); process.stdout.write(u.hostname+' '+decodeURIComponent(u.username))")"
+          if [[ "$db_identity" == *"stuqksfglmttcgidjbhs"* ]]; then
+            echo "::error::The database URL identifies the production project."
+            exit 1
+          fi
+          if [[ "$db_identity" != *"$SUPABASE_STAGING_PROJECT_REF"* ]]; then
+            echo "::error::The database URL does not identify the configured staging project."
+            exit 1
+          fi
+          echo "::add-mask::$SUPABASE_STAGING_ANON_KEY"
+          echo "::add-mask::$SUPABASE_STAGING_SERVICE_ROLE_KEY"
+          echo "::add-mask::$SUPABASE_ACCESS_TOKEN"
+          echo "::add-mask::$SUPABASE_STAGING_DB_URL"
+          echo "Staging project identity checks passed."
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: ".nvmrc"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Validate staging test script syntax
+        run: node --check db/scripts/verify-supabase-staging.mjs
+
+      - name: Install PostgreSQL client and Supabase CLI
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+          npx --yes supabase@latest --version
+
+      - name: Apply migrations to the isolated staging database
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx --yes supabase@latest migration list --db-url "$SUPABASE_STAGING_DB_URL"
+          npx --yes supabase@latest db push --db-url "$SUPABASE_STAGING_DB_URL" --yes
+
+      - name: Load reference and synthetic-only structure
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$SUPABASE_STAGING_DB_URL" -v ON_ERROR_STOP=1 -f supabase/seed.sql
+          psql "$SUPABASE_STAGING_DB_URL" -v ON_ERROR_STOP=1 -f supabase/seed/dev-synthetic.sql
+
+      - name: Configure staging Edge Function secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          edge_env="$RUNNER_TEMP/asos-staging-edge.env"
+          umask 077
+          printf 'SUPABASE_URL=%s\nSUPABASE_ANON_KEY=%s\nSUPABASE_SERVICE_ROLE_KEY=%s\n' \
+            "$SUPABASE_STAGING_URL" \
+            "$SUPABASE_STAGING_ANON_KEY" \
+            "$SUPABASE_STAGING_SERVICE_ROLE_KEY" > "$edge_env"
+          npx --yes supabase@latest secrets set --project-ref "$SUPABASE_STAGING_PROJECT_REF" --env-file "$edge_env"
+          rm -f "$edge_env"
+
+      - name: Deploy the membership sign-in function to staging
+        run: npx --yes supabase@latest functions deploy membership-signin --project-ref "$SUPABASE_STAGING_PROJECT_REF"
+
+      - name: Run six-persona authentication and RLS tests
+        run: npm run test:supabase:staging
+
+      - name: Show final staging migration history
+        if: always() && env.SUPABASE_STAGING_DB_URL != ''
+        run: npx --yes supabase@latest migration list --db-url "$SUPABASE_STAGING_DB_URL"
