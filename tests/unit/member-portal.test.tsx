@@ -189,7 +189,7 @@ describe('the scout\'s own portal', () => {
 
   it('draws the same three screens from the harness the screenshots come from', async () => {
     const home = render(<MemoryRouter><MemberHomePreview /></MemoryRouter>);
-    expect(await screen.findByRole('heading', { name: 'يوسف طارق عبد الله' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'يوسف طارق عبد الله إبراهيم' })).toBeInTheDocument();
     home.unmount();
 
     const profile = render(<MemoryRouter><MemberProfilePreview /></MemoryRouter>);
