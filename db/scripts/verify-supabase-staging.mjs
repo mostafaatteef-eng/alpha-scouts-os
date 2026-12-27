@@ -4,7 +4,7 @@
  * - creates seven temporary synthetic identities via GoTrue Admin API;
  * - creates three synthetic members in two sectors through app.members_save;
  * - verifies authentication, member/guardian self-scope, unit isolation, section scope,
- *   finance least-privilege, administrator access and anonymous denial;
+ *   finance least-privilege, real TOTP MFA for synthetic administrator/finance users, and anonymous denial;
  * - verifies membership-number sign-in returns a session and generic failures;
  * - deletes only the rows and Auth users created by this run.
  *
@@ -125,7 +125,7 @@ async function asUser(userId, work) {
   try {
     await db.query(
       `select set_config('request.jwt.claims', $1, true)`,
-      [JSON.stringify({ sub: userId, role: 'authenticated' })],
+      [JSON.stringify({ sub: userId, role: 'authenticated', aal: 'aal2' })],
     );
     const result = await work();
     await db.query('commit');
