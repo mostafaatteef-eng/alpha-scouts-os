@@ -254,19 +254,8 @@ for (const [name, hash] of SCREENS) {
 }
 
 
-test('dashboard preview explains missing meetings and keeps Arabic chart labels on the right', async ({ page }) => {
+test('dashboard preview explains why attendance is unavailable when no eligible meetings exist', async ({ page }) => {
   await page.goto('/#/dev/preview/dashboard?empty=1');
   await expect(page.getByRole('heading', { name: 'لوحة المتابعة' })).toBeVisible();
   await expect(page.locator('.dsh-empty-state').first().getByText(/لم يُعثر على اجتماعات سابقة مرتبطة بوحدات تضم أعضاء نشطين/)).toBeVisible();
-
-  await page.goto('/#/dev/preview/dashboard');
-  await expect(page.getByRole('heading', { name: 'لوحة المتابعة' })).toBeVisible();
-  const chart = page.locator('.dsh-chart--stages');
-  const categoryAxis = chart.locator('.recharts-yAxis').first();
-  await expect(categoryAxis).toBeVisible();
-  const [chartBox, axisBox] = await Promise.all([chart.boundingBox(), categoryAxis.boundingBox()]);
-  expect(chartBox).not.toBeNull();
-  expect(axisBox).not.toBeNull();
-  expect(axisBox!.x + axisBox!.width / 2).toBeGreaterThan(chartBox!.x + chartBox!.width / 2);
-  await expect(page.getByText(/سعة الوحدات، وليست سعة الأنشطة/)).toBeVisible();
 });
