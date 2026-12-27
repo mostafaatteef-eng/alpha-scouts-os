@@ -56,6 +56,8 @@ export const PREVIEWS: PreviewEntry[] = [
   entry('centre', 'مركز القائد', 'LeaderCentrePreview', () => import('../pages/LeaderCentrePreview').then((m) => ({ default: m.LeaderCentrePreview }))),
   entry('import', 'استيراد أعضاء', 'MemberImportPreview', () => import('../pages/MemberImportPreview').then((m) => ({ default: m.MemberImportPreview }))),
   entry('register', 'كشف الحضور', 'MeetingRegisterPreview', () => import('../pages/MeetingRegisterPreview').then((m) => ({ default: m.MeetingRegisterPreview }))),
+  entry('parent-attendance', 'حضور الأبناء', 'ParentAttendancePreview', () => import('../pages/ParentAttendancePreview').then((m) => ({ default: m.ParentAttendancePreview }))),
+  entry('register-offline', 'كشف مستني يتزامن', 'MeetingRegisterOfflinePreview', () => import('../pages/MeetingRegisterOfflinePreview').then((m) => ({ default: m.MeetingRegisterOfflinePreview }))),
   entry('service', 'ساعات الخدمة', 'ServiceHoursPreview', () => import('../pages/ServiceHoursPreview').then((m) => ({ default: m.ServiceHoursPreview }))),
   entry('calendar', 'التقويم', 'CalendarPreview', () => import('../pages/CalendarPreview').then((m) => ({ default: m.CalendarPreview }))),
   entry('service-totals', 'إجمالي ساعات الخدمة', 'ServiceTotalsPreview', () => import('../pages/ServiceTotalsPreview').then((m) => ({ default: m.ServiceTotalsPreview }))),

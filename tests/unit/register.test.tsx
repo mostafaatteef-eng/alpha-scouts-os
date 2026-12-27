@@ -81,6 +81,7 @@ function fake(options: {
     register,
     createMeeting: async () => ({ ok: true as const, id: 'm-2' }),
     record,
+    recordBatch: async () => ({ ok: true as const, written: 0, outcome: 'applied' as const }),
   };
   return { repo, record, register };
 }
@@ -131,14 +132,16 @@ describe('the attendance register', () => {
     expect(group.getByRole('button', { name: 'غايب' })).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('says the outcome is unknown when the request came back with no answer', async () => {
+  it('keeps a register the network did not answer for, and says it is waiting rather than saved', async () => {
     const { repo } = fake({ write: { ok: false, reason: 'unknown' } });
     setAttendanceRepository(repo);
     open();
     const group = await rowGroup('أحمد علي');
     await userEvent.click(group.getByRole('button', { name: 'حاضر' }));
     await userEvent.click(screen.getByRole('button', { name: 'احفظ الكشف' }));
-    expect(await screen.findByText(/مارجعش من السيرفر/)).toBeInTheDocument();
+    // The register is not thrown away and it is not called saved: it goes to the device's queue (B-11, 0130) and the
+    // screen says it is waiting for the server.
+    expect(await screen.findByText('الكشف محفوظ على الجهاز')).toBeInTheDocument();
     expect(screen.queryByText('السيرفر ردّ إنه حفظ:')).toBeNull();
   });
 

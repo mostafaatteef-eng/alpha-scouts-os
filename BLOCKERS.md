@@ -120,10 +120,11 @@ by the implementation**. The `consents` table remains in the schema, unused.
 
 ---
 
-## B-11 — Offline attendance at camps (known limitation)
-**Blocked:** Nothing at stage 0; recorded so it is not a surprise later.
-**Issue:** v1 has no offline data writes. A leader taking attendance where there is no mobile signal cannot record it until connectivity returns.
-**Needed:** An owner decision on whether offline capture is required for the first release. Building it correctly (queued drafts, conflict resolution, audit) is a real piece of work, not a toggle.
+## B-11 — Offline attendance at camps
+**Status:** Server side closed by `0130`; the screen side is open.
+**Done:** `app.record_attendance_batch` accepts a register taken offline with the identifier the device made and the time it was taken. A retry with the same identifier writes nothing and answers with the first answer; the duplicate is recorded in the audit log as `attendance.offline_duplicate`. The attendance row carries `captured_at`, not the arrival time. A capture dated before the meeting started, or more than five minutes ahead of the server, is refused (`22023`).
+**Device side (this bundle):** a register whose save request comes back with no answer goes into an IndexedDB queue (`src/core/attendance/queue.ts`) with the time it was taken and a device-made batch id, and the screen says it is waiting — it never says saved. The queue syncs on `online` and on demand through `public.record_attendance_batch`; a `duplicate` answer is treated as confirmation; a refusal stays on the device and is counted apart.
+**Still open:** the shell does not load with no signal. `vite.config.ts` deliberately has **no service worker** ("nothing that could keep serving an old build") and the build-id reload depends on that. Caching the shell would contradict that decision, so it is **not** added here: it is the owner's call between (a) a service worker that caches the shell but always asks the network for the HTML and `version.json` first, (b) no offline cold start, documented as a limitation, or (c) a separate installable offline shell for the register only.
 
 ---
 
