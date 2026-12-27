@@ -32,6 +32,7 @@ export const CAPABILITY_KEYS = [
   // The money area: M13 (subscriptions, invoices, payments) owns the key; M14 reads the same one.
   'finance',
   'messaging.view', 'messaging.send', 'messaging.broadcast', 'messaging.read',
+  'audit', 'auditExport',
 ] as const;
 
 export type Capability = (typeof CAPABILITY_KEYS)[number];
