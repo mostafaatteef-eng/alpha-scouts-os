@@ -66,7 +66,10 @@ for name in ("REQUIREMENTS.md","IMPLEMENTATION_STATUS.md"):
 # 3. status file tells the truth about stage 0
 if "IMPLEMENTATION_STATUS.md" in files:
     s = files["IMPLEMENTATION_STATUS.md"]
-    check("status file states 6 of 24 modules complete", "6 of 24" in s, "")
+    # The count is read from the module table rather than hardcoded: the table is the truth, and a summary
+    # line that drifts from it is exactly the failure this check exists to catch.
+    built = len(re.findall(r"^\| M\d\d \|[^\n]*\| \*\*built\*\*", s, re.M))
+    check("status file states the number of completed modules", ("%d of 24" % built) in s, "%d built" % built)
     # The stage-0 assertion that no application code exists is obsolete: the tree has an application, 45
     # migrations and a green verify run. What still has to hold is that the status file's numbers are the
     # tree's numbers, because a status file that is wrong is worse than none.

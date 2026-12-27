@@ -68,7 +68,7 @@ and 97 checks against a tree holding 45 and 396).
 
 | Fact | Value | Where it comes from |
 |---|---|---|
-| Migrations | **135** (`0001` … `0100`, `0104`–`0118`, `0120`–`0135`, `0151`–`0154`; 0048, 0072, 0073, `0101`–`0103`, `0119` and `0136`–`0150` free) | `ls supabase/migrations` |
+| Migrations | **138** (`0001` … `0100`, `0104`–`0135`, `0151`–`0157`; 0048, 0072, 0073, `0101`–`0103`, `0119` and `0136`–`0150` free) | `ls supabase/migrations` |
 | Migrations | **104** (`0001` … `0086`, `0090` … `0099`, `0100` … `0103` for M14, `0120`; 0072/0073 reserved for M16, 0087–0089 free) | `ls supabase/migrations` |
 | Database checks | **958 passed, 0 failed** | `node db/scripts/verify-schema.mjs` |
 | Unit tests (Vitest) | **381 passed, 0 failed**, 50 files | `npx vitest run` |
@@ -153,27 +153,27 @@ started**.
 | M03 | Enrollment & Applications | **partial** — the server side remains; the queue left the product in `0077` | `0016`, `0017`, `0026` | — | no screen and no public form: nobody can apply |
 | M04 | Guardians & Family Links | **built** — linking and the three reads work | `0004`, `0068`, `0069` | `Guardians` | the "no guardian" exception list |
 | M05 | Stages & Advancement | **partial** — the sixteen ranks, the rovers' tracks and the derived journey are loaded and shown | `0005`, `0027`, `0028`, `0080a`–`0080f`, `0081`, `0086` | `MemberProgress`, `Progression` | the promotion action itself: the screen derives, it does not promote |
-| M06 | Badges & Awards | **partial** — the badge rules and the derived display exist | `0005`, `0080a`–`0080f` | `Progression` | awarding, approval and revocation — nothing writes a badge |
+| M06 | Badges & Awards | **partial** — the catalogue, the rules and the three acts work: a leader records a badge, the administrator approves it, and an approved badge is revoked with its reason | `0005`, `0080a`–`0080f`, `0155`, `0156`, `0157` | `Badges` | the certificate itself belongs to M21; a badge after four of the same group is not implemented |
 | M07 | Attendance & Meetings | **partial** — a register is recorded, corrected with names, rated, and opened by a permission held above the unit; a register taken offline arrives once and keeps the time it was taken (`0130`); a register whose save got no answer is queued on the device with the time it was taken and synced once (`0130` device side); a guardian reads their own children's attendance from a function that takes no member id (`0131`) | `0001`, `0005`, `0054`, `0060`, `0064`, `0130`, `0131` | `LeaderCentre`, `MeetingRegister`, `ParentAttendance` | an offline cold start (no service worker; the shell does not load with no signal) |
 | M08 | Activities & Events | **partial** — create, list and register work | `0021`, `0022`, `0044`, `0092` | `Activities`, `ActivityForm`, `MemberActivities` | cancelling an activity and releasing its fees |
 | M09 | Event Registration & Consents | **built** — registration, the versioned consent text and the recorded consent work | `0090`, `0091`, `0092`, `0093` | `Consents`, `ConsentForm`, `MemberActivities` | — |
 | M10 | Calendar & Scheduling | **built** — one table, conflict detection, Cairo's day in one place | `0070`, `0071` | `Calendar` | ICS export |
 | M11 | Announcements | **built** — audience targeting, scheduling and read receipts, in the application only | `0061` | `Announcements`, `AnnouncementFeed` | — |
 | M12 | Internal Messaging | **built** — scoped threads, the walls around them and the reads the screen makes | `0078`, `0079`, `0084`, `0085` | `Messages`, `MessageThread` | — |
-| M13 | Fees & Subscriptions | **schema only** | `0006` | — (`parent/fees` is a placeholder) | the screens themselves: subscription, invoice, receipt, balance |
-| M14 | Finance & Expenses | **schema only** | `0006` | — (`admin/finance` is a placeholder) | the ledger, budgets and the approval chain |
+| M13 | Fees & Subscriptions | **built** — plans, subscriptions, invoices, receipts, payments and arrears work, on five screens that read the server's answer | `0006`, `0097`, `0098`, `0120` | `FeesPlans`, `FeesSubscriptions`, `FeesInvoices`, `FeesPayment`, `FeesArrears` | live verification of the five screens; the module's own browser gate was not run in this tree |
+| M14 | Finance & Expenses | **built** — categories, suppliers, expenses, budgets and variance work, with the module's own capabilities; there is no approver step on an expense | `0132`, `0133`, `0134`, `0135` | `Expenses`, `ExpensesBudget` | an approval chain (0133 records no approver); live verification of the two screens |
 | M15 | Inventory & Uniform Store | **partial** — items, movements, low stock and the store's capabilities work | `0007`, `0063`, `0067` | `Inventory`, `InventoryMove`, `InventoryLowStock` | stock counts by an external audit; labels and barcodes |
 | M16 | Equipment & Library Lending | **partial** — items, loans, returns, the derived overdue list and the shelf's own capabilities work; the database gate is green (0112–0114, 37 checks) | `0112`, `0113`, `0114` | `Library`, `LibraryLoan`, `LibraryReturns`, `LibraryOverdue` | live verification of the four screens; damage/loss charges (they post to M13's ledger, which does not exist yet); the unit and browser gates were not run in the module's own sandbox |
 | M17 | Health & Safety Records | **partial** — the record (blood type and the split emergency contact, ciphertext), the read that is audited, the incident register, the coverage alert and the member's record screen all work; the `health` capability key is owed to the combined migration (DECISIONS ADR-043) | `0083`, `0104`–`0107` | `HealthIncidents`, `HealthCoverage`, `MemberHealth` | live verification with a real session; the `health.create` grant to the unit leader (owner's decision) |
 | M18 | Transport & Trip Logistics | **partial** — vehicles, drivers, routes with stops, trips and participants work end to end in the database and on four screens; pickup authorisation with a guardian consent is not built | `0116`, `0117`, `0118` | `Trips`, `TripParticipants`, `Vehicles`, `TransportRoutes` | pickup authorisation (needs M09 consent), printable manifest |
 | M19 | Documents & Files | **partial** — public-page media only | `0036` | `Media` | member documents and storage (B-04) |
 | M20 | Volunteer & Service Hours | **built** — entries, approval above the recorder, and totals per member, unit and period | `0062` | `ServiceHours`, `ServiceTotals` | — |
-| M21 | Certificates & Printing | **not started** | — | — | — (Arabic PDF) |
+| M21 | Certificates & Printing | **built** — designs, issuing, the register, printing and public verification work | `0108`, `0109`, `0110`, `0111` | `Certificates`, `CertificateGenerate`, `CertificateTemplates`, `CertificatePrint`, `CertificateSheet` | live verification of the five screens; the batch print path has no screen of its own |
 | M22 | Reports & Dashboards | **partial** — the admin dashboard is real, reports are not | `0014` | `Dashboard` | the reports themselves; deterministic only, no AI |
 | M23 | Audit, Roles & Permissions | **partial** — the model, appointments, capability answers and leader grants work; there is no permission-management screen | `0011`, `0012`, `0013`, `0039`, `0041`, `0042`, `0075`, `0076`, `0082` | `Roles`, `Appointments` | permission management (`admin/permissions` is a placeholder), MFA, session management |
 | M24 | Settings & Organization Configuration | **partial** — the configuration store, its screen, the workflow settings and the activity types work | `0043`, `0044` | `Configuration`, `WorkflowSettings` | every other configurable domain (`admin/settings` is a placeholder); the role-admin screen is deliberately held for the configuration engine |
 
-**Completed modules: 6 of 24** (M04, M09, M10, M11, M12, M20). Twelve are partial, three are schema only
+**Completed modules: 9 of 24** (M04, M09, M10, M11, M12, M13, M14, M20, M21). Twelve are partial, none are schema only
 (M13, M14, M17), and three are not started (M16, M18, M21). Measured on 2026-12-27 against the tree at `412d6ac`
 — 103 migrations, 74 `path:` entries, and the screens above as the routes list them, not as a plan describes them.
 
@@ -190,6 +190,9 @@ started**.
   writes and tests them.
 - **A GitHub Actions workflow.** The provisioning agent owns the pipeline; two competing workflows on one
   repository is how a deploy becomes unpredictable.
+- **A reader for the permission side of `configuration_definitions.domain`.** The column is free text, and no
+  reader exists for `permissions`, `roles` or `fees`; a row with a domain nothing reads is stored and ignored
+  rather than rejected. The hole is dormant, not closed: closing it is one check constraint or one reader.
 
 ---
 
@@ -230,6 +233,29 @@ any of them is a single grant once the owner decides who should have it.
 | Leader screen | done | `/leader/awards`, preview `progression` |
 | The scout's own section | done | `/member/progress`, preview `member-progress` |
 | Attendance and service as indicators, never gates | done | no promotion rule reads them |
+
+## M06 — Badges & Awards: منح، اعتماد، سحب (2026-12-27)
+
+**Status: partial — the three acts exist, are gated on the server, and are proved in `verify-schema` (41 checks).
+The module's own browser gate and its screenshots were not run in this environment.**
+
+| Item | State | Evidence |
+|---|---|---|
+| منح — a leader records that a scout met a badge's requirements | done | `app.grant_badge` (0127), `progression.create` on the unit; the row lands `pending` |
+| اعتماد — the second look that makes the badge count | done | `app.approve_badge` (0127), `progression.approve` or `is_admin()`; the rank counts `approved` only (0080f, unchanged) |
+| سحب — an approved badge taken back, with its reason | done | `app.revoke_badge` (0127), `progression.manage` or `is_admin()`; the row is kept |
+| رفض and تراجع | done | `app.reject_badge` keeps the refusal on the record; `app.withdraw_badge` removes an unapproved claim and keeps its event |
+| The trail | done | `member_badge_events`, append-only by trigger; every act writes one row with its hand and its reason |
+| The screen | done, not opened live | `/leader/badges`, `/admin/badges`, preview `badges` |
+| The 12 rules, in the source's words with their page | done | `app.badge_rules()` (0128) |
+| The certificate's due day (one month, `certificate_month`) | done, derived | `approved_at + interval '1 month'`, read in the ledger; M21 issues the certificate |
+| Permissions | **no new key** | `progression.view/create/approve/manage` + `is_admin()`; `app.badge_capabilities()` (0128) answers view/grant/approve/revoke |
+| Writing around the functions | closed | `member_badges` write policy narrowed to the administrator (0127), proved by a refused direct insert |
+| What is **not** built, on purpose | — | the medal after four badges of one group (rule 9): the extraction carries no badge group, and inventing one would be a number the product cannot honour |
+
+**Open decision (owner):** `progression.approve` has no holder by template, so today a leader records and the
+administrator approves. Whether a unit leader should approve their own unit's badges is one role grant and is
+recorded in `DECISIONS.md` (ADR-062) as an open question, not as a decision taken here.
 
 ## M16 — the library and the equipment store (2026-12-27)
 
