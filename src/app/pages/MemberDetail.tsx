@@ -79,7 +79,6 @@ export function MemberDetail({ previewMemberId }: { previewMemberId?: string } =
     ? [state.member.first_name_ar, state.member.last_name_ar].filter(Boolean).join(' ')
     : '';
   const initials = fullName.trim().slice(0, 1);
-  const approved = useMemo(() => documents.filter((item) => item.reviewStatus === 'approved').length, [documents]);
 
   const saveDocument = async () => {
     if (state.kind !== 'ready' || !state.canUpdate || busy) return;
