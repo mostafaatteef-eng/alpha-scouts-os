@@ -72,16 +72,23 @@ export function AuditLog() {
   const load = useCallback(async () => {
     setLoading(true);
     setErrorKey(null);
-    const result = await repository.list(filters);
-    if (!result.ok) {
+    try {
+      const result = await repository.list(filters);
+      if (!result.ok) {
+        setEvents([]);
+        setTotal(0);
+        setErrorKey(result.reason === 'forbidden' ? 'audit.noAccess' : result.reason === 'invalid_actor' ? 'audit.errors.invalidActor' : 'audit.errors.load');
+      } else {
+        setEvents(result.value.events);
+        setTotal(result.value.total);
+      }
+    } catch {
       setEvents([]);
       setTotal(0);
-      setErrorKey(result.reason === 'forbidden' ? 'audit.noAccess' : result.reason === 'invalid_actor' ? 'audit.errors.invalidActor' : 'audit.errors.load');
-    } else {
-      setEvents(result.value.events);
-      setTotal(result.value.total);
+      setErrorKey('audit.errors.load');
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   }, [filters, repository]);
 
   useEffect(() => { void load(); }, [load]);
@@ -106,16 +113,21 @@ export function AuditLog() {
     if (exporting || !capabilities.auditExport) return;
     setExporting(true);
     setNotice(null);
-    const result = await repository.export(filters);
-    if (!result.ok) {
-      setNotice(result.reason === 'invalid_actor' ? t('audit.errors.invalidActor') : t('audit.errors.export'));
-    } else if (!result.value.length) {
-      setNotice(t('audit.empty'));
-    } else {
-      downloadCsv(result.value);
-      setNotice(t('audit.exportedCount', { count: result.value.length }));
+    try {
+      const result = await repository.export(filters);
+      if (!result.ok) {
+        setNotice(result.reason === 'invalid_actor' ? t('audit.errors.invalidActor') : t('audit.errors.export'));
+      } else if (!result.value.length) {
+        setNotice(t('audit.empty'));
+      } else {
+        downloadCsv(result.value);
+        setNotice(t('audit.exportedCount', { count: result.value.length }));
+      }
+    } catch {
+      setNotice(t('audit.errors.export'));
+    } finally {
+      setExporting(false);
     }
-    setExporting(false);
   };
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
