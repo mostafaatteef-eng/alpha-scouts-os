@@ -12,10 +12,17 @@ Project: alpha-scouts-os · Region: eu-central-1 · URL: https://stuqksfglmttcgi
 | POST /rest/v1/rpc/resolve_membership_login | 404 — migrations not applied to the remote (deliberate) |
 | POST /functions/v1/membership-signin | 404 — not deployed |
 
+## Current status — 2026-12-27
+
+- The public GitHub Pages application is deployed and passes desktop/mobile production smoke tests.
+- The production database migration workflow now requires a successful preview-only run ID for the exact same main commit before it can apply changes.
+- This does not mean any migration has been applied. The production schema and membership-signin Edge Function remain inactive until the owner reviews and authorizes the workflow.
+- MFA is not yet enforced in the application. Do not treat the legacy mfa_factors table as a live MFA control.
+
 ## Activation steps that remain
 
-1. Apply migrations to the remote: supabase link --project-ref stuqksfglmttcgidjbhs then supabase db push.
-2. Deploy the Edge Function: supabase functions deploy membership-signin.
+1. Run .github/workflows/supabase-migrations.yml from main with confirm_production=no; inspect the pending migration list and dry-run. A second run must reference the successful preview run ID and use confirm_production=yes only after explicit owner approval.
+2. After migrations are reviewed and applied, deploy the Edge Function through the approved production deployment procedure: supabase functions deploy membership-signin.
 3. Set function secrets in the dashboard: SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY.
 4. Add the production origin to the Auth redirect allow-list when the stable URL exists.
 5. Confirm one real Google sign-in in a browser and record it here.
