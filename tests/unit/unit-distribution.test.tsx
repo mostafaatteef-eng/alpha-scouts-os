@@ -1,11 +1,10 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { act, render, screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { initI18n } from '../../src/app/i18n';
 import { UnitDistribution } from '../../src/app/pages/UnitDistribution';
 import { NO_CAPABILITIES, setCapabilityRepository, type Capabilities } from '../../src/core/capabilities';
-import { setAuthProvider } from '../../src/core/auth';
 import { setMembersRepository, type MemberRow, type MembersQuery, type MembersRepository } from '../../src/core/members';
 import {
   setDistributionRepository,
@@ -165,7 +164,6 @@ afterEach(() => {
   setDistributionRepository(null);
   setMembersRepository(null);
   setCapabilityRepository(null);
-  setAuthProvider(null);
 });
 
 describe('the distribution screen', () => {
@@ -397,67 +395,5 @@ describe('the distribution screen', () => {
     expect(await screen.findByText('أحمد سيد إبراهيم')).toBeInTheDocument();
     expect(screen.queryByLabelText('اختار أحمد سيد إبراهيم')).toBeNull();
     expect(screen.queryByRole('button', { name: 'انقل المحدد' })).toBeNull();
-  });
-
-  it('turns a refused read into a way forward, not a dead end', async () => {
-    const user = userEvent.setup();
-    // The live case: the session that read the screen held nothing, so the function refused with 42501. That answer is
-    // about the moment, not about the person — the screen has to say which account is wrong and let them try again.
-    let calls = 0;
-    const { repo } = distribution();
-    const refusing: DistributionRepository = {
-      ...repo,
-      async load() {
-        calls += 1;
-        if (calls === 1) return { ok: false, reason: 'forbidden', messageKey: 'members.distribution.states.forbidden' };
-        return repo.load();
-      },
-    };
-    setDistributionRepository(refusing);
-    setMembersRepository(members(WAITING).repo);
-    setCapabilityRepository(capabilities({ members: true, membersUpdate: true }));
-    renderScreen();
-
-    expect(await screen.findByText('مالكش صلاحية عرض التوزيع')).toBeInTheDocument();
-    expect(screen.getByText(/الحساب اللي داخل دلوقتي مش عليه صلاحية عرض الأعضاء/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'الذهاب إلى تسجيل الدخول' })).toHaveAttribute('href', '/login');
-
-    await user.click(screen.getByRole('button', { name: 'إعادة المحاولة' }));
-    expect(await screen.findByText('الأشبال')).toBeInTheDocument();
-    expect(calls).toBe(2);
-  });
-
-  it('reads again when the session changes, so a sign-in is enough and a reload is not needed', async () => {
-    const listeners: (() => void)[] = [];
-    setAuthProvider({
-      isConfigured: true,
-      onSessionChange: (listener: () => void) => {
-        listeners.push(listener);
-        return () => {};
-      },
-    } as unknown as Parameters<typeof setAuthProvider>[0] & object);
-
-    let calls = 0;
-    const { repo } = distribution();
-    const refusing: DistributionRepository = {
-      ...repo,
-      async load() {
-        calls += 1;
-        if (calls === 1) return { ok: false, reason: 'forbidden', messageKey: 'members.distribution.states.forbidden' };
-        return repo.load();
-      },
-    };
-    setDistributionRepository(refusing);
-    setMembersRepository(members(WAITING).repo);
-    setCapabilityRepository(capabilities({ members: true, membersUpdate: true }));
-    renderScreen();
-
-    expect(await screen.findByText('مالكش صلاحية عرض التوزيع')).toBeInTheDocument();
-    // The provider reports a session; the screen asks the database again without anyone clicking anything.
-    act(() => {
-      for (const listener of listeners) listener();
-    });
-    expect(await screen.findByText('الأشبال')).toBeInTheDocument();
-    expect(calls).toBe(2);
   });
 });

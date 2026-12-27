@@ -1,5 +1,20 @@
 # DECISIONS.md — ALPHA SCOUTS OS (ASOS)
 
+## 2026-12-27 — the waiting room is data, and a shared concept is never a code convention (0095)
+
+**١. فرقة الاستقبال بيعرّفها المالك، والكود `INTAKE-<stage>` بقى default للتوافق مش قاعدة.** The owner names a stage's
+waiting room on the distribution screen; `app.set_intake_unit` stores it in the configuration store
+(`members`/`intake_units`) and `app.unit_distribution` reads it. A unit whose code is `INTAKE-<stage>` is still
+recognised when nothing is designated, so organisations that already follow the convention keep working. This replaces
+the code-only rule in the 0094 entry below, which stays as the record of what was decided then.
+
+**٢. أي مفهوم مشترك بين شاشتين بيتعرّف في الداتا، مش في اصطلاح كود بيتخمّه كل واحد لوحده.** The defect this closes was
+not a wrong line of SQL: the screen and the import both needed "which unit is the waiting room", and each guessed its
+own code convention (`INTAKE-` in one, `UN-` in the organisation's own units). Nothing wrote the convention in a place
+both could read, so on the live database every stage counted zero while 38 members sat in their waiting rooms. A shared
+concept belongs in a row that one side writes and the other reads — never in a string both sides are expected to
+reconstruct. When a second consumer appears, the definition moves to data before the second consumer ships.
+
 ## 2026-12-27 — an intake unit is recognised by its code, not by a new column (0094)
 
 **The problem.** `members.unit_id` is `not null` (0004), so the schema has no "unassigned" state. Forty imported members

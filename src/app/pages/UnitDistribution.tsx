@@ -15,7 +15,6 @@ import {
   type MoveRecord,
 } from '../../core/members/distribution';
 import type { MemberProblem } from '../../core/members/form';
-import { getAuthProvider } from '../../core/auth';
 import { useCapabilities } from '../useCapabilities';
 import './unit-distribution.css';
 
@@ -99,15 +98,6 @@ export function UnitDistribution() {
       alive = false;
     };
   }, [repo, version, attempt]);
-
-  // The session is watched, not assumed. A read that lands before a sign-in finishes — or as an account that holds
-  // nothing — is an answer about that moment, not about the person: without this, a screen that was refused stays
-  // refused after the right account signs in, and the only way out is a reload the person has no reason to know about.
-  useEffect(() => {
-    const provider = getAuthProvider();
-    if (!provider.isConfigured) return;
-    return provider.onSessionChange(() => setAttempt((value) => value + 1));
-  }, []);
 
   const stages = state.kind === 'ready' ? state.stages : [];
 
@@ -290,10 +280,10 @@ export function UnitDistribution() {
         <TriangleAlert aria-hidden="true" className="as-state__icon" />
         <div className="as-state__title">{t(key)}</div>
         <p className="as-state__body">{t(`${key}Body`)}</p>
-        {reason === 'no_session' || reason === 'forbidden' ? (
+        {reason === 'no_session' ? (
           <Link className="as-btn as-btn--primary" to="/login">{t('members.distribution.goToSignIn')}</Link>
         ) : null}
-        {reason === 'error' || reason === 'forbidden' ? (
+        {reason === 'error' ? (
           <button className="as-btn" type="button" onClick={() => setAttempt((value) => value + 1)}>
             {t('members.distribution.retry')}
           </button>

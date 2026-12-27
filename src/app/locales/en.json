@@ -382,8 +382,8 @@
         "not_configuredBody": "This build has no database, so no distribution is shown. No names are invented.",
         "no_session": "Sign in required",
         "no_sessionBody": "The distribution is read with your own permissions. Sign in to see the units you may run.",
-        "forbidden": "You may not view the distribution",
-        "forbiddenBody": "The account signed in does not hold the members area. Sign in with an account that holds it, or ask the administrator to grant it to this one.",
+        "forbidden": "Not permitted",
+        "forbiddenBody": "This screen is for accounts that may view members.",
         "error": "The distribution could not be loaded",
         "errorBody": "The database did not return the units. Try again."
       },
