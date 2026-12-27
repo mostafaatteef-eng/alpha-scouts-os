@@ -17,7 +17,7 @@
  *
  * Never point these variables at production. The production project ref is blocked below.
  */
-import { randomBytes } from 'node:crypto';
+import { createHmac, randomBytes } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import pg from 'pg';
 
@@ -201,6 +201,64 @@ async function signIn(user) {
   return client;
 }
 
+function decodeBase32(value) {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  const clean = value.toUpperCase().replace(/=+$/g, '').replace(/[^A-Z2-7]/g, '');
+  let buffer = 0;
+  let bits = 0;
+  const bytes = [];
+  for (const character of clean) {
+    const index = alphabet.indexOf(character);
+    if (index < 0) throw new Error('Supabase returned an invalid TOTP secret.');
+    buffer = (buffer << 5) | index;
+    bits += 5;
+    if (bits >= 8) {
+      bytes.push((buffer >>> (bits - 8)) & 0xff);
+      bits -= 8;
+    }
+  }
+  return Buffer.from(bytes);
+}
+
+function totpCode(secret, timestamp = Date.now()) {
+  const key = decodeBase32(secret);
+  const counter = BigInt(Math.floor(timestamp / 30_000));
+  const message = Buffer.alloc(8);
+  message.writeBigUInt64BE(counter);
+  const digest = createHmac('sha1', key).update(message).digest();
+  const offset = digest[digest.length - 1] & 0x0f;
+  const binary = ((digest[offset] & 0x7f) << 24)
+    | ((digest[offset + 1] & 0xff) << 16)
+    | ((digest[offset + 2] & 0xff) << 8)
+    | (digest[offset + 3] & 0xff);
+  return String(binary % 1_000_000).padStart(6, '0');
+}
+
+async function completeTotpMfa(client, label) {
+  const { data: enrolled, error: enrollError } = await client.auth.mfa.enroll({
+    factorType: 'totp',
+    friendlyName: `ASOS staging ${label}`,
+  });
+  if (enrollError || !enrolled?.totp?.secret) {
+    throw new Error(`Could not enroll the synthetic ${label} TOTP factor: ${enrollError?.message ?? 'missing secret'}`);
+  }
+  const { data: challenge, error: challengeError } = await client.auth.mfa.challenge({ factorId: enrolled.id });
+  if (challengeError) throw new Error(`Could not challenge the synthetic ${label} TOTP factor: ${challengeError.message}`);
+  const { data: verified, error: verifyError } = await client.auth.mfa.verify({
+    factorId: enrolled.id,
+    challengeId: challenge.id,
+    code: totpCode(enrolled.totp.secret),
+  });
+  if (verifyError || !verified?.session) {
+    throw new Error(`Could not verify the synthetic ${label} TOTP factor: ${verifyError?.message ?? 'no AAL2 session'}`);
+  }
+  const { data: assurance, error: assuranceError } = await client.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (assuranceError || assurance.currentLevel !== 'aal2') {
+    throw new Error(`The synthetic ${label} session did not reach AAL2.`);
+  }
+  return assurance.currentLevel;
+}
+
 async function visibleMemberIds(client, memberIds) {
   const { data, error } = await client.from('members').select('id').in('id', memberIds);
   if (error) throw new Error(`RLS member read failed: ${error.message}`);
@@ -279,9 +337,18 @@ async function run() {
 
   const ids = [memberA.id, memberB.id, memberC.id];
   const adminClient = await signIn(admin);
-  check('administrator can read both synthetic units', sameIds(await visibleMemberIds(adminClient, ids), ids));
+  const adminMfaRequired = await adminClient.rpc('mfa_required');
+  check('administrator is marked as requiring MFA while signed in at AAL1', adminMfaRequired.data === true && !adminMfaRequired.error);
+  check('administrator AAL1 session cannot read synthetic member rows',
+    sameIds(await visibleMemberIds(adminClient, ids), []));
+  check('synthetic administrator completes a real TOTP challenge and reaches AAL2',
+    await completeTotpMfa(adminClient, 'administrator') === 'aal2');
+  check('administrator can read both synthetic units after TOTP verification',
+    sameIds(await visibleMemberIds(adminClient, ids), ids));
 
   const leaderAClient = await signIn(leaderA);
+  const leaderMfaRequired = await leaderAClient.rpc('mfa_required');
+  check('unit leader is not forced into privileged MFA', leaderMfaRequired.data === false && !leaderMfaRequired.error);
   check('leader A is confined to unit A', sameIds(await visibleMemberIds(leaderAClient, ids), [memberA.id]));
 
   const leaderBClient = await signIn(leaderB);
@@ -295,7 +362,18 @@ async function run() {
   check('guardian can read the linked child only', sameIds(await visibleMemberIds(parentClient, ids), [memberA.id]));
 
   const financeClient = await signIn(finance);
+  const financeMfaRequired = await financeClient.rpc('mfa_required');
+  check('finance account is marked as requiring MFA at AAL1', financeMfaRequired.data === true && !financeMfaRequired.error);
+  const financeAal1 = await financeClient.rpc('fees_capabilities');
+  check('finance permissions are unavailable before TOTP verification', financeAal1.data?.view === false && !financeAal1.error);
   check('finance role cannot read member records', sameIds(await visibleMemberIds(financeClient, ids), []));
+  check('synthetic finance account completes a real TOTP challenge and reaches AAL2',
+    await completeTotpMfa(financeClient, 'finance') === 'aal2');
+  const { data: financeCapabilities, error: financeCapabilitiesError } = await financeClient.rpc('fees_capabilities');
+  if (financeCapabilitiesError) throw new Error(`Could not read finance capabilities after MFA: ${financeCapabilitiesError.message}`);
+  check('finance.view is restored after successful TOTP verification', financeCapabilities?.view === true);
+  check('finance role still cannot read member records after MFA',
+    sameIds(await visibleMemberIds(financeClient, ids), []));
   const { data: financePermissions, error: financePermissionsError } = await financeClient.rpc('my_permissions');
   if (financePermissionsError) throw new Error(`Could not read finance permission catalogue: ${financePermissionsError.message}`);
   const financeCodes = (financePermissions ?? []).map((row) => row.permission_code);
