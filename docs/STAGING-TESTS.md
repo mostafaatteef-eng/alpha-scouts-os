@@ -41,16 +41,19 @@ The connected GitHub and Supabase tools in this workspace do not expose Supabase
 | `SUPABASE_ACCESS_TOKEN` | Supabase personal access token with access to the staging project, used only by the CLI to deploy the Edge Function and set its secrets |
 
 4. Keep production credentials out of this environment. The workflow explicitly blocks production project ref `stuqksfglmttcgidjbhs` in both the workflow and the Node test script.
-5. Open Actions → **Supabase staging integration tests** → Run workflow. Leave the confirmation as `no` for a non-mutating skip; choose `yes` only after verifying the environment secrets point to the new staging project.
+5. Open Actions → **Supabase staging integration tests** → Run workflow with `confirm_staging=yes` and `apply_migrations=no`. This performs a read-only migration preview and uploads the proposed migration list as an artifact.
+6. Review the preview artifact and confirm it contains only the expected migrations.
+7. Run the workflow again with `confirm_staging=yes` and `apply_migrations=yes` to apply those migrations to staging, load synthetic fixtures, deploy the staging sign-in function, and run the seven-persona tests.
 
 ## What the workflow does
 
 1. Validates all staging secrets and rejects the known production project.
-2. Applies pending migrations using `supabase db push` against the staging database URL only.
-3. Loads the reference seed and development-only synthetic structure.
-4. Sets the three Edge Function secrets on the staging project and deploys only `membership-signin`.
-5. Runs `npm run test:supabase:staging`.
-6. Prints a final migration-history summary.
+2. Reads the current migration history and runs `supabase db push --dry-run`; this stage makes no database changes and uploads the preview artifact.
+3. Applies migrations only when a second workflow run explicitly sets `apply_migrations=yes`.
+4. Loads the reference seed and development-only synthetic structure.
+5. Sets the three Edge Function secrets on the staging project and deploys only `membership-signin`.
+6. Runs `npm run test:supabase:staging`.
+7. Prints a final migration-history summary.
 
 No GitHub Pages deployment is triggered. No production migration is run. No real member, child, guardian, finance or health data is read or written.
 
