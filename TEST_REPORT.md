@@ -1134,3 +1134,32 @@ whitespace check clean (262 files); `npx playwright test` 32 passed, 0 failed.
 units; the tree built from existing units. Three defects in one day with one shape — a read that answers only for
 things that already exist. The harness now asks the question directly: for each reference table, every row must be
 readable; for the structure, every section in the database must appear.
+
+---
+
+## 46. Importing a roster from a spreadsheet (0055) — 2026-12-27
+
+| Check | Result |
+|---|---|
+| The same file in both modes: `status` in the file wins over the choice, and a file without it takes the choice | PASS |
+| A row whose `unit_code` does not exist in its section is refused, and the code is named | PASS |
+| A row whose `stage_code` does not exist is refused | PASS |
+| A member whose gender does not match the stage's gender is refused | PASS |
+| The same person twice in one file is refused («الصف مكرر داخل الملف») | PASS |
+| A phone written `01012345678` and the same number written `+201012345678` are one person, not two | PASS |
+| Arabic-Indic digits in the phone column are translated before the check | PASS |
+| Two children with one phone share one guardian row | PASS |
+| A file with no phone column is accepted | PASS |
+| A refused row means the commit writes nothing (0 members, 0 guardians) | PASS |
+| Undoing a batch removes exactly what it wrote (2 members, 1 guardian) | PASS |
+| Undo refuses when a member of the batch already has a record (`22023`) | PASS |
+| The dry run and the write agree because both call `app.members_import_validate` | PASS |
+| The screen reads a `.csv`, previews it, and keeps the write button disabled while a row is refused | PASS |
+| The screen reads a `.xlsx` (lazy parser), same path as the CSV | PASS |
+
+Totals: **541 DB checks passed, 0 failed**; Vitest 216/216, 27 files; tsc 0 errors (application and functions);
+build clean; seed checks pass; bundle guard clean, with the spreadsheet parser in its own **53,894-byte** chunk that a
+CSV import never loads; whitespace check clean (268 files); `npx playwright test` 32 passed, 0 failed.
+
+**Not done in this slice:** no "who corrected a row" (needs a migration number, B-31), the `activities.update` Arabic
+tooltip, and editing one member from the screen (the next module). The import creates no structure by design.

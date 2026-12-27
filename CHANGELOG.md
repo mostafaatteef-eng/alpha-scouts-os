@@ -1,5 +1,39 @@
 # CHANGELOG.md — ALPHA SCOUTS OS (ASOS)
 
+## 2026-12-27 — importing a roster from a spreadsheet (0055)
+
+- **The import exists as a screen**: `/admin/members/import`, three steps in the order the server enforces — choose
+  what the file is about, read the file, look at what would happen, then write. Nothing is written before the button
+  is pressed, and the screen says so in one line at the top.
+- **The file never leaves the browser.** `FileReader` reads it, `src/core/import` turns it into rows, and the rows
+  travel to the server as JSON. No upload, no storage bucket, so B-26 (file upload) stays closed and no new
+  privileged surface was opened for this feature.
+- **`.xlsx` as well as `.csv`**, with the spreadsheet parser loaded lazily: the `read-excel-file` browser chunk is
+  **53,894 bytes** on its own and is fetched only when the chosen file ends in `.xlsx`. A CSV import never pays for it.
+- **One validator, two callers.** `app.members_import_validate` is the single place that decides whether a row is
+  acceptable; the dry run (`app.members_import_preview`) and the write (`app.members_import_commit`) both call it.
+  A preview that could disagree with the write is the defect this shape removes.
+- **The whole file or none of it.** The commit runs in one transaction: if any row is refused, nothing is inserted, and
+  the screen cannot reach the write button while a row is refused. A half-imported roster is a roster nobody can trust.
+- **A batch id, and an undo.** Every write records `member_imports` and `member_import_rows`; the screen lists the
+  batches and undoes one. Undo removes exactly the members and guardians that batch created and refuses (`22023`) if a
+  member of the batch already has a record, because deleting a member someone has since edited is not an undo.
+- **The file's purpose is an explicit choice**: «أعضاء شغّالين» writes people as active members in their units,
+  «أسماء تقديم» writes them as applicants who have not joined. A `status` column in the file overrides the choice, and
+  the screen says that before the file is chosen.
+- **The phone column is normalised, not trusted.** Arabic-Indic digits are translated, a leading `0` becomes `+20`,
+  and the number is stored in the same form the rest of the system uses. One guardian per phone: two children of the
+  same parent share one guardian record instead of producing two. A file without a phone column is accepted, and
+  nothing is refused for the missing column.
+- **The import does not create structure.** Section, stage and unit codes are resolved, and a code that does not exist
+  refuses the row with the code named in the dry run. A typo must not silently create a unit.
+
+## 2026-12-27 — the file button is a button, and the chosen file has a name
+- The file input's native control rendered "No file chosen / Choose File" in English inside an Arabic card, and it sat
+  next to the styled label instead of inside it. The input is now visually hidden inside the label (still focusable,
+  with a focus ring on the label), and the chosen file's name appears under it on the inline-start edge.
+
+
 ## 2026-12-27 — a section with no units is a section (0056)
 
 - **`app.org_chart` and `app.org_tree` joined `units` and `scout_stages` with an inner join**, so a section with no

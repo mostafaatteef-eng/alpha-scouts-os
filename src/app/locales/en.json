@@ -36,7 +36,8 @@
     },
     "activityFields": "Activity fields",
     "workflow": "Activity workflow",
-    "centre": "Leader centre"
+    "centre": "Leader centre",
+    "memberImport": "Import members"
   },
   "page": {
     "title": "Dashboard",
@@ -1365,6 +1366,76 @@
       "superseded": "Superseded",
       "published": "Published",
       "unknown": "Unknown state"
+    }
+  },
+  "import": {
+    "eyebrow": "Members",
+    "title": "Import members",
+    "subtitle": "The file is read in the browser and the rows go to the server. Nothing is written before you press Import.",
+    "modeTitle": "What is this file about?",
+    "modeHint": "The same columns, a different record: one writes people already in their units, the other writes people who applied.",
+    "modes": {
+      "active": "Working members",
+      "activeNote": "They are recorded as active in their units.",
+      "applicant": "Applicant names",
+      "applicantNote": "They are recorded as applicants, not yet joined."
+    },
+    "modeOverrides": "If the file carries a status column, the column wins over this choice.",
+    "pickFile": "Choose an Excel or CSV file",
+    "reading": "Reading the file…",
+    "fileHint": ".csv or .xlsx. The first row must be the column names. At most 1000 rows.",
+    "previewTitle": "What would happen",
+    "rowCount_zero": "No rows",
+    "rowCount_one": "One row",
+    "rowCount_other": "{{count}} rows",
+    "rowCount": "{{count}} rows",
+    "validCount_zero": "No valid row",
+    "validCount_one": "One row goes in",
+    "validCount_other": "{{count}} rows go in",
+    "validCount": "{{count}} rows go in",
+    "invalidCount_zero": "No refused row",
+    "invalidCount_one": "One row is refused",
+    "invalidCount_other": "{{count}} rows are refused",
+    "invalidCount": "{{count}} rows are refused",
+    "rowNumber": "Row {{row}}",
+    "allValid": "Every row is valid. Nothing is written yet.",
+    "chooseAnother": "Choose another file",
+    "commit": "Import",
+    "writing": "Writing…",
+    "nothingWritten": "The whole file or nothing: one refused row means no write.",
+    "doneTitle": "The import is done",
+    "doneBody": "{{members}} members recorded, and {{guardians}} guardians.",
+    "importId": "Batch id: {{id}} — keep it in case you need to undo the import.",
+    "anotherFile": "Another file",
+    "goToRegistry": "Go to the registry",
+    "batchesTitle": "Imports",
+    "noBatches": "No import yet.",
+    "batchRows_zero": "No rows",
+    "batchRows_one": "One row",
+    "batchRows_other": "{{count}} rows",
+    "batchRows": "{{count}} rows",
+    "undo": "Undo",
+    "undone": "Removed",
+    "undoHint": "Undo removes every row of the batch at once, and refuses when a member already has attendance, a registration or an activation code.",
+    "backToRegistry": "Back to the registry",
+    "status": {
+      "active": "Active",
+      "applicant": "Applicant",
+      "suspended": "Suspended",
+      "alumni": "Alumni",
+      "withdrawn": "Withdrawn"
+    },
+    "errors": {
+      "empty": "The file is empty.",
+      "unreadable": "The file could not be read.",
+      "noHeader": "There is no header row.",
+      "missingColumns": "The file is missing required columns: {{columns}}",
+      "noSession": "The session ended. Sign in again.",
+      "forbidden": "You cannot import members.",
+      "notConfigured": "This build has no database.",
+      "invalid": "The server refused the file. Look at the refused rows.",
+      "unknown": "The request did not come back — it is unknown whether it was written. Retrying is safe.",
+      "error": "The import failed."
     }
   }
 }

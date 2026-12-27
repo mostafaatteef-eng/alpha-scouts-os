@@ -1,6 +1,6 @@
 import {
   Award, CalendarCheck, ClipboardList, FilePlus2, Images, KeyRound, LayoutDashboard, Network, Settings,
-  GitBranch, ListChecks, ShieldCheck, SlidersHorizontal, User, UserCog, Users, Wallet, type LucideIcon,
+  GitBranch, ListChecks, ShieldCheck, SlidersHorizontal, Upload, User, UserCog, Users, Wallet, type LucideIcon,
 } from 'lucide-react';
 
 export type PortalId = 'admin' | 'leader' | 'member' | 'parent';
@@ -45,6 +45,7 @@ export const PORTALS: Record<PortalId, Portal> = {
       { key: 'applications', path: '/admin/applications', labelKey: 'nav.applications', icon: FilePlus2, screen: true, group: 'nav.group.oversight' },
       { key: 'organization', path: '/admin/organization', labelKey: 'nav.organization', icon: Network, screen: true, group: 'nav.group.people' },
       { key: 'members', path: '/admin/members', labelKey: 'nav.members', icon: Users, screen: true, group: 'nav.group.people' },
+      { key: 'memberImport', path: '/admin/members/import', labelKey: 'nav.memberImport', icon: Upload, screen: true, group: 'nav.group.people' },
       { key: 'appointments', path: '/admin/appointments', labelKey: 'nav.appointments', icon: UserCog, screen: true, group: 'nav.group.people' },
       { key: 'activation', path: '/admin/activation', labelKey: 'nav.activation', icon: KeyRound, screen: true, group: 'nav.group.people' },
       { key: 'activities', path: '/admin/activities', labelKey: 'nav.activities', icon: CalendarCheck, screen: true, group: 'nav.group.programme' },

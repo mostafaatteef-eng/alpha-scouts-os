@@ -2583,6 +2583,88 @@ const secSectionsInTree = new Set(secTreeRows.map((row) => row.section_id)).size
 check('org_tree: every section in the database appears in the tree', secSectionsInTree === secSectionsInDb,
   `${secSectionsInTree} of ${secSectionsInDb}`);
 
+// ---------------------------------------------------------------- importing members (0055)
+// The rules the owner set: a dry run before anything is written, the whole file or nothing, and an id that can undo the
+// batch. Plus the two he added: a phone column is optional, and one family is one guardian.
+
+const impOrg = org;
+const impUnit = (await q(`select id, section_id, stage_id from units where section_id is not null limit 1`))[0];
+const impSection = (await q(`select code from organizational_sections where id=$1`, [impUnit.section_id]))[0].code;
+const impStage = (await q(`select code from scout_stages where id=$1`, [impUnit.stage_id]))[0].code;
+const impUnitCode = (await q(`select code from units where id=$1`, [impUnit.id]))[0].code;
+
+const impRow = (over = {}) => ({
+  first_name_ar: 'سالم', last_name_ar: 'اختبار', gender: 'male', birth_date: '2015-04-01',
+  stage_code: impStage, section_code: impSection, unit_code: impUnitCode,
+  guardian_name: 'ولي الأمر', guardian_phone: '01001234567', guardian_relation: 'أب',
+  ...over,
+});
+
+const impBefore = (await q(`select count(*)::int n from members`))[0].n;
+
+const impPreview = await asUser(admin, async () => (await q(
+  `select public.members_import_preview($1::uuid, $2::jsonb) as body`, [impOrg, JSON.stringify([impRow(), impRow({ first_name_ar: 'نور', last_name_ar: 'اختبار' })])]))[0].body);
+check('import: the preview counts the rows and says what would happen',
+  impPreview.rows === 2 && impPreview.valid === 2 && impPreview.invalid === 0, JSON.stringify({ rows: impPreview.rows, valid: impPreview.valid }));
+check('import: the preview writes nothing', (await q(`select count(*)::int n from members`))[0].n === impBefore, 'unchanged');
+
+const impBad = await asUser(admin, async () => (await q(
+  `select public.members_import_preview($1::uuid, $2::jsonb) as body`, [impOrg, JSON.stringify([impRow({ unit_code: 'NOPE-9' })])]))[0].body);
+check('import: a unit code that does not exist is refused with the code named',
+  impBad.invalid === 1 && JSON.stringify(impBad.errors).includes('NOPE-9'), JSON.stringify(impBad.errors));
+
+const impNoPhone = await asUser(admin, async () => (await q(
+  `select public.members_import_preview($1::uuid, $2::jsonb) as body`,
+  [impOrg, JSON.stringify([impRow({ guardian_name: '', guardian_phone: '', guardian_relation: '' })])]))[0].body);
+check('import: a row with no phone and no guardian is valid, not refused', impNoPhone.valid === 1 && impNoPhone.invalid === 0,
+  JSON.stringify({ valid: impNoPhone.valid, invalid: impNoPhone.invalid }));
+
+let impMixed = null;
+try {
+  await asUser(admin, async () => q(`select public.members_import_commit($1::uuid, $2::jsonb, $3)`,
+    [impOrg, JSON.stringify([impRow({ first_name_ar: 'سليم' }), impRow({ first_name_ar: 'مكسور', section_code: 'nope' })]), 'mixed.csv']));
+} catch (e) { impMixed = e.code; }
+check('import: one refused row means the whole file is refused (22023)', impMixed === '22023', String(impMixed));
+check('import: the refused file wrote nothing', (await q(`select count(*)::int n from members`))[0].n === impBefore, 'unchanged');
+
+// the same guardian number for two children is one guardian, not two
+const impCommit = await asUser(admin, async () => (await q(
+  `select public.members_import_commit($1::uuid, $2::jsonb, $3) as body`,
+  [impOrg, JSON.stringify([impRow({ first_name_ar: 'سالم' }), impRow({ first_name_ar: 'سالمين' })]), 'roster.csv']))[0].body);
+check('import: the file is written in one act and returns its id and counts',
+  typeof impCommit.import_id === 'string' && impCommit.inserted === 2 && impCommit.guardians === 1, JSON.stringify(impCommit));
+check('import: two children with one guardian number share one guardian row',
+  (await q(`select count(*)::int n from guardians where phone='+201001234567'`))[0].n === 1, 'one row');
+check('import: the members are in the registry with their unit',
+  (await q(`select count(*)::int n from members where first_name_ar in ('سالم','سالمين') and unit_id=$1`, [impUnit.id]))[0].n === 2, 'two members');
+check('import: the batch is listed with its counts',
+  (await asUser(admin, async () => q(`select inserted_count, status from public.members_imports($1::uuid) where import_id=$2::uuid`, [impOrg, impCommit.import_id]))).length === 1, 'listed');
+check('import: writing a batch is audited',
+  (await q(`select count(*)::int n from audit_events where event_type='members.imported' and resource_id=$1`, [impCommit.import_id]))[0].n === 1, 'audited');
+
+// the same child twice in one file is refused before anything is written
+const impDupPreview = await asUser(admin, async () => (await q(
+  `select public.members_import_preview($1::uuid, $2::jsonb) as body`,
+  [impOrg, JSON.stringify([impRow({ first_name_ar: 'مكرر' }), impRow({ first_name_ar: 'مكرر' })])]))[0].body);
+check('import: the same child twice in one file is refused', impDupPreview.invalid === 1, JSON.stringify(impDupPreview.errors));
+
+// undo, and the refusal when a member already has a record
+const impUndo = await asUser(admin, async () => (await q(`select public.members_import_undo($1::uuid) as body`, [impCommit.import_id]))[0].body);
+check('import: undoing the batch removes exactly what it wrote',
+  impUndo.removed_members === 2 && (await q(`select count(*)::int n from members`))[0].n === impBefore, JSON.stringify(impUndo));
+
+const impSecond = await asUser(admin, async () => (await q(
+  `select public.members_import_commit($1::uuid, $2::jsonb, $3) as body`,
+  [impOrg, JSON.stringify([impRow({ first_name_ar: 'عضو', last_name_ar: 'بحضور' })]), 'att.csv']))[0].body);
+const impBusyMember = (await q(`select member_id from member_import_rows where import_id=$1::uuid`, [impSecond.import_id]))[0].member_id;
+await q(`insert into attendance (meeting_id, member_id, state, recorded_by)
+  select m.id, $1::uuid, 'present', $2::uuid from meetings m limit 1`, [impBusyMember, admin]);
+let impBusyUndo = null;
+try {
+  await asUser(admin, async () => q(`select public.members_import_undo($1::uuid)`, [impSecond.import_id]));
+} catch (e) { impBusyUndo = e.code; }
+check('import: undo refuses when a member of the batch already has a record (22023)', impBusyUndo === '22023', String(impBusyUndo));
+
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {
   console.log('\nFailures:');
