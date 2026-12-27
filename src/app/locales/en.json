@@ -791,7 +791,7 @@
     "retry": "Retry",
     "title": "Dashboard",
     "subtitle": "The group at a glance, from the numbers in the database",
-    "updatedAt": "Read from the server at {{time}}",
+    "updatedAt": "Last successful server refresh: {{time}}",
     "kpis": "Indicators",
     "kpi": {
       "members": "Active members",
@@ -807,7 +807,7 @@
       "attendance": "Attendance rate",
       "attendanceNote": "Across {{count}} eligible member-meeting records",
       "noAttendance": "No records in selected filters",
-      "capacityNote": "{{seats}} available places",
+      "capacityNote": "{{seats}} places available across {{units}} active units (unit capacity, not activity capacity).",
       "registrationsNote": "{{registered}} registrations of {{capacity}} places",
       "openTasks": "Open tasks",
       "overdueNote": "{{count}} overdue",
@@ -861,7 +861,10 @@
       "loading": "Loading the group's figures…",
       "notConfigured": "The server is not connected yet",
       "noSession": "Sign-in required",
-      "error": "The group's figures could not be read"
+      "error": "The group's figures could not be read",
+      "notConfiguredBody": "This build has no valid database connection configuration.",
+      "noSessionBody": "Your session has ended or you are not signed in. Sign in and try again.",
+      "errorBody": "The server data could not be read. Check the connection and your permissions, then try again."
     },
     "sampleStamp": "Sample data — not from the server",
     "refresh": "Refresh data",
@@ -889,8 +892,8 @@
       "fullUnitsMeta": "Review unit capacity or member distribution.",
       "capacity": "{{count}} activities are nearing full registration",
       "capacityMeta": "Registration has reached at least 80% of capacity in one of the next five activities.",
-      "noAttendance": "No attendance records in the analysis period",
-      "noAttendanceMeta": "Attendance analytics will appear after meetings and registers are recorded.",
+      "noAttendance": "No eligible meetings linked to active members' units were found in the analysis period",
+      "noAttendanceMeta": "Review meeting records, dates and unit assignments. An attendance rate is not calculated without eligible meetings.",
       "open": "View details",
       "meta_zero": "No signals",
       "meta_one": "{{count}} signal",
@@ -923,7 +926,9 @@
       "empty": "No attendance records match the selected filters.",
       "chartLabel": "Weekly attendance-rate trend",
       "rate": "Attendance rate",
-      "definition": "Present {{present}} + late {{late}}; absent {{absent}}; unrecorded {{unrecorded}}"
+      "definition": "Present {{present}} + late {{late}}; absent {{absent}}; unrecorded {{unrecorded}}",
+      "noMeetings": "No past meetings linked to units with active members were found in the last 12 weeks. Check that meetings have the correct dates and unit assignments.",
+      "noMatchingRecords": "No records match the current filters. Widen the period or clear the stage and unit filters."
     },
     "units": {
       "title": "Attendance by unit",
@@ -973,8 +978,8 @@
       "unrecorded": "Unrecorded",
       "note": "Unrecorded registers remain visible in the denominator and are not silently reclassified as absences."
     },
-    "analyticsPending": "The analytics interface is updated. Attendance, task and registration analytics will appear after database migration 0100 is applied.",
-    "analyticsPendingShort": "Waiting for database migration 0100."
+    "analyticsPending": "Some analytics fields are unavailable from the database or cannot be read with this account's permissions. No estimated figures are substituted.",
+    "analyticsPendingShort": "Some analytics are unavailable to the current account."
   },
   "activation": {
     "eyebrow": "Identity and access",
