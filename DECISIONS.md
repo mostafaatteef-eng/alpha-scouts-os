@@ -1,5 +1,13 @@
 # DECISIONS.md — ALPHA SCOUTS OS (ASOS)
 
+## 2026-12-27 — M19 database target and migration gate
+
+**Target:** the alpha-scouts-os Supabase project configured by supabase/config.toml and the VITE_SUPABASE_URL runtime secret. Migrations 0121–0123 are Supabase-specific: they rely on Supabase Auth, Storage and the app authorization functions.
+
+A separate Neon database also labelled alpha-scouts-os contains the asos schema and belongs to a different V0.2 deployment path. It is **not** a target for these Supabase migrations. Never apply 0121–0123 to that Neon database.
+
+**Production gate:** no live Supabase migration has been run from this session. The workflow .github/workflows/supabase-migrations.yml provides a manual, guarded workflow. It requires the repository Actions secret SUPABASE_DB_URL, previews the remote migration list and dry-run, and applies only when the operator explicitly selects yes. Use a direct PostgreSQL connection URL; do not paste credentials into chat or commit them.
+
 ## 2026-12-27 — member documents are external links only (B-04, 0122)
 
 **Owner decision:** store a typed record containing an HTTPS URL, description and document date. Do not upload file bytes, create a storage bucket, proxy downloads, or issue signed URLs. Anyone who has the external URL may be able to open it; the system cannot verify availability. Medical and safeguarding documents remain outside this general member-document screen. Reversal requires a new owner decision and a reviewed storage/security/retention design.

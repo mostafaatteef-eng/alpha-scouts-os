@@ -1,11 +1,12 @@
 # CHANGELOG.md — ALPHA SCOUTS OS (ASOS)
 
-## 2026-12-27 — member digital profile and external document links (0121–0123, CI verified and Pages deployed)
+## 2026-12-27 — member digital profile and external document links (0121–0123, CI + Pages deployed; Supabase activation pending)
 
 - Added a member profile view from the members registry, showing personal, guardian and organisational placement details.
 - Reconciled documents with owner decision B-04: HTTPS links, description and date only; no uploads or object storage. Migration 0122 removes the temporary storage bucket and upload-only metadata introduced in 0121, then creates scoped, audited external-link records.
-- Added a development preview, Arabic/English labels, HTTPS URL validation, schema assertions and a scope guard on the SECURITY DEFINER member profile RPC.
-- CI passed 410 unit tests, 1,057 database checks, 40 application E2E tests and 66 layout E2E tests; GitHub Pages deployment succeeded. Live Supabase migrations remain to be applied and verified.
+- Added a development preview, Arabic/English labels, HTTPS URL validation, member-scoped SECURITY DEFINER RLS helpers, schema assertions and a scope guard on the SECURITY DEFINER member profile RPC.
+- Added a guarded manual Supabase migration workflow requiring SUPABASE_DB_URL and explicit production confirmation.
+- CI passed 410 unit tests, 1,063 database/security checks, 40 application E2E tests and 66 layout E2E tests; GitHub Pages deployment succeeded (run 52103367161). Live Supabase migrations remain unapplied and require the manual workflow.
 
 
 ## 2026-12-27 — executive dashboard analytics (0100, in review)
