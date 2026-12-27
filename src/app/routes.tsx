@@ -100,6 +100,10 @@ export const router = createHashRouter([
       ...(import.meta.env.DEV ? [{ path: 'dev/workflow', lazy: async () => ({ Component: (await import('./pages/WorkflowPreview')).WorkflowPreview }) }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/centre', lazy: async () => ({ Component: (await import('./pages/LeaderCentrePreview')).LeaderCentrePreview }) }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/register', lazy: async () => ({ Component: (await import('./pages/MeetingRegisterPreview')).MeetingRegisterPreview }) }] : []),
+      // One route for every screen that needs data to be judged: fixed fixtures, no backend, no session. It renders
+      // outside the shell so the shell's own bars cannot hide a defect, and it does not exist in a production build.
+      ...(import.meta.env.DEV ? [{ path: 'dev/preview', lazy: async () => ({ Component: (await import('./pages/PreviewScreen')).PreviewScreen }) }] : []),
+      ...(import.meta.env.DEV ? [{ path: 'dev/preview/:screen', lazy: async () => ({ Component: (await import('./pages/PreviewScreen')).PreviewScreen }) }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/roles', lazy: async () => ({ Component: (await import('./pages/RolesPreview')).RolesPreview }) }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/signed-in', lazy: async () => ({ Component: (await import('./pages/DashboardPreview')).DashboardPreview }) }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/applications', lazy: async () => ({ Component: (await import('./pages/ApplicationsPreview')).ApplicationsPreview }) }] : []),

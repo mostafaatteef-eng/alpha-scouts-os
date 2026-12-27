@@ -1,0 +1,55 @@
+import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
+
+/**
+ * The development preview registry.
+ *
+ * Every screen that needs data to be judged is reviewed from one route, over fixed fixtures and with no backend:
+ * `/dev/preview/<key>` at 390 and at 1440. The reason this exists is a defect that shipped: the register's save
+ * button was measured, present in the DOM, inside the viewport — and hidden under the shell's own bottom bar. It was
+ * only visible by looking at the screen, and the screen could not be looked at without a database and a session.
+ *
+ * Two rules keep it honest:
+ *  * this module is imported only from a route registered under `import.meta.env.DEV`, so a production build has no
+ *    copy of it (the sentinel below is asserted absent from `dist` by `scripts/check-bundle.mjs`);
+ *  * every `*Preview.tsx` page in `src/app/pages` must appear here, and a test fails when one does not.
+ *
+ * The sentinel is a string no production code contains, so the bundle check can look for it by name.
+ */
+export const PREVIEW_SENTINEL = 'asos-dev-preview-only';
+
+export interface PreviewEntry {
+  /** The path segment: `/dev/preview/<key>`. */
+  key: string;
+  /** What the screen is, in the language the product is reviewed in. */
+  label: string;
+  /** The file the fixture lives in, so a missing entry can be named. */
+  source: string;
+  component: LazyExoticComponent<ComponentType>;
+}
+
+const entry = (key: string, label: string, source: string, load: () => Promise<{ default: ComponentType }>): PreviewEntry => ({
+  key,
+  label,
+  source,
+  component: lazy(load),
+});
+
+export const PREVIEWS: PreviewEntry[] = [
+  entry('public', 'الصفحة العامة', 'PublicPreview', () => import('../pages/PublicPreview').then((m) => ({ default: m.PublicPreview }))),
+  entry('dashboard', 'لوحة المتابعة', 'DashboardPreview', () => import('../pages/DashboardPreview').then((m) => ({ default: m.DashboardPreview }))),
+  entry('members', 'سجل الأعضاء', 'MembersPreview', () => import('../pages/MembersPreview').then((m) => ({ default: m.MembersPreview }))),
+  entry('organization', 'الهيكل التنظيمي', 'OrganizationPreview', () => import('../pages/OrganizationPreview').then((m) => ({ default: m.OrganizationPreview }))),
+  entry('applications', 'طلبات الانضمام', 'ApplicationsPreview', () => import('../pages/ApplicationsPreview').then((m) => ({ default: m.ApplicationsPreview }))),
+  entry('appointments', 'التعيينات', 'AppointmentsPreview', () => import('../pages/AppointmentsPreview').then((m) => ({ default: m.AppointmentsPreview }))),
+  entry('activation', 'أكواد التفعيل', 'ActivationCodesPreview', () => import('../pages/ActivationCodesPreview').then((m) => ({ default: m.ActivationCodesPreview }))),
+  entry('activate', 'تفعيل حساب', 'ActivatePreview', () => import('../pages/ActivatePreview').then((m) => ({ default: m.ActivatePreview }))),
+  entry('media', 'الميديا', 'MediaPreview', () => import('../pages/MediaPreview').then((m) => ({ default: m.MediaPreview }))),
+  entry('activities', 'الأنشطة', 'ActivitiesPreview', () => import('../pages/ActivitiesPreview').then((m) => ({ default: m.ActivitiesPreview }))),
+  entry('activity-form', 'نموذج النشاط', 'ActivityFormPreview', () => import('../pages/ActivityFormPreview').then((m) => ({ default: m.ActivityFormPreview }))),
+  entry('configuration', 'الإعداد', 'ConfigurationPreview', () => import('../pages/ConfigurationPreview').then((m) => ({ default: m.ConfigurationPreview }))),
+  entry('activity-fields', 'حقول النشاط', 'ActivityFieldsPreview', () => import('../pages/ActivityFieldsPreview').then((m) => ({ default: m.ActivityFieldsPreview }))),
+  entry('workflow', 'مسار النشاط', 'WorkflowPreview', () => import('../pages/WorkflowPreview').then((m) => ({ default: m.WorkflowPreview }))),
+  entry('roles', 'الأدوار', 'RolesPreview', () => import('../pages/RolesPreview').then((m) => ({ default: m.RolesPreview }))),
+  entry('centre', 'مركز القائد', 'LeaderCentrePreview', () => import('../pages/LeaderCentrePreview').then((m) => ({ default: m.LeaderCentrePreview }))),
+  entry('register', 'كشف الحضور', 'MeetingRegisterPreview', () => import('../pages/MeetingRegisterPreview').then((m) => ({ default: m.MeetingRegisterPreview }))),
+];

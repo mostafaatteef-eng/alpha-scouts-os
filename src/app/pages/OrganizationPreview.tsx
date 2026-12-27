@@ -104,10 +104,24 @@ const EMPTY: ChartResult = {
   capabilities: ADMIN_CAPS,
 };
 
+const STAGES = [
+  { id: 'st-baraem', code: 'baraem', nameAr: 'البراعم', nameEn: 'Cubs (shared stage)', sortOrder: 10 },
+  { id: 'st-ashbal', code: 'ashbal', nameAr: 'الأشبال', nameEn: 'Scouts (male, junior)', sortOrder: 20 },
+  { id: 'st-kashafa', code: 'kashafa', nameAr: 'الكشافة', nameEn: 'Scouts (male)', sortOrder: 30 },
+  { id: 'st-kashaf-motaqadem', code: 'kashaf-motaqadem', nameAr: 'الكشاف المتقدم', nameEn: 'Senior Scouts (male)', sortOrder: 40 },
+  { id: 'st-jawala', code: 'jawala', nameAr: 'الجوالة', nameEn: 'Rovers (male)', sortOrder: 50 },
+  { id: 'st-zahrat', code: 'zahrat', nameAr: 'الزهرات', nameEn: 'Guides (female, junior)', sortOrder: 60 },
+  { id: 'st-murshidat', code: 'murshidat', nameAr: 'المرشدات', nameEn: 'Guides (female)', sortOrder: 70 },
+  { id: 'st-murshidat-motaqademat', code: 'murshidat-motaqademat', nameAr: 'المرشدات المتقدمات', nameEn: 'Senior Guides (female)', sortOrder: 80 },
+  { id: 'st-jawalat', code: 'jawalat', nameAr: 'الجوالات', nameEn: 'Rovers (female)', sortOrder: 90 },
+];
+
 const repository = (result: ChartResult): OrgRepository => ({
   isConfigured: true,
   load: async () => ({ ok: false, reason: 'not_configured', messageKey: 'org.states.notConfigured' }),
   chart: async () => result,
+  stages: async () => ({ ok: true, stages: STAGES }),
+  createSection: async () => ({ ok: true }),
   createUnit: async () => ({ ok: true }),
   archiveUnit: async () => ({ ok: true }),
   restoreUnit: async () => ({ ok: true }),

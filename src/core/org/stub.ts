@@ -9,7 +9,7 @@ import type { OrgRepository } from './index';
  */
 export const NO_ORG_WRITES: Pick<
   OrgRepository,
-  'chart' | 'createUnit' | 'archiveUnit' | 'restoreUnit' | 'moveUnit' | 'archiveSection'
+  'chart' | 'stages' | 'createSection' | 'createUnit' | 'archiveUnit' | 'restoreUnit' | 'moveUnit' | 'archiveSection'
 > = {
   async chart() {
     return {
@@ -20,6 +20,12 @@ export const NO_ORG_WRITES: Pick<
         archive: () => false, assign: () => false, update: () => false,
       },
     };
+  },
+  async stages() {
+    return { ok: false, reason: 'not_configured', messageKey: 'org.states.notConfigured' };
+  },
+  async createSection() {
+    return { ok: false, reason: 'not_configured', message: 'org.states.notConfigured' };
   },
   async createUnit() {
     return { ok: false, reason: 'not_configured', message: 'org.states.notConfigured' };

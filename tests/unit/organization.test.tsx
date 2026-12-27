@@ -1,5 +1,6 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { initI18n } from '../../src/app/i18n';
 import { Organization } from '../../src/app/pages/Organization';
@@ -27,12 +28,45 @@ const WRITES: Pick<OrgRepository, 'createUnit' | 'archiveUnit' | 'restoreUnit' |
   archiveSection: async () => ({ ok: true }),
 };
 
-const repository = (result: ChartResult): OrgRepository => ({
+const STAGES = [
+  { id: 'st-baraem', code: 'baraem', nameAr: 'البراعم', nameEn: 'Cubs', sortOrder: 10 },
+  { id: 'st-ashbal', code: 'ashbal', nameAr: 'الأشبال', nameEn: 'Scouts', sortOrder: 20 },
+  { id: 'st-kashafa', code: 'kashafa', nameAr: 'الكشافة', nameEn: 'Scouts', sortOrder: 30 },
+  { id: 'st-kashaf-motaqadem', code: 'kashaf-motaqadem', nameAr: 'الكشاف المتقدم', nameEn: 'Senior Scouts', sortOrder: 40 },
+  { id: 'st-jawala', code: 'jawala', nameAr: 'الجوالة', nameEn: 'Rovers', sortOrder: 50 },
+  { id: 'st-zahrat', code: 'zahrat', nameAr: 'الزهرات', nameEn: 'Guides', sortOrder: 60 },
+  { id: 'st-murshidat', code: 'murshidat', nameAr: 'المرشدات', nameEn: 'Guides', sortOrder: 70 },
+  { id: 'st-murshidat-motaqademat', code: 'murshidat-motaqademat', nameAr: 'المرشدات المتقدمات', nameEn: 'Senior Guides', sortOrder: 80 },
+  { id: 'st-jawalat', code: 'jawalat', nameAr: 'الجوالات', nameEn: 'Rovers', sortOrder: 90 },
+];
+
+const repository = (result: ChartResult, stages = STAGES): OrgRepository => ({
   isConfigured: true,
   load: async () => ({ ok: false, reason: 'not_configured', messageKey: 'org.states.notConfigured' }),
   chart: async () => result,
+  stages: async () => ({ ok: true, stages }),
+  createSection: async () => ({ ok: true }),
   ...WRITES,
 });
+
+const SECTIONS_ONLY: ChartResult = {
+  ok: true,
+  chart: {
+    organization: { id: 'org', nameAr: 'مجموعات ألفا', nameEn: 'Alpha Scouts' },
+    sections: ['boys', 'girls', 'mixed'].map((code, index) => ({
+      sectionId: `sec-${code}`,
+      code,
+      nameAr: code === 'boys' ? 'بنين' : code === 'girls' ? 'بنات' : 'مشترك',
+      nameEn: code,
+      active: true,
+      units: [],
+    })) as ChartSection[],
+  },
+  capabilities: {
+    canCreate: true, canArchive: true, canAssign: true, canUpdate: true,
+    archive: () => true, assign: () => true, update: () => true,
+  },
+};
 
 const allow = () => true;
 const deny = () => false;
@@ -191,5 +225,38 @@ describe('organisational chart', () => {
     expect(screen.queryByRole('heading', { name: 'قطاع مؤرشف' })).toBeNull();
     expect(screen.getByText('فرقة قديمة')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /استرجاع/ })).toBeInTheDocument();
+  });
+});
+
+describe('the unit form asks the catalogue, not the units', () => {
+  beforeAll(async () => {
+    await initI18n('ar');
+  });
+
+  it('offers the nine stages of the organisation before any unit exists', async () => {
+    // The chart has three sections and no units at all: the defect this guards against filled the stage list from the
+    // stages of existing units, so it was empty on a new organisation while `scout_stages` held nine rows.
+    setOrgRepository(repository(SECTIONS_ONLY, STAGES));
+    renderPage();
+    await userEvent.click(await screen.findByRole('button', { name: /فرقة جديدة/ }));
+    const stage = screen.getByLabelText('المرحلة');
+    expect(stage.querySelectorAll('option')).toHaveLength(STAGES.length + 1); // + the empty choice
+    expect(screen.getByRole('option', { name: 'الجوالات' })).toBeInTheDocument();
+  });
+
+  it('offers the sections that exist, so a unit can actually be placed', async () => {
+    setOrgRepository(repository(SECTIONS_ONLY, STAGES));
+    renderPage();
+    await userEvent.click(await screen.findByRole('button', { name: /فرقة جديدة/ }));
+    const section = screen.getByLabelText('القسم');
+    expect(section.querySelectorAll('option')).toHaveLength(SECTIONS_ONLY.chart.sections.length + 1);
+  });
+
+  it('shows a form that creates a section, because the unit form needs one to exist', async () => {
+    setOrgRepository(repository(SECTIONS_ONLY, STAGES));
+    renderPage();
+    await userEvent.click(await screen.findByRole('button', { name: /قسم جديد/ }));
+    expect(screen.getByLabelText('الكود')).toBeInTheDocument();
+    expect(screen.getByLabelText('الاسم بالعربي')).toBeInTheDocument();
   });
 });

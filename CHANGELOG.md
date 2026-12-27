@@ -1,5 +1,27 @@
 # CHANGELOG.md — ALPHA SCOUTS OS (ASOS)
 
+## 2026-12-27 — the structure can be started from the interface (0057), and a preview route to see it
+
+- **`app.create_section` (0057)**: `create_unit` and `archive_section` existed and nothing created a section, while the
+  unit form asks for a section as a required field. The application could not be started from its own interface. The
+  function follows `create_unit` exactly: the code is validated (`^[a-z0-9-]{2,24}$`), `organization.create` is asked in
+  the database, a duplicate code is refused with `22023`, and the audit entry is written in the same transaction.
+- **The unit form reads `scout_stages`.** Its stage list was built out of the stages of existing units, so on a new
+  organisation it offered nothing while the catalogue held nine stages — the screen was asking the wrong question, not
+  blocked by a policy. The stages are read from the catalogue, and a test fails if the form offers anything but the
+  nine.
+- **«قسم جديد» is a form on the organisation screen**, in the structure module rather than in enrollment: enrollment
+  consumes the structure, it does not create it.
+- **`/dev/preview/<key>` — one route that draws any screen over fixed fixtures**, outside the application shell, for
+  review at 390 and 1440 with no backend and no session. Seventeen screens are registered; a test fails when a
+  `*Preview.tsx` page is not. It is refused in a production bundle three ways: the route is registered under
+  `import.meta.env.DEV`, the registry carries a sentinel, and `scripts/check-bundle.mjs` fails the build if it finds the
+  sentinel or any chunk named after a preview. `AGENTS.md` now requires a preview entry for every screen that needs
+  data to be judged.
+- **Every reference table a form reads is checked as a rule**: for each of `scout_stages`, `organizational_sections`,
+  `subunit_types`, `position_definitions` and `configuration`, an administrator and a unit leader must read every row
+  that exists. A missing policy is a failing check, not a report from the owner.
+
 ## 2026-12-27 — one version row, and the payload the server was refusing
 
 - **The two configuration screens share one row.** The fields screen still printed the server's word `superseded` in

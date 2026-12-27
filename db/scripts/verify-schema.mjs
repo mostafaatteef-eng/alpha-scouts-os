@@ -2488,6 +2488,65 @@ check('attendance: the meeting list says what is recorded and whether recording 
   JSON.stringify({ past: attPastRow, future: attFutureRow }));
 
 
+// ---------------------------------------------------------------- creating a section (0057)
+// The product could create a unit but not a section, and the unit form asks for a section as a required field: the
+// structure could not be started from the interface at all. These checks prove the missing half works and refuses
+// what it should.
+
+const csOrg = org;
+const csCode = 'sec-' + Math.random().toString(36).slice(2, 8);
+const csNew = await asUser(admin, async () => (await q(
+  `select public.create_section($1::uuid, $2, $3, $4) as id`, [csOrg, csCode, 'قسم اختبار', 'Test section']))[0].id);
+check('sections: an administrator creates a section', typeof csNew === 'string', String(csNew));
+
+const csStored = (await q(`select code, name_ar, name_en from organizational_sections where id=$1`, [csNew]))[0];
+check('sections: the section is stored with the code it was given and both names',
+  csStored?.code === csCode && csStored?.name_ar === 'قسم اختبار' && csStored?.name_en === 'Test section',
+  JSON.stringify(csStored));
+
+const csAudit = (await q(
+  `select count(*)::int n from audit_events where event_type='organization.section_created' and resource_id=$1`, [csNew]))[0].n;
+check('sections: creating a section writes an audit entry', csAudit === 1, `${csAudit} rows`);
+
+let csDup = null;
+try {
+  await asUser(admin, async () => q(`select public.create_section($1::uuid, $2, $3, $4)`, [csOrg, csCode, 'مكرر', 'Duplicate']));
+} catch (e) { csDup = e.code; }
+check('sections: the same code twice is refused (22023)', csDup === '22023', String(csDup));
+
+let csBad = null;
+try {
+  await asUser(admin, async () => q(`select public.create_section($1::uuid, $2, $3, $4)`, [csOrg, 'Not A Code', 'سيء', 'Bad']));
+} catch (e) { csBad = e.code; }
+check('sections: a code with spaces or capitals is refused (22023)', csBad === '22023', String(csBad));
+
+let csForbidden = null;
+try {
+  await db.exec(`reset role`);
+  await db.exec(`set role anon`);
+  await q(`select public.create_section($1::uuid, $2, $3, $4)`, [csOrg, 'sec-no', 'لا', 'No']);
+} catch (e) { csForbidden = e.code; } finally { await db.exec(`reset role`); }
+check('sections: an anonymous caller cannot create a section (42501)', csForbidden === '42501', String(csForbidden));
+
+// Reported, not asserted: which of the harness's signed-in users hold organization.create. A unit leader holding it
+// would mean the permission is wider than the screen assumes, and the owner should know before it is relied on.
+const csWho = await q(`select u.code, app.has_permission('organization.create') as can from users u order by u.code limit 5`).catch(() => []);
+console.log('  note: organization.create by user —', JSON.stringify(csWho));
+
+// ---------------------------------------------------------------- every reference table a form reads
+// The family of defects this catches: a table with rows that a signed-in person reads as zero rows, because a policy
+// is missing. It is checked as a rule over every reference table rather than one table at a time, so the third
+// occurrence of this family is a failing test instead of a report from the owner.
+
+const REFERENCE_TABLES = ['scout_stages', 'organizational_sections', 'subunit_types', 'position_definitions', 'configuration'];
+for (const table of REFERENCE_TABLES) {
+  const total = (await q(`select count(*)::int n from ${table}`))[0].n;
+  const seen = await asUser(admin, async () => (await q(`select count(*)::int n from ${table}`))[0].n);
+  check(`reference: an administrator reads every row of ${table}`, seen === total, `${seen} of ${total}`);
+  const seenByLeader = await asUser(leaderA, async () => (await q(`select count(*)::int n from ${table}`))[0].n);
+  check(`reference: a unit leader reads every row of ${table}`, seenByLeader === total, `${seenByLeader} of ${total}`);
+}
+
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {
   console.log('\nFailures:');

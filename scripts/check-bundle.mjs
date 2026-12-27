@@ -42,6 +42,11 @@ for (const file of files) {
   for (const { pattern, label } of FORBIDDEN) {
     if (pattern.test(text)) problems.push(`${path.relative(dist, file)} contains ${label}`);
   }
+  // The development preview renders every screen with fixed fixtures. It must not reach a public bundle: a page that
+  // draws invented members is exactly the fake data the project forbids, and it would be reachable by URL.
+  if (text.includes('asos-dev-preview-only')) {
+    problems.push(`${path.relative(dist, file)} contains the development preview registry`);
+  }
   // Any JWT in the bundle must be an anon/publishable key, never a service role token.
   for (const match of text.matchAll(/eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/g)) {
     try {
@@ -57,6 +62,14 @@ for (const file of files) {
   }
 }
 
+// A chunk named after a preview is a preview that was built. Names are checked as well as contents, because a lazy
+// import that escaped the `import.meta.env.DEV` guard produces a chunk even when the sentinel is tree-shaken.
+for (const file of files) {
+  if (/Preview[-.]/.test(path.basename(file))) {
+    problems.push(`${path.relative(dist, file)} is a development preview chunk`);
+  }
+}
+
 for (const required of ['index.html', '404.html', '.nojekyll']) {
   const present = await stat(path.join(dist, required)).then(() => true).catch(() => false);
   if (!present) problems.push(`missing ${required} in the build output`);
@@ -68,4 +81,4 @@ if (problems.length) {
   for (const problem of problems) console.error(`  FAIL: ${problem}`);
   process.exit(1);
 }
-console.log('check-bundle: no privileged credential in the bundle; host files present');
+console.log('check-bundle: no privileged credential in the bundle; no development preview; host files present');

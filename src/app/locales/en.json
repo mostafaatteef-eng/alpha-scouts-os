@@ -173,7 +173,8 @@
       "move": "Move",
       "restore": "Restore",
       "appoint": "Appoint",
-      "appointSection": "Appoint in this section"
+      "appointSection": "Appoint in this section",
+      "createSection": "New section"
     },
     "create": {
       "section": "Section",
@@ -184,7 +185,8 @@
       "capacity": "Capacity",
       "save": "Save",
       "saving": "Saving…",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "sectionHint": "A section is the level above a unit: boys, girls, or whatever division you use. The code is lower-case letters, digits and dashes, and it appears in reports."
     },
     "dialog": {
       "archiveTitle": "Archive",
@@ -206,7 +208,11 @@
     },
     "writes": {
       "forbidden": "You do not hold the permission for this action.",
-      "error": "The action did not go through. Check the values and try again."
+      "error": "The action did not go through. Try again.",
+      "invalid": "That code is not accepted, or it is already used."
+    },
+    "notices": {
+      "sectionCreated": "The section is created. You can add a unit under it now."
     }
   },
   "members": {

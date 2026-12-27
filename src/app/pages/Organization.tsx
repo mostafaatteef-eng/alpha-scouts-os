@@ -10,6 +10,7 @@ import {
   type OrgCapabilities,
   type OrgChartSnapshot,
   type OrgFailureReason,
+  type StageOption,
 } from '../../core/org';
 import './organization.css';
 
@@ -50,6 +51,9 @@ export function Organization() {
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const drag = useRef<{ x: number; y: number; px: number; py: number } | null>(null);
   const [showCreate, setShowCreate] = useState(false);
+  const [showCreateSection, setShowCreateSection] = useState(false);
+  const [stages, setStages] = useState<StageOption[]>([]);
+  const [sectionDraft, setSectionDraft] = useState({ code: '', nameAr: '', nameEn: '' });
   const [draft, setDraft] = useState({ sectionId: '', stageId: '', code: '', nameAr: '', nameEn: '', capacity: 40 });
 
   const load = useCallback(() => {
@@ -66,6 +70,18 @@ export function Organization() {
   }, [repo]);
 
   useEffect(() => load(), [load]);
+
+  // The stages come from the catalogue, not from the units that happen to exist: on a new organisation there are no
+  // units, and the unit form must still be able to offer the nine stages the organisation has.
+  useEffect(() => {
+    let alive = true;
+    void repo.stages().then((result) => {
+      if (alive && result.ok) setStages(result.stages);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [repo]);
 
   const sections = state.kind === 'ready' ? state.chart.sections : [];
   const activeSections = useMemo(() => sections.filter((s) => s.active), [sections]);
@@ -187,10 +203,16 @@ export function Organization() {
         </div>
 
         {capabilities.canCreate && (
-          <button type="button" className="as-btn as-btn--primary og-add" onClick={() => setShowCreate((v) => !v)}>
-            <Plus size={16} aria-hidden="true" />
-            {t('org.actions.createUnit')}
-          </button>
+          <>
+            <button type="button" className="as-btn og-add" onClick={() => setShowCreateSection((v) => !v)}>
+              <Plus size={16} aria-hidden="true" />
+              {t('org.actions.createSection')}
+            </button>
+            <button type="button" className="as-btn as-btn--primary og-add" onClick={() => setShowCreate((v) => !v)}>
+              <Plus size={16} aria-hidden="true" />
+              {t('org.actions.createUnit')}
+            </button>
+          </>
         )}
       </div>
 
@@ -199,6 +221,64 @@ export function Organization() {
         <p className="og-problem" role="alert">
           {t(problem)}
         </p>
+      )}
+
+      {showCreateSection && capabilities.canCreate && (
+        <form
+          className="og-create"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void run(async () => {
+              const result = await repo.createSection({
+                code: sectionDraft.code.trim(),
+                nameAr: sectionDraft.nameAr.trim(),
+                nameEn: sectionDraft.nameEn.trim(),
+              });
+              if (result.ok) {
+                setSectionDraft({ code: '', nameAr: '', nameEn: '' });
+                setShowCreateSection(false);
+              }
+              return result;
+            });
+          }}
+        >
+          <h2 className="og-create__title">{t('org.actions.createSection')}</h2>
+          <div className="og-create__grid">
+            <label className="og-field">
+              <span>{t('org.create.code')}</span>
+              <input
+                className="as-input"
+                value={sectionDraft.code}
+                onChange={(e) => setSectionDraft({ ...sectionDraft, code: e.target.value })}
+                required
+                dir="ltr"
+                placeholder="boys"
+              />
+            </label>
+            <label className="og-field">
+              <span>{t('org.create.nameAr')}</span>
+              <input
+                className="as-input"
+                value={sectionDraft.nameAr}
+                onChange={(e) => setSectionDraft({ ...sectionDraft, nameAr: e.target.value })}
+                required
+              />
+            </label>
+            <label className="og-field">
+              <span>{t('org.create.nameEn')}</span>
+              <input
+                className="as-input"
+                value={sectionDraft.nameEn}
+                onChange={(e) => setSectionDraft({ ...sectionDraft, nameEn: e.target.value })}
+                dir="ltr"
+              />
+            </label>
+            <button type="submit" className="as-btn as-btn--primary" disabled={busy}>
+              {busy ? t('org.create.saving') : t('org.create.save')}
+            </button>
+          </div>
+          <p className="og-hint">{t('org.create.sectionHint')}</p>
+        </form>
       )}
 
       {showCreate && capabilities.canCreate && (
@@ -226,9 +306,9 @@ export function Organization() {
               <span>{t('org.create.stage')}</span>
               <select className="as-input" value={draft.stageId} onChange={(e) => setDraft({ ...draft, stageId: e.target.value })} required>
                 <option value="">—</option>
-                {[...new Map(sections.flatMap((s) => s.units).map((u) => [u.stageId, u])).values()].map((u) => (
-                  <option key={u.stageId} value={u.stageId}>
-                    {name(u.stageNameAr, u.stageNameEn)}
+                {stages.map((stage) => (
+                  <option key={stage.id} value={stage.id}>
+                    {name(stage.nameAr, stage.nameEn)}
                   </option>
                 ))}
               </select>

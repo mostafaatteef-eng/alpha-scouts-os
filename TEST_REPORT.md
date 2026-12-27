@@ -1061,3 +1061,33 @@ edges, or the reason.
 **Not done in this round:** the end-to-end suite still cannot exercise a revert, because it runs on a build with no
 backend and no session. The proof that both screens produce an acceptable body is the round-trip unit test plus the
 validator's rule, not a browser run against the real server.
+
+---
+
+## 43. The structure can be started, and a preview route to see it — 2026-12-27
+
+| Check | Result |
+|---|---|
+| An administrator creates a section through `public.create_section` (0057) | PASS |
+| The section is stored with its code and both names | PASS |
+| Creating a section writes `organization.section_created` in `audit_events` | PASS |
+| The same code twice is refused (`22023`) | PASS |
+| A code with spaces or capitals is refused (`22023`) | PASS |
+| An anonymous caller cannot create a section (`42501`) | PASS |
+| Every reference table returns every row to an administrator and to a unit leader: `scout_stages` (12), `organizational_sections` (5), `subunit_types` (4), `position_definitions` (17), `configuration` (2) | PASS |
+| The unit form offers the nine stages from `scout_stages` with no unit in the organisation | PASS |
+| The unit form offers the sections that exist | PASS |
+| The organisation screen shows a form that creates a section | PASS |
+| The preview registry covers every `*Preview.tsx` page, keys are unique, and the screen draws under a strip that says the data is fixed | PASS |
+| The preview routes are registered only under `import.meta.env.DEV` | PASS |
+| `check-bundle` refuses the sentinel and any chunk named after a preview; the real build has none (`scanned 65 files`) | PASS |
+| At `/dev/preview/organization` the unit form offers 9 stages and 3 sections at 1440 and at 390 | PASS (measured: 10 and 4 options including the empty choice) |
+
+Totals: **520 DB checks passed, 0 failed**; Vitest 200/200, 26 files; tsc 0 errors; build clean; bundle guard clean;
+whitespace check clean (261 files); `npx playwright test` 32 passed, 0 failed.
+
+**What the diagnosis changed:** the owner's report read as a missing RLS policy. The policies were there
+(`stages_read`, `sections_read`, both `using (true)`). The stage list was built from the stages of existing units, and
+no function created a section — so the screen was asking a question only the catalogue could answer, and the structure
+had no way to begin. Both are fixed; the rule check above is what stops the "a table with rows reads as zero" family
+from returning a third time.

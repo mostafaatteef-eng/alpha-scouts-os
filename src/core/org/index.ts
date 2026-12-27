@@ -111,9 +111,28 @@ export type ChartResult =
   | { ok: true; chart: OrgChartSnapshot; capabilities: OrgCapabilities }
   | { ok: false; reason: OrgFailureReason; messageKey: string };
 
+export type StagesResult =
+  | { ok: true; stages: StageOption[] }
+  | { ok: false; reason: OrgFailureReason; messageKey: string };
+
 export type WriteResult =
   | { ok: true }
   | { ok: false; reason: 'forbidden' | 'error' | 'not_configured'; message: string };
+
+/** A stage as the unit form needs it: an id, a code and two names. Read from `scout_stages`, not from existing units. */
+export interface StageOption {
+  id: string;
+  code: string;
+  nameAr: string;
+  nameEn: string;
+  sortOrder: number;
+}
+
+export interface SectionInput {
+  code: string;
+  nameAr: string;
+  nameEn: string;
+}
 
 export interface UnitInput {
   sectionId: string;
@@ -128,6 +147,15 @@ export interface OrgRepository {
   readonly isConfigured: boolean;
   load(): Promise<OrgResult>;
   chart(): Promise<ChartResult>;
+  /**
+   * The stages of this organisation, for a form that must offer them before any unit exists.
+   *
+   * The unit form used to build this list out of the stages of existing units, which meant the list was empty on a
+   * new organisation — the nine stages in `scout_stages` were never read. A form that asks a question only the
+   * database can answer has to ask the database.
+   */
+  stages(): Promise<StagesResult>;
+  createSection(input: SectionInput): Promise<WriteResult>;
   createUnit(input: UnitInput): Promise<WriteResult>;
   archiveUnit(unitId: string, reason: string): Promise<WriteResult>;
   restoreUnit(unitId: string): Promise<WriteResult>;
@@ -145,6 +173,12 @@ export class UnconfiguredOrgRepository implements OrgRepository {
   }
   async chart(): Promise<ChartResult> {
     return { ok: false, reason: 'not_configured', messageKey: 'org.states.notConfigured' };
+  }
+  async stages(): Promise<StagesResult> {
+    return { ok: false, reason: 'not_configured', messageKey: 'org.states.notConfigured' };
+  }
+  async createSection(): Promise<WriteResult> {
+    return { ok: false, reason: 'not_configured', message: 'org.states.notConfigured' };
   }
   async createUnit(): Promise<WriteResult> {
     return NOT_CONFIGURED_WRITE;
@@ -341,6 +375,59 @@ export class SupabaseOrgRepository implements OrgRepository {
       return { ok: false, reason: 'forbidden', message: 'org.writes.forbidden' };
     }
     return { ok: false, reason: 'error', message: error.message };
+  }
+
+  async stages(): Promise<StagesResult> {
+    const db = getSupabaseClient(this.env);
+    const { data: sessionData } = await db.auth.getSession();
+    if (!sessionData.session) return { ok: false, reason: 'no_session', messageKey: 'org.states.noSession' };
+
+    const { data: org, error: orgError } = await getOrganizationInFlight(db, sessionData.session.user.id);
+    if (orgError) return { ok: false, reason: 'error', messageKey: 'org.states.error' };
+    if (!org) return { ok: true, stages: [] };
+
+    const { data, error } = await db
+      .from('scout_stages')
+      .select('id, code, name_ar, name_en, sort_order')
+      .eq('organization_id', org.id)
+      .order('sort_order');
+    if (error) return { ok: false, reason: 'error', messageKey: 'org.states.error' };
+
+    return {
+      ok: true,
+      stages: ((data ?? []) as Record<string, unknown>[]).map((row) => ({
+        id: String(row.id),
+        code: String(row.code),
+        nameAr: String(row.name_ar),
+        nameEn: String(row.name_en),
+        sortOrder: Number(row.sort_order ?? 0),
+      })),
+    };
+  }
+
+  createSection(input: SectionInput): Promise<WriteResult> {
+    return this.sectionWrite(input);
+  }
+
+  private async sectionWrite(input: SectionInput): Promise<WriteResult> {
+    const db = getSupabaseClient(this.env);
+    const { data: sessionData } = await db.auth.getSession();
+    if (!sessionData.session) return { ok: false, reason: 'not_configured', message: 'org.states.noSession' };
+    const { data: org, error: orgError } = await getOrganizationInFlight(db, sessionData.session.user.id);
+    if (orgError || !org) return { ok: false, reason: 'error', message: 'org.states.error' };
+
+    const { error } = await db.rpc('create_section', {
+      p_organization: org.id,
+      p_code: input.code,
+      p_name_ar: input.nameAr,
+      p_name_en: input.nameEn,
+    });
+    if (!error) return { ok: true };
+    if (error.code === '42501') return { ok: false, reason: 'forbidden', message: 'org.writes.forbidden' };
+    // 22023 carries the reason the database refused (a duplicate code, a code with a space in it): it is a message for
+    // the person filling the form, not a crash.
+    if (error.code === '22023') return { ok: false, reason: 'error', message: 'org.writes.invalid' };
+    return { ok: false, reason: 'error', message: 'org.writes.error' };
   }
 
   createUnit(input: UnitInput): Promise<WriteResult> {

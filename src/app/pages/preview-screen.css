@@ -1,0 +1,23 @@
+/* The development preview frame: a strip that says what is being looked at, then the screen itself. */
+.pv-page { min-height: 100vh; background: var(--as-bg, #f7f5ef); }
+.pv-strip {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px;
+  padding: 8px 14px; border-block-end: 1px solid var(--as-hairline);
+  background: var(--as-surface); font-size: 12px; color: var(--as-ink-2);
+  position: sticky; top: 0; z-index: 10;
+}
+.pv-strip svg { color: var(--as-ink-3); }
+.pv-strip__title { font-weight: 700; color: var(--as-ink); }
+.pv-strip__label { padding: 1px 8px; border-radius: 999px; background: var(--as-primary-soft); color: var(--as-primary); font-weight: 600; }
+.pv-strip__note { color: var(--as-ink-3); }
+.pv-strip__spacer { flex: 1 1 0; }
+.pv-strip__link { color: var(--as-primary); font-weight: 600; text-decoration: none; }
+.pv-strip__link:hover { text-decoration: underline; }
+.pv-frame { padding: 18px 16px 32px; }
+.pv-loading { margin: 0; padding: 24px; color: var(--as-ink-3); }
+.pv-list { padding: 24px 20px; }
+.pv-list__title { margin: 0 0 12px; font-size: 20px; }
+.pv-list ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.pv-list li { display: flex; align-items: baseline; gap: 10px; font-size: 14px; }
+.pv-list a { color: var(--as-primary); font-weight: 600; text-decoration: none; }
+.pv-list code { font-size: 11px; color: var(--as-ink-3); }
