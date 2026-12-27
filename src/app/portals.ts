@@ -53,6 +53,9 @@ export const PORTALS: Record<PortalId, Portal> = {
     // flat one, because the headings then lie about the shape of the list.
     nav: [
       { key: 'dashboard', path: '/admin', labelKey: 'nav.dashboard', icon: LayoutDashboard, screen: true, group: 'nav.group.oversight' },
+      // Reports carry no capability key on purpose: the truth is "any one of the five report areas", and the area
+      // screen reads `report_filters` (0160) to draw only the tabs the person holds.
+      { key: 'reports', path: '/admin/reports', labelKey: 'nav.reports', icon: FileBarChart, screen: true, group: 'nav.group.oversight' },
       { key: 'organization', path: '/admin/organization', labelKey: 'nav.organization', capability: 'organization', icon: Network, screen: true, group: 'nav.group.people' },
       { key: 'members', path: '/admin/members', labelKey: 'nav.members', capability: 'members', icon: Users, screen: true, group: 'nav.group.people' },
       // The consent register: a screen that shipped with no way in is a screen nobody has. The parent portal keeps its
@@ -79,9 +82,6 @@ export const PORTALS: Record<PortalId, Portal> = {
       // A conversation is not oversight: it is the channel people use to reach each other, and it reads as a
       // heading of its own rather than as a second «المتابعة» further down the list.
       { key: 'messages', path: '/admin/messages', labelKey: 'nav.messages', capability: 'messaging.view', icon: MessageSquare, screen: true, group: 'nav.group.communication' },
-      // Reports carry no capability key on purpose: the truth is "any one of the five report areas", and the area
-      // screen reads `report_filters` (0160) to draw only the tabs the person holds.
-      { key: 'reports', path: '/admin/reports', labelKey: 'nav.reports', icon: FileBarChart, screen: true, group: 'nav.group.oversight' },
       { key: 'inventory', path: '/admin/inventory', labelKey: 'nav.inventory', capability: 'inventory', icon: Package, screen: true, group: 'nav.group.stores' },
       // The library sits under the same area as the store, because the same person runs both, and the capability key
       // that opens it is the one the store already answers — no second key is added to `my_capabilities`.

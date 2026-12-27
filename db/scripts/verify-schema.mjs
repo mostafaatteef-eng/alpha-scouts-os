@@ -298,16 +298,16 @@ async function asUserAtAal(userId, aal, fn) {
 
 const adminAal1 = await asUserAtAal(admin, 'aal1', async () => (await q(
   `select app.mfa_required() as required, app.is_admin() as admin, app.has_permission('members.read') as members`))[0]);
-check('MFA: administrator is identified as privileged before assurance is raised', adminAal1.required === true);
-check('MFA: administrator AAL1 cannot use admin bypass or permissions', adminAal1.admin === false && adminAal1.members === false, JSON.stringify(adminAal1));
+check('MFA: no account is asked for an authenticator (owner decision, 0162)', adminAal1.required === false);
+check('MFA: an administrator AAL1 session holds admin authority and its permissions', adminAal1.admin === true && adminAal1.members === true, JSON.stringify(adminAal1));
 
 const adminAal2 = await asUserAtAal(admin, 'aal2', async () => (await q(
   `select app.is_admin() as admin, app.has_permission('members.read') as members`))[0]);
-check('MFA: administrator regains admin permissions only at AAL2', adminAal2.admin === true && adminAal2.members === true);
+check('MFA: administrator AAL2 still holds admin permissions', adminAal2.admin === true && adminAal2.members === true);
 
 const financeAal1 = await asUserAtAal(finance, 'aal1', async () => (await q(
   `select app.mfa_required() as required, app.has_permission('finance.view') as finance`))[0]);
-check('MFA: finance account is identified as privileged and denied at AAL1', financeAal1.required === true && financeAal1.finance === false, JSON.stringify(financeAal1));
+check('MFA: a finance account is not asked for an authenticator and keeps its permission at AAL1', financeAal1.required === false && financeAal1.finance === true, JSON.stringify(financeAal1));
 
 const financeAal2 = await asUserAtAal(finance, 'aal2', async () => (await q(
   `select app.has_permission('finance.view') as finance`))[0]);

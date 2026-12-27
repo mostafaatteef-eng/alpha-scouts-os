@@ -1003,8 +1003,8 @@ module's value. `0143` created a local session table with its own revocation, an
 existed.
 
 **What is true in the tree.** `0153` enforces a Supabase Auth AAL2 session for administrators and finance roles, and it
-is applied and verified on production: an `aal1` session of the administrator is granted 0 of its 94 permissions and
-`app.is_admin()` answers false, while `aal2` grants 94 of 94. The factor lives in `auth.mfa_factors` and the session
+is applied and verified on production: an `aal1` session of the administrator was granted 0 of the 85 permission codes its
+roles hold and `app.is_admin()` answered false, while `aal2` granted 85 of 85 (measured, `count(*) from public.my_permissions()`). The factor lives in `auth.mfa_factors` and the session
 in `auth.sessions`. Supabase Auth is therefore already the thing that decides who is signed in and at what assurance
 level.
 
@@ -1018,3 +1018,35 @@ setup key ever passing through a conversation. `0159` (the delivery's `0142`) re
 **Consequence accepted.** Session management is a thin client over Supabase Auth rather than a table of our own, so a
 session row's extra metadata is whatever Supabase records. The module's own proof of immediate effect is made on
 permissions, not on sessions: a withdrawn permission stops the next request on the same token, with no re-sign-in.
+
+## ADR MFA-1 — the authenticator requirement is removed at the owner's request (2026-12-27)
+
+**Decision.** The owner asked for both halves to go: the enrolled authenticator and the AAL2 condition `0153` added.
+`0162_mfa_enforcement_removed.sql` is the migration. `0153` stays applied and unedited; a new migration reverses
+enforcement, because an applied migration is history and history is not rewritten.
+
+**What changed in the schema.** `app.mfa_required()` now answers `false` and keeps its grants, so the three callers
+that ask it — the client's `rpc('mfa_required')` door in `src/app/RequireSession.tsx`, the capability fallback in
+`src/core/auth/supabase.ts`, and `0153`'s own gate inside `app.has_permission` — all switch off together and each can
+still ask the question. `public.mfa_required()` was left alone: it forwards. `app.is_admin()` lost its
+`and app.current_auth_level() = 'aal2'` conjunct. `app.has_permission()` was restored to its pre-`0153` body, taken
+from `0042_appointment_revocation.sql` (the last migration before `0153` that defines it), with `0153`'s widened
+`search_path` kept. The factor `cdf9b781-25c8-4e90-bd92-3530bdbc1563` was deleted from `auth.mfa_factors`.
+
+**Measured, on production (`stuqksfglmttcgidjbhs`), with the administrator's own claims:**
+
+| moment | assurance | permissions granted | `app.is_admin()` | `app.mfa_required()` |
+| --- | --- | --- | --- | --- |
+| before `0162` | `aal1` | 0 | false | true |
+| before `0162` | `aal2` | 85 | true | true |
+| after `0162` | `aal1` | 85 | true | false |
+
+After the apply, no function in `app` or `public` contains the string `aal2` (0 of them, checked over `pg_proc.prosrc`);
+`app.current_auth_level()` reads the claim and gates nothing. A password-only sign-in then opened `/admin`.
+
+**Cost accepted.** Administrator authority on this database is now a password and nothing else. A stolen or guessed
+administrator password is full read and write access to every record, including the audit trail, and nothing in the
+product will ask for a second factor. The owner was told this and chose it anyway.
+
+**Way back.** A new migration that restores the `aal2` condition and re-enrols a factor through `auth.mfa.enroll`.
+Nothing in `0162` needs reverting to do it; it is additive again.
