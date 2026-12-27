@@ -830,7 +830,8 @@
       "openCount": "Open tasks",
       "overdue": "Overdue tasks",
       "note": "Out of {{total}} tasks visible to the current account."
-    }
+    },
+    "printPdf": "Print / Save PDF"
   },
   "activation": {
     "eyebrow": "Identity and access",
