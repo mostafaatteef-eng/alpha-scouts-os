@@ -13,9 +13,9 @@ begin
         using errcode = '55000';
     end if;
 
-    if exists (select 1 from storage.buckets where id = 'member-documents-private') then
-      delete from storage.buckets where id = 'member-documents-private';
-    end if;
+    -- The bucket itself is never deleted here. Supabase refuses a direct delete from `storage.buckets` by design
+    -- (`storage.protect_delete`): a bucket that goes away takes its objects with it, and that is a decision for the
+    -- Storage API and a person, not for a migration. If the bucket is empty and unwanted, remove it there.
   end if;
 end $$;
 
