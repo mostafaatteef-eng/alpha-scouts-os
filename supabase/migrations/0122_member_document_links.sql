@@ -73,7 +73,7 @@ language sql
 stable
 security definer
 set search_path = pg_catalog, public, app
-as $
+as $fn$
   select app.is_admin()
     or exists (
       select 1
@@ -92,7 +92,7 @@ language sql
 stable
 security definer
 set search_path = pg_catalog, public, app
-as $
+as $fn$
   select app.is_admin()
     or exists (
       select 1
