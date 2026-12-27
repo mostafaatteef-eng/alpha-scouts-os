@@ -1,3 +1,18 @@
+## 2026-12-27 — Executive Dashboard Analytics PR #7 (CI run 52093740338)
+
+- GitHub Actions result: **SUCCESS**.
+- TypeScript, unit tests, database schema/integration verification and production bundle: **PASS**.
+- Unit tests: **385 passed across 50 files**.
+- Database/schema verification: **963 passed, 0 failed**.
+- New dashboard database assertions: organisation-scoped member/activity totals; capacity-scoped registrations; started-meeting attendance denominator including unrecorded rows; weekly stage/unit aggregates without member identity; task overdue counts excluding completed tasks.
+- Browser application E2E: **30 passed**.
+- Responsive layout E2E: **55 passed**, including Dashboard at 320px, 390px and 1440px. Five desktop overflow-menu checks were skipped by the existing test design.
+- A first responsive run exposed activity-axis labels extending beyond the dashboard card at 320px and 390px. Labels were shortened in the chart, and the subsequent responsive run passed at both widths.
+- The production Supabase database has **not** received migration 0096. The PR remains draft and is not merged/deployed. Production release is blocked until migration 0096 is applied and verified.
+
+CI: https://github.com/mostafaatteef-eng/alpha-scouts-os/actions/runs/52093740338
+PR: https://github.com/mostafaatteef-eng/alpha-scouts-os/pull/7
+
 # TEST_REPORT.md — ALPHA SCOUTS OS (ASOS)
 
 ## 2026-12-27 — M02 unit distribution (0094), run on the branch `m02-unit-distribution`
