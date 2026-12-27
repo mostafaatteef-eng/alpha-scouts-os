@@ -51,6 +51,9 @@ function requireEnv() {
   if (dbIdentity.includes(PRODUCTION_PROJECT_REF)) {
     throw new Error('Refusing to use a database connection that identifies the production project.');
   }
+  if (!dbIdentity.includes(projectRef)) {
+    throw new Error('The database connection does not identify the same staging project as SUPABASE_STAGING_URL.');
+  }
 }
 
 const stamp = randomBytes(6).toString('hex');
