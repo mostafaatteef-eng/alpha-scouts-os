@@ -22,6 +22,9 @@ import type {
  * session or one generic error. The client can therefore never ask the backend
  * whether a membership number exists.
  */
+const normalizeAssuranceLevel = (value: string | null | undefined): 'aal1' | 'aal2' | null =>
+  value === 'aal1' || value === 'aal2' ? value : null;
+
 export class SupabaseAuthProvider implements AuthProvider {
   readonly id = 'supabase' as const;
   readonly isConfigured = true;
@@ -102,8 +105,8 @@ export class SupabaseAuthProvider implements AuthProvider {
     if (assurance.error) throw assurance.error;
     if (factors.error) throw factors.error;
     return {
-      currentLevel: assurance.data.currentLevel ?? null,
-      nextLevel: assurance.data.nextLevel ?? null,
+      currentLevel: normalizeAssuranceLevel(assurance.data.currentLevel),
+      nextLevel: normalizeAssuranceLevel(assurance.data.nextLevel),
       factors: factors.data.all
         .filter((factor) => factor.factor_type === 'totp')
         .map((factor) => ({
@@ -133,8 +136,13 @@ export class SupabaseAuthProvider implements AuthProvider {
   }
 
   async verifyMfa(factorId: string, challengeId: string, code: string): Promise<AuthResult> {
-    const { data, error } = await this.client.auth.mfa.verify({ factorId, challengeId, code });
-    if (error || !data.session) {
+    const { error } = await this.client.auth.mfa.verify({ factorId, challengeId, code });
+    if (error) {
+      return { ok: false, reason: 'provider_error', messageKey: 'mfa.errors.invalidCode' };
+    }
+    // MFA verify updates the client's stored session; read it back to confirm the AAL2 token is now active.
+    const { data, error: sessionError } = await this.client.auth.getSession();
+    if (sessionError || !data.session) {
       return { ok: false, reason: 'provider_error', messageKey: 'mfa.errors.invalidCode' };
     }
     return {
