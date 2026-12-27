@@ -1,11 +1,11 @@
-# Capability update — 2026-12-27 (main e0c53b8; PR #26 under review)
+# Capability update — 2026-12-27 (main e0c53b8; PR #27 under review)
 
 | Capability | Verified state | Remaining gate |
 |---|---|---|
 | GitHub Pages | Current main e0c53b8 deployed; build, deployment and production smoke all passed | Run 52113898901 |
 | Staging role matrix | Seven identities, three synthetic members across two sectors; real TOTP flow added to script | Separate staging project + six GitHub environment secrets |
 | Production migration workflow | Main-only, preview-first, exact-commit preview run ID required before apply | Owner review and explicit approval |
-| Privileged MFA | PR #26 implements TOTP UI and AAL2 database enforcement | CI pass, merge, staging verification, reviewed production apply of 0153 |
+| Privileged MFA | PR #27 implements TOTP UI and AAL2 database enforcement | CI pass, merge, staging verification, reviewed production apply of 0153 |
 | Backup/restore | No successful rehearsal evidence | Create isolated backup and prove restore |
 | Audit log UI/export | Database audit foundation exists; no searchable screen | Implement scoped reader, filters, pagination and export |
 | Parent portal | Core routes exist; hosted authenticated E2E not verified | Staging guardian/parent tests |
