@@ -1,7 +1,7 @@
 # SECURITY.md — ALPHA SCOUTS OS (ASOS)
 
-**Stage:** 0 — policy and design only. Nothing is deployed, so nothing is exposed; no security control described here is implemented yet.
-**Version:** 0.1 — 2026-12-26
+**Stage:** implementation in progress — some controls are present in the repository and deployed application; hosted Supabase enforcement remains gated on reviewed migrations.
+**Version:** 0.2 — 2026-12-27
 
 This system holds personal data about **children** and their families. That sets the bar: the default posture is deny, the minimum data collected, and every access to sensitive data recorded.
 
@@ -45,7 +45,7 @@ Out of scope for v1: advanced persistent threats, physical security of the organ
 
 - Passwords hashed with **Argon2id** (memory-hard parameters reviewed at implementation time), never reversible, never logged.
 - Password policy: minimum length 10, block the top-1000 common passwords, no forced rotation (rotation causes weak passwords), forced reset on suspected compromise.
-- **MFA (TOTP)** mandatory for administration and finance roles; optional for leaders.
+- **MFA (TOTP)** is mandatory for administration and finance roles in the target policy. PR #26 implements the Supabase Auth enrollment/challenge flow and an AAL2 gate in the central database permission functions; this is not active on production until migration 0153 is reviewed and applied. Leaders remain optional.
 - Sessions: random 256-bit token, stored hashed, `HttpOnly; Secure; SameSite=Lax`, idle timeout 8 hours for members/parents and 30 minutes for privileged roles, absolute lifetime 30 days.
 - Login throttling with progressive delay; no user enumeration in error messages or timing.
 - Invitation links: single-use, hashed at rest, expire in 7 days, bound to the invited identifier.
