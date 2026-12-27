@@ -1,0 +1,37 @@
+/* The scout's own progression: the rank, what is missing, and the stage's badges. */
+.mg-page { display: flex; flex-direction: column; gap: 14px; max-width: 820px; margin-inline: auto; width: 100%; }
+.mg-eyebrow { margin: 0 0 6px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: var(--as-ink-3); }
+.mg-title { margin: 0; font-size: 26px; line-height: 34px; font-weight: 600; color: var(--as-gold-ink); }
+[data-theme="dark"] .mg-title { color: var(--as-gold); }
+.mg-sub { margin: 6px 0 0; font-size: 13px; color: var(--as-ink-2); }
+.mg-state { margin: 8px 0; font-size: 13px; color: var(--as-ink-3); }
+.mg-state--card { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; padding: 18px 16px; background: var(--as-surface); border: 1px solid var(--as-hairline); border-radius: 12px; }
+.mg-state--card h1 { margin: 0; font-size: 18px; }
+.mg-state__note { margin: 0; font-size: 13px; color: var(--as-ink-2); }
+
+.mg-card { background: var(--as-surface); border: 1px solid var(--as-hairline); border-radius: 12px; padding: 14px 16px; box-shadow: var(--as-elev-1); min-width: 0; }
+.mg-card__title { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; font-size: 14px; font-weight: 600; color: var(--as-ink); }
+.mg-card__title svg { color: var(--as-primary); }
+.mg-rank { margin: 0; font-size: 20px; font-weight: 600; color: var(--as-ink); }
+.mg-meta { margin: 4px 0 0; font-size: 12px; color: var(--as-ink-3); overflow-wrap: anywhere; }
+.mg-next { margin: 12px 0 6px; font-size: 13px; font-weight: 600; color: var(--as-ink); }
+.mg-sub2 { margin: 12px 0 6px; font-size: 12px; font-weight: 600; color: var(--as-ink-2); }
+.mg-reqs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.mg-req { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 10px; }
+.mg-req__label { font-size: 12px; color: var(--as-ink-2); }
+.mg-req__value { font-size: 12px; font-weight: 600; color: var(--as-ink); white-space: nowrap; }
+/* A flex row, so the fill starts at the writing direction's start edge — right in Arabic. */
+.mg-req__track { grid-column: 1 / -1; display: flex; max-width: 600px; height: 6px; border-radius: 999px; background: var(--as-surface-2); border: 1px solid var(--as-hairline); overflow: hidden; }
+.mg-req__fill { display: block; height: 100%; background: var(--as-primary); flex: 0 0 auto; }
+.mg-blockers { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.mg-blockers li { padding: 4px 10px; border-radius: 999px; background: var(--as-warn-soft, #fdf1d8); border: 1px solid var(--as-hairline); font-size: 11px; color: var(--as-ink); }
+.mg-ok { margin: 10px 0 0; font-size: 12px; font-weight: 600; color: var(--as-primary); }
+.mg-tracks { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.mg-tracks li { padding: 4px 10px; border-radius: 999px; background: var(--as-surface-2); border: 1px solid var(--as-hairline); font-size: 12px; color: var(--as-ink); }
+.mg-count { margin: 8px 0 0; font-size: 12px; color: var(--as-ink-2); }
+.mg-badges { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.mg-badge { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px; padding: 7px 10px; border: 1px solid var(--as-hairline); border-radius: 10px; background: var(--as-surface-2); min-width: 0; }
+.mg-badge.is-earned { border-color: var(--as-primary); background: var(--as-primary-soft); }
+.mg-badge__name { font-size: 13px; color: var(--as-ink); overflow-wrap: anywhere; }
+.mg-badge__page { font-size: 11px; color: var(--as-ink-3); white-space: nowrap; }
+.mg-note { display: flex; align-items: flex-start; gap: 6px; margin: 0; font-size: 11px; line-height: 18px; color: var(--as-ink-3); }

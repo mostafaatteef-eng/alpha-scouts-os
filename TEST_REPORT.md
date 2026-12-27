@@ -1370,3 +1370,35 @@ every destination stays, the bar scrolls, and the test proves the last item can 
 
 Unit suite after the change: **321 passed, 0 failed** (41 files), including the new `locale-keys.test.ts`.
 Database checks: **734 passed, 0 failed**.
+
+## 2026-12-27 — M05/M06 gate (merged tree)
+
+Run on the merged tree: `0080` and `0081` applied onto `M12` (`0078`/`0079`) and `0084` — 82 migrations.
+
+| Check | Result |
+|---|---|
+| `tsc --noEmit` | clean |
+| `vitest run` | **352 passed, 0 failed** — 46 files, one pass, 50s |
+| `node db/scripts/verify-schema.mjs` | **847 passed, 0 failed** (811 before this module: +36 checks on the curriculum and the capability keys) |
+| `vite build` + `postbuild-pages` + `check-bundle` | clean — 107 files scanned in `dist`, no privileged credential, no development preview |
+| `node db/scripts/seed.mjs` | all checks passed |
+| `check-whitespace` | 389 files clean |
+| `check-docs` | 68/68 |
+| `playwright test -c playwright.layout.config.ts` | **45 passed, 0 failed** across 320, 390 and 1440 |
+| Screenshots | `/leader/awards` and `/member/progress` at 320, 390 and 1440: `document.scrollWidth == clientWidth` at every width, no page errors, no element scrolls wider than its own box |
+| Progress bars in Arabic | measured in the browser at 320: on a 33% bar the fill leaves `gapRight = 1px`, `gapLeft = 170px`, so it starts at the right edge; guarded by `tests/unit/progress-direction.test.ts` |
+| A chip agrees with its bar | `openBlockers` recomputes the shortfall from the bar's own `have`/`need`; `tests/unit/programme.test.ts` and `tests/unit/progression-screen.test.tsx` (the eligible member shows no chip, the short one shows one) |
+| A counted phrase, in Arabic's own rules | `tests/unit/progression-counters.test.ts`: months and badges at 1, 2, 3, 5 and 11, steps, the zero form, and the chip text — «متبقي: شهران», «متبقي: 3 شارات», «متبقي: 11 شهرًا» |
+
+The bundle's own report for this module read 813 database checks, 340 tests in 45 files; those were its tree's numbers.
+This table is the merged tree's, which also carries `M12` and `0084`.
+
+## 2026-12-27 — 0085 gate (the door)
+
+| Check | Result |
+|---|---|
+| `node db/scripts/verify-schema.mjs` | **852 passed, 0 failed** |
+| The shell's own answer | `public.my_capabilities()` for an administrator returns all 24 keys by name — 19 areas, `progression`, `messaging.view/send/broadcast/read` — with no `applications` and every value a boolean |
+| No key in an unreachable function | every `my_capabilities*` function in the schema (5: `my_capabilities`, `my_capabilities_areas`, `my_capabilities_door_0085`, `my_capabilities_pre0082`, `my_capabilities_pre0084`) is called for real, and none answers a key the door lacks |
+| The defect, reproduced | applying `0001`–`0083` only and reading `public.my_capabilities()` gives 19 keys and zero messaging keys — the live answer; adding `0080`/`0081` gives 20 keys (plus `progression`) and still zero messaging keys |
+| `tsc --noEmit`, `vitest run`, build, bundle guard, seed, whitespace, `check-docs` | clean (see the numbers in `IMPLEMENTATION_STATUS.md`) |

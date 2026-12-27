@@ -307,6 +307,161 @@ safeguarding obligations. The verification asserts `prosecdef = false` for all f
 scope behaviourally for a leader, a guardian, a member and an administrator.
 **Reversal cost:** one migration; the behaviour is pinned by fourteen checks.
 
+### ADR-033 — Promotion is on the curriculum, and nothing else (2026-12-27)
+
+**Decision.** A scout moves up a rank when the curriculum's own three conditions are met: the duration in the current
+rank, the number of hobby badges the next rank's card states, and — where the stage's journey has them — the steps of
+the station. Attendance percentage, service hours, tests, projects and a leader's recommendation are **not** promotion
+conditions. The source has none of them (the extraction records ten such gaps explicitly), and the owner's instruction
+is that nothing is added on the organisation's behalf.
+
+**Why.** The curricula state a number of badges and a duration per rank and nothing else. Adding a percentage would
+make the product's rule stricter than the movement's rule, and the leader would be refusing a promotion the curriculum
+grants.
+
+**Reversal cost.** Low: the conditions are read in one function (`app.programme_state`, 0080). Attendance and hours are
+already computed (0060, 0062) and are shown as indicators on the leader's dashboard; making one a gate would be a
+migration and one line in the state function.
+
+### ADR-034 — A rank's badge count and step count belong to the rank being earned; the duration belongs to the rank being left
+
+**Decision.** `programme_ranks.badges_required` and `programme_ranks.steps_count` describe the rank being **earned**;
+`months_min`/`months_max` describe the time to spend **in** the rank before the next one is due.
+
+**Why.** The rovers' three ranks state 2, 3 and 4 badges and, separately, «9 شارات كدا أدنى خلال المرحلة». 2+3+4 = 9 is
+the source's own arithmetic, and it only works if each number is what the rank's card asks for. The same reading makes
+«المبتدئ 20 خطوة» the station's own requirement. The duration is the other way round: قبول has a duration and no
+badges, and a rank cannot be «earned» by spending time in itself.
+
+**Reversal cost.** Low: one comment and one function.
+
+### ADR-035 — The rover band is 17–26, and the 17th birthday moves a scout up
+
+**Decision.** الجوالة runs 17–26 as the curriculum states, superseding the 18–24 band the owner confirmed on
+2026-12-26 (BLOCKERS B-22). Because المتقدم is written 15–17 and الجوالة 17–26, the ladder stores المتقدم as 15–16, so
+the bands still tile with no gap and no overlap, and the printed card still reads 15–17 (derived: a stage's band runs
+from its own first age to the next stage's first age).
+
+**Why.** The owner's decision of 2026-12-27: «المنهج بيكسب على B-22». The tiling rule is what keeps one age from
+belonging to two stages; the printed number is what the curriculum says.
+
+**Reversal cost.** Low and reversible in one migration: two rows in `scout_stages` and one assertion in
+`verify-schema.mjs`.
+
+### ADR-036 — The girls' stages take the same four levels
+
+**Decision.** الزهرات = 1, المرشدات = 2, المرشدات المتقدمات = 3, الجوالات = 4 — same ages, same sixteen ranks, same 233
+badges. The stage names stay as they are. البراعم (4–6) keeps `programme_level = null`: the curriculum has no stage for
+that age.
+
+**Why.** The owner's answer: «نفس المراحل». The curricula that were extracted are the boys'; their stage content
+(unit name, slogan, colour, the leader's qualification) is written on the boys' rows only, because it is the source's
+own text, and the girls' rows take the structure and keep their names.
+
+**Reversal cost.** Low: four `UPDATE`s, and no member's rank depends on the stage's name.
+
+### ADR-037 — The 233 badges are loaded with the rows the extraction could not read, marked
+
+**Decision.** All 233 rows are loaded. `review_state` says what may be relied on: `verified` (210), `needs_visual_review`
+(18 — the eleven the extraction flagged, plus seven whose name came out with every word doubled), `incomplete` (5 — the
+extraction lost the name). `award_programme_badge` refuses anything that is not `verified`, so a scout cannot be
+credited with a badge whose condition nobody has read.
+
+**Why.** Dropping the 23 would have hidden the gap; loading them as if they were clean would have made an unread
+requirement look authoritative. The name and the requirement lines are kept twice — `name_source_ar` and
+`requirements.raw_items` hold the extraction's own text — and the mechanical clean-up (the PDF's lam-alef ligature, the
+doubled words) is recorded per row in `requirements.fixes`. A check in `verify-schema.mjs` fails if a requirement line
+ever carries the ligature artefact again.
+
+### ADR-038 — A progress bar fills from the writing direction's start edge
+
+**Decision.** The track is a flex row and the fill is a flex child sized by width; no rule names `left`, `right`,
+`float` or an absolute position.
+
+**Why.** A width on a block child filled from the left in Arabic — the bar said «1 من 3» and drew it backwards in the
+language the product is used in. A flex row's start edge follows `direction`, so the same rule is right in both
+languages. `tests/unit/progress-direction.test.ts` fails if either stylesheet goes back to naming a physical side.
+
+**Reversal cost.** None worth naming.
+
+### ADR-039 — A shortfall is computed from the bar's own numbers, and the content has a maximum width
+
+**Decision.** The chip that says what is missing is derived on the screen from the same `have` and `need` the bar is
+drawn from (`openBlockers`), and the server's own `missing` figure is not displayed. A database check keeps the two
+equal (`missing = need - have`), so neither can drift. The leader's page is capped at 1180px and the scout's at 820px,
+and a requirement's bar stops at 600px.
+
+**Why.** A screen showed «2 / 1» beside «ناقصك شهران»: the bar read one answer and the chip another. Deriving both from
+one pair of numbers makes that impossible, and the test fails if it comes back. On a 1440 screen the panel stretched the
+full width and the bars became hairlines across an empty card.
+
+**Reversal cost.** None: two numbers in one stylesheet and one function.
+
+### ADR-040 — one capability answer, and the wrapper stays the door
+**Status:** confirmed · 2026-12-27 (the owner's instruction)
+**Decision:** `app.my_capabilities()` is the only answer the shell reads. 0084 widens it with the messaging keys
+(`messaging.view`, `messaging.send`, `messaging.broadcast`, `messaging.read`), each computed by
+`app.can_use_messaging('<permission>')` — the gate's own expression, not a copy of it. The shell's second read
+(`src/app/shell-capabilities.ts`, which merged the messaging module's own answer into the map) is deleted, and
+`useCapabilities` merges nothing.
+**The subtlety that must not be undone:** 0082 left `app.my_capabilities()` as a **wrapper** over
+`app.my_capabilities_pre0082()` that subtracts the dead `applications` key. 0084 therefore replaces the **base**, not the
+wrapper. Replacing the wrapper would delete 0082's rule, and the next migration that appends a key would have to reinvent
+it — and would silently drop whatever it did not know about. The rule it stated was: **a new key goes into the base; the
+wrapper stays the door.**
+**Corrected on 2026-12-27 by ADR-041:** that rule is half right and unsafe as written. The base is where a key's
+*computation* belongs; the door is where its *visibility* is guaranteed. Whether the door reaches a given base depends on
+the order three migrations renamed it, and on the live database the shell's answer carried nineteen keys and no
+`messaging.*` at all — the pre-0084 answer. A key appended only to a base can be a key nobody reads. 0085 appends the
+messaging keys at the door.
+**Also in 0084:** `app.application_source` is dropped — the enum's only column lived on the table 0077 removed, and a
+type with no column is a name the schema still carries for a feature the product no longer has.
+**Why:** two functions answering "what may this person see" is how a menu entry and its screen drift apart. The owner's
+rule is one answer, read by the gate and by the navigation.
+**Verification:** `verify-schema.mjs` proves the messaging keys come from `my_capabilities` itself (not from the module's
+own function), that the module still answers for its own screens, that the door equals the preserved body minus
+`applications` plus the four messaging keys, and that the type is gone. After ADR-041 the same checks read
+`public.my_capabilities()` — the wrapper the shell actually calls.
+**Reversal cost:** one migration to move a key back out, plus the shell's merge call; the checks fail loudly if the
+wrapper is replaced instead of the base.
+
 ## ASOS-STR-001 — TEMS operational adoption (owner confirmed, 2026-12-26)
 
 The seven decisions SD-001–SD-007 in [the approved strategy](docs/TEMS_ADOPTION_STRATEGY.md) are binding. Reject direct code copying, academic grading as the primary model, duplicate engines and unverified expansion. Rationale: operational alignment, reduced duplication, safeguarding and maintainability. Reversal cost: roadmap and configuration changes may require redesign; change only by explicit owner approval. Detailed maturity and feature acceptance remain subject to evidence.
+
+### ADR-041 — A key the shell must read is appended at the door, not only at a base (2026-12-27)
+
+**Decision.** `app.my_capabilities()` is the door: the one function the shell reads, through the public wrapper. A key
+the menu depends on is appended **at the door**. 0085 renames the body the door answered with to
+`my_capabilities_door_0085` (renamed, never replaced, so nothing it holds is lost), rebuilds the door as that body minus
+`applications` plus the four `messaging.*` keys, and keeps the enum cleanup in a block that reports a surviving dependant
+instead of aborting the migration.
+
+**Why.** The live deployment's own catalog answers nineteen keys with no `messaging.*`. Reproduced here by applying
+`0001`–`0083` and reading `public.my_capabilities()`: nineteen keys, zero messaging keys; adding `0080`/`0081` to that
+state gives twenty keys (the nineteen plus `progression`) and still zero messaging keys. So the keys were appended to a
+base the door did not sit above — three migrations (0081, 0082, 0084) renamed parts of this function, and which base the
+door reaches depends on the order the renames ran in. A key appended only to a base is a key nobody reads.
+
+**Also corrected.** 0084 dropped `app.application_source` with a bare `drop type`. One surviving dependant aborts the
+whole migration, and with it the capability answer that shared the file. The cleanup moved to 0085, last, guarded.
+
+**Verification.** `verify-schema.mjs` reads `public.my_capabilities()` for a real administrator session and asserts the
+whole map by name — nineteen areas, `progression`, four messaging keys, no `applications`, every value a boolean. It then
+calls every `my_capabilities*` function in the schema (five of them) and fails if any answers a key the door does not,
+which is the check for this whole class of defect.
+
+**Reversal cost.** One migration. The door is one function; the preserved body keeps its own name and can be restored by
+renaming it back.
+
+### ADR-042 — One counted phrase, one neutral lead-in
+
+**Decision.** A shortfall is written as «متبقي: …» followed by a counted noun produced by one function
+(`countedUnit` in `src/core/programme`), which picks the locale's plural key. No screen writes the sentence itself.
+
+**Why.** The same fact reached the screen three ways — «ناقصتان شارتان» (adjective before noun), «ناقصك شهران», «ناقصة
+شارة واحدة» — one of them wrong. Arabic changes the noun with the number (شهر واحد، شهران، 3 أشهر، 11 شهرًا), so the
+forms belong in the locales and the screens must not compose them. A lead-in that agrees with nothing cannot disagree
+with the number that follows it.
+
+**Reversal cost.** One function and the locale keys it names.

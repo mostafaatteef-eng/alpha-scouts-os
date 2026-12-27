@@ -1416,3 +1416,48 @@ The owner chose: keep counter entry **and** open a public form. Built as instruc
   outside the card that holds it. **Honest status: neither is proven to catch the inventory defect.** They pass on the
   fixed CSS and on the reverted CSS alike, because the harness no longer reproduces the overflow with the current
   fixtures. The assertion is in place; the negative reproduction is not, and that is the next step, not a claim.
+
+## 2026-12-27 — M05/M06: the curriculum's stages, ranks, badges and journey
+
+- **Database.** `0080` loads the curriculum: the four stages' age ladder and content onto `scout_stages`, the sixteen
+  ranks with their durations, badge counts and journey steps, the rovers' three tracks, the 233 hobby badges with their
+  conditions and page references, the twelve badge rules, and `app.programme_state` — the one answer a screen reads to
+  say what a scout has and what the next rank still asks for. `0081` adds the scout's own read (`app.my_programme`) and
+  the `progression` area to `my_capabilities` (extending the function, not replacing it).
+- **Screens.** `/leader/awards` — the unit's roster with each member's rank and what is missing, the conditions as
+  numbers, and the three records that move a scout on. `/member/progress` — the scout's own rank, what is missing, and
+  the stage's badges in a section of their own, beside (not instead of) the four derived badges on the home page.
+- **Superseded.** The rover band 18–24 (BLOCKERS B-22) is now 17–26, as the curricula state; `verify-schema.mjs` asserts
+  the new band.
+- **Fixed before delivery.** The progress bars filled from the left in Arabic; the track is now a flex row, and a
+  test fails if a stylesheet names a physical side. The stage cards lost their source line — the references sit once
+  under the ladder instead of inside every card a leader reads.
+- **Fixed after the first review.** A requirement's chip now derives its shortfall from the bar's own numbers (a bar
+  reading «2 / 1» once sat beside «ناقصك شهران»), with a database check that `missing = need - have`; the leader's page
+  is capped at 1180px and the scout's at 820px, and a bar stops at 600px.
+- **Fixed after the second review.** The shortfall chip read «ناقصتان شارتان» on one screen and «ناقصك شهران» on the
+  other. It is now «متبقي: …» plus one counted phrase from `countedUnit`, with the six Arabic forms in the locales and
+  a test at 1, 2, 3, 5 and 11.
+- **Not touched.** The four derived badges (`app.my_badges`, 0065) are unchanged, and no attendance or service number is
+  read by any promotion rule.
+- **Merged (2026-12-27).** Applied onto the tree carrying `M12` (`0078`/`0079`) and `0084`: `0084` was reshaped to add
+  the messaging keys to whatever `my_capabilities` already answers, so `0081`'s `progression` key survives; the bundle's
+  own `ADR-040` became `ADR-041` because `ADR-040` here is the capability-wrapper decision. Merged gate: 847 database
+  checks, 352 unit tests in 46 files, layout suite 45/45 at 320, 390 and 1440.
+
+## 2026-12-27 — 0085: the capability keys are appended at the door
+
+- **What was wrong.** The shell reads one map, `public.my_capabilities()` → `app.my_capabilities()`. The messaging keys
+  had been appended to a base function; three migrations renamed parts of that chain, and on the live database the
+  door's answer was nineteen keys with no `messaging.*` at all — the pre-0084 answer, reproduced here by applying
+  `0001`–`0083` and reading the wrapper.
+- **Fix.** `0085` renames the body the door answered with to `my_capabilities_door_0085` and rebuilds the door as that
+  body minus `applications` plus the four `messaging.*` keys. Nothing is replaced, so no key any migration appended can
+  be dropped, and the keys arrive where the shell reads them.
+- **Also.** `0084`'s bare `drop type app.application_source` moved to `0085`, last and guarded: a cleanup statement that
+  meets one dependant used to abort the migration and take the capability answer with it.
+- **Checks.** The database gate now reads `public.my_capabilities()` itself, asserts the whole map by name (19 areas,
+  `progression`, 4 messaging keys, no `applications`, every value boolean), and calls every `my_capabilities*` function
+  in the schema — five — failing if any answers a key the door does not. 852 checks, 0 failed.
+- **Decision.** `ADR-041` records the rule: a key the shell must read is appended at the door, not only at a base.
+  `ADR-040`'s "a new key goes into the base" is corrected there.

@@ -122,7 +122,8 @@ export const router = createHashRouter([
       { path: 'leader/calendar', lazy: async () => ({ Component: (await import('./pages/Calendar')).Calendar }) },
       { path: 'leader/attendance', lazy: async () => ({ Component: (await import('./pages/MeetingRegister')).MeetingRegister }) },
       { path: 'leader/members', element: <PortalHome portal="leader" /> },
-      { path: 'leader/awards', element: <PortalHome portal="leader" /> },
+      { path: 'member/progress', lazy: async () => ({ Component: (await import('./pages/MemberProgress')).MemberProgress }) },
+      { path: 'leader/awards', lazy: async () => ({ Component: (await import('./pages/Progression')).Progression }) },
       // The scout's own portal: three screens over one server read (0065). There is no member id in the path or in
       // the call, so these screens cannot be pointed at somebody else.
       { path: 'member', lazy: async () => ({ Component: (await import('./pages/MemberHome')).MemberHome }) },

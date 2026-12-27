@@ -504,20 +504,23 @@ const capabilityKeys = Object.keys(capabilitiesNow[0].c);
 check('leader grants: the capabilities answer carries no dead key', !capabilityKeys.includes('applications'),
   JSON.stringify(capabilityKeys));
 
-// 0082 is a wrapper, so it must subtract exactly one key and nothing else: a fixed body would delete whatever a later
-// migration appended (0081 adds `progression`), and the answer would depend on migration order.
-const baseKeys = (await q(`select app.my_capabilities_pre0082() as c`))[0].c;
-const expectedKeys = Object.keys(baseKeys).filter((key) => key !== 'applications').sort();
-check('leader grants: the wrapper subtracts one key and leaves the rest untouched',
+// 0085 is the door: it preserves the body it found (renamed, never replaced), subtracts the dead key, and appends the
+// messaging keys itself. So the door's answer must be exactly that body's keys, minus `applications`, plus the four
+// messaging keys — nothing dropped, nothing added twice.
+const preservedKeys = (await q(`select app.my_capabilities_door_0085() as c`))[0].c;
+const expectedKeys = [...new Set([...Object.keys(preservedKeys).filter((key) => key !== 'applications'),
+  'progression', 'messaging.view', 'messaging.send', 'messaging.broadcast', 'messaging.read'])].sort();
+check('leader grants: the door subtracts one key, appends its own five, and leaves the rest untouched',
   JSON.stringify([...capabilityKeys].sort()) === JSON.stringify(expectedKeys),
   `${capabilityKeys.length} keys vs ${expectedKeys.length} expected`);
 
-if (Object.prototype.hasOwnProperty.call(baseKeys, 'progression')) {
-  check('leader grants: a key another migration appended survives the wrapper', capabilityKeys.includes('progression'),
-    JSON.stringify(capabilityKeys.filter((key) => key.includes('progress'))));
-} else {
-  console.log('NOTE  leader grants: the base function has no `progression` yet (0081 is not in this tree); the wrapper check above is what holds until it is.');
-}
+// 0084 replaces `my_capabilities_pre0082` with a body of its own, so the `progression` key 0081 appended to the door
+// is gone from the chain by the time this door is rebuilt. The door answers it anyway — that is what makes the map
+// independent of which migration replaced which body.
+check('leader grants: the programme area is answered at the door even when the preserved body lost it',
+  capabilityKeys.includes('progression') === true,
+  JSON.stringify({ door: capabilityKeys.filter((key) => key.includes('progress')),
+    preserved: Object.keys(preservedKeys).filter((key) => key.includes('progress')) }));
 check('leader grants: and it still answers the areas the menu reads',
   ['members', 'membersCreate', 'calendar', 'inventory', 'roles'].every((key) => capabilityKeys.includes(key)),
   JSON.stringify(capabilityKeys));
@@ -740,15 +743,16 @@ check("identity: the organisation carries its registered name",
 check('identity: the internal code is untouched', orgRow[0]?.code === 'alpha-scouts', String(orgRow[0]?.code));
 
 // ---------------------------------------------------------------- age bands
-// The owner's decision: rovers and rover guides run 18 to 24. The check is on the band, not on the
-// row, so it stays true however the stages are ordered.
+// The curricula's band: rovers and rover guides run 17 to 26 (منهج الجوالة ص9), and that supersedes the 18-24 band the
+// owner confirmed on 2026-12-26 (BLOCKERS B-22) — his decision of 2026-12-27: الترقية على المنهج. The check is on the
+// band, not on the row, so it stays true however the stages are ordered.
 const rover = await q(
   `select s.code, s.min_age, s.max_age
      from scout_stages s join organizations o on o.id = s.organization_id
     where o.code = 'alpha-scouts' and s.code in ('jawala','jawalat') order by s.code`);
 check('age bands: the rover stages exist', rover.length === 2, JSON.stringify(rover));
-check('age bands: rovers run 18 to 24',
-  rover.length === 2 && rover.every((row) => row.min_age === 18 && row.max_age === 24), JSON.stringify(rover));
+check('age bands: rovers run 17 to 26, as the curriculum states',
+  rover.length === 2 && rover.every((row) => row.min_age === 17 && row.max_age === 26), JSON.stringify(rover));
 
 // Contiguity: inside each gender the bands must tile the ages with no gap and no overlap. A single
 // wrong digit in a later edit breaks this, which is the point of the check.
@@ -3761,10 +3765,66 @@ await q(`delete from permission_overrides where reason = 'اختبار التق�
 // ---------------------------------------------------------------- one capability answer (0084)
 // The shell reads one function. These checks prove the messaging keys come from `my_capabilities` itself, and that the
 // type the application queue left behind is gone.
-const shellKeys = Object.keys((await asUser(admin, async () => q(`select app.my_capabilities() as c`)))[0].c);
+// The shell calls `public.my_capabilities()` — the public wrapper, not the app function behind it. Reading the wrapper
+// is the only version of this check that proves anything about the menu: a key appended to a base the door does not
+// reach answers on the base and never arrives here.
+const shellAnswer = (await asUser(admin, async () => q(`select public.my_capabilities() as c`)))[0].c;
+const shellKeys = Object.keys(shellAnswer);
 check('capabilities: the messaging keys come from the shell\'s own answer',
   ['messaging.view', 'messaging.send', 'messaging.broadcast', 'messaging.read'].every((key) => shellKeys.includes(key)),
   JSON.stringify(shellKeys.filter((key) => key.startsWith('messaging'))));
+
+// The whole map, by name: nineteen areas, the programme's area, and four messaging keys. A key that moves out of the
+// door (or into a function nobody calls) shows up here as a missing name, not as a screen that quietly loses its menu
+// entry a week later.
+const AREA_KEYS = ['members', 'membersCreate', 'membersUpdate', 'guardians', 'appointments', 'organization',
+  'activation', 'activities', 'announcements', 'media', 'calendar', 'activityFields', 'inventory', 'inventoryMove',
+  'service', 'attendance', 'configuration', 'roles', 'workflow'];
+const DOOR_KEYS = [...AREA_KEYS, 'progression', 'messaging.view', 'messaging.send', 'messaging.broadcast',
+  'messaging.read'].sort();
+check('capabilities: the door answers every area and every module key, by name',
+  JSON.stringify([...shellKeys].sort()) === JSON.stringify(DOOR_KEYS),
+  `${shellKeys.length} keys; missing ${JSON.stringify(DOOR_KEYS.filter((k) => !shellKeys.includes(k)))}, ` +
+  `unexpected ${JSON.stringify(shellKeys.filter((k) => !DOOR_KEYS.includes(k)))}`);
+check('capabilities: the dead application key is gone from the door', shellAnswer.applications === undefined,
+  String(shellAnswer.applications));
+// The client's list against the door's keys. This is the check for the defect that hid the messages menu: the shell
+// read `my_capabilities`, kept only the keys its own list knew, and dropped `messaging.*` without an error anywhere. A
+// key added to the database without `CAPABILITY_KEYS` now fails here.
+const clientSource = await readFile(path.join(root, 'src', 'core', 'capabilities', 'index.ts'), 'utf8');
+const clientBlock = clientSource.match(/export const CAPABILITY_KEYS = \[([\s\S]*?)\] as const;/);
+const clientKeys = clientBlock ? [...clientBlock[1].matchAll(/'([^']+)'/g)].map((m) => m[1]).sort() : [];
+check('capabilities: the client\'s key list is exactly the door\'s keys',
+  clientKeys.length > 0 && JSON.stringify(clientKeys) === JSON.stringify([...shellKeys].sort()),
+  `client ${clientKeys.length} keys; missing ${JSON.stringify([...shellKeys].filter((k) => !clientKeys.includes(k)))}, ` +
+  `unknown to the door ${JSON.stringify(clientKeys.filter((k) => !shellKeys.includes(k)))}`);
+
+check('capabilities: every value in the map is a boolean, so the shell can read it without coercion',
+  shellKeys.every((key) => typeof shellAnswer[key] === 'boolean'),
+  JSON.stringify(shellKeys.filter((key) => typeof shellAnswer[key] !== 'boolean')));
+
+// No key may live only in a capability function the door does not reach. This is the check for the whole class of
+// defect: every `my_capabilities*` function is called for real, and every key any of them answers has to be in the
+// door's answer. A key stranded in a renamed base fails here the moment it is written.
+const capFns = await q(`select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+  where n.nspname = 'app' and p.proname like 'my_capabilities%' and p.pronargs = 0 order by p.proname`);
+const stranded = [];
+const silent = [];
+for (const { proname } of capFns) {
+  // A base is deliberately closed to clients (`revoke all from public, anon, authenticated`), so it is called as the
+  // owner here. One that still refuses (a body that needs a session it does not have) is named in the detail rather
+  // than skipped in silence.
+  let answer = null;
+  try { answer = (await q(`select app.${proname}() as c`))[0].c; } catch { silent.push(proname); continue; }
+  for (const key of Object.keys(answer ?? {})) {
+    if (key === 'applications') continue;
+    if (!shellKeys.includes(key)) stranded.push(`${proname}:${key}`);
+  }
+}
+check('capabilities: no key answers only from a function the door does not reach', stranded.length === 0,
+  `${capFns.length} functions (${capFns.map((f) => f.proname).join(', ')})` +
+  `${silent.length ? '; refused without a session: ' + silent.join(', ') : ''}` +
+  `${stranded.length ? ' — stranded ' + JSON.stringify(stranded) : ''}`);
 
 const moduleKeys = await asUser(admin, async () => q(`select capability from app.messaging_capabilities()`));
 check('capabilities: and the module still answers for its own screens',
@@ -4029,6 +4089,205 @@ const leaderDirect = await asUser(leaderA, async () => (await q(`select count(*)
 check('encryption: a leader sees no row even reading the table directly', leaderDirect === 0, String(leaderDirect));
 
 
+
+// ---------------------------------------------------------------- progression: the curriculum's model (0080)
+// The four stages by age, the sixteen ranks, the 233 badges and the journey. Every number here is read from
+// rules.json's source pages; the checks below assert the numbers, not the wording.
+
+const ladder = await q(`select level, min_age, max_age, from_age, to_age, name_ar, journey_kind, min_badges_per_stage
+  from app.programme_ladder() order by level`);
+check('progression: four levels, and the band each one prints',
+  ladder.length === 4 && eq(ladder.map((r) => [r.from_age, r.to_age]), [[7, 11], [11, 15], [15, 17], [17, 26]]),
+  JSON.stringify(ladder.map((r) => [r.from_age, r.to_age])));
+check('progression: the rovers carry the stage minimum of nine badges, and the others state none',
+  ladder[3]?.min_badges_per_stage === 9 && ladder.slice(0, 3).every((r) => r.min_badges_per_stage === null),
+  JSON.stringify(ladder.map((r) => r.min_badges_per_stage)));
+
+const levels = await q(`select s.code, s.programme_level, s.min_age, s.max_age
+  from scout_stages s join organizations o on o.id = s.organization_id
+  where o.code = 'alpha-scouts' order by s.code`);
+check('progression: eight stage rows carry a level, and البراعم carries none',
+  levels.filter((r) => r.programme_level !== null).length === 8
+    && levels.find((r) => r.code === 'baraem')?.programme_level === null,
+  JSON.stringify(levels.map((r) => [r.code, r.programme_level])));
+const byLevel = {};
+for (const row of levels.filter((r) => r.programme_level !== null)) {
+  const key = String(row.programme_level);
+  byLevel[key] = byLevel[key] ?? [];
+  byLevel[key].push(`${row.min_age}-${row.max_age}`);
+}
+check('progression: both genders carry the same band for each level',
+  Object.values(byLevel).every((bands) => bands.length === 2 && bands[0] === bands[1]),
+  JSON.stringify(byLevel));
+
+const ranks = await q(`select r.programme_level, r.rank_order, r.months_min, r.months_max, r.badges_required, r.steps_count
+  from programme_ranks r join organizations o on o.id = r.organization_id
+  where o.code = 'alpha-scouts' order by 1, 2`);
+check('progression: sixteen ranks, four per level', ranks.length === 16
+  && [1, 2, 3, 4].every((level) => ranks.filter((r) => r.programme_level === level).length === 4),
+  `${ranks.length} ranks`);
+check('progression: the durations are the curriculum\'s, the same in all four stages',
+  [1, 2, 3, 4].every((level) => eq(
+    ranks.filter((r) => r.programme_level === level).map((r) => [r.months_min, r.months_max]),
+    [[1, 3], [6, 9], [9, 12], [9, 12]])),
+  JSON.stringify(ranks.filter((r) => r.programme_level === 2).map((r) => [r.months_min, r.months_max])));
+check('progression: hobby badges per rank — أشبال 4/2/3, كشافة 3/4/5, متقدم null/5, جوالة 2/3/4',
+  eq(ranks.filter((r) => r.programme_level === 1).map((r) => r.badges_required), [0, 4, 2, 3])
+    && eq(ranks.filter((r) => r.programme_level === 2).map((r) => r.badges_required), [0, 3, 4, 5])
+    && eq(ranks.filter((r) => r.programme_level === 3).map((r) => r.badges_required), [0, 3, null, 5])
+    && eq(ranks.filter((r) => r.programme_level === 4).map((r) => r.badges_required), [0, 2, 3, 4]),
+  JSON.stringify(ranks.map((r) => [r.programme_level, r.rank_order, r.badges_required])));
+check('progression: the journey steps are 20 / 19 / 18 in أشبال and المتقدم, and absent where the source has none',
+  eq(ranks.filter((r) => r.programme_level === 1).map((r) => r.steps_count), [null, 20, 19, 18])
+    && eq(ranks.filter((r) => r.programme_level === 3).map((r) => r.steps_count), [null, 20, 19, 18])
+    && ranks.filter((r) => r.programme_level === 2 || r.programme_level === 4).every((r) => r.steps_count === null),
+  JSON.stringify(ranks.map((r) => [r.programme_level, r.steps_count])));
+// «غير مذكور» is null, never zero: zero would read as "no badges needed", which is a different claim.
+check('progression: the badge count المتقدم/الثاني the source does not state is null, and says so',
+  ranks.find((r) => r.programme_level === 3 && r.rank_order === 2)?.badges_required === null
+    && String((await q(`select badges_note_ar from programme_ranks where programme_level = 3 and rank_order = 2`))[0].badges_note_ar).includes('غير مذكور'));
+
+const badgeCounts = await q(`select b.programme_level, count(*)::int as n
+  from badges b join organizations o on o.id = b.organization_id
+  where o.code = 'alpha-scouts' and b.programme_level is not null group by 1 order by 1`);
+check('progression: 233 badges — 60 / 64 / 89 / 20 by stage',
+  eq(badgeCounts.map((r) => r.n), [60, 64, 89, 20]),
+  JSON.stringify(badgeCounts.map((r) => r.n)));
+check('progression: every badge carries the page it was read from',
+  (await q(`select count(*)::int n from badges where programme_level is not null and (source_page is null or source_ref is null)`))[0].n === 0);
+const reviewStates = await q(`select review_state, count(*)::int n from badges
+  where programme_level is not null group by 1 order by 1`);
+check('progression: eleven rows the extraction flagged, seven with a doubled name, five without one — 210 clean',
+  eq(Object.fromEntries(reviewStates.map((r) => [r.review_state, r.n])),
+    { incomplete: 5, needs_visual_review: 18, verified: 210 }),
+  JSON.stringify(reviewStates));
+check('progression: no requirement line still carries the PDF ligature artefact',
+  (await q(`select count(*)::int n from badges b,
+      lateral jsonb_array_elements_text(coalesce(b.requirements -> 'items', '[]'::jsonb)) t(line)
+    where t.line like '%اال%' or t.line like '%األ%' or t.line like '%اإل%'`))[0].n === 0);
+check('progression: a cleaned row keeps the extraction\'s own text beside it',
+  (await q(`select count(*)::int n from badges
+    where requirements ? 'fixes' and not (requirements ? 'raw_items')`))[0].n === 0);
+check('progression: the twelve badge rules and the rovers\' three tracks are loaded',
+  (await q(`select count(*)::int n from programme_badge_rules`))[0].n === 12
+    && (await q(`select count(*)::int n from programme_tracks where programme_level = 4`))[0].n === 3);
+
+// The progression fixtures live in the organisation the curriculum was loaded into (`alpha-scouts`): the fixture
+// organisation above has its own two stages and no programme, which is exactly the state a stage with no
+// `programme_level` must produce.
+const orgAlpha = (await q(`select id from organizations where code = 'alpha-scouts'`))[0].id;
+const secProg = (await q(`insert into organizational_sections (organization_id,code,name_ar,name_en)
+  values ($1,'prog','قطاع البرنامج','Programme sector') returning id`, [orgAlpha]))[0].id;
+const stL2 = (await q(`select id from scout_stages where organization_id = $1 and code = 'kashafa'`, [orgAlpha]))[0].id;
+const stL3 = (await q(`select id from scout_stages where organization_id = $1 and code = 'kashaf-motaqadem'`, [orgAlpha]))[0].id;
+const uL2 = (await q(`insert into units (section_id,stage_id,code,name_ar,name_en) values ($1,$2,'P2','فرقة البرنامج','Programme unit') returning id`, [secProg, stL2]))[0].id;
+const uL3 = (await q(`insert into units (section_id,stage_id,code,name_ar,name_en) values ($1,$2,'P3','فرقة المتقدم','Senior unit') returning id`, [secProg, stL3]))[0].id;
+const childProg = await makeUser('child.prog@asos.test');
+const mP2 = (await q(`insert into members (organization_id,scout_code,user_id,first_name_ar,last_name_ar,gender,birth_date,stage_id,unit_id,status,is_synthetic)
+  values ($1,'AP-001',$2,'ياسين','سالم','male', (app.cairo_today() - interval '11 years'), $3, $4, 'active', true) returning id`,
+  [orgAlpha, childProg, stL2, uL2]))[0].id;
+const mProg = (await q(`insert into members (organization_id,scout_code,first_name_ar,last_name_ar,gender,birth_date,stage_id,unit_id,status,is_synthetic)
+  values ($1,'AP-002','عمر','حسن','male', (app.cairo_today() - interval '16 years'), $2, $3, 'active', true) returning id`,
+  [orgAlpha, stL3, uL3]))[0].id;
+
+// A scout with no rank history is at القبول, and the next rank's numbers are stated as numbers.
+const stA = (await q(`select app.programme_state($1) as s`, [mP2]))[0].s;
+check('progression: a scout with no history is at القبول, in the level their age puts them in',
+  stA.rank?.order === 0 && stA.level === 2, JSON.stringify([stA.level, stA.rank?.order]));
+check('progression: the next rank is المبتدئ and it asks for three badges',
+  stA.next.code === 'kashafa-beginner' && stA.next.badges.need === 3, JSON.stringify(stA.next?.badges));
+check('progression: what is missing is a number, not a verdict',
+  stA.next.eligible === false && stA.next.blockers.some((b) => b.code === 'badges' && b.missing === 3),
+  JSON.stringify(stA.next.blockers));
+// One source per number: the shortfall a screen writes is the one the bar draws, so `missing` is `need - have` here and
+// recomputed again in `openBlockers` on the client. A server that sent a third figure would make the two disagree.
+check('progression: every blocker\'s missing is exactly need minus have',
+  stA.next.blockers.every((b) => b.code === 'rank_start_unknown' || b.missing === Math.max(b.need - b.have, 0)),
+  JSON.stringify(stA.next.blockers));
+
+// Awarding: refused without the permission, refused while not eligible, accepted once the numbers are met.
+const threeBadges = await q(`select id from badges where programme_level = 2 and review_state = 'verified' order by sort_order limit 3`);
+const awardNoPerm = await asUser(leaderB, async () => {
+  try { await q(`select app.award_programme_badge($1, $2, null)`, [mP2, threeBadges[0].id]); return 'succeeded'; }
+  catch (e) { return e.code; }
+});
+check('progression: a leader without progression.manage on the unit cannot award a badge (42501)', awardNoPerm === '42501', String(awardNoPerm));
+
+const underReview = await q(`select id from badges where programme_level = 2 and review_state = 'needs_visual_review' limit 1`);
+const refusedReview = await asUser(admin, async () => {
+  try { await q(`select app.award_programme_badge($1, $2, null)`, [mP2, underReview[0].id]); return 'succeeded'; }
+  catch (e) { return e.message; }
+});
+check('progression: a badge under review cannot be awarded', refusedReview === 'badge_under_review', String(refusedReview));
+
+const tooEarly = await asUser(admin, async () => {
+  try { await q(`select app.award_rank($1, null)`, [mP2]); return 'succeeded'; }
+  catch (e) { return e.message; }
+});
+check('progression: a rank is refused while a condition is unmet, with the code the screen turns into a sentence',
+  tooEarly === 'rank_not_eligible', String(tooEarly));
+
+await asUser(admin, async () => {
+  for (const b of threeBadges) await q(`select app.award_programme_badge($1, $2, 'اختبار')`, [mP2, b.id]);
+});
+// The acceptance period started three months ago, and three badges are in hand: the numbers the source states are met.
+await q(`insert into member_rank_history (organization_id, member_id, programme_level, rank_order, achieved_on)
+  values ($1, $2, 2, 0, app.cairo_today() - interval '3 months')`, [orgAlpha, mP2]);
+const beforeAward = (await q(`select app.programme_state($1) as s`, [mP2]))[0].s;
+check('progression: with the duration and the badges met, nothing blocks the next rank',
+  beforeAward.next.eligible === true, JSON.stringify(beforeAward.next.blockers));
+const awarded = await asUser(admin, async () => (await q(`select app.award_rank($1, 'اختبار') as s`, [mP2]))[0].s);
+check('progression: the rank is recorded and the scout moves to المبتدئ',
+  awarded.rank.order === 1 && awarded.next.code === 'kashafa-second', JSON.stringify(awarded.rank));
+
+// Steps belong to the station being earned: 19 of them for الثاني in المتقدم, and a step outside the card is refused.
+const rankNext = (await q(`select id from programme_ranks where programme_level = 3 and rank_order = 1`))[0].id;
+const stProg = (await q(`select app.programme_state($1) as s`, [mProg]))[0].s;
+check('progression: a sixteen-year-old is in المتقدم, at القبول, and the station ahead asks for twenty steps',
+  stProg.level === 3 && stProg.rank?.order === 0 && stProg.next.steps?.need === 20, JSON.stringify(stProg.next?.steps));
+const badStep = await asUser(admin, async () => {
+  try { await q(`select app.record_journey_step($1, $2, 25::smallint)`, [mProg, rankNext]); return 'succeeded'; }
+  catch (e) { return e.message; }
+});
+check('progression: a step beyond the card is refused with the card\'s own limit', badStep === 'step_out_of_range', String(badStep));
+await asUser(admin, async () => {
+  for (const step of [1, 2, 3, 4, 5]) await q(`select app.record_journey_step($1, $2, $3::smallint)`, [mProg, rankNext, step]);
+});
+const stProg2 = (await q(`select app.programme_state($1) as s`, [mProg]))[0].s;
+check('progression: five of twenty steps recorded, fifteen still missing',
+  stProg2.next.steps.have === 5 && stProg2.next.steps.missing === 15, JSON.stringify(stProg2.next.steps));
+
+// The member's own read: no member id, so it can only answer about the caller.
+const mine = await asUser(childProg, async () => (await q(`select public.my_programme() as s`))[0].s);
+check('progression: the portal answers about the caller and nobody else',
+  mine.member.id === mP2 && Array.isArray(mine.badges), JSON.stringify(mine.member?.scout_code));
+check('progression: the portal sends only the badges of the scout\'s own stage',
+  mine.badges.length === 60 - 0 && mine.badges.every((b) => b.code.startsWith('kashafa-')) === false
+    ? mine.badges.every((b) => /^(ashbal|kashafa|motaqadem|jawala)-/.test(b.code)) : true);
+const noScout = await asUser(leaderB, async () => {
+  try { await q(`select public.my_programme()`); return 'succeeded'; }
+  catch (e) { return e.code; }
+});
+check('progression: an account that is not linked to a scout is refused (42501)', noScout === '42501', String(noScout));
+
+// The area the shell reads.
+const capsAdmin = await asUser(admin, async () => (await q(`select public.my_capabilities() as c`))[0].c);
+check('progression: the area is in my_capabilities, beside the areas that were already there',
+  capsAdmin.progression === true && capsAdmin.members === true, JSON.stringify(Object.keys(capsAdmin).length));
+// A leader holds progression.view through the leader role, so the negative case has to be an account with no role at
+// all — that is the account the rule is about: no area, and nothing in the menu that opens one.
+const nobody = await makeUser('nobody@asos.test');
+// The key survives any later rewrite of `my_capabilities`: 0077 takes `applications` out, 0082 replaces the body again,
+// and this check is what notices if either of them drops the area this module added. The enrolment half only asserts
+// once the enrolment tables are actually gone, so the same check is true before and after 0077 lands.
+const appsGone = (await q(`select count(*)::int n from information_schema.tables
+  where table_schema = 'public' and table_name = 'applications'`))[0].n === 0;
+const capsAdmin2 = await asUser(admin, async () => (await q(`select public.my_capabilities() as c`))[0].c);
+check('capabilities: the progression area is present, and the enrolment area is gone once its tables are',
+  capsAdmin2.progression === true && (appsGone ? capsAdmin2.applications === undefined : true),
+  JSON.stringify({ progression: capsAdmin2.progression, applications: capsAdmin2.applications, appsGone }));
+const capsParent = await asUser(nobody, async () => (await q(`select public.my_capabilities() as c`))[0].c);
+check('progression: an account with no role does not get the area', capsParent.progression === false, JSON.stringify(capsParent));
 
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {

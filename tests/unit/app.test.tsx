@@ -41,9 +41,12 @@ describe('application shell and portal routes', () => {
     const register = screen.getAllByRole('link', { name: /تحضير الاجتماع/ });
     expect(register.length).toBeGreaterThan(0);
     for (const link of register) expect(link).toHaveAttribute('href', '/leader/attendance');
-    // The two leader screens that are not built yet stay out of the menu until they are.
+    // The progression screen exists now (0080/0081), so its entry is in the menu and points at it.
+    const awards = screen.getAllByRole('link', { name: /الشارات والترقيات/ });
+    expect(awards.length).toBeGreaterThan(0);
+    for (const link of awards) expect(link).toHaveAttribute('href', '/leader/awards');
+    // The one leader screen that is not built yet stays out of the menu until it is.
     expect(screen.queryAllByRole('link', { name: /أعضاء الفرقة/ })).toHaveLength(0);
-    expect(screen.queryAllByRole('link', { name: /الشارات والترقيات/ })).toHaveLength(0);
   });
 
   it('lists exactly the admin screens that exist, and nothing else', () => {

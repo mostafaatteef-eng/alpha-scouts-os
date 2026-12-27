@@ -129,3 +129,42 @@ describe('what the interface offers', () => {
     }
   });
 });
+
+describe('the answer the shell reads', () => {
+  // The defect this covers: the loader built its answer from its own key list, so a key the database answered and the
+  // list did not know was dropped in silence — the menu entry it opened disappeared with no error anywhere. The gate
+  // compares the two lists; this proves the loader itself keeps what it is given.
+  it('keeps every boolean the database answers, including a key the list does not know', async () => {
+    const { setSupabaseClient, resetSupabaseClient } = await import('../../src/core/supabase/client');
+    const { SupabaseCapabilityRepository } = await import('../../src/core/capabilities');
+    const fake = {
+      auth: { getSession: async () => ({ data: { session: { access_token: 'token' } }, error: null }) },
+      rpc: async () => ({
+        data: { members: true, 'messaging.view': true, 'messaging.send': false, 'area.from.the.future': true },
+        error: null,
+      }),
+    };
+    setSupabaseClient(fake as never);
+    try {
+      const repository = new SupabaseCapabilityRepository({ VITE_SUPABASE_URL: 'https://x.test', VITE_SUPABASE_ANON_KEY: 'k' } as never);
+      const answer = (await repository.load()) as Record<string, boolean>;
+      expect(answer.members).toBe(true);
+      expect(answer['messaging.view']).toBe(true);
+      expect(answer['messaging.send']).toBe(false);
+      expect(answer['area.from.the.future']).toBe(true);
+      // A known key the answer omits is false, never undefined: the menu reads a boolean.
+      expect(answer.roles).toBe(false);
+    } finally {
+      resetSupabaseClient();
+    }
+  });
+
+  it('lists every key the door answers, so no area can be hidden by a stale list', async () => {
+    const { CAPABILITY_KEYS } = await import('../../src/core/capabilities');
+    expect([...CAPABILITY_KEYS].sort()).toEqual([...Object.keys(NO_CAPABILITIES)].sort());
+    for (const key of ['messaging.view', 'messaging.send', 'messaging.broadcast', 'messaging.read', 'progression']) {
+      expect(CAPABILITY_KEYS).toContain(key);
+      expect(NO_CAPABILITIES[key as keyof Capabilities]).toBe(false);
+    }
+  });
+});

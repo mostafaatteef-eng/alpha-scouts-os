@@ -45,7 +45,8 @@
     "inventoryMove": "حركة مخزن",
     "inventoryLow": "تحت الحد الأدنى",
     "calendar": "التقويم",
-    "messages": "الرسائل"
+    "messages": "الرسائل",
+    "myProgressRanks": "ترقياتي وشاراتي"
   },
   "page": {
     "title": "لوحة المتابعة",
@@ -2499,6 +2500,167 @@
       "conversation_not_found": "المحادثة مش موجودة.",
       "not_configured": "الاتصال بقاعدة البيانات مش مضبوط.",
       "no_session": "لازم تسجل دخول الأول."
+    }
+  },
+  "progression": {
+    "eyebrow": "البرنامج",
+    "title": "الترقي والشارات",
+    "subtitle": "المراحل والمراتب من المناهج الرسمية: الترقية على المنهج وحده — المدة والشارات والخطوات.",
+    "ladder": {
+      "title": "المراحل الأربع",
+      "colour": "اللون: {{colour}}",
+      "minBadges_zero": "بدون حد أدنى للشارات",
+      "minBadges_one": "شارة واحدة كحد أدنى",
+      "minBadges_two": "شارتان كحد أدنى",
+      "minBadges_few": "{{count}} شارات كحد أدنى",
+      "minBadges_many": "{{count}} شارة كحد أدنى",
+      "minBadges_other": "{{count}} شارة كحد أدنى",
+      "minBadges": "{{count}} شارة كحد أدنى",
+      "refs": "المراجع: {{refs}}"
+    },
+    "journey": {
+      "stations": "رحلة بثلاث محطات، كل محطة بعدد خطواتها",
+      "progress_card": "بطاقة تقدم لكل مرتبة، من غير عدد خطوات",
+      "tracks": "ثلاثة مسارات، كل مسار يعادل مرتبة"
+    },
+    "units": {
+      "label": "الفرقة"
+    },
+    "roster": {
+      "title": "أعضاء الفرقة",
+      "empty": "مفيش أعضاء في الفرقة دي",
+      "ready": "مستوفٍ",
+      "notReady": "مش مستوفٍ",
+      "top": "أعلى مرتبة",
+      "count_zero": "مفيش أعضاء",
+      "count_one": "عضو واحد",
+      "count_two": "عضوان",
+      "count_few": "{{count}} أعضاء",
+      "count_many": "{{count}} عضوًا",
+      "count_other": "{{count}} عضو",
+      "count": "{{count}} عضو"
+    },
+    "states": {
+      "loading": "جارٍ التحميل…",
+      "notConfigured": "النسخة دي مش متصلة بقاعدة البيانات",
+      "noSession": "الجلسة انتهت",
+      "forbidden": "مش مسموح لك تشوف الترقي",
+      "failed": "التحميل مارجعش",
+      "explain": "لو المشكلة استمرت، كلّم قائد الفرقة.",
+      "retry": "حاول تاني"
+    },
+    "rank": {
+      "current": "المرتبة الحالية",
+      "none": "من غير مرتبة",
+      "startFromRecord": "تاريخ الالتحاق غير مسجّل، فالمدة محسوبة من تاريخ إنشاء السجل.",
+      "monthsCount_zero": "أقل من شهر",
+      "monthsCount_one": "شهر واحد",
+      "monthsCount_two": "شهران",
+      "monthsCount_few": "{{count}} أشهر",
+      "monthsCount_many": "{{count}} شهرًا",
+      "monthsCount_other": "{{count}} شهر",
+      "monthsCount": "{{count}} شهر"
+    },
+    "panel": {
+      "title": "ملف الترقي",
+      "age": "{{age}} سنة",
+      "noProgramme": "مفيش برنامج للمرحلة دي. البراعم خارج المناهج، فمفيش مراتب ولا شارات."
+    },
+    "next": {
+      "title": "المطلوب للمرتبة التالية: {{rank}}",
+      "none": "أعلى مرتبة في المرحلة — لا مرتبة تالية.",
+      "eligible": "كل شروط المنهج اتحققت"
+    },
+    "requirement": {
+      "months": "المدة في المرتبة الحالية",
+      "badges": "شارات الهواية",
+      "steps": "خطوات المحطة",
+      "unstated": "مش مذكور في المنهج"
+    },
+    "unit": {
+      "months": "شهر",
+      "badges": "شارة",
+      "steps": "خطوة"
+    },
+    "blocker": {
+      "rankStartUnknown": "تاريخ بداية المرتبة غير مسجّل، فالمدة غير معروفة"
+    },
+    "actions": {
+      "awardRank": "اعتماد المرتبة التالية",
+      "awardBadge": "منح الشارة",
+      "badgeLabel": "شارة من كتالوج المرحلة",
+      "badgePick": "اختر شارة",
+      "stepLabel": "رقم الخطوة",
+      "stepPlaceholder": "1",
+      "recordStep": "تسجيل الخطوة"
+    },
+    "badges": {
+      "page": "صفحة {{page}}",
+      "unnamed": "شارة من غير اسم مستخرج"
+    },
+    "notice": {
+      "saved": "تم الحفظ"
+    },
+    "problem": {
+      "failed": "الطلب مانفذش",
+      "rank_not_eligible": "الشروط لسه مش مكتملة",
+      "rank_complete": "أعلى مرتبة في المرحلة",
+      "badge_not_found": "الشارة مش موجودة",
+      "badge_under_review": "الشارة دي تحت المراجعة ولسه مش بتتُمنح",
+      "badge_not_for_stage": "الشارة مش من مرحلة العضو",
+      "badge_already_awarded": "الشارة ممنوحة خلاص",
+      "step_out_of_range": "رقم الخطوة خارج بطاقة المحطة",
+      "step_already_recorded": "الخطوة مسجّلة خلاص",
+      "member_not_found": "العضو مش موجود",
+      "rank_not_found": "المرتبة مش موجودة",
+      "rank_has_no_steps": "المرتبة دي من غير خطوات في المنهج",
+      "rank_not_for_stage": "المرتبة مش من مرحلة العضو",
+      "step_not_recorded": "الخطوة مش مسجّلة",
+      "revoke_reason_required": "سبب السحب لازم",
+      "badge_not_awarded": "الشارة مش ممنوحة"
+    },
+    "portal": {
+      "eyebrow": "ترقياتي",
+      "title": "ترقياتي وشاراتي",
+      "stageLine": "{{stage}} · من {{from}} إلى {{to}} سنة",
+      "tracks": "مسارات الجوالة",
+      "tracksNote": "ثلاثة مسارات، كل مسار يعادل مرتبة، ومفيش ترتيب إلزامي بينها.",
+      "badgesTitle": "شارات هواياتي",
+      "badgesNote": "شارات المنهج الرسمية لمرحلتي، بشرطها وصفحتها في دليل الشارات. منفصلة عن شارات الحضور والساعات في صفحتي الرئيسية — دي سجلي الرسمي، واللي في صفحتك الرئيسية مؤشرات نشاط بس.",
+      "badgesEarned_zero": "لسه مفيش شارات منشورة",
+      "badgesEarned_one": "شارة واحدة من {{total}}",
+      "badgesEarned_two": "شارتان من {{total}}",
+      "badgesEarned_few": "{{count}} شارات من {{total}}",
+      "badgesEarned_many": "{{count}} شارة من {{total}}",
+      "badgesEarned_other": "{{count}} شارة من {{total}}",
+      "badgesEarned": "{{count}} شارة من {{total}}",
+      "badgesOpen": "شارات لسه مفتوحة",
+      "badgesAll": "كل شارات مرحلتك ممنوحة.",
+      "indicatorNote": "الشارات الرسمية هي سجل الترقية. أما «حضور منتظم» و«خمسون ساعة» و«مئة ساعة» و«عضو نشط» في صفحتك الرئيسية فهي مؤشرات نشاط، ومش شروط ترقية في المنهج."
+    },
+    "remaining": "متبقي: {{value}}",
+    "count": {
+      "months_zero": "مفيش شهور",
+      "months_one": "شهر واحد",
+      "months_two": "شهران",
+      "months_few": "{{count}} أشهر",
+      "months_many": "{{count}} شهرًا",
+      "months_other": "{{count}} شهر",
+      "months": "{{count}} شهر",
+      "badges_zero": "لا شارات",
+      "badges_one": "شارة واحدة",
+      "badges_two": "شارتان",
+      "badges_few": "{{count}} شارات",
+      "badges_many": "{{count}} شارة",
+      "badges_other": "{{count}} شارة",
+      "badges": "{{count}} شارة",
+      "steps_zero": "لا خطوات",
+      "steps_one": "خطوة واحدة",
+      "steps_two": "خطوتان",
+      "steps_few": "{{count}} خطوات",
+      "steps_many": "{{count}} خطوة",
+      "steps_other": "{{count}} خطوة",
+      "steps": "{{count}} خطوة"
     }
   }
 }

@@ -45,7 +45,8 @@
     "inventoryMove": "Stock movement",
     "inventoryLow": "Below the minimum",
     "calendar": "Calendar",
-    "messages": "Messages"
+    "messages": "Messages",
+    "myProgressRanks": "My ranks and badges"
   },
   "page": {
     "title": "Dashboard",
@@ -2451,6 +2452,167 @@
       "conversation_not_found": "That conversation does not exist.",
       "not_configured": "The database connection is not configured.",
       "no_session": "Sign in first."
+    }
+  },
+  "progression": {
+    "eyebrow": "Programme",
+    "title": "Ranks and badges",
+    "subtitle": "Stages and ranks from the official curricula: promotion on the curriculum alone — duration, badges and steps.",
+    "ladder": {
+      "title": "The four stages",
+      "colour": "Colour: {{colour}}",
+      "minBadges_zero": "No minimum number of badges",
+      "minBadges_one": "One badge minimum",
+      "minBadges_other": "{{count}} badges minimum",
+      "minBadges": "{{count}} badges minimum",
+      "minBadges_two": "{{count}} badges minimum",
+      "minBadges_few": "{{count}} badges minimum",
+      "minBadges_many": "{{count}} badges minimum",
+      "refs": "Sources: {{refs}}"
+    },
+    "journey": {
+      "stations": "A journey of three stations, each with its own steps",
+      "progress_card": "A progress card per rank, with no step count",
+      "tracks": "Three tracks, each equivalent to one rank"
+    },
+    "units": {
+      "label": "Unit"
+    },
+    "roster": {
+      "title": "Members of the unit",
+      "empty": "No members in this unit",
+      "ready": "Eligible",
+      "notReady": "Not met",
+      "top": "Top rank",
+      "count_zero": "No members",
+      "count_one": "One member",
+      "count_other": "{{count}} members",
+      "count": "{{count}} members",
+      "count_two": "{{count}} members",
+      "count_few": "{{count}} members",
+      "count_many": "{{count}} members"
+    },
+    "states": {
+      "loading": "Loading…",
+      "notConfigured": "No database connection",
+      "noSession": "The session has ended",
+      "forbidden": "You may not read progression",
+      "failed": "Could not load",
+      "explain": "If it keeps failing, speak to your unit leader.",
+      "retry": "Try again"
+    },
+    "rank": {
+      "current": "Current rank",
+      "none": "No rank",
+      "startFromRecord": "The joining date is not recorded, so the duration is counted from the day the record was created.",
+      "monthsCount_zero": "Less than a month",
+      "monthsCount_one": "One month",
+      "monthsCount_other": "{{count}} months",
+      "monthsCount": "{{count}} months",
+      "monthsCount_two": "{{count}} months",
+      "monthsCount_few": "{{count}} months",
+      "monthsCount_many": "{{count}} months"
+    },
+    "panel": {
+      "title": "Progression",
+      "age": "{{age}} years",
+      "noProgramme": "This stage has no programme. البراعم is outside the curricula, so there are no ranks and no badges."
+    },
+    "next": {
+      "title": "Required for the next rank: {{rank}}",
+      "none": "The top rank of the stage — there is no next one.",
+      "eligible": "Every condition the curriculum states is met"
+    },
+    "requirement": {
+      "months": "Time in the current rank",
+      "badges": "Hobby badges",
+      "steps": "Steps of the station",
+      "unstated": "Not stated in the curriculum"
+    },
+    "unit": {
+      "months": "months",
+      "badges": "badges",
+      "steps": "steps"
+    },
+    "blocker": {
+      "rankStartUnknown": "The rank's start date is not recorded, so the duration is unknown"
+    },
+    "actions": {
+      "awardRank": "Award the next rank",
+      "awardBadge": "Award the badge",
+      "badgeLabel": "A badge from the stage's catalogue",
+      "badgePick": "Choose a badge",
+      "stepLabel": "Step number",
+      "stepPlaceholder": "1",
+      "recordStep": "Record the step"
+    },
+    "badges": {
+      "page": "page {{page}}",
+      "unnamed": "A badge whose name the extraction lost"
+    },
+    "notice": {
+      "saved": "Saved"
+    },
+    "problem": {
+      "failed": "The request could not be carried out",
+      "rank_not_eligible": "The conditions are not met yet",
+      "rank_complete": "This is the top rank of the stage",
+      "badge_not_found": "The badge does not exist",
+      "badge_under_review": "This badge is under review and cannot be awarded yet",
+      "badge_not_for_stage": "The badge is not from the member's stage",
+      "badge_already_awarded": "The badge is already awarded",
+      "step_out_of_range": "The step number is outside the station's card",
+      "step_already_recorded": "The step is already recorded",
+      "member_not_found": "The member does not exist",
+      "rank_not_found": "The rank does not exist",
+      "rank_has_no_steps": "This rank has no steps in the curriculum",
+      "rank_not_for_stage": "The rank is not from the member's stage",
+      "step_not_recorded": "The step is not recorded",
+      "revoke_reason_required": "A reason is required to revoke",
+      "badge_not_awarded": "The badge is not awarded"
+    },
+    "portal": {
+      "eyebrow": "My progression",
+      "title": "My ranks and badges",
+      "stageLine": "{{stage}} · from {{from}} to {{to}} years",
+      "tracks": "Rover tracks",
+      "tracksNote": "Three tracks, each equivalent to one rank, with no required order between them.",
+      "badgesTitle": "My hobby badges",
+      "badgesNote": "The curriculum's badges for my stage, with the condition and the page in the badge guide. Separate from the attendance and hours badges on my home page: these are my official record, those are indicators.",
+      "badgesEarned_zero": "No badge yet",
+      "badgesEarned_one": "One of {{total}}",
+      "badgesEarned_other": "{{count}} of {{total}}",
+      "badgesEarned": "{{count}} of {{total}}",
+      "badgesOpen": "Still open",
+      "badgesAll": "Every badge of your stage is awarded.",
+      "indicatorNote": "The official badges are the promotion record. «Regular attendance», «50 hours», «100 hours» and «Active member» on your home page are activity indicators, not promotion conditions in the curriculum.",
+      "badgesEarned_two": "{{count}} of {{total}}",
+      "badgesEarned_few": "{{count}} of {{total}}",
+      "badgesEarned_many": "{{count}} of {{total}}"
+    },
+    "remaining": "{{value}} left",
+    "count": {
+      "months_zero": "no months",
+      "months_one": "1 month",
+      "months_two": "2 months",
+      "months_few": "{{count}} months",
+      "months_many": "{{count}} months",
+      "months_other": "{{count}} months",
+      "months": "{{count}} months",
+      "badges_zero": "no badges",
+      "badges_one": "1 badge",
+      "badges_two": "2 badges",
+      "badges_few": "{{count}} badges",
+      "badges_many": "{{count}} badges",
+      "badges_other": "{{count}} badges",
+      "badges": "{{count}} badges",
+      "steps_zero": "no steps",
+      "steps_one": "1 step",
+      "steps_two": "2 steps",
+      "steps_few": "{{count}} steps",
+      "steps_many": "{{count}} steps",
+      "steps_other": "{{count}} steps",
+      "steps": "{{count}} steps"
     }
   }
 }

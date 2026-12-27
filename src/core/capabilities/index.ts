@@ -12,24 +12,32 @@
 import { getSupabaseClient } from '../supabase/client';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 
-/** The areas a person can be given. Each key is an area someone uses, not a permission code. */
-export type Capability =
-  | 'members' | 'membersCreate' | 'membersUpdate' | 'guardians' | 'appointments' | 'organization'
-  | 'activation'
-  | 'activities' | 'announcements' | 'media' | 'calendar' | 'activityFields'
-  | 'inventory' | 'inventoryMove'
-  | 'service' | 'attendance'
-  | 'configuration' | 'roles' | 'workflow';
+/**
+ * The areas a person can be given, and the module keys the shell reads. Each key is an area someone uses, not a
+ * permission code — the four `messaging.*` keys are the module's own names, carried as the database answers them.
+ *
+ * **This list must match the door** (`app.my_capabilities()`, 0085). A key the database answers and this list does not
+ * know used to be dropped here in silence: the menu entry it opened disappeared with no error anywhere, and no test
+ * noticed. `db/scripts/verify-schema.mjs` now compares the two lists and fails on any difference, so a key added to the
+ * database without this list breaks the gate rather than a screen.
+ */
+export const CAPABILITY_KEYS = [
+  'members', 'membersCreate', 'membersUpdate', 'guardians', 'appointments', 'organization', 'activation',
+  'activities', 'announcements', 'media', 'calendar', 'activityFields',
+  'progression',
+  'inventory', 'inventoryMove',
+  'service', 'attendance',
+  'configuration', 'roles', 'workflow',
+  'messaging.view', 'messaging.send', 'messaging.broadcast', 'messaging.read',
+] as const;
+
+export type Capability = (typeof CAPABILITY_KEYS)[number];
 
 export type Capabilities = Record<Capability, boolean>;
 
-export const NO_CAPABILITIES: Capabilities = {
-  members: false, membersCreate: false, membersUpdate: false, guardians: false, appointments: false,
-  organization: false, activation: false,
-  activities: false, announcements: false, media: false, calendar: false,
-  activityFields: false, inventory: false, inventoryMove: false, service: false, attendance: false,
-  configuration: false, roles: false, workflow: false,
-};
+export const NO_CAPABILITIES: Capabilities = Object.fromEntries(
+  CAPABILITY_KEYS.map((key) => [key, false]),
+) as Capabilities;
 
 /** Everything visible: the answer used when there is no answer, so nothing disappears on a failed call. */
 export const ALL_CAPABILITIES: Capabilities = Object.fromEntries(
@@ -60,9 +68,14 @@ export class SupabaseCapabilityRepository implements CapabilityRepository {
     const { data, error } = await db.rpc('my_capabilities');
     if (error || !data) return null;
     const body = data as Record<string, unknown>;
-    return Object.fromEntries(
-      Object.keys(NO_CAPABILITIES).map((key) => [key, body[key] === true]),
-    ) as Capabilities;
+    const answer: Record<string, boolean> = {};
+    for (const key of CAPABILITY_KEYS) answer[key] = body[key] === true;
+    // A boolean the server answers and this list does not know is a client behind the database. Keep it rather than
+    // drop it: the menu hides an area only when the answer says false, and the gate fails when the two lists differ.
+    for (const [key, value] of Object.entries(body)) {
+      if (typeof value === 'boolean' && !(key in answer)) answer[key] = value;
+    }
+    return answer as Capabilities;
   }
 }
 

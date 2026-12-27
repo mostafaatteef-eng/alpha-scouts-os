@@ -13,6 +13,8 @@ const PATH_TO_PREVIEW: Record<string, string> = {
   '/leader': 'centre',
   '/leader/attendance': 'register',
   '/leader/service': 'service',
+  '/leader/awards': 'progression',
+  '/member/progress': 'member-progress',
   '/admin/calendar': 'calendar',
   '/leader/calendar': 'calendar',
   '/leader/service/totals': 'service-totals',

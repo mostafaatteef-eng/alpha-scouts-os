@@ -78,7 +78,7 @@ export const PORTALS: Record<PortalId, Portal> = {
       { key: 'messages', path: '/leader/messages', labelKey: 'nav.messages', capability: 'messaging.view', icon: MessageSquare, screen: true },
       { key: 'calendar', path: '/leader/calendar', labelKey: 'nav.calendar', capability: 'calendar', icon: CalendarDays, screen: true },
       { key: 'members', path: '/leader/members', labelKey: 'nav.unitMembers', icon: Users, screen: false },
-      { key: 'awards', path: '/leader/awards', labelKey: 'nav.progression', icon: Award, screen: false },
+      { key: 'awards', path: '/leader/awards', labelKey: 'nav.progression', capability: 'progression', icon: Award, screen: true },
     ],
   },
   member: {
@@ -87,6 +87,7 @@ export const PORTALS: Record<PortalId, Portal> = {
     home: '/member',
     nav: [
       { key: 'dashboard', path: '/member', labelKey: 'nav.myProgress', icon: LayoutDashboard, screen: true },
+      { key: 'progress', path: '/member/progress', labelKey: 'nav.myProgressRanks', icon: Award, screen: true },
       { key: 'activities', path: '/member/activities', labelKey: 'nav.activities', icon: CalendarCheck, screen: true },
       { key: 'announcements', path: '/member/announcements', labelKey: 'nav.announcements', icon: Megaphone, screen: true },
       { key: 'profile', path: '/member/profile', labelKey: 'nav.profile', icon: User, screen: true },

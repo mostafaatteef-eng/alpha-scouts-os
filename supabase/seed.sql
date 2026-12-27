@@ -16,9 +16,12 @@ values ('alpha-scouts', 'مجموعات ألفا الكشفية والإرشاد
 on conflict (code) do nothing;
 
 -- ---------------------------------------------------------------- nine stages
--- Age bands confirmed by the owner on 2026-12-26 (BLOCKERS.md B-22): rovers and
--- rover guides run 18 to 24, not to 21. The bands must tile without a gap or an
--- overlap inside each gender; verify-schema.mjs fails if a later edit breaks that.
+-- The age bands, the four programme levels and each stage's curriculum line are written by
+-- `app.programme_stage_defaults()` (0080) — one definition, called at the end of this file. The bands must tile
+-- without a gap or an overlap inside each gender, and verify-schema.mjs fails if a later edit breaks that.
+--
+-- The rover band is 17-26 as the curricula state it (الترقية على المنهج). That supersedes the 18-24 band the owner
+-- confirmed on 2026-12-26 (BLOCKERS B-22); the curriculum won, on the owner's decision of 2026-12-27.
 insert into scout_stages (organization_id, gender, code, name_ar, name_en, min_age, max_age, sort_order)
 select o.id, v.gender::app.stage_gender, v.code, v.name_ar, v.name_en, v.min_age, v.max_age, v.sort_order
 from organizations o
@@ -35,6 +38,14 @@ cross join (values
 ) as v(gender, code, name_ar, name_en, min_age, max_age, sort_order)
 where o.code = 'alpha-scouts'
 on conflict (organization_id, gender, code) do nothing;
+
+-- The curriculum onto the nine rows: the level, the band and each stage's own line (0080). Idempotent, and the only
+-- place those numbers are written.
+select app.programme_stage_defaults();
+
+-- The sixteen ranks, the 233 badges, the twelve badge rules and the rovers' three tracks (0080), for the same reason:
+-- one definition, called after the organisation exists.
+select app.programme_seed_catalogue();
 
 -- ---------------------------------------------------------------- group types
 -- Sizes are defaults, editable by the owner without a migration.

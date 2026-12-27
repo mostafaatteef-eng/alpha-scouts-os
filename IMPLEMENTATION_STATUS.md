@@ -18,19 +18,19 @@ and 97 checks against a tree holding 45 and 396).
 
 | Fact | Value | Where it comes from |
 |---|---|---|
-| Migrations | **80** (`0001` … `0079`, `0082`, `0083`, `0084`; 0072/0073 reserved for M16, 0080/0081 for M05/M06) | `ls supabase/migrations` |
-| Database checks | **811 passed, 0 failed** | `node db/scripts/verify-schema.mjs` |
-| Unit tests (Vitest) | **332 passed, 0 failed**, 42 files | `npx vitest run` |
+| Migrations | **83** (`0001` … `0085`; 0072/0073 reserved for M16) | `ls supabase/migrations` |
+| Database checks | **852 passed, 0 failed** | `node db/scripts/verify-schema.mjs` |
+| Unit tests (Vitest) | **352 passed, 0 failed**, 46 files | `npx vitest run` |
 | Type check | **0 errors**, application and functions | `tsc -p tsconfig.json --noEmit`, `tsc -p tsconfig.functions.json` |
 | Production build | clean; bundle credential guard clean | `npm run verify` |
-| Screens that exist | **24** (below), 71 `path:` entries | `grep -c 'path:' src/app/routes.tsx` |
+| Screens that exist | **26** (below), 74 `path:` entries | `grep -c "path: '" src/app/routes.tsx` |
 | Edge functions | **4** (`membership-signin`, `activation-generate`, `activation-activate`, `_shared`) | `supabase/functions/` |
 | End-to-end specs | **1** file in two projects (1440, 390) for the shipped build; **1** layout file in three (320, 390, 1440) against the dev harness | `e2e/app.spec.ts`, `e2e/layout.spec.ts`, both configs |
 | Commits | 73 | `git rev-list --count HEAD` |
 
-The last full gate in this repository: **green** — 778 DB checks, 320 unit tests, build, seed checks, the bundle
-guard, and the browser suite (`npm run verify:full`: 32/32 Playwright tests on desktop 1440 and mobile 390), all
-passing in one run.
+The last full gate in this repository (2026-12-27, the tree carrying `0080`/`0081` merged onto `M12` + `0084`):
+**green** — 852 DB checks, 352 unit tests in 46 files, `tsc` 0 errors, build clean, bundle guard clean, seed checks
+pass, whitespace clean (389 files), `check-docs` 68/68, and the layout suite 45/45 across 320, 390 and 1440.
 
 ---
 
@@ -53,7 +53,6 @@ layout route). The paths are unchanged.
 | `/admin/members/new` | `MemberForm` | adding a member: names, placement, status and an optional guardian | session + `members.create` |
 | `/admin/members/:id/edit` | `MemberForm` | editing one member, with the number fixed | session + `members.update` |
 | `/admin/members/import` | `MemberImport` | importing a roster from `.csv` or `.xlsx`: a dry run that writes nothing, a write of the whole file or none of it, and an undo per batch | session + `members.create` |
-| `/admin/applications` | `Applications` | the application queue and decisions | session + `applications.view` / `.review` / `.approve` |
 | `/admin/activation` | `ActivationCodes` | activation codes: generate, hand out, revoke | session + `members.create` |
 | `/admin/appointments` | `Appointments` | who holds which role where, with revocation | session + `organization.assign` |
 | `/admin/guardians` | `Guardians` | guardians with their children, read by `app.can_read_guardians` and scoped row by row | session + `app.can_read_guardians` |
@@ -68,12 +67,14 @@ layout route). The paths are unchanged.
 | `/member` | `MemberHome` | the scout's own page: their record, attendance, hours, badges, announcements, activities — one server read, own row only | session |
 | `/member/profile` | `MemberProfile` | the scout's own file, read-only | session |
 | `/member/activities` | `MemberActivities` | the unit's activities with the scout's own registration state, and every badge | session |
+| `/leader/awards` | `Progression` | the unit's roster with each scout's rank and what the next rank still asks for, the conditions as numbers, and the three records that move a scout on | session + `progression.view` on the unit; the records need `progression.manage` |
+| `/member/progress` | `MemberProgress` | the scout's own rank, what is missing, the stage's badges and the rovers' tracks — own row only, read by `app.my_programme` | session |
 | `/parent` | `PortalHome` | portal landing for the guardian role | session |
 | `*` | `NotFound` | — | — |
 
 Development harnesses (`/dev/*`, development builds only, never in a production bundle): activities,
-activity form, dashboard, members, activation, organization, appointments, media, applications, public page,
-configuration, leader centre, register, import, member form. Each is the real component over a fixed repository, and anything captured from one is a
+activity form, dashboard, members, activation, organization, appointments, media, public page,
+configuration, leader centre, register, import, member form, progression, member progress. Each is the real component over a fixed repository, and anything captured from one is a
 harness, not live data.
 
 ---
@@ -152,3 +153,18 @@ nothing.
 
 All three are organisational questions, not technical ones: the mechanism is built and tested, and widening
 any of them is a single grant once the owner decides who should have it.
+
+## M05/M06 — Progression: stages, ranks, badges and the individual journey (2026-12-27)
+
+**Status: partial — the model, the server rules and both screens exist; the package awaits review.**
+
+| Item | State | Evidence |
+|---|---|---|
+| Four stages by age, with unit, small group, slogan, colour and the leader's qualification | done | `0080`, `app.programme_ladder()`, 852 database checks |
+| Sixteen ranks with the curriculum's durations, badge counts and step counts | done | `programme_ranks`, checks on every number |
+| 233 hobby badges with condition, page and stage | done, 23 rows marked for review | `badges`, `review_state` |
+| Individual journey: 20/19/18 steps, and the rovers' three tracks | done | `programme_ranks.steps_count`, `programme_tracks` |
+| The evaluation function: stage, rank, and exactly what is missing | done | `app.programme_state`, `app.member_progression` |
+| Leader screen | done | `/leader/awards`, preview `progression` |
+| The scout's own section | done | `/member/progress`, preview `member-progress` |
+| Attendance and service as indicators, never gates | done | no promotion rule reads them |
