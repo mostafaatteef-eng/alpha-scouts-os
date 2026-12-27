@@ -18,9 +18,9 @@ and 97 checks against a tree holding 45 and 396).
 
 | Fact | Value | Where it comes from |
 |---|---|---|
-| Migrations | **59** (`0001` … `0059`; `0059` is `members_save`) | `ls supabase/migrations` |
-| Database checks | **562 passed, 0 failed** | `node db/scripts/verify-schema.mjs` |
-| Unit tests (Vitest) | **227 passed, 0 failed**, 30 files | `npx vitest run` |
+| Migrations | **60** (`0001` … `0060`; `0060` is the attendance rate) | `ls supabase/migrations` |
+| Database checks | **571 passed, 0 failed** | `node db/scripts/verify-schema.mjs` |
+| Unit tests (Vitest) | **231 passed, 0 failed**, 32 files | `npx vitest run` |
 | Type check | **0 errors**, application and functions | `tsc -p tsconfig.json --noEmit`, `tsc -p tsconfig.functions.json` |
 | Production build | clean; bundle credential guard clean | `npm run verify` |
 | Screens that exist | **21** (below), 58 route entries | `src/app/pages/*.tsx`, `src/app/routes.tsx` |
@@ -28,7 +28,7 @@ and 97 checks against a tree holding 45 and 396).
 | End-to-end specs | **1** file, run in two projects (desktop 1440, mobile 390) | `e2e/app.spec.ts`, `playwright.config.ts` |
 | Commits | 73 | `git rev-list --count HEAD` |
 
-The last full gate in this repository: **green** — 562 DB checks, 227 unit tests, build, seed checks, the bundle
+The last full gate in this repository: **green** — 571 DB checks, 231 unit tests, build, seed checks, the bundle
 guard, and the browser suite (`npm run verify:full`: 32/32 Playwright tests on desktop 1440 and mobile 390), all
 passing in one run.
 
@@ -83,7 +83,7 @@ started**.
 | M04 | Guardians & Family Links | **schema only** | `0004` | — | linking, the "no guardian" exception list |
 | M05 | Stages & Advancement | **schema only** | `0005`, `0027`, `0028` | — | real stage rules (B-07) |
 | M06 | Badges & Awards | **schema only** | `0005` | — | rules, approval, revocation |
-| M07 | Attendance & Meetings | **partial** — a meeting's register is recorded | `0001`, `0005`, `0054` | `LeaderCentre`, `MeetingRegister` | attendance rates, offline (B-11), naming who corrected a row |
+| M07 | Attendance & Meetings | **partial** — a register is recorded, corrected with names, and rated | `0001`, `0005`, `0054`, `0060` | `LeaderCentre`, `MeetingRegister` | offline (B-11); a rate summary screen for the leader |
 | M08 | Activities & Events | **partial** — create and list work | `0021`, `0022`, `0044` | `Activities`, `ActivityForm` | registration, cancellation |
 | M09 | Event Registration & Consents | **not started** | — | — | needs the consent text (B-10) |
 | M10 | Calendar & Scheduling | **not started** | — | — | Cairo DST tests required |

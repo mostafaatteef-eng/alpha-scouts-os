@@ -303,11 +303,11 @@ export function Roles() {
             <div className="rl-editor__fields">
               <label className="rl-field">
                 <span>{t('roles.fields.nameAr')}</span>
-                <input value={draft.nameAr} onChange={(e) => setDraft({ ...draft, nameAr: e.target.value })} />
+                <input className="rl-field__input" value={draft.nameAr} onChange={(e) => setDraft({ ...draft, nameAr: e.target.value })} />
               </label>
               <label className="rl-field">
                 <span>{t('roles.fields.nameEn')}</span>
-                <input dir="ltr" value={draft.nameEn} onChange={(e) => setDraft({ ...draft, nameEn: e.target.value })} />
+                <input className="rl-field__input" dir="ltr" value={draft.nameEn} onChange={(e) => setDraft({ ...draft, nameEn: e.target.value })} />
               </label>
               <label className="rl-field">
                 <span>{t('roles.fields.code')}</span>
@@ -407,7 +407,7 @@ export function Roles() {
                   value={filter}
                   onChange={(e) => setFilter(e.target.value)}
                 />
-                <select value={moduleFilter} onChange={(e) => setModuleFilter(e.target.value)} aria-label={t('roles.matrix.module')}>
+                <select className="rl-field__input" value={moduleFilter} onChange={(e) => setModuleFilter(e.target.value)} aria-label={t('roles.matrix.module')}>
                   {modules.map((m) => (
                     <option key={m} value={m}>
                       {m === 'all' ? t('roles.matrix.allModules') : m}
@@ -444,7 +444,7 @@ export function Roles() {
                   return (
                     <li key={permission.code}>
                       <label className={`rl-perm${on ? ' is-on' : ''}`}>
-                        <input type="checkbox" checked={on} onChange={() => toggle(permission.code)} />
+                        <input className="rl-field__input" type="checkbox" checked={on} onChange={() => toggle(permission.code)} />
                         <span className="rl-perm__code" dir="ltr">
                           {permission.code}
                         </span>
@@ -505,7 +505,7 @@ export function Roles() {
           <p className="rl-sim__title">{t('roles.sim.title')}</p>
           <p className="rl-sim__hint">{t('roles.sim.hint')}</p>
           <div className="rl-sim__controls">
-            <select value={explainFor ?? ''} onChange={(e) => setExplainFor(e.target.value || null)} aria-label={t('roles.sim.person')}>
+            <select className="rl-field__input" value={explainFor ?? ''} onChange={(e) => setExplainFor(e.target.value || null)} aria-label={t('roles.sim.person')}>
               <option value="">{t('roles.sim.person')}</option>
               {impact.holders.map((h) => (
                 <option key={h.id} value={h.id}>
@@ -513,7 +513,7 @@ export function Roles() {
                 </option>
               ))}
             </select>
-            <select value={explainPermission} onChange={(e) => setExplainPermission(e.target.value)} aria-label={t('roles.sim.permission')}>
+            <select className="rl-field__input" value={explainPermission} onChange={(e) => setExplainPermission(e.target.value)} aria-label={t('roles.sim.permission')}>
               <option value="">{t('roles.sim.permission')}</option>
               {permissions.map((p) => (
                 <option key={p.code} value={p.code}>

@@ -33,6 +33,7 @@ export function MemberForm() {
   const [values, setValues] = useState<MemberFormValues>(EMPTY_MEMBER);
   const [record, setRecord] = useState<MemberRecord | null>(null);
   const [structure, setStructure] = useState<MemberStructure>({ stages: [], units: [] });
+  const [allowed, setAllowed] = useState(true);
   const [loading, setLoading] = useState(true);
   const [problem, setProblem] = useState<MemberProblem | null>(null);
   const [saved, setSaved] = useState<{ scoutCode: string; created: boolean } | null>(null);
@@ -47,6 +48,7 @@ export function MemberForm() {
       return;
     }
     setStructure(read.data.structure);
+    setAllowed(memberId ? read.data.can.update : read.data.can.create);
     if (read.data.member) {
       setRecord(read.data.member);
       const { member_id: _id, scout_code: _code, ...rest } = read.data.member;
@@ -107,6 +109,24 @@ export function MemberForm() {
       {problemFor(key) ?? '\u00a0'}
     </p>
   );
+
+  if (!loading && !allowed) {
+    return (
+      <div className="mf-page">
+        <header className="mf-head">
+          <p className="mf-eyebrow">{t('nav.members')}</p>
+          <h1 className="mf-title">{memberId ? t('members.form.editTitle') : t('members.form.newTitle')}</h1>
+        </header>
+        <p className="mf-warn" role="alert">
+          <AlertTriangle size={16} aria-hidden="true" />{' '}
+          {t(memberId ? 'members.form.noUpdatePermission' : 'members.form.noCreatePermission')}
+        </p>
+        <Link className="as-btn" to="/admin/members">
+          {t('members.form.cancel')}
+        </Link>
+      </div>
+    );
+  }
 
   if (loading) {
     return (

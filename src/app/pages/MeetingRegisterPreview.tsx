@@ -53,7 +53,9 @@ const rows = (meetingId: string): RegisterRow[] =>
       recordedBy: row?.state ? 'أ. سامي' : null,
       correctedBy: row?.corrected ? 'أ. هالة' : null,
       correctedAt: row?.corrected ? '2026-12-20T18:30:00Z' : null,
-      ratePercent: 80,
+      // Each member has their own numbers: a screen that read one figure for everybody would look the same in the
+      // harness, which is the kind of defect a fixture is supposed to expose rather than hide.
+      ratePercent: [100, 80, 60, 40, 20, 0, 80, 60, 40, 100][Number(member.id.replace(/\D/g, '')) % 10] ?? 80,
       meetingsCount: 5,
     };
   });

@@ -160,6 +160,7 @@ export function MemberImport() {
             {(['active', 'applicant'] as ImportMode[]).map((option) => (
               <label key={option} className={`mi-mode${mode === option ? ' is-on' : ''}`}>
                 <input
+                  className="mi-mode__input"
                   type="radio"
                   name="import-mode"
                   value={option}
@@ -180,6 +181,7 @@ export function MemberImport() {
             <FileSpreadsheet size={16} aria-hidden="true" />
             <span>{busy ? t('import.reading') : t('import.pickFile')}</span>
             <input
+              className="mi-file__input"
               type="file"
               accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
               onChange={(event) => void choose(event.target.files?.[0] ?? null)}

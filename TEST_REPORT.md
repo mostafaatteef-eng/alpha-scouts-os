@@ -1240,3 +1240,24 @@ bundle guard clean; whitespace clean; `npx playwright test` 32 passed, 0 failed.
 
 Totals: **562 DB checks passed, 0 failed**; Vitest 227/227, 30 files; tsc 0 errors; build clean; seed checks pass;
 bundle guard clean; whitespace clean (280 files); `npx playwright test` 32 passed, 0 failed; `check-docs` 68/68.
+
+---
+
+## 51. Attendance rate and corrections (0060) — 2026-12-27
+
+| Check | Result |
+|---|---|
+| The register names who recorded a row and who corrected it, with the time | PASS |
+| A second started meeting raises the member's meeting count by one | PASS |
+| The rate is the share of started meetings the member attended | PASS |
+| A meeting that has not started is not counted against anybody | PASS |
+| `attendance_rates` gives the same numbers as the register for the same member | PASS |
+| A range that ends before it starts is refused (`22023`) | PASS |
+| A unit of two takes two members and refuses the third as `unit_full`, naming the unit | PASS |
+| Editing a member in a full unit is allowed | PASS |
+| The form refuses before drawing when the person may not create a member | PASS (unit) |
+| Every counter sentence carries the six Arabic plural forms | PASS for the new one; 26 older listed as debt |
+| No page stylesheet ends a selector in a bare element | PASS for new rules; 26 legacy listed as debt |
+
+Totals: **571 DB checks passed, 0 failed**; Vitest 231/231, 32 files; tsc 0 errors; build clean; seed checks pass;
+bundle guard clean; `check-docs` 68/68.

@@ -73,7 +73,9 @@ export type MemberRead<T> =
 
 export interface MemberRepository {
   readonly isConfigured: boolean;
-  read(memberId: string | null): Promise<MemberRead<{ member: MemberRecord | null; structure: MemberStructure }>>;
+  read(memberId: string | null): Promise<
+    MemberRead<{ member: MemberRecord | null; structure: MemberStructure; can: { create: boolean; update: boolean } }>
+  >;
   save(values: MemberFormValues, memberId: string | null): Promise<{ ok: true; data: MemberSaved } | { ok: false; problem: MemberProblem }>;
 }
 
@@ -163,15 +165,21 @@ export class SupabaseMemberRepository implements MemberRepository {
     return { db, org, signedIn: true };
   }
 
-  async read(memberId: string | null): Promise<MemberRead<{ member: MemberRecord | null; structure: MemberStructure }>> {
+  async read(memberId: string | null): Promise<
+    MemberRead<{ member: MemberRecord | null; structure: MemberStructure; can: { create: boolean; update: boolean } }>
+  > {
     const { db, org, signedIn } = await this.client();
     if (!signedIn) return failure('no_session');
     if (!org) return failure('not_configured');
 
-    const [stages, chart, member] = await Promise.all([
+    // The permission is asked of the database, before the form is drawn: filling a form and being refused at the end
+    // is the same defect as a button that cannot work.
+    const [stages, chart, member, mayCreate, mayUpdate] = await Promise.all([
       db.from('scout_stages').select('id, code, name_ar, gender, sort_order').eq('organization_id', org.id).order('sort_order'),
       db.rpc('org_chart', { p_organization: org.id }),
       memberId ? db.rpc('member_for_edit', { p_member: memberId }) : Promise.resolve({ data: null, error: null }),
+      db.rpc('has_permission', { p_permission: 'members.create', p_scope: null }),
+      db.rpc('has_permission', { p_permission: 'members.update', p_scope: null }),
     ]);
 
     if (stages.error) return failure(stages.error.code === '42501' ? 'forbidden' : 'unknown');
@@ -216,6 +224,7 @@ export class SupabaseMemberRepository implements MemberRepository {
               guardian_relation: String(body.guardian_relation ?? ''),
             } satisfies MemberRecord)
           : null,
+        can: { create: mayCreate.data === true, update: mayUpdate.data === true },
         structure: {
           stages: ((stages.data ?? []) as { id: string; code: string; name_ar: string; gender: string }[]).map((row) => ({
             id: row.id,

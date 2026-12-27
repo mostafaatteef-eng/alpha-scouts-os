@@ -336,7 +336,9 @@
         "member_missing": "The request carried no member",
         "not_configured": "This screen is not connected to the database.",
         "no_session": "The session ended. Sign in again."
-      }
+      },
+      "noCreatePermission": "You do not have permission to add a member. Ask an administrator.",
+      "noUpdatePermission": "You do not have permission to edit a member. Ask an administrator."
     },
     "newMember": "New member"
   },
@@ -1421,6 +1423,12 @@
       "dirtyCount_other": "{{count}} unsaved changes",
       "nothingChanged": "No change yet — pick a state to start",
       "correctedBy": "Corrected by {{name}}",
+      "rate_zero": "{{percent}}% — no meetings yet",
+      "rate_one": "{{percent}}% of one meeting",
+      "rate_two": "{{percent}}% of two meetings",
+      "rate_few": "{{percent}}% of {{count}} meetings",
+      "rate_many": "{{percent}}% of {{count}} meetings",
+      "rate_other": "{{percent}}% of {{count}} meetings",
       "rate": "{{percent}}% of {{count}} meetings"
     }
   },

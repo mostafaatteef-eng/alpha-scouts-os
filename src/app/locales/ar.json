@@ -336,7 +336,9 @@
         "member_missing": "مفيش بيانات للعضو في الطلب",
         "not_configured": "الشاشة مش متوصلة بقاعدة البيانات.",
         "no_session": "الجلسة انتهت. سجّل الدخول تاني."
-      }
+      },
+      "noCreatePermission": "مالكش صلاحية تضيف عضو. اطلب من مدير النظام.",
+      "noUpdatePermission": "مالكش صلاحية تعدّل عضو. اطلب من مدير النظام."
     },
     "newMember": "عضو جديد"
   },
@@ -1457,6 +1459,12 @@
       "dirtyCount_other": "{{count}} تغيير لسه متحفظش",
       "nothingChanged": "مفيش تغيير لسه — اضغط حالة عشان تبدأ",
       "correctedBy": "صحّحها {{name}}",
+      "rate_zero": "حضور {{percent}}٪ — مفيش اجتماعات لسه",
+      "rate_one": "حضور {{percent}}٪ من اجتماع واحد",
+      "rate_two": "حضور {{percent}}٪ من اجتماعين",
+      "rate_few": "حضور {{percent}}٪ من {{count}} اجتماعات",
+      "rate_many": "حضور {{percent}}٪ من {{count}} اجتماع",
+      "rate_other": "حضور {{percent}}٪ من {{count}} اجتماع",
       "rate": "حضور {{percent}}٪ من {{count}} اجتماع"
     }
   },

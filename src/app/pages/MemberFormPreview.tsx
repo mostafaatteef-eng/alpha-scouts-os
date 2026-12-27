@@ -8,6 +8,7 @@ const fixture: MemberRepository = {
     return {
       ok: true as const,
       data: {
+        can: { create: true, update: true },
         member: memberId
           ? {
               member_id: memberId,

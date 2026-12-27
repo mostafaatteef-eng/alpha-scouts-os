@@ -52,7 +52,7 @@ const member = {
 function fake(overrides: Partial<MemberRepository> = {}): MemberRepository {
   return {
     isConfigured: true,
-    read: async (memberId) => ({ ok: true, data: { member: memberId ? member : null, structure } }),
+    read: async (memberId) => ({ ok: true, data: { member: memberId ? member : null, structure, can: { create: true, update: true } } }),
     save: async () => ({ ok: true, data: { memberId: 'm-2', scoutCode: 'AS-2026-0143', created: true } }),
     ...overrides,
   };
@@ -115,6 +115,21 @@ describe('the member form', () => {
 
     // The sentence is the screen's, built from the code and the parameters the server sent back.
     expect(await screen.findByText('الفرقة «n1-a» كاملة (24 أعضاء)')).toBeInTheDocument();
+  });
+
+  it('refuses before the form when the person may not create a member', async () => {
+    setMemberRepository(
+      fake({
+        read: async (memberId) => ({
+          ok: true,
+          data: { member: memberId ? member : null, structure, can: { create: false, update: false } },
+        }),
+      }),
+    );
+    open('/admin/members/new');
+    expect(await screen.findByText(/مالكش صلاحية تضيف عضو/)).toBeInTheDocument();
+    // The form is not drawn at all: no field to fill, no save to press.
+    expect(screen.queryByLabelText('الاسم الأول')).toBeNull();
   });
 
   it('starts an edit from the member as they are, and shows the number that will not change', async () => {

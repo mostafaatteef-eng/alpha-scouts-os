@@ -1,5 +1,35 @@
 # CHANGELOG.md — ALPHA SCOUTS OS (ASOS)
 
+## 2026-12-27 — who corrected a register row, and the attendance rate (0060)
+
+- **`app.meeting_register` names the people**: `recorded_by_name`, `corrected_by_name` and `corrected_at`. The register
+  knew a row had been corrected and not by whom, which is the first question asked about a corrected register.
+- **The rate has one definition, in the database**: a meeting that has **started** counts, `present` and `late` are
+  attendance, and a member with no row was not there. `app.attendance_rates(org, from, to)` answers the same question
+  per member over a range, and the register reads the same definition — a rate computed in the screen would be a second
+  one, and the two would disagree in front of a parent.
+- **A meeting that has not happened is not counted against anybody**, and a member is not charged for meetings before
+  they joined.
+- **The register shows it**: «صحّحها {{الاسم}}» on a corrected row, and «حضور ٨٠٪ من ٥ اجتماعات» per member. The rate
+  sentence uses the plural keys, like every other counter.
+- **A counter test now exists** (`tests/unit/counter-plurals.test.ts`): any sentence with `{{count}}` must carry the six
+  Arabic forms. 26 older counters do not yet, and are listed as debt that only shrinks — the same ratchet as the CSS
+  scope test, which went from 31 to 26 in this zip.
+
+## 2026-12-27 — the member form asks before it draws
+
+- **A page stylesheet was styling a shared component's elements.** `.mf-field input { padding … }` reached inside
+  `DateField` and ate its 22px boxes: the year showed as `20`. The rules now carry the page's own class
+  (`.mf-field__input`), and `tests/unit/page-css-scope.test.ts` fails on any page rule that ends in a bare
+  `input`/`select`/`textarea`/`button`. 26 legacy rules remain, listed as a ratchet that only shrinks.
+- **The form asks the database for permission before it draws**: `public.has_permission('members.create' | 'members.update')`
+  is read with the member, and a person without it sees why instead of filling a form that will be refused at the end.
+- **The unit list is filtered strictly by stage**: no stage chosen means no units to choose, and the control is disabled
+  until one is.
+- **Capacity is proved on a unit built for it**: two places, two members, the third refused as `unit_full` naming the
+  unit — and editing a member in a full unit is still allowed, because capacity is about joining.
+
+
 ## 2026-12-27 — every date field is the product's own, and the registry has a way in
 
 - **The member form shipped with the browser's date control**, which draws `mm/dd/yyyy` in the browser's language on an

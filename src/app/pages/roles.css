@@ -34,8 +34,8 @@
 .rl-editor__fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
 .rl-field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--as-ink-3); }
 .rl-field--wide { grid-column: 1 / -1; }
-.rl-field input, .rl-field select { padding: 8px 10px; border: 1px solid var(--as-hairline); border-radius: 8px; background: var(--as-surface); color: var(--as-ink); font-family: inherit; font-size: 13px; font-weight: 400; }
-.rl-field input.is-locked { background: var(--as-surface-2); color: var(--as-ink-3); }
+.rl-field__input { padding: 8px 10px; border: 1px solid var(--as-hairline); border-radius: 8px; background: var(--as-surface); color: var(--as-ink); font-family: inherit; font-size: 13px; font-weight: 400; }
+.rl-field__input.is-locked { background: var(--as-surface-2); color: var(--as-ink-3); }
 .rl-field__hint { font-weight: 400; color: var(--as-ink-3); }
 
 /* impact, beside the save button */

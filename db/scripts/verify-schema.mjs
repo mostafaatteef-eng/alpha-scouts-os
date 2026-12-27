@@ -2836,6 +2836,24 @@ check('members_save: an active member into a full unit is refused with unit_full
   !msFullUnit || (msFull?.message === 'unit_full' && msFull.detail.includes(msFullUnit.code)),
   msFullUnit ? JSON.stringify(msFull) : 'no full unit in the fixture');
 
+// The capacity rule proved on a unit built for it: two places, two members, the third refused by name. A seed unit with
+// forty places would let a broken check pass.
+const msTinySection = (await q(`select id from organizational_sections where organization_id=$1 limit 1`, [msOrg]))[0].id;
+const msTinyUnit = await asUser(admin, async () => (await q(
+  `select public.create_unit($1::uuid, $2::uuid, $3, $4, $5, 2) as id`,
+  [msTinySection, msStage.id, 'CAP-2', 'فرقة سعة اتنين', 'Two-place unit']))[0].id);
+const msTinyBody = (over = {}) => msBody({ unit_id: msTinyUnit, ...over });
+const msFirst = await msCall(msTinyBody({ first_name_ar: 'أول' }));
+const msSecondMember = await msCall(msTinyBody({ first_name_ar: 'تاني' }));
+const msThird = await msRefusal(msTinyBody({ first_name_ar: 'تالت' }));
+check('members_save: a unit of two takes two members and refuses the third, naming the unit',
+  msFirst.created === true && msSecondMember.created === true && msThird?.message === 'unit_full'
+    && msThird.detail.includes('CAP-2') && msThird.detail.includes('2'),
+  JSON.stringify({ first: msFirst.created, second: msSecondMember.created, third: msThird }));
+// The same member can still be edited while the unit is full: capacity is about joining, not about correcting a record.
+const msEditFull = await msCall(msTinyBody({ first_name_ar: 'أول معدّل' }), msFirst.member_id);
+check('members_save: editing a member in a full unit is allowed', msEditFull.created === false, JSON.stringify(msEditFull));
+
 // The form's read: the values it starts from, including the guardian it shows.
 const msEdit = await asUser(admin, async () => (await q(`select public.member_for_edit($1::uuid) as body`, [msGuardian.member_id]))[0].body);
 check('member_for_edit: the form gets the names, the placement, the status and the guardian',
@@ -2850,7 +2868,7 @@ check('members_save: editing a member is audited as an update',
   (await q(`select count(*)::int n from audit_events where event_type='members.updated' and resource_id=$1::uuid`,
     [msCreated.member_id]))[0].n === 1, 'audited');
 check('members_save: a refused write leaves the registry as it was',
-  (await q(`select count(*)::int n from members`))[0].n === msBefore + 3, `${(await q(`select count(*)::int n from members`))[0].n} vs ${msBefore + 3}`);
+  (await q(`select count(*)::int n from members`))[0].n === msBefore + 5, `${(await q(`select count(*)::int n from members`))[0].n} vs ${msBefore + 5}`);
 
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {
