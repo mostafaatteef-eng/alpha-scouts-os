@@ -10,13 +10,16 @@ import { expect, test, type Page } from '@playwright/test';
  * when there is one, so the same test means the same thing at both widths.
  */
 async function openAdminArea(page: Page, name: string): Promise<void> {
+  // The entry is rendered once and moved between the bar and the sheet, so this waits for the navigation to exist,
+  // opens the sheet when the phone bar has one, and then presses the first copy that is actually visible. Deciding
+  // from `isVisible()` alone was wrong: on a loaded CI runner the bar had not rendered yet, the check said "no
+  // sheet", and the direct press then waited on an entry the phone layout keeps hidden.
+  await expect(page.locator('a[href$="/admin/organization"]').first()).toBeAttached();
   const more = page.getByTestId('mobile-more');
-  if (await more.isVisible().catch(() => false)) {
+  if (await more.count()) {
     await more.click();
-    await page.getByTestId('mobile-more-sheet').getByRole('link', { name }).click();
-    return;
   }
-  await page.getByRole('link', { name }).first().click();
+  await page.locator(`a[href$="/admin/organization"]:visible`).first().click();
 }
 
 /**
