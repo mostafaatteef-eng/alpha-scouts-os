@@ -1,5 +1,19 @@
 # Changelog
 
+
+## 2026-12-27 — M08 Activities: cancellation and fee release
+
+- `0127` adds the cancellation record (`cancelled_at` / `cancelled_by` / `cancellation_reason`, enforced by
+  `activities_cancelled_ck`) and `activity_fee_charges`, the link between an activity fee and the M13 invoice that asks
+  for it.
+- `0128` adds `activity_fee_charge`, `activity_cancel_preview`, `activity_cancel` and `activity_fees` with their public
+  wrappers: charging a participation fee as a real invoice, and cancelling an activity as one transaction that cancels
+  the roster, reverses the payments, voids the unpaid invoices, releases the charges, notifies the registrants and
+  audits the lot.
+- `0129` closes the generic status move to `cancelled`, so there is one path.
+- Screens: the cancellation dialog (`ActivityCancel`) opens from the activity's own moves and states what it will do
+  before it does it; `activity-cancel` is added to the development preview.
+
 ## 2026-12-27 — M05 stage advancement: the promotion act (0125–0126)
 
 - Added the act itself: `app.promote_member_stage` moves a scout to the stage their birthday puts them in, in a unit of

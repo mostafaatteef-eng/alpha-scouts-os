@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getWorkflowRepository, type ActivityStatusName, type Move } from '../../core/workflow';
+import { ActivityCancel } from './ActivityCancel';
 
 /**
  * The moves this person may actually make on this activity.
@@ -18,6 +19,7 @@ export function ActivityTransitions({ activityId, onDone }: { activityId: string
   const [from, setFrom] = useState<ActivityStatusName | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
 
   const load = useCallback(async () => {
     if (!repo.isConfigured) return;
@@ -52,14 +54,26 @@ export function ActivityTransitions({ activityId, onDone }: { activityId: string
         <button
           key={`${move.to}-${move.permission}`}
           type="button"
-          className="as-btn as-btn--sm"
+          className={move.to === 'cancelled' ? 'as-btn as-btn--sm as-btn--danger' : 'as-btn as-btn--sm'}
           disabled={busy}
-          onClick={() => void run(move)}
+          // Cancelling is not a status move: it cancels the roster, returns money and tells the registrants, so it
+          // opens the dialog that says so instead of calling the generic transition (0129 refuses that door).
+          onClick={() => (move.to === 'cancelled' ? setCancelling(true) : void run(move))}
           title={move.permission}
         >
           {move.labelAr && arabic ? move.labelAr : t(`workflow.status.${move.to}`)}
         </button>
       ))}
+      {cancelling ? (
+        <ActivityCancel
+          activityId={activityId}
+          onClose={() => setCancelling(false)}
+          onDone={() => {
+            void load();
+            onDone?.();
+          }}
+        />
+      ) : null}
       {problem && <span className="atv-moves__problem">{problem}</span>}
       {from && <span className="atv-moves__from">{t(`workflow.status.${from}`)}</span>}
     </span>

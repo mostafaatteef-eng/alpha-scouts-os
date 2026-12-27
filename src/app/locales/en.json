@@ -822,6 +822,48 @@
       "activities": "Activities",
       "fields": "Activity fields",
       "workflow": "Activity path"
+    },
+    "cancel": {
+      "title": "Cancel the activity",
+      "intro": "Cancelling cancels the roster, returns the money that was paid, and notifies every registrant. Check the numbers before you confirm.",
+      "loading": "Working out what this affects…",
+      "confirm": "Confirm cancellation",
+      "working": "Cancelling…",
+      "close": "Back",
+      "reasonLabel": "Reason for cancelling",
+      "reasonPlaceholder": "For example: the venue could not be booked",
+      "reasonHint": "The reason is required, and it is recorded in the audit log with who cancelled and when.",
+      "facts": {
+        "registered": "Registered",
+        "charged": "Total charged",
+        "paid": "Actually paid",
+        "toReturn": "To return"
+      },
+      "blockers": {
+        "already_cancelled": "The activity is already cancelled.",
+        "activity_already_started": "The activity has started, so it cannot be cancelled — record its report instead.",
+        "cancellation_not_in_workflow": "The published activity workflow has no cancellation step from this status.",
+        "not_permitted": "You do not hold the permission to cancel from this status.",
+        "refund_needs_finance_approval": "Money was paid, and reversing a payment needs a finance approval."
+      },
+      "problems": {
+        "activityNotFound": "The activity does not exist.",
+        "activityCancelled": "The activity is already cancelled.",
+        "alreadyStarted": "The activity has started, so it cannot be cancelled.",
+        "notInWorkflow": "The published activity workflow has no cancellation step.",
+        "reasonRequired": "Write the reason for cancelling.",
+        "needsFinance": "Money was paid, and reversing a payment needs a finance approval.",
+        "noFee": "The activity has no fee.",
+        "notRegistered": "The member is not registered for the activity.",
+        "alreadyCharged": "This member has already been charged.",
+        "noYear": "No membership year is defined, so an invoice cannot be issued.",
+        "notPermitted": "You do not hold the permission for this action.",
+        "generic": "That did not go through. Try again, and tell the administrator if it repeats."
+      },
+      "done": {
+        "title": "The activity is cancelled",
+        "body": "{{registrations}} registrations cancelled, {{amount}} returned, {{notified}} notices sent."
+      }
     }
   },
   "dashboard": {

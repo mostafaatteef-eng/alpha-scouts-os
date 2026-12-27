@@ -48,6 +48,7 @@ export const PREVIEWS: PreviewEntry[] = [
   entry('activate', 'تفعيل حساب', 'ActivatePreview', () => import('../pages/ActivatePreview').then((m) => ({ default: m.ActivatePreview }))),
   entry('media', 'الميديا', 'MediaPreview', () => import('../pages/MediaPreview').then((m) => ({ default: m.MediaPreview }))),
   entry('activities', 'الأنشطة', 'ActivitiesPreview', () => import('../pages/ActivitiesPreview').then((m) => ({ default: m.ActivitiesPreview }))),
+  entry('activity-cancel', 'إلغاء نشاط', 'ActivityCancelPreview', () => import('../pages/ActivityCancelPreview').then((m) => ({ default: m.ActivityCancelPreview }))),
   entry('activity-form', 'نموذج النشاط', 'ActivityFormPreview', () => import('../pages/ActivityFormPreview').then((m) => ({ default: m.ActivityFormPreview }))),
   entry('configuration', 'الإعداد', 'ConfigurationPreview', () => import('../pages/ConfigurationPreview').then((m) => ({ default: m.ConfigurationPreview }))),
   entry('activity-fields', 'حقول النشاط', 'ActivityFieldsPreview', () => import('../pages/ActivityFieldsPreview').then((m) => ({ default: m.ActivityFieldsPreview }))),

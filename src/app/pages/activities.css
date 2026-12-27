@@ -301,3 +301,58 @@
   .atv-card__facts { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .atv-seg { margin-inline-start: 0; }
 }
+
+/* ---------------------------------------------------------------- cancelling an activity
+   The dialog states what the cancellation costs before it runs: the registrants, what was charged, what was paid and
+   what goes back. Facts are a definition list so a long Arabic amount and its label stay in one cell at 320px, and the
+   action row wraps instead of pushing the confirm button off the panel. */
+.atv-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgb(15 23 42 / 55%);
+}
+.atv-modal__panel {
+  inline-size: min(560px, 100%);
+  max-block-size: 90vh;
+  overflow: auto;
+  display: grid;
+  gap: 10px;
+  padding: 18px;
+  border-radius: 16px;
+  background: var(--as-surface, #fff);
+  box-shadow: 0 24px 60px rgb(15 23 42 / 28%);
+}
+.atv-modal__title { margin: 0; font-size: 1.125rem; font-weight: 700; }
+.atv-modal__body { margin: 0; color: var(--as-muted, #4b5563); line-height: 1.6; }
+.atv-modal__facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 10px;
+  border: 1px solid var(--as-line, #e5e7eb);
+  border-radius: 12px;
+}
+.atv-modal__facts div { display: grid; gap: 2px; min-inline-size: 0; }
+.atv-modal__facts dt { font-size: 0.75rem; color: var(--as-muted, #4b5563); }
+.atv-modal__facts dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.atv-modal__blockers { margin: 0; padding-inline-start: 18px; color: var(--as-danger, #b91c1c); line-height: 1.6; }
+.atv-modal__problem { margin: 0; color: var(--as-danger, #b91c1c); font-weight: 600; }
+.atv-modal__label { font-weight: 600; }
+.atv-modal__textarea {
+  inline-size: 100%;
+  padding: 10px;
+  border: 1px solid var(--as-line, #e5e7eb);
+  border-radius: 10px;
+  font: inherit;
+  resize: vertical;
+}
+.atv-modal__hint { margin: 0; font-size: 0.8125rem; color: var(--as-muted, #4b5563); }
+.atv-modal__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.atv-modal__result { display: grid; gap: 4px; padding: 10px; border-radius: 12px; background: var(--as-ok-bg, #ecfdf5); }
+.atv-modal__result-title { margin: 0; font-weight: 700; }
+.atv-modal__result-body { margin: 0; }

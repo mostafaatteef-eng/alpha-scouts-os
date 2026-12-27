@@ -6192,6 +6192,185 @@ check('transport: and the refusal is the permission gate', /not allowed to manag
 const trAudit = await q(`select count(*)::int n from audit_events where event_type like 'transport.%'`);
 check('transport: every write is audited', trAudit[0].n >= 6, `${trAudit[0].n} events`);
 
+// ---------------------------------------------------------------- M08: cancelling an activity and returning its fees
+// The rule `REQUIREMENTS.md` §M08 states — "a cancelled activity notifies registrants and releases fees per policy" —
+// checked against the database rather than described: a fee is charged as a real invoice in M13's ledger; cancelling
+// with money paid is refused to anybody who may not reverse a payment; the cancellation marks the activity, cancels
+// the roster, reverses the payments (never deletes them), voids the invoice with its serial kept, releases the charge,
+// notifies the registrants, writes the audit, and is idempotent. A plain status move to `cancelled` is refused, so the
+// fees cannot be skipped by taking the other door.
+
+// A membership year in this organisation, because an invoice must belong to one (0097). The M13 fixtures create
+// theirs under the organisation the fee functions pick first, which is not the one these members belong to.
+await q(`insert into membership_years (organization_id, code, starts_on, ends_on, is_current)
+  values ($1, 'M08-YEAR', '2026-09-01', '2027-08-31', true)
+  on conflict (organization_id, code) do update set is_current = true`, [org]);
+
+// A published workflow, because 0052's rule is "no edge, no transition" and the cancellation must obey it.
+const m08Workflow = await feesTry(admin, `select public.propose_activity_workflow($1::jsonb, $2) as id`,
+  [JSON.stringify({ self_approval_allowed: true, edges: [
+    { from: 'draft', to: 'approved', permission: 'activities.update' },
+    { from: 'approved', to: 'open', permission: 'activities.update' },
+    { from: 'approved', to: 'cancelled', permission: 'activities.update' },
+    { from: 'open', to: 'cancelled', permission: 'activities.update' }
+  ] }), 'M08: the cancellation edge']);
+check('M08: a workflow with a cancellation edge can be proposed', m08Workflow.ok === true,
+  JSON.stringify(m08Workflow).slice(0, 160));
+if (m08Workflow.ok) {
+  await feesTry(admin, `select public.publish_configuration($1)`, [m08Workflow.rows[0].id]);
+}
+check('M08: and it is published, so the edge exists',
+  (await q(`select count(*)::int n from configuration_versions v
+     join configuration_definitions d on d.id = v.definition_id
+    where d.domain = 'activity' and d.config_key = 'workflow' and v.status = 'published'`))[0].n >= 1);
+
+// Two activities: one that will be cancelled with money already paid, one that a leader will try to cancel.
+const m08Act = (await q(`insert into activities (organization_id, unit_id, kind, title_ar, starts_at, ends_at, location,
+    capacity, cost_minor, status, responsible_user_id)
+  values ($1, (select unit_id from members where id = $2), 'trip', 'رحلة إلى الفيوم', now() + interval '20 days',
+          now() + interval '20 days 8 hours', 'الفيوم', 40, 25000, 'open', $3) returning id`,
+  [org, mA, admin]))[0].id;
+const m08ActLeader = (await q(`insert into activities (organization_id, kind, title_ar, starts_at, cost_minor, status,
+    responsible_user_id)
+  values ($1, 'camp', 'معسكر صيفي', now() + interval '30 days', 15000, 'open', $2) returning id`,
+  [org, leaderA]))[0].id;
+
+await q(`insert into activity_registrations (activity_id, member_id, state) values ($1,$2,'registered'), ($1,$3,'registered')`,
+  [m08Act, mA, mB]);
+await q(`insert into activity_registrations (activity_id, member_id, state) values ($1,$2,'registered')`, [m08ActLeader, mB]);
+
+// ---- charging the fee
+const m08Charge = await feesTry(admin, `select public.activity_fee_charge($1, $2) as r`, [m08Act, mA]);
+check('M08: a fee is charged as a real invoice for the activity', m08Charge.ok === true,
+  JSON.stringify(m08Charge).slice(0, 200));
+const m08ChargeJson = m08Charge.ok ? m08Charge.rows[0].r : {};
+check('M08: the invoice asks the activity cost, in piastres', m08ChargeJson.amount_minor === 25000,
+  JSON.stringify(m08ChargeJson));
+const m08InvoiceRow = (await q(`select i.kind::text, i.total_minor, i.state::text, i.serial from invoices i where i.id = $1`,
+  [m08ChargeJson.invoice_id]))[0];
+check('M08: the invoice is kind activity and carries a serial',
+  m08InvoiceRow?.kind === 'activity' && m08InvoiceRow?.total_minor === 25000 && m08InvoiceRow?.serial > 0,
+  JSON.stringify(m08InvoiceRow));
+
+const m08ChargeTwice = await feesTry(admin, `select public.activity_fee_charge($1, $2)`, [m08Act, mA]);
+check('M08: charging the same member twice is refused, not a second invoice',
+  m08ChargeTwice.ok === false && /fee_already_charged/.test(m08ChargeTwice.message), m08ChargeTwice.message);
+
+const m08ChargeUnregistered = await feesTry(admin, `select public.activity_fee_charge($1, $2)`, [m08ActLeader, mA]);
+check('M08: a member who is not registered cannot be charged',
+  m08ChargeUnregistered.ok === false && /member_not_registered/.test(m08ChargeUnregistered.message),
+  m08ChargeUnregistered.message);
+
+// ---- the money arrives, then the preview says what cancelling costs
+await feesTry(finance, `select public.fees_payment_record($1, $2::jsonb)`,
+  [m08ChargeJson.invoice_id, JSON.stringify({ amount_minor: '25000', method: 'cash' })]);
+const m08Preview = await asUser(admin, async () => (await q(`select public.activity_cancel_preview($1) as r`, [m08Act]))[0].r);
+check('M08: the preview reports what was paid and what would be returned',
+  m08Preview?.paid_minor === 25000 && m08Preview?.refund_minor === 25000 && m08Preview?.charges === 1,
+  JSON.stringify(m08Preview));
+check('M08: and it says the administrator may cancel', m08Preview?.can_cancel === true, JSON.stringify(m08Preview?.blockers));
+
+// ---- money that must be returned needs the permission that reverses it
+const m08LeaderPaid = await feesTry(admin, `select public.activity_fee_charge($1, $2) as r`, [m08ActLeader, mB]);
+await feesTry(finance, `select public.fees_payment_record($1, $2::jsonb)`,
+  [m08LeaderPaid.ok ? m08LeaderPaid.rows[0].r.invoice_id : null,
+   JSON.stringify({ amount_minor: '15000', method: 'cash' })]);
+const m08LeaderCancel = await feesTry(leaderA, `select public.activity_cancel($1, $2)`, [m08ActLeader, 'الطقس']);
+check('M08: a leader without the reversal permission cannot cancel an activity that took money',
+  m08LeaderCancel.ok === false && /refund_needs_finance_approval/.test(m08LeaderCancel.message), m08LeaderCancel.message);
+check('M08: and the refusal left the activity exactly as it was',
+  (await q(`select status::text from activities where id = $1`, [m08ActLeader]))[0].status === 'open');
+
+// ---- the cancellation itself
+const m08Reason = 'تعذر الحجز في الفيوم';
+const m08Cancel = await feesTry(admin, `select public.activity_cancel($1, $2) as r`, [m08Act, m08Reason]);
+check('M08: cancelling succeeds and reports what it released', m08Cancel.ok === true,
+  JSON.stringify(m08Cancel).slice(0, 240));
+const m08CancelJson = m08Cancel.ok ? m08Cancel.rows[0].r : {};
+check('M08: the money paid was returned, and counted', m08CancelJson.refunded_minor === 25000, JSON.stringify(m08CancelJson));
+check('M08: the invoice was voided, and counted', m08CancelJson.voided_invoices === 1, JSON.stringify(m08CancelJson));
+
+const m08ActRow = (await q(`select status::text, cancellation_reason, cancelled_by, cancelled_at from activities where id = $1`,
+  [m08Act]))[0];
+check('M08: the activity is cancelled with a reason, a person and a time',
+  m08ActRow.status === 'cancelled' && m08ActRow.cancellation_reason === m08Reason
+    && m08ActRow.cancelled_by === admin && m08ActRow.cancelled_at !== null, JSON.stringify(m08ActRow));
+
+const m08Regs = await q(`select member_id, state::text, cancelled_reason from activity_registrations where activity_id = $1`, [m08Act]);
+check('M08: every standing registration is cancelled with the same reason',
+  m08Regs.length === 2 && m08Regs.every((r) => r.state === 'cancelled' && r.cancelled_reason === m08Reason),
+  JSON.stringify(m08Regs));
+
+const m08Payments = await q(`select amount_minor, reversed_at, reversal_reason from payments where invoice_id = $1`,
+  [m08ChargeJson.invoice_id]);
+check('M08: the payment is reversed, never deleted — the row and its amount stay',
+  m08Payments.length === 1 && m08Payments[0].reversed_at !== null && m08Payments[0].amount_minor === 25000,
+  JSON.stringify(m08Payments));
+check('M08: the reversal carries the cancellation reason',
+  m08Payments[0]?.reversal_reason === m08Reason, String(m08Payments[0]?.reversal_reason));
+check('M08: the receipt handed to the payer stays',
+  (await q(`select count(*)::int n from receipts where payment_id in (select id from payments where invoice_id = $1)`,
+    [m08ChargeJson.invoice_id]))[0].n === 1);
+
+const m08Void = (await q(`select state::text, void_reason, voided_by, voided_at, serial from invoices where id = $1`,
+  [m08ChargeJson.invoice_id]))[0] ?? {};
+check('M08: the invoice is void, with its reason and its serial kept',
+  m08Void.state === 'void' && m08Void.void_reason === m08Reason && m08Void.voided_by === admin
+    && m08Void.voided_at !== null && m08Void.serial > 0, JSON.stringify(m08Void));
+
+const m08ChargeState = (await q(`select state, released_at, release_reason from activity_fee_charges where activity_id = $1`,
+  [m08Act]))[0] ?? {};
+check('M08: the charge is released, with when and why',
+  m08ChargeState.state === 'released' && m08ChargeState.released_at !== null
+    && m08ChargeState.release_reason === m08Reason, JSON.stringify(m08ChargeState));
+
+const m08ExpectedNotices = (await q(`select count(*)::int n from activity_registrations r
+   join members m on m.id = r.member_id where r.activity_id = $1 and m.user_id is not null`, [m08Act]))[0].n;
+const m08Notices = (await q(`select count(*)::int n from notifications where kind = 'activity.cancelled'
+   and payload ->> 'activity_id' = $1`, [m08Act]))[0].n;
+check('M08: every registrant with an account is notified, and nobody else',
+  m08Notices === m08ExpectedNotices && m08Notices === m08CancelJson.notified,
+  `${m08Notices} notices for ${m08ExpectedNotices} accounts`);
+
+const m08FeesRead = await asUser(admin, async () => q(`select * from public.activity_fees($1)`, [m08Act]));
+check('M08: the fee list shows the released charge with nothing outstanding',
+  m08FeesRead.length === 1 && m08FeesRead[0].charge_state === 'released' && m08FeesRead[0].outstanding_minor === 0,
+  JSON.stringify(m08FeesRead[0] ?? null));
+
+const m08Again = await feesTry(admin, `select public.activity_cancel($1, $2) as r`, [m08Act, m08Reason]);
+check('M08: cancelling twice is the same answer, not a second set of notices',
+  m08Again.ok === true && m08Again.rows[0].r.changed === false, JSON.stringify(m08Again).slice(0, 160));
+check('M08: and it wrote no second notice',
+  (await q(`select count(*)::int n from notifications where kind = 'activity.cancelled'
+     and payload ->> 'activity_id' = $1`, [m08Act]))[0].n === m08Notices);
+
+const m08ChargeAfter = await feesTry(admin, `select public.activity_fee_charge($1, $2)`, [m08Act, mB]);
+check('M08: a cancelled activity cannot be charged',
+  m08ChargeAfter.ok === false && /activity_cancelled/.test(m08ChargeAfter.message), m08ChargeAfter.message);
+
+// ---- one path: the plain status move cannot be used to skip the money
+const m08PlainMove = await feesTry(admin, `select public.transition_activity($1, 'cancelled', 'x')`, [m08ActLeader]);
+check('M08: the generic transition refuses to cancel, and names the function that does it',
+  m08PlainMove.ok === false && /not a plain transition|activity_cancel/.test(m08PlainMove.message), m08PlainMove.message);
+
+// ---- who may do it
+const m08MemberCancel = await feesTry(childUser, `select public.activity_cancel($1, $2)`, [m08ActLeader, 'x']);
+check('M08: a member cannot cancel an activity', m08MemberCancel.ok === false, m08MemberCancel.message);
+const m08LeaderPreview = await asUserError(leaderA, `select public.activity_cancel_preview($1)`, [m08ActLeader]);
+check('M08: the preview is closed to an account without the activities area only when it lacks every read code',
+  m08LeaderPreview === null || !/not allowed/.test(m08LeaderPreview), String(m08LeaderPreview));
+
+const m08NoReason = await feesTry(admin, `select public.activity_cancel($1, $2)`, [m08ActLeader, '   ']);
+check('M08: cancelling with no reason is refused',
+  m08NoReason.ok === false && /cancellation_reason_required/.test(m08NoReason.message), m08NoReason.message);
+
+const m08Constraint = await asUserError(admin, `update activities set status = 'cancelled' where id = $1`, [m08ActLeader]);
+check('M08: the database itself refuses a cancelled row with no reason', m08Constraint !== null && /activities_cancelled_ck/.test(m08Constraint),
+  String(m08Constraint));
+
+const m08Audit = (await q(`select count(*)::int n from audit_events where event_type = 'activities.cancelled'`))[0].n;
+check('M08: the cancellation left an audit row with the money on it', m08Audit >= 1, `${m08Audit} rows`);
+
 // Hosted Supabase installs pgcrypto in the `extensions` schema; the in-process database installs it in `public`.
 // A routine that calls pgp_sym_* without `extensions` on its search_path therefore passes every check here and fails
 // in production at run time (0154 was exactly that). This reads the configured search_path of every routine that calls

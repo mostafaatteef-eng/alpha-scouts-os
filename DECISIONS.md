@@ -1,6 +1,32 @@
 # DECISIONS.md — ALPHA SCOUTS OS (ASOS)
 
 
+## ADR-M08-01 — a cancellation returns the fees, and money is reversed, never deleted
+
+**Decided 2026-12-27** by the module agent under the owner's requirement («إلغاء نشاط واسترجاع رسومه … الفلوس المدفوعة
+على نشاط ملغي مش بتترجع»), and recorded here because it is reversible only by changing behaviour people will have seen.
+
+- **What cancelling does.** One transaction: the activity is marked `cancelled` with a reason, the time and the person;
+  every `registered`/`waitlisted` registration is cancelled with the same reason; every fee charged for the activity is
+  released; the registrants with an account are notified through `notifications`; the audit row carries the counts and
+  the money.
+- **How the money is returned.** By the ledger's own rule (M13, `REQUIREMENTS.md` §M13): a payment is never deleted, it
+  is **reversed** with a reason, and the receipt stays with the payer. An invoice that was not paid is **voided** with
+  the cancellation reason, keeping its serial so the numbering stays gapless. The fee charge row is marked `released`,
+  never removed, so "what did this cancellation cost us" is answerable.
+- **Who may cancel.** The published activity workflow decides the edge and its permission (0052), exactly as for every
+  other move; `app.transition_activity` refuses `cancelled` outright (0129) so the money cannot be skipped by taking the
+  generic door. When money was actually paid, the caller must also hold `finance.approve` — the permission 0098 already
+  requires to reverse a payment — and the refusal happens **before** anything is written.
+- **Which year a fee is invoiced in.** `app.activity_fee_year`: the organisation's current year, else the year that
+  contains today. When no year exists the charge is refused (`membership_year_missing`) rather than guessed.
+- **Alternatives considered.** (a) A refunds table of our own: rejected, it would be a second ledger. (b) A credit note
+  instead of a reversal: rejected, a credit leaves the money in the ledger as if it had been earned. (c) Cancelling
+  through the generic transition and releasing fees afterwards: rejected, two paths, and the second one can be skipped.
+- **Cost of reversing.** Returning the fees differently (for example keeping a deposit) is a change to `0128`'s
+  `app.activity_cancel`, not to any screen.
+
+
 ## ADR M05-1 — the promotion target is the age ladder, not a choice (2026-12-27)
 
 **Assumed:** the curricula state one transition rule between stages, and it is age: 7–11 / 11–15 / 15–17 / 17–26
