@@ -85,7 +85,7 @@ await db.query(`select set_config('request.jwt.claims', '{}', false)`);
 async function asUser(userId, fn) {
   await db.query('begin');
   try {
-    await db.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: userId, role: 'authenticated' })]);
+    await db.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: userId, role: 'authenticated', aal: 'aal2' })]);
     const result = await fn();
     await db.query('commit');
     return result;
