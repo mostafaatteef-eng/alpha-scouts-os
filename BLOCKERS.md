@@ -1,18 +1,17 @@
-# Capability update — 2026-12-27
+# Capability update — 2026-12-27 (main e0c53b8; PR #26 under review)
 
-This addendum supersedes the 2026-12-26 capability table below wherever it conflicts with current evidence.
-
-| Capability | Current verified status | Evidence |
+| Capability | Verified state | Remaining gate |
 |---|---|---|
-| GitHub repository read/write | Available | PR #18 merged to `main`; latest main commit `3684284` |
-| GitHub Actions | Available | CI, Pages deployment and post-deployment smoke workflow completed successfully |
-| Hosting | Available | GitHub Pages deployed at https://mostafaatteef-eng.github.io/alpha-scouts-os/ |
-| Supabase production project | Exists, but application schema/auth activation remains deliberately gated | `docs/AUTH-ACTIVATION.md`; production project ref is blocked from staging scripts |
-| Supabase project creation through connected tools | Unavailable | No Supabase project-management connector/action is exposed in this workspace |
-| GitHub environment-secret administration through connected tools | Unavailable | Environment secrets must be configured by the owner in GitHub Settings |
-| Hosted staging role-matrix tests | Implemented, not executed | `docs/STAGING-TESTS.md`; requires a separate staging Supabase project and six documented GitHub environment secrets |
+| GitHub Pages | Production smoke passed on 0ff356c9; current main e0c53b8 deployment is in progress | Verify run 52113898901 |
+| Staging role matrix | Seven identities, three synthetic members across two sectors; real TOTP flow added to script | Separate staging project + six GitHub environment secrets |
+| Production migration workflow | Main-only, preview-first, exact-commit preview run ID required before apply | Owner review and explicit approval |
+| Privileged MFA | PR #26 implements TOTP UI and AAL2 database enforcement | CI pass, merge, staging verification, reviewed production apply of 0153 |
+| Backup/restore | No successful rehearsal evidence | Create isolated backup and prove restore |
+| Audit log UI/export | Database audit foundation exists; no searchable screen | Implement scoped reader, filters, pagination and export |
+| Parent portal | Core routes exist; hosted authenticated E2E not verified | Staging guardian/parent tests |
+| 5,000-member performance | Architecture target documented; no load test evidence | Synthetic load and query profiling |
 
-The previous B-01 and B-02 entries are historical and are no longer blockers: repository write access and GitHub Pages deployment have since been verified. The current external dependency is a separately provisioned Supabase staging project plus its environment secrets. Do not substitute the production project.
+The live production database remains untouched by this work. Do not point staging credentials at production.
 
 ---
 
