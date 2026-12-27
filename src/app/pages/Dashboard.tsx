@@ -392,7 +392,7 @@ function Body({ data, arabic, locale }: { data: Data; arabic: boolean; locale: s
       <div className="dsh-bottom-grid">
         <section className="dsh-card dsh-panel" aria-labelledby="dsh-attendance-breakdown-title">
           <PanelHead id="dsh-attendance-breakdown-title" title={t('dashboard.attendanceBreakdown.title')}
-            meta={t('dashboard.attendanceBreakdown.meta', { count: attendanceTotals.eligible })} />
+            meta={t('dashboard.attendanceBreakdown.meta')} />
           {attendanceTotals.eligible === 0 ? <p className="dsh-empty">{t('dashboard.attendanceBreakdown.empty')}</p> : (
             <div className="dsh-breakdown">
               <div className="dsh-breakdown__track" role="img" aria-label={t('dashboard.attendanceBreakdown.chartLabel')}>
