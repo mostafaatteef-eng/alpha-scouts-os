@@ -19,8 +19,13 @@ on:
         options:
           - "no"
           - "yes"
+      reviewed_preview_run_id:
+        description: "Required when apply_migrations=yes: numeric Actions run ID of the successful preview-only run for this exact commit."
+        type: string
+        required: false
 
 permissions:
+  actions: read
   contents: read
 
 concurrency:
@@ -119,6 +124,37 @@ jobs:
       - name: Preview-only run — no database changes made
         if: github.event.inputs.apply_migrations != 'yes'
         run: echo "Preview complete. Review the migration artifact, then run this workflow again with apply_migrations=yes."
+
+      - name: Verify reviewed preview run before applying
+        if: github.event.inputs.apply_migrations == 'yes'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIEW_RUN_ID: ${{ github.event.inputs.reviewed_preview_run_id }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$PREVIEW_RUN_ID" =~ ^[0-9]+$ ]]; then
+            echo "::error::Provide the numeric run ID of the successful preview-only workflow run."
+            exit 1
+          fi
+          run_json="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PREVIEW_RUN_ID")"
+          if [[ "$(jq -r '.name' <<<"$run_json")" != "Supabase staging integration tests" ||
+                "$(jq -r '.event' <<<"$run_json")" != "workflow_dispatch" ||
+                "$(jq -r '.head_sha' <<<"$run_json")" != "$GITHUB_SHA" ||
+                "$(jq -r '.conclusion' <<<"$run_json")" != "success" ]]; then
+            echo "::error::The supplied preview run must be successful, manual, and for this exact commit."
+            exit 1
+          fi
+          jobs_json="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PREVIEW_RUN_ID/jobs")"
+          if ! jq -e '
+            [.jobs[].steps[]?] as $steps
+            | any($steps[]; .name == "Preview-only run — no database changes made" and .conclusion == "success")
+              and any($steps[]; .name == "Apply reviewed migrations" and .conclusion == "skipped")
+          ' <<<"$jobs_json" >/dev/null; then
+            echo "::error::The supplied run was not a completed preview-only run."
+            exit 1
+          fi
+          echo "A successful preview-only run for this exact commit was verified."
 
       - name: Apply reviewed migrations to the isolated staging database
         if: github.event.inputs.apply_migrations == 'yes'
