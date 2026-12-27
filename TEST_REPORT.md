@@ -1,3 +1,16 @@
+## 2026-12-27 — Executive Dashboard Analytics, original feature-branch CI
+
+The original implementation branch passed CI on run 52093740338 before synchronization with the newer `main` branch:
+
+- TypeScript and production bundle: PASS.
+- Unit tests: 385 passed across 50 files.
+- Database/schema verification: 963 passed, 0 failed.
+- Browser application E2E: 30 passed.
+- Responsive layout E2E: 55 passed across 320px, 390px and 1440px.
+- Dashboard database assertions covered organisation-scoped totals, capacity-scoped registrations, started-meeting attendance with unrecorded rows in the denominator, privacy-preserving weekly stage/unit aggregates and overdue-task counts.
+
+This run was against the earlier 95-migration branch and is **not** evidence for the synchronized branch. A new full CI run is required after porting the dashboard onto current `main`, which contains migrations 0096–0099.
+
 # TEST_REPORT.md — ALPHA SCOUTS OS (ASOS)
 
 ## 2026-12-27 — M02 unit distribution (0094), run on the branch `m02-unit-distribution`
