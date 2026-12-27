@@ -4181,7 +4181,7 @@ check('encryption: no client role holds select on the key table',
 async function asUserExpectError(userId, label, sql, params) {
   await db.exec(`reset role`);
   await db.exec(`set role authenticated`);
-  await q(`select set_config('request.jwt.claims', $1, false)`, [JSON.stringify({ sub: userId, role: 'authenticated' })]);
+  await q(`select set_config('request.jwt.claims', $1, false)`, [JSON.stringify({ sub: userId, role: 'authenticated', aal: 'aal2' })]);
   try {
     await db.query(sql, params);
     check(label, false, 'statement unexpectedly succeeded');
