@@ -26,7 +26,6 @@ const makeSummary = (empty: boolean) => ({
           ratePercent: null, weekly: [],
         },
         tasks: { open: 0, overdue: 0, totalVisible: 0 },
-        programme: { membersWithRank: 0, approvedBadges: 0, journeySteps: 0 },
       }
     : {
         memberTotal: 92, activeTotal: 86, draftTotal: 2, upcomingTotal: 3,
@@ -57,7 +56,6 @@ const makeSummary = (empty: boolean) => ({
           ],
         },
         tasks: { open: 7, overdue: 2, totalVisible: 18 },
-        programme: { membersWithRank: 53, approvedBadges: 118, journeySteps: 420 },
       },
 });
 
