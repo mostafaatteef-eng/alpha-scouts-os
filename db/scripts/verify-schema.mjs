@@ -278,10 +278,16 @@ await q(`insert into role_permissions (role_code, permission_code) values ('lead
 await q(`insert into role_permissions (role_code, permission_code) values ('admin','members.read'), ('admin','safeguarding.read') on conflict do nothing`);
 
 async function asUserAtAal(userId, aal, fn) {
+  const previousClaims = (await q(`select current_setting('request.jwt.claims', true) as claims`))[0].claims || '{}';
   await db.exec(`reset role`);
   await db.exec(`set role authenticated`);
   await q(`select set_config('request.jwt.claims', $1, false)`, [JSON.stringify({ sub: userId, role: 'authenticated', aal })]);
-  try { return await fn(); } finally { await db.exec(`reset role`); }
+  try {
+    return await fn();
+  } finally {
+    await db.exec(`reset role`);
+    await q(`select set_config('request.jwt.claims', $1, false)`, [previousClaims]);
+  }
 }
 
 const asUserBool = (userId, sql) => asUser(userId, async () => (await q(sql))[0].r);
