@@ -2,7 +2,9 @@
 
 Scout organization management system for **Alpha Scouts (Egypt)** — one organization, 300–500 members today, designed for 5,000, bilingual Arabic (RTL) and English, EGP, Africa/Cairo, responsive PWA, four portals (Administration, Leader, Member, Parent), 24 integrated modules, no AI inside the application.
 
-> **Current state: stage 1 complete, stage 2 (organisational module) complete in code, deployment prepared.** The React shell, four portals, the authentication layer and the organisational screen exist; the database schema is verified in-process (97 checks) and the remote project is migrated by the provider-side agent. The site is **not yet published**. `IMPLEMENTATION_STATUS.md` is the truth about what exists.
+> **Current operational state — 27 December 2026.** The public GitHub Pages application is deployed. The latest release passed 59 Vitest files, 1,088 in-process PostgreSQL/RLS checks, 40 application E2E tests, 81 responsive-layout tests, and 4 post-deployment production smoke tests (desktop and mobile). These checks validate the application bundle and isolated database harness; they do **not** mean the production Supabase schema or membership-sign-in Edge Function is activated. The live Supabase project remains deliberately separate from the new staging workflow.
+>
+> **Next release gate:** run the manually gated Supabase staging integration workflow after a separate staging project and its GitHub environment secrets are configured. It creates temporary synthetic accounts for six roles and verifies real Auth sessions and RLS scope, then cleans up. See [Staging integration setup](docs/STAGING-TESTS.md). The workflow and script explicitly block the known production project.
 
 ## Start here
 
@@ -34,6 +36,7 @@ npm run build      # root-path build (local, tests)
 npm run build:pages # GitHub Pages build: VITE_BASE_PATH=/alpha-scouts-os/
 npm run db:verify  # schema, constraints and RLS against in-process PostgreSQL
 npm run db:seed    # reference data and (with --with-synthetic) development examples
+npm run test:supabase:staging # hosted staging integration; requires staging-only environment variables
 ```
 
 Deployment: see [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md). The GitHub Actions workflow is
