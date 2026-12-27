@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { LockKeyhole } from 'lucide-react';
 import { getAuthProvider } from '../core/auth';
 import { hasReturnRoute, isProviderReturn, rememberReturnRoute, takeReturnRoute } from '../core/auth/urls';
 
-type Gate = 'checking' | 'open' | 'signed_out';
+type Gate = 'checking' | 'open' | 'signed_out' | 'mfa_required' | 'mfa_error';
 
 /**
  * Session gate for the protected area.
@@ -52,23 +52,38 @@ export function RequireSession({ children }: { children: ReactNode }) {
       setGate('signed_out');
     };
 
+    const acceptSession = async (version: number) => {
+      try {
+        if (await provider.requiresMfa()) {
+          const assurance = await provider.getMfaStatus();
+          if (assurance.currentLevel !== 'aal2') {
+            if (!hasReturnRoute()) rememberReturnRoute(`#${openedAt.current}`);
+            if (alive && version === generation) setGate('mfa_required');
+            return;
+          }
+        }
+        if (alive && version === generation) {
+          restore();
+          setGate('open');
+        }
+      } catch {
+        // A privileged session is never allowed through when its server-side MFA requirement cannot be checked.
+        if (alive && version === generation) setGate('mfa_error');
+      }
+    };
+
     const unsubscribe = provider.onSessionChange((session) => {
       if (!alive) return;
       generation += 1;
-      if (session) {
-        restore();
-        setGate('open');
-      } else {
-        signedOut();
-      }
+      const version = generation;
+      if (session) void acceptSession(version);
+      else signedOut();
     });
     const initialGeneration = generation;
     void provider.getSession().then((session) => {
       if (!alive || generation !== initialGeneration) return;
-      if (session) {
-        restore();
-        setGate('open');
-      } else signedOut();
+      if (session) void acceptSession(initialGeneration);
+      else signedOut();
     }).catch(() => {
       if (alive && generation === initialGeneration) signedOut();
     });
@@ -86,6 +101,7 @@ export function RequireSession({ children }: { children: ReactNode }) {
   }
 
   if (gate === 'open') return <>{children}</>;
+  if (gate === 'mfa_required' || gate === 'mfa_error') return <Navigate to="/mfa" replace />;
 
   return (
     <div className="as-state" data-testid="sign-in-required">
