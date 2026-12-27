@@ -907,7 +907,9 @@
       "excused": "Excused",
       "unrecorded": "Unrecorded",
       "note": "Unrecorded registers remain visible in the denominator and are not silently reclassified as absences."
-    }
+    },
+    "analyticsPending": "The analytics interface is updated. Attendance, task and registration analytics will appear after database migration 0100 is applied.",
+    "analyticsPendingShort": "Waiting for database migration 0100."
   },
   "activation": {
     "eyebrow": "Identity and access",
