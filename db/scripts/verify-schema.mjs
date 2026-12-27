@@ -206,7 +206,7 @@ await expectError('audit log is append-only', `update audit_log set action='tamp
 async function asUser(userId, fn) {
   await db.exec(`reset role`);
   await db.exec(`set role authenticated`);
-  await q(`select set_config('request.jwt.claims', $1, false)`, [JSON.stringify({ sub: userId, role: 'authenticated' })]);
+  await q(`select set_config('request.jwt.claims', $1, false)`, [JSON.stringify({ sub: userId, role: 'authenticated', aal: 'aal2' })]);
   try { return await fn(); } finally { await db.exec(`reset role`); }
 }
 
@@ -277,7 +277,38 @@ await q(`insert into permissions (code, module, description) values
 await q(`insert into role_permissions (role_code, permission_code) values ('leader','members.read') on conflict do nothing`);
 await q(`insert into role_permissions (role_code, permission_code) values ('admin','members.read'), ('admin','safeguarding.read') on conflict do nothing`);
 
+async function asUserAtAal(userId, aal, fn) {
+  await db.exec(`reset role`);
+  await db.exec(`set role authenticated`);
+  await q(`select set_config('request.jwt.claims', $1, false)`, [JSON.stringify({ sub: userId, role: 'authenticated', aal })]);
+  try { return await fn(); } finally { await db.exec(`reset role`); }
+}
+
 const asUserBool = (userId, sql) => asUser(userId, async () => (await q(sql))[0].r);
+
+const adminAal1 = await asUserAtAal(admin, 'aal1', async () => (await q(
+  `select app.mfa_required() as required, app.is_admin() as admin, app.has_permission('members.read') as members`))[0]);
+check('MFA: administrator is identified as privileged before assurance is raised', adminAal1.required === true);
+check('MFA: administrator AAL1 cannot use admin bypass or permissions', adminAal1.admin === false && adminAal1.members === false, JSON.stringify(adminAal1));
+
+const adminAal2 = await asUserAtAal(admin, 'aal2', async () => (await q(
+  `select app.is_admin() as admin, app.has_permission('members.read') as members`))[0]);
+check('MFA: administrator regains admin permissions only at AAL2', adminAal2.admin === true && adminAal2.members === true);
+
+const financeAal1 = await asUserAtAal(finance, 'aal1', async () => (await q(
+  `select app.mfa_required() as required, app.has_permission('finance.view') as finance`))[0]);
+check('MFA: finance account is identified as privileged and denied at AAL1', financeAal1.required === true && financeAal1.finance === false, JSON.stringify(financeAal1));
+
+const financeAal2 = await asUserAtAal(finance, 'aal2', async () => (await q(
+  `select app.has_permission('finance.view') as finance`))[0]);
+check('MFA: finance permission is available at AAL2', financeAal2.finance === true);
+
+const leaderAal1 = await asUserAtAal(leaderA, 'aal1', async () => (await q(
+  `select app.mfa_required() as required, app.has_permission('members.read') as members`))[0]);
+check('MFA: a non-finance unit leader is not forced into MFA', leaderAal1.required === false && leaderAal1.members === true, JSON.stringify(leaderAal1));
+
+const guardianAal1 = await asUserAtAal(parent, 'aal1', async () => (await q(`select app.mfa_required() as required`))[0].required);
+check('MFA: a guardian account is not forced into administrative MFA', guardianAal1 === false);
 
 check('authz: leader holds members.read through the role',
   (await asUserBool(leaderA, `select app.has_permission('members.read') as r`)) === true);
