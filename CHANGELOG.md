@@ -1,3 +1,11 @@
+## 2026-12-27 — privileged TOTP MFA and AAL2 authorization (PR #26, under CI review)
+
+- Added migration 0153 to require a Supabase Auth AAL2 session for administrator and active finance-authorised accounts. The central app.is_admin and app.has_permission functions enforce the gate server-side; the appointment-aware permission path is preserved.
+- Added a protected /mfa route for TOTP enrollment, QR/manual setup, challenge and verification. The route gate checks the server's MFA requirement and returns the person to the intended destination after verification.
+- Added AAL1-denial/AAL2-restoration PGlite assertions for administrators and finance accounts, and confirmed ordinary unit leaders and guardians are not forced into privileged MFA.
+- Extended the staging integration script to enroll real TOTP factors for synthetic administrator and finance accounts, verify AAL1 denial and AAL2 restoration, and remove the temporary Auth users/factors in cleanup.
+- No production migration or real user MFA factor was applied. Hosted staging remains pending its separate project and GitHub secrets.
+
 ## 2026-12-27 — isolated Supabase staging integration gate (PR #18)
 
 - Added a manually triggered GitHub Actions workflow bound to the `supabase-staging` environment. It refuses the known production project ref and verifies that the database URL identifies the configured staging project.
