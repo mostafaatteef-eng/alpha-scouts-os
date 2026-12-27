@@ -5,7 +5,7 @@
 - Added attendance filters for stage, unit and latest 4/8/12 recorded weeks. Stage and unit chart selection updates the attendance analysis. Added aggregate-only CSV export and browser print-to-PDF styling.
 - Kept the dashboard on the existing summary RPC and `SECURITY INVOKER`; the analytics payload does not include member identifiers, names, birth dates, guardian data or health data.
 - Limitations intentionally visible: no historical membership-growth chart without membership event history; no financial, safeguarding or restricted progression detail in the general dashboard; PDF is browser print, and native XLSX generation/saved views are not part of this increment.
-- Status: awaiting migration and CI verification; not merged or deployed.
+- Status: CI passed (385 unit tests, 963 database checks, 30 app E2E and 55 responsive-layout E2E). Awaiting production migration 0096 and deployment; not merged or deployed.
 
 # CHANGELOG.md — ALPHA SCOUTS OS (ASOS)
 
