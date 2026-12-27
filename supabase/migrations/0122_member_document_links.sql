@@ -84,7 +84,7 @@ as $fn$
            or m.unit_id in (select unit_id from app.member_registry_units())
          )
     )
-$;
+$fn$;
 
 create or replace function app.can_update_member_document_links(p_member uuid)
 returns boolean
@@ -101,7 +101,7 @@ as $fn$
           on permitted.unit_id = m.unit_id
        where m.id = p_member
     )
-$;
+$fn$;
 
 revoke all on function app.can_view_member_document_links(uuid) from public, anon;
 revoke all on function app.can_update_member_document_links(uuid) from public, anon;
