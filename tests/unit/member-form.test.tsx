@@ -1,142 +1,3600 @@
-import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { initI18n } from '../../src/app/i18n';
-import { MemberForm } from '../../src/app/pages/MemberForm';
-import { setMemberRepository, type MemberRepository, type MemberFormValues } from '../../src/core/members/form';
-
-/**
- * Adding a member and editing one.
- *
- * The rules live in the database; this screen's job is to show them. So the tests are about the two things that can go
- * wrong here: the form not sending what the person typed, and a refusal coming back as a code that never becomes a
- * sentence under the right field.
- */
-beforeAll(async () => {
-  await initI18n('ar');
-});
-
-const structure = {
-  stages: [
-    { id: 'stage-baraem', code: 'baraem', name_ar: 'البراعم', gender: 'mixed' },
-    { id: 'stage-ashbal', code: 'ashbal', name_ar: 'الأشبال', gender: 'male' },
-  ],
-  units: [
-    { id: 'unit-n1-a', code: 'n1-a', name_ar: 'فرقة النيل أ', stage_id: 'stage-baraem', section_name_ar: 'شمال', capacity: 24, active_members: 18 },
-    { id: 'unit-a1', code: 'a1', name_ar: 'فرقة الأشبال أ', stage_id: 'stage-ashbal', section_name_ar: 'شمال', capacity: 20, active_members: 11 },
-  ],
-};
-
-const member = {
-  member_id: 'm-1',
-  scout_code: 'AS-2026-0142',
-  first_name_ar: 'مريم',
-  last_name_ar: 'حسن',
-  first_name_en: '',
-  last_name_en: '',
-  gender: 'female' as const,
-  birth_date: '2015-11-03',
-  stage_id: 'stage-baraem',
-  unit_id: 'unit-n1-a',
-  status: 'active',
-  joined_on: '2026-09-01',
-  school: '',
-  notes: '',
-  guardian_name: 'حسن محمود',
-  guardian_phone: '+201198765432',
-  guardian_email: '',
-  guardian_relation: 'أب',
-};
-
-function fake(overrides: Partial<MemberRepository> = {}): MemberRepository {
-  return {
-    isConfigured: true,
-    read: async (memberId) => ({ ok: true, data: { member: memberId ? member : null, structure, can: { create: true, update: true } } }),
-    save: async () => ({ ok: true, data: { memberId: 'm-2', scoutCode: 'AS-2026-0143', created: true } }),
-    ...overrides,
-  };
+{
+  "app": {
+    "name": "مجموعات ألفا الكشفية والإرشادية",
+    "tagline": "نظام إدارة منظمة الكشافة",
+    "synthetic": "بيانات صناعية"
+  },
+  "nav": {
+    "dashboard": "لوحة المتابعة",
+    "members": "الأعضاء",
+    "activities": "الأنشطة",
+    "finance": "المالية",
+    "permissions": "الصلاحيات",
+    "settings": "الإعدادات",
+    "myUnit": "فرقتي",
+    "attendance": "تحضير الاجتماع",
+    "unitMembers": "أعضاء الفرقة",
+    "progression": "الشارات والترقيات",
+    "myProgress": "تقدمي",
+    "profile": "ملفي",
+    "myChildren": "أبنائي",
+    "consents": "الموافقات",
+    "fees": "المستحقات",
+    "organization": "الهيكل التنظيمي",
+    "activation": "أكواد التفعيل",
+    "appointments": "التعيينات",
+    "media": "الميديا",
+    "configuration": "الإعداد",
+    "roles": "الأدوار",
+    "group": {
+      "oversight": "المتابعة",
+      "people": "الأعضاء والهيكل",
+      "programme": "البرنامج",
+      "stores": "المخزون",
+      "governance": "الحوكمة والإعداد",
+      "money": "المال"
+    },
+    "activityFields": "حقول النشاط",
+    "workflow": "مسار النشاط",
+    "centre": "مركز القائد",
+    "memberImport": "استيراد أعضاء",
+    "memberNew": "عضو جديد",
+    "announcements": "الإعلانات",
+    "service": "ساعات الخدمة",
+    "inventory": "المخزون",
+    "inventoryMove": "حركة مخزن",
+    "inventoryLow": "تحت الحد الأدنى",
+    "calendar": "التقويم",
+    "messages": "الرسائل",
+    "myProgressRanks": "ترقياتي وشاراتي",
+    "more": "المزيد",
+    "moreTitle": "كل الشاشات",
+    "library": "المكتبة والأدوات"
+  },
+  "page": {
+    "title": "لوحة المتابعة",
+    "subtitle": "حالة البنية التقنية — الأرقام هنا من قاعدة البيانات عند التوصيل، وليست مُختلقة",
+    "loading": "جارٍ قياس الحالة من الخادم…"
+  },
+  "status": {
+    "backendNotConfigured": "لم يتم توصيل الخادم بعد",
+    "backendNotConfiguredBody": "لم تُضبط متغيرات Supabase في هذه البيئة. الشاشة لا تعرض أرقامًا وهمية؛ تعرض حالة التوصيل الحقيقية فقط.",
+    "designSystemReady": "نظام التصميم جاهز",
+    "designSystemReadyBody": "التوكنز والمكوّنات والشِلز الأربعة مبنية بالعربية RTL افتراضيًا مع وضع ليلي.",
+    "databaseUnverified": "قاعدة البيانات غير متحققة",
+    "databaseUnverifiedBody": "الـmigrations مكتوبة لكن التطبيق على PostgreSQL لم يكتمل بعد. لا يُعد الجدول جاهزًا قبل نجاح التحقق."
+  },
+  "actions": {
+    "toggleTheme": "الوضع الليلي",
+    "toggleThemeLight": "الوضع النهاري",
+    "toggleLanguage": "English",
+    "toggleLanguageAr": "العربية",
+    "signOut": "خروج",
+    "themeLight": "نهاري",
+    "themeDark": "ليلي",
+    "themeSystem": "حسب الجهاز",
+    "themeChange": "تغيير الوضع: نهاري، ليلي، أو حسب الجهاز",
+    "close": "إغلاق"
+  },
+  "table": {
+    "member": "العضو",
+    "code": "رقم العضوية",
+    "stage": "المرحلة",
+    "unit": "الفرقة",
+    "status": "الحالة"
+  },
+  "states": {
+    "empty": "لا يوجد أعضاء بعد",
+    "emptyBody": "تظهر هذه الحالة فقط عندما تكون القائمة فارغة فعلًا."
+  },
+  "portal": {
+    "admin": "الإدارة والتنفيذيون",
+    "leader": "بوابة القائد",
+    "member": "بوابة العضو",
+    "parent": "بوابة الوالدين"
+  },
+  "shell": {
+    "staleTitle": "فيه نسخة جديدة من الموقع",
+    "staleBody": "الصفحة اللي طلبتها اتغيّرت بعد آخر تحديث للموقع. اضغط تحديث الصفحة وهتفتح عادي.",
+    "staleAction": "تحديث الصفحة",
+    "notFoundTitle": "الصفحة غير موجودة",
+    "notFoundBody": "المسار المطلوب غير موجود في هذا التطبيق.",
+    "back": "رجوع إلى لوحة المتابعة",
+    "scopeNote": "ما يظهر لك محدود بصلاحيتك ونطاقك التنظيمي، والتحقق على الخادم لا في الواجهة.",
+    "stageNote": "هذه النسخة تعرض الأساس والمصادقة فقط. بقية الموديولات قيد البناء، وما تراه فارغًا فهو فارغ فعلًا.",
+    "previewMode": "وضع المعاينة — بدون خادم"
+  },
+  "auth": {
+    "title": "تسجيل الدخول",
+    "subtitle": "الدخول برقم العضوية وكلمة المرور",
+    "membershipNumber": "رقم العضوية",
+    "password": "كلمة المرور",
+    "signIn": "تسجيل الدخول",
+    "signingIn": "جارٍ التحقق…",
+    "google": "الدخول بحساب Google",
+    "notConfigured": "تسجيل الدخول غير مفعّل في هذه النسخة: لم يتم توصيل مزوّد الهوية بعد. لا يتم إنشاء جلسة وهمية.",
+    "genericNotice": "رسالة الفشل واحدة دائمًا، ولا تكشف إن كان رقم العضوية موجودًا أم لا.",
+    "errors": {
+      "membershipRequired": "أدخل رقم العضوية",
+      "passwordRequired": "كلمة المرور 8 أحرف على الأقل",
+      "generic": "بيانات الدخول غير صحيحة",
+      "rateLimited": "محاولات كثيرة. حاول تاني بعد ربع ساعة."
+    },
+    "redirecting": "جارٍ التحويل…"
+  },
+  "org": {
+    "title": "الهيكل التنظيمي",
+    "syntheticBanner": "تحتوي هذه القائمة على بيانات تجريبية",
+    "syntheticRow": "تجريبي",
+    "table": {
+      "unit": "الفرقة",
+      "capacity": "الأعضاء / السعة",
+      "subunits": "الطلائع",
+      "status": "الحالة"
+    },
+    "status": {
+      "open": "متاحة",
+      "full": "مكتملة",
+      "closed": "مغلقة"
+    },
+    "gender": {
+      "male": "بنين",
+      "female": "بنات",
+      "mixed": "مشتركة"
+    },
+    "metrics": {
+      "sections": "قسم",
+      "units": "فرقة",
+      "members": "عضو نشط",
+      "unled": "فرقة من غير قائد",
+      "undefinedPositions": "بند من غير مسؤول"
+    },
+    "positions": {
+      "title": "قاموس المناصب",
+      "body": "الأكواد الموجودة في مستنداتكم مسجّلة كما هي. الكود بلا تعريف لا يحمل مسمى ولا مستوى ولا خط تبعية، ولا يمكن تعيين أحد عليه قبل ورود التعريف.",
+      "undefined": "بلا تعريف",
+      "pending": "{{count}} بلا تعريف"
+    },
+    "states": {
+      "loading": "جارٍ تحميل الهيكل من قاعدة البيانات…",
+      "notConfigured": "الخادم غير موصول",
+      "notConfiguredBody": "لم تُضبط متغيرات Supabase في هذه النسخة، ولذلك لا يُعرض هيكل. الشاشة لا ترسم مخططًا وهميًا.",
+      "noSession": "يلزم تسجيل الدخول",
+      "noSessionBody": "الهيكل التنظيمي يُقرأ بصلاحيتك أنت، لا بصلاحية عامة. سجّل الدخول لعرض ما يحق لك رؤيته.",
+      "goToSignIn": "الذهاب إلى تسجيل الدخول",
+      "error": "تعذّر تحميل الهيكل",
+      "errorBody": "لم تُرجِع قاعدة البيانات الهيكل. أعد المحاولة، وإن تكرر الخطأ فراجع حالة الخادم.",
+      "retry": "إعادة المحاولة",
+      "noOrganization": "مفيش تنظيم مسجّل",
+      "noOrganizationBody": "قاعدة البيانات متصلة لكنها لا تحتوي سجل منظمة بعد. تُحمَّل البيانات المرجعية من supabase/seed.sql.",
+      "empty": "لا توجد فرق بعد",
+      "emptyBody": "الهيكل الرسمي لم يصل بعد، ولم يتم اختلاق أي قطاع أو فرقة. تُستورد الفرق الحقيقية عند ورود المخطط الرسمي."
+    },
+    "eyebrow": "الهيكل التنظيمي",
+    "readOnly": "عرض فقط — مالكش صلاحية تعديل الهيكل.",
+    "node": {
+      "section": "قسم",
+      "unit": "فرقة",
+      "units": "فرقة",
+      "noLeader": "من غير قائد"
+    },
+    "zoom": {
+      "label": "تكبير وتصغير",
+      "in": "تكبير",
+      "out": "تصغير",
+      "reset": "الحجم الطبيعي"
+    },
+    "actions": {
+      "createUnit": "فرقة جديدة",
+      "archive": "أرشفة",
+      "archiveSection": "أرشفة القسم",
+      "move": "نقل",
+      "restore": "استرجاع",
+      "appoint": "تعيين",
+      "appointSection": "تعيين على القسم",
+      "createSection": "قسم جديد"
+    },
+    "create": {
+      "section": "القسم",
+      "stage": "المرحلة",
+      "code": "الكود",
+      "nameAr": "الاسم بالعربي",
+      "nameEn": "الاسم بالإنجليزي",
+      "capacity": "السعة",
+      "save": "حفظ",
+      "saving": "جارٍ الحفظ…",
+      "cancel": "إلغاء",
+      "sectionHint": "القسم هو المستوى اللي فوق الفرقة: «بنين» و«بنات» أو أي تقسيم عندك. الكود حروف إنجليزية صغيرة وأرقام وشرطات، وبيتستخدم في التقارير."
+    },
+    "dialog": {
+      "archiveTitle": "أرشفة",
+      "moveTitle": "نقل فرقة إلى قسم تاني",
+      "toSection": "القسم الجديد",
+      "reason": "السبب",
+      "reasonHint": "مطلوب — بيتسجّل في سجل التدقيق ومش بيتعدل بعد كده.",
+      "confirm": "تأكيد",
+      "working": "جارٍ التنفيذ…",
+      "cancel": "رجوع"
+    },
+    "empty": {
+      "title": "مفيش وحدات بعد",
+      "body": "الهيكل موجود لكن مليانش: مفيش قسم فيه فرقة واحدة. أول فرقة تتعمل من زرار «فرقة جديدة».",
+      "section": "القسم ده من غير فرق."
+    },
+    "archived": {
+      "title": "مؤرشف"
+    },
+    "writes": {
+      "forbidden": "مالكش صلاحية العملية دي.",
+      "error": "العملية ما تمتش. جرّب تاني.",
+      "invalid": "الكود مش مقبول أو مستخدم قبل كده."
+    },
+    "notices": {
+      "sectionCreated": "القسم اتعمل. تقدر تضيف فرقة تحته دلوقتي."
+    }
+  },
+  "members": {
+    "retry": "إعادة المحاولة",
+    "pagination": "صفحات سجل الأعضاء",
+    "previous": "السابق",
+    "next": "التالي",
+    "page": "صفحة {{page}} من {{pages}}",
+    "title": "سجل الأعضاء",
+    "subtitle": "ما تراه هنا محدود بصلاحيتك: القائد يرى فرقته، وولي الأمر يرى أبناءه فقط",
+    "searchPlaceholder": "ابحث بالاسم أو رقم العضوية",
+    "search": "بحث",
+    "unitFilter": "الفرقة",
+    "unitFilterAll": "كل الفرق",
+    "filterLabel": "تصفية بالحالة",
+    "showing": "عرض {{shown}} من {{total}}",
+    "synthetic": "تجريبي",
+    "table": {
+      "name": "الاسم",
+      "code": "رقم العضوية",
+      "stage": "المرحلة",
+      "unit": "الفرقة",
+      "status": "الحالة"
+    },
+    "filters": {
+      "all": "الكل",
+      "active": "نشط",
+      "applicant": "طلب جديد",
+      "suspended": "موقوف",
+      "alumni": "خريج"
+    },
+    "status": {
+      "applicant": "طلب جديد",
+      "active": "نشط",
+      "suspended": "موقوف",
+      "alumni": "خريج",
+      "withdrawn": "منسحب"
+    },
+    "states": {
+      "loading": "جارٍ تحميل السجل…",
+      "notConfigured": "الخادم غير موصول",
+      "notConfiguredBody": "لا توجد قاعدة بيانات في هذه النسخة، ولذلك لا يُعرض سجل. لا تُعرض أسماء وهمية.",
+      "noSession": "يلزم تسجيل الدخول",
+      "noSessionBody": "سجل الأعضاء يُقرأ بصلاحيتك أنت. سجّل الدخول لعرض من يحق لك رؤيتهم.",
+      "goToSignIn": "الذهاب إلى تسجيل الدخول",
+      "error": "تعذّر تحميل السجل",
+      "errorBody": "لم تُرجِع قاعدة البيانات السجل. أعد المحاولة.",
+      "empty": "لا يوجد أعضاء بعد",
+      "emptyBody": "السجل فارغ فعلًا: لم يُستورد أي عضو، ولم يُختلق أي اسم. إضافة الأعضاء تأتي مع موديول التسجيل."
+    },
+    "eyebrow": "السجل",
+    "countLabel": "عضوًا في السجل",
+    "showingShort": "عرض {{shown}} من {{total}} في السجل",
+    "form": {
+      "newTitle": "عضو جديد",
+      "editTitle": "تعديل عضو",
+      "newSub": "الرقم بيتولد من السجل نفسه، مش من الفورم.",
+      "editSub": "رقم العضوية {{code}} — الرقم مش بيتغير.",
+      "loading": "بنقرا بيانات العضو…",
+      "who": "بيانات العضو",
+      "where": "المكان في الوحدة",
+      "firstNameAr": "الاسم الأول",
+      "lastNameAr": "اسم العائلة",
+      "firstNameEn": "الاسم الأول (إنجليزي)",
+      "lastNameEn": "اسم العائلة (إنجليزي)",
+      "gender": "النوع",
+      "birthDate": "تاريخ الميلاد",
+      "school": "المدرسة",
+      "status": "الحالة",
+      "stage": "المرحلة",
+      "unit": "الفرقة",
+      "joinedOn": "تاريخ الانضمام",
+      "choose": "اختار…",
+      "noUnits": "المرحلة دي مفيهاش فرق لسه. اعمل فرقة من شاشة الهيكل الأول.",
+      "guardian": "ولي الأمر",
+      "guardianHint": "اختياري. لو كتبت اسم أو رقم، لازم الاتنين مع بعض وصلة القرابة. رقم واحد = ولي أمر واحد، حتى لو له أكتر من عضو.",
+      "guardianName": "اسم ولي الأمر",
+      "guardianPhone": "رقم الهاتف",
+      "guardianRelation": "صلة القرابة",
+      "guardianEmail": "البريد الإلكتروني",
+      "notes": "ملاحظات",
+      "save": "حفظ التعديل",
+      "create": "أضف العضو",
+      "saving": "بنحفظ…",
+      "cancel": "رجوع للسجل",
+      "created": "العضو اتسجل برقم {{code}}.",
+      "updated": "التعديل اتحفظ.",
+      "number": "رقم العضوية: {{code}}",
+      "joined": "انضم في {{date}}",
+      "emptyValue": "فاضي",
+      "errors": {
+        "not_configured": "الشاشة مش متوصلة بقاعدة البيانات.",
+        "no_session": "الجلسة انتهت. سجّل الدخول تاني.",
+        "forbidden": "مالكش صلاحية تعمل ده.",
+        "unknown": "حصلت مشكلة مش معروفة. جرّب تاني."
+      },
+      "problem": {
+        "first_name_required": "الاسم الأول مطلوب",
+        "last_name_required": "اسم العائلة مطلوب",
+        "gender_invalid": "النوع لازم يكون ولد أو بنت",
+        "birth_date_required": "تاريخ الميلاد مطلوب",
+        "birth_date_format": "تاريخ الميلاد لازم يكون بالصيغة سنة-شهر-يوم، زي 2016-04-12",
+        "birth_date_invalid": "تاريخ الميلاد مش تاريخ صحيح",
+        "joined_on_format": "تاريخ الانضمام لازم يكون بالصيغة سنة-شهر-يوم، زي 2026-09-01",
+        "status_unknown": "الحالة «{{status}}» مش من الحالات المعروفة",
+        "stage_required": "اختار المرحلة",
+        "stage_not_found": "المرحلة مش موجودة في المؤسسة",
+        "unit_required": "اختار الفرقة",
+        "unit_not_found": "الفرقة مش موجودة في المؤسسة",
+        "unit_not_in_stage": "الفرقة «{{unit}}» مش من مرحلة «{{stage}}»",
+        "gender_not_stage": "المرحلة «{{stage}}» مش للنوع ده",
+        "gender_not_unit": "الفرقة «{{unit}}» مش للنوع ده",
+        "unit_full": "الفرقة «{{unit}}» كاملة ({{capacity}} أعضاء)",
+        "scout_code_format": "كود العضو لازم يكون حروف إنجليزي وأرقام وشرطات، من 2 لـ20 خانة",
+        "scout_code_taken": "كود العضو «{{code}}» مستخدم بالفعل",
+        "guardian_name_required": "اسم ولي الأمر مطلوب مع رقم الهاتف",
+        "guardian_phone_required": "رقم ولي الأمر مطلوب مع الاسم",
+        "guardian_relation_required": "صلة القرابة مطلوبة مع بيانات ولي الأمر",
+        "guardian_phone_invalid": "رقم ولي الأمر مش رقم صحيح",
+        "member_not_found": "العضو مش موجود",
+        "member_missing": "مفيش بيانات للعضو في الطلب",
+        "not_configured": "الشاشة مش متوصلة بقاعدة البيانات.",
+        "no_session": "الجلسة انتهت. سجّل الدخول تاني.",
+        "father_name_required": "اسم الأب مطلوب",
+        "grandfather_name_required": "اسم الجد مطلوب"
+      },
+      "noCreatePermission": "مالكش صلاحية تضيف عضو. اطلب من مدير النظام.",
+      "noUpdatePermission": "مالكش صلاحية تعدّل عضو. اطلب من مدير النظام.",
+      "fatherNameAr": "اسم الأب",
+      "grandfatherNameAr": "اسم الجد",
+      "fatherNameEn": "اسم الأب (إنجليزي)",
+      "grandfatherNameEn": "اسم الجد (إنجليزي)",
+      "fullNameHint": "اكتب الاسم العربي رباعياً: الاسم الأول، اسم الأب، اسم الجد، اسم العائلة. لن يتم استكمال بيانات الأعضاء القديمة تلقائياً."
+    },
+    "newMember": "عضو جديد",
+    "tabs": {
+      "label": "أقسام الأعضاء",
+      "list": "الأعضاء",
+      "distribution": "التوزيع",
+      "new": "عضو جديد",
+      "import": "استيراد",
+      "appointments": "التعيينات",
+      "activation": "أكواد التفعيل",
+      "guardians": "أولياء الأمور"
+    },
+    "distribution": {
+      "eyebrow": "السجل",
+      "title": "توزيع الأعضاء",
+      "subtitle": "انقل الأعضاء من فرقة لفرقة في خطوة واحدة. كل نقل بيتسجل باسمك ووقته ومن فين لفين.",
+      "toRegistry": "رجوع للسجل",
+      "tabs": {
+        "label": "أقسام التوزيع",
+        "waiting": "غير الموزعين",
+        "units": "الفرق",
+        "moves": "سجل النقل"
+      },
+      "states": {
+        "loading": "بنقرا الفرق…",
+        "not_configured": "الخادم غير موصول",
+        "not_configuredBody": "لا توجد قاعدة بيانات في هذه النسخة، ولذلك لا يُعرض توزيع. لا تُعرض أسماء وهمية.",
+        "no_session": "يلزم تسجيل الدخول",
+        "no_sessionBody": "التوزيع بيُقرأ بصلاحيتك أنت. سجّل الدخول لعرض الفرق اللي يحق لك تديرها.",
+        "forbidden": "مالكش صلاحية",
+        "forbiddenBody": "الحساب اللي داخل دلوقتي مش عليه صلاحية عرض الأعضاء. سجّل الدخول بحساب عليه الصلاحية، أو اطلب من مدير النظام يضيفها للحساب ده.",
+        "error": "تعذّر تحميل التوزيع",
+        "errorBody": "لم تُرجِع قاعدة البيانات الفرق. أعد المحاولة."
+      },
+      "goToSignIn": "الذهاب إلى تسجيل الدخول",
+      "retry": "إعادة المحاولة",
+      "empty": {
+        "title": "مفيش هيكل لسه",
+        "body": "اعمل الأقسام والفرق من شاشة الهيكل التنظيمي الأول، وبعدها الشاشة دي هتلاقي الفرق.",
+        "action": "افتح شاشة الهيكل"
+      },
+      "waiting": "{{count}} مستني التوزيع",
+      "waiting_zero": "مفيش حد مستني",
+      "waiting_one": "واحد مستني التوزيع",
+      "waiting_two": "اتنين مستنيين التوزيع",
+      "waiting_few": "{{count}} مستنيين التوزيع",
+      "waiting_many": "{{count}} مستني التوزيع",
+      "waiting_other": "{{count}} مستني التوزيع",
+      "places": "{{count}} مكان فاضي",
+      "places_zero": "مفيش أماكن فاضية",
+      "places_one": "مكان واحد فاضي",
+      "places_two": "مكانين فاضيين",
+      "places_few": "{{count}} أماكن فاضية",
+      "places_many": "{{count}} مكان فاضي",
+      "places_other": "{{count}} مكان فاضي",
+      "selected": "المحدد: {{count}}",
+      "selected_zero": "المحدد: {{count}}",
+      "selected_one": "المحدد: {{count}}",
+      "selected_two": "المحدد: {{count}}",
+      "selected_few": "المحدد: {{count}}",
+      "selected_many": "المحدد: {{count}}",
+      "selected_other": "المحدد: {{count}}",
+      "stage": {
+        "loading": "بنقرا الأعضاء…",
+        "loadFailed": "تعذّر تحميل أعضاء المرحلة",
+        "noIntake": "مفيش فرقة استقبال للمرحلة دي",
+        "needIntake": "محتاجة فرقة استقبال",
+        "designateIn": "الفرقة اللي فيها غير الموزعين",
+        "designate": "دي فرقة الاستقبال",
+        "designatedHint": "فرقة الاستقبال اللي حددتها: {{unit}}",
+        "intakeHint": "بتحدد فرقة الاستقبال من هنا. ولو فيه وحدة بالكود {{code}} بتتعرف لوحدها.",
+        "createIntake": "اعمل فرقة استقبال",
+        "createIn": "القسم",
+        "noCreatePermission": "مش مسموح لك تعمل فرقة. اعملها من شاشة الهيكل بنفس الكود.",
+        "noUnits": "المرحلة دي مفيهاش فرق لسه"
+      },
+      "list": {
+        "selectAll": "اختار الكل",
+        "clearAll": "شيل الاختيار",
+        "selectOne": "اختار {{name}}",
+        "showing": "عرض {{shown}} من {{total}}",
+        "empty": "مفيش أعضاء في المكان ده"
+      },
+      "target": {
+        "label": "انقل إلى",
+        "choose": "اختار الفرقة"
+      },
+      "move": "انقل المحدد",
+      "bar": {
+        "label": "نقل الأعضاء المحددين"
+      },
+      "fromIntake": "غير موزعين — {{stage}}",
+      "dialog": {
+        "title": "تأكيد النقل",
+        "body": "هننقل {{count}} عضو من «{{from}}» إلى «{{to}}». النقل بيتسجل باسمك في سجل النقل.",
+        "body_zero": "مفيش حد محدد للنقل.",
+        "body_one": "هننقل عضو واحد من «{{from}}» إلى «{{to}}». النقل بيتسجل باسمك في سجل النقل.",
+        "body_two": "هننقل عضوين من «{{from}}» إلى «{{to}}». النقل بيتسجل باسمك في سجل النقل.",
+        "body_few": "هننقل {{count}} أعضاء من «{{from}}» إلى «{{to}}». النقل بيتسجل باسمك في سجل النقل.",
+        "body_many": "هننقل {{count}} عضوًا من «{{from}}» إلى «{{to}}». النقل بيتسجل باسمك في سجل النقل.",
+        "body_other": "هننقل {{count}} عضو من «{{from}}» إلى «{{to}}». النقل بيتسجل باسمك في سجل النقل.",
+        "confirm": "تأكيد النقل",
+        "cancel": "رجوع",
+        "busy": "بننقل…"
+      },
+      "done": "اتنقل إلى «{{unit}}»: {{count}} عضو.",
+      "done_zero": "مفيش حد اتنقل.",
+      "done_one": "اتنقل عضو واحد إلى «{{unit}}».",
+      "done_two": "اتنقل عضوين إلى «{{unit}}».",
+      "done_few": "اتنقل {{count}} أعضاء إلى «{{unit}}».",
+      "done_many": "اتنقل {{count}} عضوًا إلى «{{unit}}».",
+      "done_other": "اتنقل {{count}} عضو إلى «{{unit}}».",
+      "doneNone": "مفيش حد اتنقل: المحدد كله كان في الفرقة دي أصلًا.",
+      "unchanged": "{{count}} منهم كانوا في الفرقة دي أصلًا.",
+      "unchanged_zero": "مفيش حد منهم كان في الفرقة دي أصلًا.",
+      "unchanged_one": "واحد منهم كان في الفرقة دي أصلًا.",
+      "unchanged_two": "اتنين منهم كانوا في الفرقة دي أصلًا.",
+      "unchanged_few": "{{count}} منهم كانوا في الفرقة دي أصلًا.",
+      "unchanged_many": "{{count}} منهم كانوا في الفرقة دي أصلًا.",
+      "unchanged_other": "{{count}} منهم كانوا في الفرقة دي أصلًا.",
+      "intakeName": "غير موزعين — {{stage}}",
+      "intakeNameEn": "Unplaced — {{stage}}",
+      "intakeCreated": "اتعملت فرقة الاستقبال لمرحلة «{{stage}}».",
+      "intakeDesignated": "«{{unit}}» بقت فرقة استقبال مرحلة «{{stage}}».",
+      "units": {
+        "intakeBadge": "استقبال",
+        "full": "كاملة",
+        "pick": "اختار فرقة من القايمة تشوف أعضائها وتنقل منهم."
+      },
+      "moves": {
+        "title": "سجل النقل",
+        "sub": "كل سطر نقل واحد: مين نقله، إمتى، ومن فين لفين.",
+        "empty": "مفيش نقل اتسجل لسه",
+        "loading": "بنقرا السجل…",
+        "failed": "تعذّر تحميل سجل النقل",
+        "time": "الوقت",
+        "actor": "نقله",
+        "member": "العضو",
+        "from": "من",
+        "to": "إلى",
+        "unknownActor": "—"
+      },
+      "problem": {
+        "members_required": "اختار عضو واحد على الأقل.",
+        "member_not_found": "عضو من المحدد مش موجود في السجل.",
+        "member_out_of_scope": "العضو «{{member}}» مش في نطاقك.",
+        "unit_not_found": "الفرقة مش موجودة.",
+        "unit_archived": "الفرقة «{{unit}}» متوقفة، مش بتستقبل نقل.",
+        "unit_not_in_stage": "الفرقة «{{unit}}» مش من نفس المرحلة.",
+        "gender_not_unit": "الفرقة «{{unit}}» مش للنوع ده.",
+        "unit_full": "الفرقة «{{unit}}» كاملة ({{capacity}} أعضاء).",
+        "intake_forbidden": "مالكش صلاحية تعمل فرقة. اعملها من شاشة الهيكل بنفس الكود.",
+        "intake_failed": "مقدرناش نعمل فرقة الاستقبال. لو فيه فرقة بالكود ده بالفعل، شوفها من شاشة الهيكل.",
+        "forbidden": "مالكش صلاحية تنقل أعضاء.",
+        "no_session": "الجلسة انتهت. سجّل الدخول تاني.",
+        "not_configured": "الشاشة مش متوصلة بقاعدة البيانات.",
+        "unknown": "حصلت مشكلة مش معروفة. جرّب تاني."
+      }
+    },
+    "detail": {
+      "eyebrow": "السجل الرقمي للعضو",
+      "title": "ملف العضو",
+      "subtitle": "البيانات الأساسية والتوزيع التنظيمي والمستندات المرتبطة بالعضو.",
+      "back": "العودة إلى الأعضاء",
+      "edit": "تعديل البيانات",
+      "loading": "جارٍ تحميل ملف العضو…",
+      "notFound": "العضو غير موجود أو ليس ضمن نطاق صلاحيتك.",
+      "tabsLabel": "أقسام ملف العضو",
+      "overview": "نظرة عامة",
+      "documents": "المستندات",
+      "personal": "البيانات الشخصية",
+      "fullName": "الاسم الكامل",
+      "englishName": "الاسم بالإنجليزية",
+      "birthDate": "تاريخ الميلاد",
+      "gender": "النوع",
+      "school": "المدرسة",
+      "joined": "تاريخ الانضمام",
+      "guardian": "ولي الأمر",
+      "guardianName": "اسم ولي الأمر",
+      "guardianRelation": "صلة القرابة",
+      "guardianPhone": "رقم الهاتف",
+      "guardianEmail": "البريد الإلكتروني",
+      "noGuardian": "لا توجد بيانات ولي أمر مسجلة في الملف الحالي.",
+      "assignment": "التوزيع التنظيمي",
+      "membershipNumber": "رقم العضوية",
+      "stage": "المرحلة الكشفية",
+      "unit": "الفرقة",
+      "approved": "مستند معتمد",
+      "documentType": "نوع المستند",
+      "expiry": "تاريخ الانتهاء (اختياري)",
+      "chooseFile": "اختيار ملف",
+      "filesLoading": "جارٍ تحميل روابط المستندات…",
+      "filesFailed": "تعذر تحميل روابط المستندات أو لا تملك صلاحية الوصول.",
+      "noDocuments": "لا توجد روابط مستندات مسجلة لهذا العضو.",
+      "noHealthDocs": "الملفات الطبية وملفات الحماية لا تظهر في هذه الشاشة؛ تُدار من مساراتها وصلاحياتها المخصصة.",
+      "kinds": {
+        "personal_photo": "صورة شخصية",
+        "birth_certificate": "شهادة ميلاد",
+        "guardian_consent": "موافقة ولي الأمر",
+        "identity_document": "مستند هوية",
+        "certificate": "شهادة أو إنجاز",
+        "other": "مستند آخر"
+      },
+      "externalLinksHint": "سجّل رابط المستند الخارجي مع وصفه وتاريخه. لا يتم رفع الملفات أو تخزينها داخل النظام.",
+      "documentDate": "تاريخ المستند",
+      "externalUrl": "رابط المستند (HTTPS)",
+      "description": "وصف المستند",
+      "addLink": "إضافة رابط",
+      "saving": "جارٍ الحفظ…",
+      "documentSaved": "تم حفظ رابط المستند.",
+      "openLink": "فتح الرابط",
+      "externalLinkWarning": "الرابط خارجي؛ أي شخص يمتلكه قد يستطيع فتحه. لا تستخدم روابط عامة للمستندات الطبية أو مستندات الهوية الحساسة.",
+      "documentErrors": {
+        "not_configured": "خدمة المستندات غير مهيأة.",
+        "no_session": "انتهت الجلسة. سجّل الدخول مجددًا.",
+        "forbidden": "ليس لديك صلاحية إضافة رابط لهذا العضو.",
+        "invalid_url": "أدخل رابط HTTPS صالحًا دون بيانات دخول مضمّنة.",
+        "invalid_input": "راجع نوع المستند والوصف والتاريخ.",
+        "error": "تعذر حفظ الرابط. تحقق من الاتصال والصلاحيات."
+      }
+    }
+  },
+  "gate": {
+    "checking": "جارٍ التحقق من الجلسة…",
+    "title": "يلزم تسجيل الدخول",
+    "body": "هذه الصفحة محمية. المسار موجود فعلًا، لكن ما فيه محتاج جلسة وصلاحية. سجّل الدخول وسيرجعك لنفس المكان.",
+    "action": "تسجيل الدخول"
+  },
+  "home": {
+    "backendConnected": "الخادم متصل",
+    "signedIn": "جلسة نشطة",
+    "signedOut": "بدون جلسة",
+    "nothingYet": "لا يوجد ما يُعرض بعد",
+    "nothingYetBody": "الخادم متصل، لكن لا يوجد هيكل أو أعضاء يمكن لهذا الحساب رؤيتهم. الأرقام تظهر فقط لما تكون موجودة فعلًا.",
+    "partial": "بعض الأرقام غير متاحة لصلاحيتك، وتظهر كصفر بدل تقدير.",
+    "needSession": "يلزم تسجيل الدخول",
+    "needSessionBody": "الخادم موصول، لكن مفيش جلسة. سجّل الدخول لعرض الأرقام.",
+    "readFailed": "تعذّر قراءة البيانات",
+    "readFailedBody": "الخادم موصول والجلسة قائمة، لكن القراءة رجعت بخطأ. الأرقام مش معروضة بدل ما تتعرض غلط."
+  },
+  "activities": {
+    "title": "الأنشطة",
+    "subtitle": "كل أنشطة الموسم، بحالة كل واحدة وخطوتها التالية",
+    "countLabel": "نشاطًا في هذا العرض",
+    "filters": {
+      "label": "تصفية بالحالة",
+      "all": "الكل"
+    },
+    "status": {
+      "open": "مفتوح",
+      "approved": "معتمد",
+      "draft": "مسودة",
+      "closed": "مغلق",
+      "cancelled": "ملغى"
+    },
+    "views": {
+      "label": "طريقة العرض",
+      "list": "قائمة",
+      "cards": "كروت",
+      "calendar": "تقويم"
+    },
+    "cols": {
+      "activity": "النشاط",
+      "date": "التاريخ",
+      "leader": "المسؤول",
+      "registered": "المسجّلون",
+      "status": "الحالة",
+      "next": "الخطوة التالية"
+    },
+    "noLeader": "بلا مسؤول",
+    "registeredOf": "{{registered}} من {{capacity}}",
+    "next": {
+      "draft": "تحتاج اعتمادًا قبل فتح التسجيل",
+      "approved": "جاهزة لفتح التسجيل",
+      "open": "التسجيل مفتوح — العدد يُتابع",
+      "closed": "أُغلق التسجيل — الكشوف تُراجع",
+      "cancelled": "ملغاة — لا إجراء"
+    },
+    "states": {
+      "loading": "جارٍ تحميل الأنشطة…",
+      "notConfigured": "لم يتم توصيل الخادم بعد",
+      "noSession": "يلزم تسجيل الدخول",
+      "error": "تعذّر قراءة الأنشطة",
+      "empty": "لا توجد أنشطة في هذا العرض",
+      "emptyBody": "ده معناه إن مفيش نشاط بالحالة دي في قاعدة البيانات فعلًا — مش إن الصفحة فاضية بالغلط."
+    },
+    "subtitleWithCount": "{{count}} نشاطًا هذا الموسم، بحالة كل واحدة وخطوتها التالية",
+    "calendar": {
+      "previous": "الشهر السابق",
+      "next": "الشهر التالي",
+      "today": "هذا الشهر",
+      "more": "+{{count}} غيره",
+      "empty": "مفيش أنشطة في الشهر ده — التنقل بين الشهور شغال"
+    },
+    "form": {
+      "title": "نشاط جديد",
+      "subtitle": "ست خطوات، والمسودة بتتحفظ في أي وقت",
+      "eyebrow": "الأنشطة",
+      "progress": "الخطوة {{current}} من {{total}}",
+      "draft": {
+        "none": "لسه مااتحفظش",
+        "dirty": "تغييرات لسه مااتحفظتش",
+        "saving": "بيحفظ…",
+        "saved": "المسودة اتحفظت",
+        "savedAt": "محفوظة {{time}}"
+      },
+      "steps": {
+        "kind": {
+          "title": "النوع والوحدة",
+          "hint": "النوع بيفرّق في القوائم والتقارير، والوحدة بتحدد مين مسؤول."
+        },
+        "title": {
+          "title": "العنوان",
+          "hint": "العنوان العربي هو اللي هيظهر للوالدين والأعضاء."
+        },
+        "when": {
+          "title": "التوقيت",
+          "hint": "البداية مطلوبة، والنهاية اختيارية."
+        },
+        "where": {
+          "title": "المكان",
+          "hint": "المكان اللي هيتكتب في الإشعار وكشف الرحلة."
+        },
+        "capacity": {
+          "title": "السعة والتكلفة",
+          "hint": "السعة بتوقف التسجيل عند الحد، والتكلفة للفرد بالجنيه."
+        },
+        "review": {
+          "title": "المراجعة",
+          "hint": "راجع اللي كتبته قبل ما النشاط يتسجّل."
+        }
+      },
+      "kinds": {
+        "trip": "رحلة",
+        "camp": "معسكر",
+        "meeting": "اجتماع",
+        "service": "خدمة مجتمعية",
+        "training": "تدريب",
+        "other": "أخرى"
+      },
+      "kindHints": {
+        "trip": "يوم واحد أو أكثر بره المقر",
+        "camp": "مبيت وبرنامج متعدد الأيام",
+        "meeting": "لقاء داخلي للقادة أو الوحدة",
+        "service": "خدمة في المجتمع بساعات معتمدة",
+        "training": "ورشة أو تدريب على مهارة",
+        "other": "نشاط مش داخل التصنيفات دي"
+      },
+      "fields": {
+        "kind": "نوع النشاط",
+        "unit": "الوحدة",
+        "unitHint": "الوحدة المسؤولة، لو النشاط لفرقة معينة.",
+        "unitNone": "بدون وحدة — نشاط على مستوى المجموعة",
+        "unitEmpty": "مفيش وحدات متاحة للقراءة بحسابك، فالنشاط هيتسجّل من غير وحدة.",
+        "titleAr": "العنوان بالعربي",
+        "titleArHint": "3 حروف على الأقل. ده العنوان اللي هيظهر في القوائم.",
+        "titleArPlaceholder": "مثال: رحلة نصف الموسم",
+        "titleEn": "العنوان بالإنجليزي (اختياري)",
+        "titleEnHint": "بيظهر في الواجهة الإنجليزية والتقارير المصدّرة.",
+        "titlePreview": "هيظهر كده:",
+        "startsAt": "البداية",
+        "endsAt": "النهاية (اختياري)",
+        "endsAtHint": "لو النشاط بيخلص في يوم تاني، حدّد النهاية.",
+        "timezoneHint": "الوقت بيتسجّل بتوقيت القاهرة، والقراءة في الصفحة بتظهر بنفس التوقيت.",
+        "location": "المكان",
+        "locationHint": "اكتب المكان زي ما بيتقال للوالدين.",
+        "locationPlaceholder": "مثال: وادي دجلة — بوابة 2",
+        "locationNote": "لو سبته فاضي، النشاط هيتسجّل من غير مكان، والقوائم هتقول «بلا مكان».",
+        "capacity": "أقصى عدد",
+        "capacityHint": "من 1 لـ 500. سيبها فاضية لو مفيش حد أقصى.",
+        "cost": "التكلفة للفرد (جنيه)",
+        "costHint": "صفر معناها نشاط مجاني.",
+        "costReadback": "التكلفة المسجّلة:",
+        "projected": "الإجمالي لو امتلأ العدد: {{total}}"
+      },
+      "review": {
+        "intro": "دي القيم اللي هتتسجّل. أي سطر مش مظبوط، عدّله من غير ما تسيب المراجعة.",
+        "empty": "—",
+        "unlimited": "بلا حد أقصى",
+        "free": "مجاني",
+        "afterCreate": "النشاط بيتسجّل كمسودة. الاعتماد وفتح التسجيل خطوتين تاليتين، ولسه مش مبنيين."
+      },
+      "actions": {
+        "next": "التالي",
+        "back": "السابق",
+        "saveDraft": "حفظ المسودة",
+        "create": "إنشاء النشاط",
+        "edit": "تعديل",
+        "toList": "رجوع للأنشطة",
+        "keepEditing": "أكمل التعديل",
+        "newActivity": "نشاط جديد"
+      },
+      "done": {
+        "title": "اتسجّل كمسودة",
+        "body": "المسودة محفوظة على الخادم، وتقدر ترجع لها من صفحة الأنشطة.",
+        "reference": "المرجع",
+        "status": "الحالة",
+        "next": "اللي بعده: الاعتماد وفتح التسجيل — لسه مش مبنيين."
+      },
+      "errors": {
+        "kindRequired": "اختار نوع النشاط الأول",
+        "titleRequired": "العنوان العربي مطلوب، 3 حروف على الأقل",
+        "startRequired": "حدّد وقت البداية",
+        "endBeforeStart": "النهاية لازم تكون بعد البداية",
+        "capacityRange": "العدد لازم يكون صحيح بين 1 و500",
+        "costInvalid": "التكلفة لازم تكون رقم صفر أو أكتر",
+        "incomplete": "فيه خطوة ناقصة — رجعتلك عليها",
+        "draftNeeds": "المسودة محتاجة النوع والعنوان ووقت البداية قبل الحفظ",
+        "notPermitted": "الخادم رفض العملية: حسابك مالوش صلاحية إنشاء نشاط",
+        "invalid": "الخادم رفض البيانات — راجع الحقول",
+        "generic": "الحفظ ماحصلش — جرّب تاني",
+        "noSession": "يلزم تسجيل الدخول",
+        "notConfigured": "لم يتم توصيل الخادم بعد"
+      },
+      "kindSource": {
+        "not_published": "بتشوف القائمة الافتراضية: الإعداد لسه ما اتنشرش من شاشة الإعدادات.",
+        "error": "بتشوف القائمة الافتراضية: قراءة الإعداد فشلت.",
+        "not_configured": "بتشوف القائمة الافتراضية: النسخة دي مش متصلة بقاعدة البيانات."
+      }
+    },
+    "registeredOfWord": "من",
+    "tabs": {
+      "label": "أقسام الأنشطة",
+      "activities": "الأنشطة",
+      "fields": "حقول النشاط",
+      "workflow": "مسار النشاط"
+    }
+  },
+  "dashboard": {
+    "retry": "إعادة المحاولة",
+    "title": "لوحة المتابعة",
+    "subtitle": "نظرة على المجموعة، من الأرقام اللي في قاعدة البيانات",
+    "updatedAt": "آخر تحديث ناجح من الخادم {{time}}",
+    "kpis": "المؤشرات",
+    "kpi": {
+      "members": "الأعضاء النشطون",
+      "membersUnit": "من {{total}} عضو مسجل",
+      "membersNote": "محسوبون من سجلات الأعضاء بحالة نشط",
+      "units": "الوحدات",
+      "unitsNote": "{{seats}} مقعدًا متاحًا في الوحدات",
+      "upcoming": "أنشطة قادمة",
+      "nextIs": "أقربها {{date}}",
+      "noneScheduled": "لا توجد أنشطة مجدولة قادمة",
+      "activeMembers": "الأعضاء النشطون",
+      "registeredNote": "من {{total}} عضو مسجل",
+      "attendance": "معدل الحضور",
+      "attendanceNote": "من {{count}} سجل عضو واجتماع",
+      "noAttendance": "لا توجد سجلات ضمن الفلاتر",
+      "capacityNote": "{{seats}} مقعدًا متاحًا عبر {{units}} وحدات نشطة (سعة الوحدات، وليست سعة الأنشطة).",
+      "registrationsNote": "{{registered}} تسجيلًا من {{capacity}} سعة",
+      "openTasks": "مهام مفتوحة",
+      "overdueNote": "{{count}} مهمة متأخرة",
+      "rankProgress": "تقدم الرتب",
+      "rankProgressNote": "{{badges}} شارة معتمدة · {{steps}} خطوة",
+      "attendanceNote_zero": "لا توجد سجلات عضو واجتماع",
+      "attendanceNote_one": "سجل عضو واجتماع واحد",
+      "attendanceNote_two": "سجلان لعضو واجتماع",
+      "attendanceNote_few": "{{count}} سجلات عضو واجتماع",
+      "attendanceNote_many": "{{count}} سجلًا لعضو واجتماع",
+      "attendanceNote_other": "{{count}} سجل عضو واجتماع",
+      "overdueNote_zero": "لا توجد مهام متأخرة",
+      "overdueNote_one": "مهمة واحدة متأخرة",
+      "overdueNote_two": "مهمتان متأخرتان",
+      "overdueNote_few": "{{count}} مهام متأخرة",
+      "overdueNote_many": "{{count}} مهمة متأخرة",
+      "overdueNote_other": "{{count}} مهمة متأخرة",
+      "registrationsNoCapacity": "{{registered}} تسجيلًا في الأنشطة القادمة؛ لم تُحدد سعة لها.",
+      "drafts": "الأنشطة المسودة",
+      "draftsNote": "أنشطة تنتظر المراجعة والاعتماد."
+    },
+    "stages": {
+      "title": "التوزيع على المراحل",
+      "meta": "من {{count}} عضو نشط",
+      "empty": "لا يوجد أعضاء نشطون مسجلون حتى الآن.",
+      "chartLabel": "توزيع الأعضاء النشطين حسب المرحلة",
+      "members": "أعضاء نشطون",
+      "hint": "اضغط على المرحلة لتصفية تحليل الحضور حسب المرحلة.",
+      "meta_zero": "لا يوجد أعضاء نشطون",
+      "meta_one": "من عضو نشط واحد",
+      "meta_two": "من عضوين نشطين",
+      "meta_few": "من {{count}} أعضاء نشطين",
+      "meta_many": "من {{count}} عضوًا نشطًا",
+      "meta_other": "من {{count}} عضو نشط"
+    },
+    "upcoming": {
+      "title": "الأنشطة القادمة",
+      "all": "كل الأنشطة",
+      "empty": "مفيش نشاط قادم مجدول."
+    },
+    "todo": {
+      "title": "يحتاج قرارك",
+      "empty": "مفيش حاجة مستنية قرارك دلوقتي.",
+      "review": "راجع",
+      "drafts": "{{count}} نشاط مسودة محتاج اعتماد",
+      "draftsMeta": "المسودة مايفتحش تسجيلها غير بعد الاعتماد",
+      "open": "افتح"
+    },
+    "foot": "تُقرأ المؤشرات من قاعدة البيانات. الحضور محسوب للاجتماعات التي بدأت فقط، والبيانات الشخصية لا تظهر في التحليلات.",
+    "states": {
+      "loading": "جارٍ تحميل أرقام المجموعة…",
+      "notConfigured": "لم يتم توصيل الخادم بعد",
+      "noSession": "يلزم تسجيل الدخول",
+      "error": "تعذّر قراءة أرقام المجموعة",
+      "notConfiguredBody": "لا توجد إعدادات اتصال صالحة بقاعدة البيانات في هذه النسخة.",
+      "noSessionBody": "انتهت الجلسة أو لم يتم تسجيل الدخول. سجّل الدخول ثم أعد المحاولة.",
+      "errorBody": "تعذرت قراءة البيانات من الخادم. تحقق من الاتصال والصلاحيات ثم أعد المحاولة."
+    },
+    "sampleStamp": "بيانات تجريبية — مش من الخادم",
+    "refresh": "تحديث البيانات",
+    "exportCsv": "تصدير CSV",
+    "filters": {
+      "title": "فلاتر تحليل الحضور",
+      "stage": "المرحلة الكشفية",
+      "unit": "الوحدة",
+      "period": "الفترة",
+      "allStages": "كل المراحل",
+      "allUnits": "كل الوحدات",
+      "weeks4": "آخر 4 أسابيع مسجلة",
+      "weeks8": "آخر 8 أسابيع مسجلة",
+      "weeks12": "آخر 12 أسبوعًا مسجلًا",
+      "clear": "مسح الفلاتر"
+    },
+    "insights": {
+      "eyebrow": "مؤشرات تشغيلية",
+      "title": "ما يحتاج إلى متابعة",
+      "meta": "{{count}} مؤشرات",
+      "clear": "لا توجد مؤشرات تتطلب تدخّلًا حاليًا.",
+      "drafts": "{{count}} نشاط في المسودات",
+      "draftsMeta": "راجع الأنشطة المسودة قبل اعتمادها.",
+      "fullUnits": "{{count}} وحدة وصلت إلى سعتها المحددة",
+      "fullUnitsMeta": "راجع السعة أو التوزيع التنظيمي.",
+      "capacity": "{{count}} نشاط قريب من اكتمال التسجيل",
+      "capacityMeta": "بلغ التسجيل 80% أو أكثر من سعة أحد الأنشطة القادمة الخمسة.",
+      "noAttendance": "لم تُعثر اجتماعات مؤهلة مرتبطة بوحدات الأعضاء النشطين خلال فترة التحليل",
+      "noAttendanceMeta": "راجع تسجيل الاجتماعات وتواريخها وربط كل اجتماع بوحدته؛ لن يُحتسب معدل حضور دون اجتماعات مؤهلة.",
+      "open": "عرض التفاصيل",
+      "meta_zero": "لا توجد مؤشرات",
+      "meta_one": "مؤشر واحد",
+      "meta_two": "مؤشران",
+      "meta_few": "{{count}} مؤشرات",
+      "meta_many": "{{count}} مؤشرًا",
+      "meta_other": "{{count}} مؤشر",
+      "drafts_zero": "لا توجد أنشطة في المسودات",
+      "drafts_one": "نشاط واحد في المسودات",
+      "drafts_two": "نشاطان في المسودات",
+      "drafts_few": "{{count}} أنشطة في المسودات",
+      "drafts_many": "{{count}} نشاطًا في المسودات",
+      "drafts_other": "{{count}} نشاط في المسودات",
+      "fullUnits_zero": "لا توجد وحدات مكتملة السعة",
+      "fullUnits_one": "وحدة واحدة وصلت إلى سعتها",
+      "fullUnits_two": "وحدتان وصلتا إلى سعتهما",
+      "fullUnits_few": "{{count}} وحدات وصلت إلى سعتها",
+      "fullUnits_many": "{{count}} وحدة وصلت إلى سعتها",
+      "fullUnits_other": "{{count}} وحدة وصلت إلى سعتها",
+      "capacity_zero": "لا توجد أنشطة قريبة من اكتمال التسجيل",
+      "capacity_one": "نشاط واحد يقترب من اكتمال التسجيل",
+      "capacity_two": "نشاطان يقتربان من اكتمال التسجيل",
+      "capacity_few": "{{count}} أنشطة تقترب من اكتمال التسجيل",
+      "capacity_many": "{{count}} نشاطًا يقترب من اكتمال التسجيل",
+      "capacity_other": "{{count}} نشاط يقترب من اكتمال التسجيل"
+    },
+    "attendance": {
+      "title": "تحليل الحضور",
+      "noData": "لا توجد بيانات",
+      "empty": "لا توجد سجلات حضور ضمن الفلاتر المحددة.",
+      "chartLabel": "اتجاه معدل الحضور الأسبوعي",
+      "rate": "معدل الحضور",
+      "definition": "حضور {{present}} + تأخر {{late}}؛ غياب {{absent}}؛ غير مسجل {{unrecorded}}",
+      "noMeetings": "لم يُعثر على اجتماعات سابقة مرتبطة بوحدات تضم أعضاء نشطين خلال آخر 12 أسبوعًا. تأكد من تسجيل الاجتماعات بتواريخها الصحيحة وربط كل اجتماع بوحدته.",
+      "noMatchingRecords": "لا توجد سجلات تطابق الفلاتر الحالية. وسّع الفترة أو امسح فلاتر المرحلة والوحدة."
+    },
+    "units": {
+      "title": "مقارنة الحضور حسب الوحدة",
+      "meta": "{{count}} وحدات",
+      "empty": "لا توجد بيانات حضور للوحدات المحددة.",
+      "chartLabel": "معدلات الحضور حسب الوحدة",
+      "hint": "اضغط على عمود الوحدة لتصفية تحليلات الحضور.",
+      "meta_zero": "لا توجد وحدات",
+      "meta_one": "وحدة واحدة",
+      "meta_two": "وحدتان",
+      "meta_few": "{{count}} وحدات",
+      "meta_many": "{{count}} وحدة",
+      "meta_other": "{{count}} وحدة"
+    },
+    "activities": {
+      "title": "التسجيل مقابل السعة",
+      "empty": "لا توجد أنشطة قادمة ذات سعة محددة.",
+      "chartLabel": "عدد المسجلين مقارنة بالسعة للأنشطة الخمسة القادمة",
+      "registered": "المسجلون",
+      "capacity": "السعة",
+      "hint": "يعرض الرسم الأنشطة القادمة الخمسة فقط؛ إجمالي التسجيلات أعلى اللوحة يشمل جميع الأنشطة القادمة."
+    },
+    "programme": {
+      "title": "التقدم الكشفي",
+      "meta": "سجلات التقدم المعتمدة",
+      "membersWithRank": "أعضاء لديهم سجل رتبة",
+      "approvedBadges": "شارات معتمدة",
+      "journeySteps": "خطوات مسار مسجلة",
+      "note": "مؤشرات تقدم كشفي قائمة على الرتب والشارات والخطوات؛ ولا تمثل درجات أو امتحانات أكاديمية."
+    },
+    "tasks": {
+      "title": "المهام التشغيلية",
+      "openCount": "مهام مفتوحة",
+      "overdue": "مهام متأخرة",
+      "note": "من إجمالي {{total}} مهمة مرئية للحساب الحالي."
+    },
+    "printPdf": "طباعة / حفظ PDF",
+    "attendanceBreakdown": {
+      "title": "توزيع سجلات الحضور",
+      "meta": "حسب الفلاتر المحددة",
+      "empty": "لا توجد سجلات ضمن الفترة والفلاتر الحالية.",
+      "chartLabel": "نسب حالات الحضور والغياب والتأخر والإعفاء والسجلات غير المكتملة",
+      "present": "حاضر",
+      "late": "متأخر",
+      "absent": "غائب",
+      "excused": "مستأذن",
+      "unrecorded": "غير مسجل",
+      "note": "السجل غير المسجل يظل ضمن المقام ولا يُعاد تصنيفه تلقائيًا كغياب."
+    },
+    "analyticsPending": "بعض مؤشرات التحليلات غير متاحة من قاعدة البيانات أو لا تسمح صلاحيات الحساب بقراءتها. لم يتم استبدالها بأرقام تقديرية.",
+    "analyticsPendingShort": "بعض مؤشرات التحليلات غير متاحة للحساب الحالي."
+  },
+  "activation": {
+    "eyebrow": "الهوية والدخول",
+    "title": "توليد أكواد التفعيل",
+    "subtitle": "اختر المرحلة أو الفرقة، راجع مين هياخد كود وليه الباقي لأ، وبعدها اطبع الورقة. الكود بيظهر مرة واحدة.",
+    "filters": {
+      "stage": "المرحلة",
+      "unit": "الفرقة",
+      "allStages": "كل المراحل",
+      "allUnits": "كل الفرق",
+      "searchPlaceholder": "اسم أو رقم عضوية",
+      "search": "بحث"
+    },
+    "states": {
+      "loading": "جارٍ التحميل…",
+      "empty": "لا يوجد عضو مطابق في هذا النطاق.",
+      "notConfigured": "الخادم غير موصول، فلا يمكن توليد أكواد.",
+      "noSession": "يلزم تسجيل الدخول. التوليد يعمل بصلاحيتك أنت.",
+      "error": "تعذّر إكمال الطلب. أعد المحاولة.",
+      "unauthorized": "صلاحيتك لا تسمح بتوليد أكواد.",
+      "notEligible": "العضو غير مستحق لكود الآن. راجع السبب في الجدول."
+    },
+    "count": {
+      "eligible": "عضو مستحق",
+      "blocked": "و{{n}} غير مستحق، والسبب مكتوب في كل صف"
+    },
+    "table": {
+      "selectAll": "تحديد الكل",
+      "name": "الاسم",
+      "code": "رقم العضوية",
+      "unit": "الفرقة",
+      "state": "حالة الكود",
+      "liveCode": "كود ساري حتى {{date}}",
+      "noCode": "بلا كود",
+      "newCode": "كود جديد",
+      "issueOne": "توليد كود"
+    },
+    "reasons": {
+      "ok": "مستحق",
+      "too_young": "السن أقل من حد الحساب، وليه حساب ولي أمر",
+      "has_account": "عنده حساب مفعّل بالفعل",
+      "status": "حالته لا تسمح بإصدار كود",
+      "statusWith": "حالته {{status}}، ولا يُصدر لها كود"
+    },
+    "bar": {
+      "selected": "{{n}} محدد",
+      "validFor": "صلاحية الكود",
+      "days": "{{n}} يوم",
+      "generate": "توليد الأكواد"
+    },
+    "confirm": {
+      "title": "توليد {{n}} كود؟",
+      "body": "هيتولّد كود لكل عضو محدد، وتلغى أي أكواد سارية قديمة لنفس الأعضاء.",
+      "warn": "الأكواد هتظهر مرة واحدة على ورقة الطباعة. مش هتتخزن في المتصفح، ومش هينفع تتعرض تاني — لو الورقة ضاعت، ولّد كود جديد.",
+      "cancel": "رجوع",
+      "go": "توليد",
+      "working": "جارٍ التوليد…"
+    },
+    "sheet": {
+      "eyebrow": "ورقة الطباعة",
+      "title": "ورقة الطباعة جاهزة",
+      "subtitle": "عدد الأكواد على الورقة: {{n}}. اطبع واقطع الكروت؛ بعد ما تقفل الورقة، الأكواد تختفي من الشاشة نهائيًا.",
+      "print": "طباعة",
+      "done": "تم، أقفل الورقة",
+      "kind": "كود تفعيل",
+      "codeLabel": "كود التفعيل",
+      "validUntil": "صالح حتى",
+      "how": "افتح صفحة التفعيل على الموقع، اكتب رقم العضوية والكود، واختار كلمة سر خاصة بك:"
+    },
+    "memberStatus": {
+      "applicant": "متقدم",
+      "active": "نشط",
+      "suspended": "موقوف",
+      "alumni": "خريج",
+      "withdrawn": "منسحب"
+    }
+  },
+  "activate": {
+    "eyebrow": "تفعيل الحساب",
+    "title": "تفعيل حسابك",
+    "subtitle": "اكتب رقم العضوية والكود اللي وصلك على الورقة، واختار كلمة سر خاصة بك.",
+    "fields": {
+      "number": "رقم العضوية",
+      "numberHint": "AS-1001",
+      "code": "كود التفعيل",
+      "codeHint": "8 خانات، والشرطة اختيارية.",
+      "password": "كلمة السر",
+      "passwordHint": "8 خانات على الأقل، وفيهم حرف ورقم على الأقل.",
+      "confirm": "تأكيد كلمة السر"
+    },
+    "submit": "تفعيل الحساب",
+    "submitting": "جارٍ التفعيل…",
+    "note": "مش بنبعت كلمة السر لأي حد، ومش بنخزنها في مكان نقدر نقراها منه.",
+    "back": "رجوع لتسجيل الدخول",
+    "done": {
+      "title": "تم تفعيل الحساب",
+      "body": "دلوقتي تقدر تدخل برقم العضوية وكلمة السر اللي اخترتها.",
+      "signIn": "تسجيل الدخول"
+    },
+    "errors": {
+      "invalid": "رقم العضوية أو الكود غير صحيح. راجع الورقة وجرب تاني.",
+      "rate_limited": "محاولات كتير في وقت قصير. استنى عشر دقايق وجرب تاني.",
+      "mismatch": "كلمتا السر مش متطابقتين.",
+      "not_configured": "الخدمة غير متاحة دلوقتي. جرب بعدين.",
+      "error": "حصل خطأ. جرب تاني.",
+      "weak_password": "كلمة السر لازم 8 خانات على الأقل، وفيهم حرف ورقم."
+    },
+    "lostCode": "لو ضاع كودك، كلّم قائد فرقتك وهو يطلّعلك واحد جديد."
+  },
+  "appointments": {
+    "eyebrow": "القيادات والتكليفات",
+    "title": "التعيينات",
+    "subtitle": "مين شاغل إيه، فين، ومن امتى. الصلاحية بتتحسب من التعيين نفسه، فبمجرد ما ينتهي بتسقط.",
+    "includeEnded": "اعرض المنتهية كمان",
+    "filterRole": "الدور",
+    "allRoles": "كل الأدوار",
+    "readOnly": "عرض فقط — مالكش صلاحية التعيين.",
+    "active": "نشط",
+    "ended": "منتهي",
+    "openEnded": "بلا نهاية",
+    "actions": {
+      "create": "تعيين جديد",
+      "end": "إنهاء"
+    },
+    "form": {
+      "person": "الشخص",
+      "position": "المنصب",
+      "scopeType": "النطاق",
+      "section": "القسم",
+      "unit": "الفرقة",
+      "startsOn": "من تاريخ",
+      "endsOn": "إلى تاريخ (اختياري)",
+      "reason": "السبب / مستند التكليف",
+      "save": "حفظ",
+      "saving": "جارٍ الحفظ…",
+      "cancel": "إلغاء",
+      "dateFormat": "سنة-شهر-يوم، مثال",
+      "outOfScope": "مالكش صلاحية تعيين في النطاق ده. اختار نطاق مسموح بيه، أو اطلب منحة عليه."
+    },
+    "scope": {
+      "organization": "التنظيم كله",
+      "section": "قسم",
+      "unit": "فرقة"
+    },
+    "table": {
+      "person": "الشخص",
+      "position": "المنصب",
+      "scope": "النطاق",
+      "period": "المدة",
+      "state": "الحالة",
+      "actions": "إجراء"
+    },
+    "empty": {
+      "title": "مفيش تعيينات بعد",
+      "body": "مفيش حد شاغل منصب دلوقتي. أول تعيين من زرار «تعيين جديد».",
+      "noPositionsTitle": "لسه مفيش وظائف معرّفة",
+      "noPositionsBody": "كتالوج الوظائف (المناصب) فاضي، فمفيش منصب يتعيّن عليه حد. لازم الوظائف تتعريف الأول، وبعدها شاشة التعيينات تشتغل."
+    },
+    "end": {
+      "title": "إنهاء التعيين",
+      "reason": "سبب الإنهاء",
+      "hint": "الصلاحية بتسقط فورًا بعد الإنهاء، والسبب بيتسجّل في سجل التدقيق.",
+      "confirm": "إنهاء",
+      "working": "جارٍ الإنهاء…",
+      "cancel": "رجوع"
+    },
+    "writes": {
+      "forbidden": "مالكش صلاحية التعيين.",
+      "error": "العملية ما تمتش."
+    },
+    "footnote": "الصلاحية مش بتتخزن على الشخص: بتتقرأ من التعيين النشط، وعشان كده الإنهاء بيسحبها في نفس اللحظة.",
+    "states": {
+      "loading": "جارٍ تحميل التعيينات…",
+      "notConfigured": "الخادم غير موصول",
+      "noSession": "يلزم تسجيل الدخول",
+      "goToSignIn": "الذهاب إلى تسجيل الدخول",
+      "error": "تعذّر تحميل التعيينات"
+    }
+  },
+  "public": {
+    "orgName": "مجموعات ألفا الكشفية والإرشادية",
+    "signIn": "تسجيل الدخول",
+    "eyebrow": "كشافة وإرشاد",
+    "title": "مجموعات ألفا الكشفية والإرشادية",
+    "subtitle": "مغامرة، مهارة، وخدمة — منذ أول اجتماع",
+    "lead": "نعمل مع الأطفال والشباب على بناء الثقة والمهارة والمسؤولية، من خلال البرنامج الكشفي والإرشادي وبأنشطة يقودها الشباب أنفسهم.",
+    "values": {
+      "title": "قيمنا",
+      "adventure": {
+        "title": "المغامرة",
+        "body": "الخروج والتعلم في الهواء الطلق، وتجربة أشياء لم يجربها من قبل."
+      },
+      "team": {
+        "title": "الفريق",
+        "body": "العمل في جماعة صغيرة، والاعتماد على بعض في كل خطوة."
+      },
+      "skills": {
+        "title": "المهارة",
+        "body": "مهارات عملية حقيقية، تُتعلّم بالممارسة وتُقاس بما يفعله العضو."
+      },
+      "service": {
+        "title": "الخدمة",
+        "body": "خدمة المجتمع جزء من البرنامج، مش إضافة عليه."
+      }
+    },
+    "news": {
+      "title": "أخبار وأنشطة",
+      "subtitle": "ما نُشره هنا هو ما وافق عليه أولياء الأمور على نشره.",
+      "featured": "الخبر"
+    },
+    "footer": "مجموعات ألفا الكشفية والإرشادية — صفحة عامة. الدخول للنظام من «تسجيل الدخول».",
+    "enterSystem": "الدخول للنظام"
+  },
+  "media": {
+    "eyebrow": "المحتوى العام",
+    "title": "الميديا المنشورة",
+    "subtitle": "كل صورة على الموقع العام لها سجل هنا: مين وافق على نشرها وامتى. الصورة مش بتظهر للناس غير لما تكون منشورة وموافقتها مسجّلة.",
+    "upload": "رفع صورة",
+    "counts": "{{published}} منشورة من {{total}}",
+    "readOnly": "القراءة بس: نشر الميديا محتاج صلاحية «media.approve».",
+    "empty": "مفيش أي صورة متسجّلة لسه. ابدأ برفع صورة وموافقة نشرها.",
+    "states": {
+      "loading": "بيحمّل الميديا…",
+      "noSession": "الصفحة دي للأعضاء المسجّلين.",
+      "goToSignIn": "تسجيل الدخول",
+      "notConfigured": "الاتصال بقاعدة البيانات مش مضبوط.",
+      "forbidden": "مالكش صلاحية تشوف قائمة الميديا.",
+      "error": "تعذّر تحميل الميديا."
+    },
+    "kinds": {
+      "image": "صورة",
+      "poster": "بوستر"
+    },
+    "status": {
+      "draft": "مسودة",
+      "published": "منشورة",
+      "unpublished": "متشالة"
+    },
+    "table": {
+      "image": "الصورة",
+      "title": "العنوان",
+      "kind": "النوع",
+      "order": "الترتيب",
+      "status": "الحالة",
+      "consent": "الموافقة",
+      "actions": "إجراء",
+      "notPublicYet": "مش منشور"
+    },
+    "consent": {
+      "organization_owner": "قرار المنظمة (المالك)",
+      "guardian_written": "موافقة ولي أمر مكتوبة",
+      "staff_release": "إقرار من القائد",
+      "missing": "مفيش موافقة مسجّلة"
+    },
+    "actions": {
+      "publish": "نشر",
+      "unpublish": "إلغاء النشر"
+    },
+    "form": {
+      "title": "صورة جديدة",
+      "file": "الملف",
+      "titleAr": "العنوان بالعربي",
+      "titleEn": "العنوان بالإنجليزي",
+      "descriptionAr": "الوصف بالعربي",
+      "descriptionEn": "الوصف بالإنجليزي",
+      "altAr": "وصف الصورة لقارئ الشاشة",
+      "kind": "النوع",
+      "order": "ترتيب العرض",
+      "consentBasis": "أساس الموافقة",
+      "consentGivenBy": "مين وافق",
+      "consentRecordedOn": "تاريخ الموافقة",
+      "stripHint": "الصورة بتتفك وتتعاد كتابتها في المتصفح قبل الرفع، فبيانات الكاميرا (المكان والتاريخ) بتتشال قبل ما تسيب الجهاز.",
+      "save": "رفع وحفظ كمسودة",
+      "saving": "بيرفع…",
+      "cancel": "إلغاء"
+    },
+    "errors": {
+      "file": "اختار صورة الأول.",
+      "title": "العنوان العربي مطلوب.",
+      "image": "الملف مش صورة مقروءة.",
+      "signedUrl": "مقدرناش نجهز رابط مؤقت للصورة.",
+      "copy": "نقل الصورة للنسخة العامة فشل.",
+      "publishCopy": "النشر اترفض، والنسخة اللي اتكتبت اتشالت.",
+      "orphanLeftBehind": "الصورة العامة ما اتشالتش. اتسجلت في قائمة محتاجة تدخل.",
+      "noOriginal": "الصف ده مش متسجل له أصل، فسحبه هيسيب نسخة وحيدة ضايعة. سجّل الأصل الأول.",
+      "target": "مقدرناش نعرف مكان النسخة العامة.",
+      "forbidden": "مش عندك صلاحية اعتماد الميديا.",
+      "copyLeftBehind": "في ملف عام اتكتب ومقدرناش نشيله. اتسجل في قائمة محتاجة تدخل."
+    },
+    "notices": {
+      "saved": "الصورة اتسجّلت كمسودة. انشرها لما تكون جاهزة."
+    },
+    "writes": {
+      "forbidden": "مالكش صلاحية العملية دي.",
+      "error": "العملية ما تمّتش."
+    },
+    "unpublish": {
+      "title": "إلغاء نشر الصورة",
+      "body": "«{{title}}» هتتشال من الموقع العام. السبب بيتسجّل في سجل التدقيق.",
+      "reason": "السبب",
+      "cancel": "رجوع",
+      "confirm": "إلغاء النشر"
+    }
+  },
+  "authReturn": {
+    "title": "بندخّلك على النظام…",
+    "body": "بنبدّل كود الدخول بجلسة. ثانية واحدة.",
+    "failedTitle": "الدخول ما كمّلش",
+    "failedHint": "لو المشكلة اتكررت، جرّب تدخل تاني. لو الكود انتهت صلاحيته، الدخول من جديد بيجيب كود جديد.",
+    "action": "الدخول للنظام",
+    "timeout": "الجلسة ما وصلتش في الوقت المتوقع. الكود ممكن يكون انتهت صلاحيته.",
+    "notConfigured": "الاتصال بمزوّد الدخول مش مضبوط في النسخة دي."
+  },
+  "config": {
+    "eyebrow": "الإعداد",
+    "title": "أنواع الأنشطة",
+    "subtitle": "القائمة اللي بيختار منها القائد لما ينشئ نشاط. تغييرها هنا بيوصل للفورم من غير نشر جديد للمنتج.",
+    "states": {
+      "loading": "بنجيب الإعداد…",
+      "noSession": "الجلسة انتهت. سجّل الدخول تاني وشوف الإعداد.",
+      "forbidden": "الحساب ده مش من ضمن اللي بيعدّلوا الإعداد. لو المفروض يكون، الصلاحية محتاجة تتضاف له.",
+      "notConfigured": "النسخة دي مش متصلة بقاعدة البيانات، فمفيش إعداد تتقرا.",
+      "error": "قراءة الإعداد فشلت.",
+      "goToSignIn": "تسجيل الدخول",
+      "why": {
+        "no_session": "الصفحة محتاجة جلسة عشان تعرف مين بيعدّل.",
+        "forbidden": "الصفحة محتاجة صلاحية «اقتراح إعداد» أو «نشر إعداد».",
+        "not_configured": "مفيش اتصال بقاعدة البيانات في النسخة دي.",
+        "error": "القراءة رجعت بخطأ من الخادم. جرّب تحديث الصفحة."
+      }
+    },
+    "active": {
+      "title": "المعمول به دلوقتي",
+      "badge": "إصدار منشور",
+      "badgeNone": "مفيش إصدار منشور",
+      "revision": "الإصدار",
+      "publishedAt": "اتنشر",
+      "reason": "سبب التغيير",
+      "none": "مفيش قائمة منشورة",
+      "noneBody": "الفورم بيعرض القائمة الافتراضية اللي جوه المنتج (رحلة، معسكر، اجتماع، خدمة، تدريب، أخرى) وبيقول للمستخدم إن دي الافتراضية. أول إصدار تنشره هنا هو اللي هيحل مكانها."
+    },
+    "items": {
+      "order": "الترتيب",
+      "labelAr": "الاسم بالعربي",
+      "labelEn": "الاسم بالإنجليزي",
+      "code": "الكود",
+      "enabled": "ظاهر؟",
+      "on": "ظاهر",
+      "off": "مخفي",
+      "disabled": "مخفي"
+    },
+    "actions": {
+      "propose": "إصدار جديد",
+      "publish": "نشر",
+      "publishLatest": "نشر آخر إصدار",
+      "rollback": "استرجاع",
+      "cancel": "إلغاء",
+      "save": "حفظ كإصدار",
+      "saving": "بنحفظ…"
+    },
+    "editor": {
+      "title": "إصدار جديد",
+      "hint": "عدّل القائمة زي ما تكون عايزها تظهر في الفورم. الحفظ بينشئ إصدار جديد بحالته «متحقق» ومش بيوصل للناس غير لما تنشره.",
+      "add": "أضف نوع",
+      "remove": "احذف النوع",
+      "up": "حرّك لفوق",
+      "down": "حرّك لتحت",
+      "reason": "سبب التغيير",
+      "reasonHint": "إلزامي: الإصدار من غير سبب مينفعش يتشرح بعد كده.",
+      "saveNote": "الحفظ مش نشر. الفورم هيفضل على اللي منشور لحد ما تنشر الإصدار الجديد.",
+      "errors": {
+        "empty": "القائمة فاضية. لازم نوع واحد على الأقل.",
+        "labelAr": "كل نوع محتاج اسم بالعربي.",
+        "code": "الكود بيبدأ بحرف إنجليزي صغير وبعده حروف صغيرة أو أرقام أو _.",
+        "duplicate": "الكود «{{code}}» مستخدم أكتر من مرة.",
+        "sort": "الترتيب لازم يكون رقم.",
+        "reason": "اكتب سبب التغيير."
+      }
+    },
+    "history": {
+      "title": "سجل الإصدارات",
+      "count": "الإصدارات: {{count}} · المنشور حاليًا: {{active}}",
+      "revision": "الإصدار",
+      "change": "اللي اتغيّر",
+      "reason": "السبب",
+      "status": "الحالة",
+      "publishedAt": "تاريخ النشر",
+      "actions": "إجراءات",
+      "active": "المعمول به",
+      "none": "مفيش إصدارات لسه.",
+      "first": "أول إصدار",
+      "added": "اتضاف: {{list}}",
+      "removed": "اتشال: {{list}}",
+      "renamed": "اتغيّر اسمه: {{list}}",
+      "toggled": "اتغيّر ظهوره: {{list}}",
+      "reordered": "الترتيب اتغيّر",
+      "same": "المحتوى زي اللي قبله",
+      "on": "ظاهر",
+      "off": "مخفي",
+      "restoredFrom": "رجوع للإصدار"
+    },
+    "status": {
+      "draft": "مسودة",
+      "validated": "متحقق",
+      "in_review": "مراجعة",
+      "approved": "معتمد",
+      "published": "منشور",
+      "superseded": "اتجاوزه إصدار أحدث",
+      "archived": "مؤرشف",
+      "rejected": "مرفوض"
+    },
+    "rollback": {
+      "title": "استرجاع إصدار قديم",
+      "body": "هنعمل إصدار جديد بمحتوى الإصدار {{revision}} وهننشره. الإصدارات اللي بعده بتفضل في السجل زي ما هي.",
+      "reason": "سبب الاسترجاع",
+      "confirm": "استرجع وانشر",
+      "cancel": "إلغاء"
+    },
+    "readOnly": "مش عندك صلاحية تعديل الإعداد، فمفيش زرار اقتراح هنا.",
+    "readOnlyPublish": "تقدر تقترح إصدار، والنشر محتاج صلاحية «نشر إعداد».",
+    "notices": {
+      "proposed": "الإصدار اتحفظ ومستني النشر.",
+      "published": "الإصدار اتنشر، والفورم بيقرا منه دلوقتي.",
+      "rolledBack": "الاسترجاع اتنشر كإصدار جديد."
+    }
+  },
+  "roles": {
+    "eyebrow": "التخويل",
+    "title": "الأدوار والصلاحيات",
+    "subtitle": "مين بيعمل إيه. التعديل هنا بيغيّر صلاحيات حقيقية على السيرفر، مش إخفاء أزرار في الواجهة.",
+    "listLabel": "الأدوار",
+    "editorLabel": "تحرير الدور",
+    "new": "دور جديد",
+    "archived": "مؤرشف",
+    "pick": "اختار دور من القائمة، أو ابدأ دور جديد.",
+    "fields": {
+      "nameAr": "الاسم بالعربي",
+      "nameEn": "الاسم بالإنجليزي",
+      "code": "الكود",
+      "codeHint": "الكود ثابت بعد الإنشاء: الصلاحيات والتعيينات بتشاور عليه. اللي بيتغيّر هو الاسم.",
+      "order": "الترتيب",
+      "descriptionAr": "الوصف بالعربي",
+      "descriptionEn": "الوصف بالإنجليزي"
+    },
+    "impact": {
+      "title": "لو حفظت التغيير ده",
+      "permissions": "صلاحية",
+      "holders": "تعيين نشط",
+      "raci": "مهمة RACI",
+      "coveredBy": "أدوار تانية بتغطي نفس الصلاحيات: {{roles}}",
+      "carriesAuthority": "الدور ده شايل القدرة على تغيير التخويل. سحبها منه قرار مختلف.",
+      "moreHolders": "و{{count}} غيرهم",
+      "noHolders": "الدور ده مش متعيّن لحد دلوقتي."
+    },
+    "matrix": {
+      "search": "دوّر على صلاحية…",
+      "module": "الوحدة",
+      "allModules": "كل الوحدات",
+      "copyFrom": "انسخ من دور…",
+      "selected": "{{count}} مختارة"
+    },
+    "actions": {
+      "save": "حفظ",
+      "saving": "بنحفظ…",
+      "cancel": "إلغاء",
+      "archive": "أرشفة"
+    },
+    "sim": {
+      "title": "محاكي الصلاحيات",
+      "hint": "بيسأل نفس الدالة اللي المنتج بيستخدمها، ويقول إيه اللي حسم النتيجة.",
+      "person": "اختار شخص",
+      "permission": "اختار صلاحية",
+      "run": "اسأل",
+      "allowed": "مسموح",
+      "refused": "مرفوض",
+      "noHolders": "الدور ده مش محمول من حد دلوقتي."
+    },
+    "notices": {
+      "saved": "الدور اتحفظ.",
+      "archived": "الدور اترشف."
+    },
+    "errors": {
+      "names": "الاسم بالعربي والإنجليزي مطلوبين.",
+      "locked": "التغيير ده كان هيشيل قدرتك على إدارة الأدوار، أو يسيب المؤسسة من غير حد يقدر يديرها. اترفض من الداتابيز.",
+      "held": "الدور ده محمول من ناس دلوقتي. الأرشفة محتاجة قرار صريح.",
+      "error": "حصل خطأ."
+    },
+    "states": {
+      "loading": "بنجيب الأدوار…",
+      "noSession": "الجلسة انتهت. سجّل الدخول تاني.",
+      "forbidden": "الحساب ده مش من ضمن اللي بيديروا الأدوار.",
+      "notConfigured": "النسخة دي مش متصلة بقاعدة البيانات.",
+      "error": "قراءة الأدوار فشلت.",
+      "goToSignIn": "تسجيل الدخول"
+    },
+    "confirm": {
+      "title": "الدور ده محمول من ناس",
+      "body": "{{name}} متعيّن لعدد {{count}} من الأعضاء النشطين. الأرشفة بتشيل الدور من التعيين الجاي، ومش بتمسح تاريخ اللي شالوه.",
+      "yes": "أرشف على أي حال",
+      "no": "سيبه"
+    },
+    "count_zero": "مفيش أدوار نشطة",
+    "count_one": "دور واحد نشط",
+    "count_two": "دورين نشطين",
+    "count_few": "{{count}} أدوار نشطة",
+    "count_many": "{{count}} دور نشط",
+    "count_other": "{{count}} دور نشط",
+    "count": "{{count}} دور نشط"
+  },
+  "fields": {
+    "eyebrow": "البرنامج",
+    "title": "حقول النشاط",
+    "subtitle": "الحقول اللي بتظهر في فورم النشاط، كإعداد منشور: التعديل هنا مسودة لحد ما تتنشر.",
+    "publishedLabel": "المنشور دلوقتي",
+    "editorLabel": "تعديل الحقول",
+    "versionsLabel": "الإصدارات",
+    "add": "حقل جديد",
+    "required": "إجباري",
+    "disabled": "معطّل",
+    "noPublished": "مفيش نسخة منشورة",
+    "emptyPublished": "مفيش حقول منشورة. الفورم بيشتغل من غير حقول مخصصة لحد ما تنشر أول نسخة.",
+    "emptyEditor": "مفيش حقول. ابدأ بإضافة حقل.",
+    "emptyVersions": "مفيش إصدارات لسه.",
+    "columns": {
+      "labelAr": "الاسم بالعربي",
+      "labelEn": "الاسم بالإنجليزي",
+      "code": "الكود",
+      "type": "النوع",
+      "options": "الخيارات",
+      "required": "إجباري",
+      "enabled": "مفعّل"
+    },
+    "types": {
+      "text": "نص",
+      "number": "رقم",
+      "select": "اختيار من قائمة",
+      "boolean": "نعم/لا",
+      "date": "تاريخ",
+      "file": "ملف"
+    },
+    "optionsPlaceholder": "اكتب الخيارات مفصولة بفاصلة",
+    "changeReason": "سبب التغيير",
+    "changeReasonPlaceholder": "مثال: ضفنا سؤال الأتوبيس",
+    "propose": "اقترح نسخة",
+    "proposing": "بنقترح…",
+    "publish": "انشر",
+    "fixFirst": "صلّح الحقول المعلّمة قبل الاقتراح.",
+    "moveUp": "فوق",
+    "moveDown": "تحت",
+    "remove": "شيل",
+    "needsPublisher": "محتاج صلاحية النشر",
+    "draftNotSaved": "فيه تعديلات مش مقترحة لسه.",
+    "notices": {
+      "proposed": "النسخة اتسجلت كمسودة. محتاجة نشر عشان تظهر في الفورم.",
+      "published": "النسخة اتنشرت.",
+      "reverted": "اتعملت مسودة جديدة من الإصدار {{revision}}. راجعها وانشرها لو تمام."
+    },
+    "errors": {
+      "code": "الكود لازم حروف صغيرة وأرقام و_ ويبدأ بحرف.",
+      "duplicate": "الكود مكرر.",
+      "label": "الاسم بالعربي مطلوب.",
+      "options": "حقل الاختيار محتاج خيار واحد على الأقل.",
+      "reason": "سبب التغيير مطلوب.",
+      "forbidden": "مش مسموح.",
+      "error": "حصل خطأ.",
+      "invalid": "السيرفر رفض القيمة دي؛ راجع الحقول."
+    },
+    "states": {
+      "loading": "بنقرا الحقول…",
+      "noSession": "الجلسة انتهت. سجّل الدخول تاني.",
+      "forbidden": "الحساب ده مش من ضمن اللي بيعدّلوا الحقول.",
+      "notConfigured": "النسخة دي مش متصلة بقاعدة البيانات.",
+      "error": "قراءة الحقول فشلت.",
+      "goToSignIn": "تسجيل الدخول"
+    },
+    "formSection": "حقول النشاط",
+    "formEmpty": "— اختر —",
+    "formFileHint": "مسار الملف بعد الرفع",
+    "orphanNote": "(حقل اتشال من التعريف — القيمة محفوظة للقراءة)",
+    "saveValues": "حفظ الحقول",
+    "saving": "بنحفظ…",
+    "valuesSaved": "الحقول اتحفظت.",
+    "saveDraftFirst": "الحقول بتتحفظ بعد أول حفظ للمسودة.",
+    "fieldCount_zero": "مفيش حقول",
+    "fieldCount_one": "حقل واحد",
+    "fieldCount_two": "حقلين",
+    "fieldCount_few": "{{count}} حقول",
+    "fieldCount_many": "{{count}} حقل",
+    "fieldCount_other": "{{count}} حقل",
+    "versionCount_zero": "مفيش إصدارات",
+    "versionCount_one": "إصدار واحد",
+    "versionCount_two": "إصدارين",
+    "versionCount_few": "{{count}} إصدارات",
+    "versionCount_many": "{{count}} إصدار",
+    "versionCount_other": "{{count}} إصدار",
+    "fieldCount": "{{count}} حقل",
+    "versionCount": "{{count}} إصدار",
+    "revertReason": "رجوع للإصدار {{revision}}"
+  },
+  "workflow": {
+    "eyebrow": "الحوكمة",
+    "title": "مسار النشاط",
+    "subtitle": "مين بيحرّك النشاط من حالة لحالة، وكل حافة بصلاحيتها. كله إعداد منشور: تغييره مش محتاج مايجريشن.",
+    "edgesLabel": "الحواف المسموحة",
+    "switchesLabel": "المفاتيح",
+    "versionsLabel": "الإصدارات",
+    "addEdge": "حافة جديدة",
+    "removeEdge": "شيل الحافة",
+    "emptyEdges": "مفيش حواف. مفيش حافة = مفيش تحويل.",
+    "columns": {
+      "from": "من حالة",
+      "to": "لحالة",
+      "permission": "الصلاحية",
+      "label": "اسم الزرار"
+    },
+    "status": {
+      "draft": "مسودة",
+      "approved": "معتمد",
+      "open": "التسجيل مفتوح",
+      "closed": "مقفول",
+      "cancelled": "ملغي"
+    },
+    "selfApproval": "السماح بالاعتماد الذاتي",
+    "selfApprovalHint": "لو مقفول، اللي مسؤول عن النشاط مايقدرش يعتمده بنفسه. الإعداد ده هو اللي بيحكم، مش الكود.",
+    "autoClose": "الإغلاق التلقائي بعد نهاية النشاط",
+    "autoCloseHint": "بيتسجل هنا كإعداد؛ التنفيذ بيحتاج محرك مجدول.",
+    "daysAfterEnd": "عدد الأيام بعد النهاية",
+    "autoCloseNotRunning": "مسجّل بس مش شغال: مفيش محرك مجدول بينفّذه لحد دلوقتي. مش هيتنفّذ غير لما يتفعّل.",
+    "changeReason": "سبب التغيير",
+    "changeReasonPlaceholder": "مثال: فصلنا الإلغاء عن الإغلاق",
+    "propose": "اقترح نسخة",
+    "proposing": "بنقترح…",
+    "publish": "انشر",
+    "noPublished": "مفيش نسخة منشورة",
+    "nothingPublished": "مفيش وركفلو منشور: أي نشاط مش هيقدر يغيّر حالته لحد ما تنشر نسخة.",
+    "emptyVersions": "مفيش إصدارات لسه.",
+    "moveReason": "تحويل من شاشة الأنشطة",
+    "payloadNote": "الترتيب اللي بيتنفّذ: الحافة موجودة؟ الصلاحية؟ اعتماد ذاتي؟ الحالة نفسها؟",
+    "notices": {
+      "proposed": "النسخة اتسجلت كمسودة.",
+      "published": "النسخة اتنشرت.",
+      "reverted": "اتعمل إصدار جديد بمحتوى الإصدار القديم. انشره عشان يطبّق."
+    },
+    "errors": {
+      "sameStatus": "حافة بتبدأ وتنتهي في نفس الحالة.",
+      "duplicate": "نفس الحافة مكررة.",
+      "permission": "كل حافة محتاجة صلاحية.",
+      "days": "عدد الأيام لازم يكون رقم موجب.",
+      "reason": "سبب التغيير مطلوب.",
+      "error": "حصل خطأ.",
+      "forbidden": "مش مسموح بالعملية دي.",
+      "invalid": "السيرفر رفض القيمة دي؛ راجع الحقول."
+    },
+    "states": {
+      "loading": "بنقرا الوركفلو…",
+      "noSession": "الجلسة انتهت. سجّل الدخول تاني.",
+      "forbidden": "مش مسموح.",
+      "notConfigured": "النسخة دي مش متصلة بقاعدة البيانات.",
+      "error": "قراءة الوركفلو فشلت."
+    },
+    "revertHint": "بيعمل إصدار جديد بمحتوى الإصدار ده — التاريخ مايتعدلش",
+    "revertReason": "رجوع لإصدار {{revision}}",
+    "edgeCount_zero": "مفيش حواف",
+    "edgeCount_one": "حافة واحدة",
+    "edgeCount_two": "حافتين",
+    "edgeCount_few": "{{count}} حواف",
+    "edgeCount_many": "{{count}} حافة",
+    "edgeCount_other": "{{count}} حافة",
+    "versionCount_zero": "مفيش إصدارات",
+    "versionCount_one": "إصدار واحد",
+    "versionCount_two": "إصدارين",
+    "versionCount_few": "{{count}} إصدارات",
+    "versionCount_many": "{{count}} إصدار",
+    "versionCount_other": "{{count}} إصدار",
+    "edgeCount": "{{count}} حافة",
+    "versionCount": "{{count}} إصدار",
+    "permissionUnknown": "كود صلاحية مش معروف للنظام",
+    "edgesVersion": "نسخة الحواف {{revision}}"
+  },
+  "centre": {
+    "eyebrow": "التشغيل اليومي",
+    "title": "مركز القائد",
+    "meetingsLabel": "اجتماعات وحدتي",
+    "newMeeting": "اجتماع جديد",
+    "create": "أنشئ الاجتماع",
+    "saving": "بنحفظ…",
+    "fields": {
+      "title": "عنوان الاجتماع",
+      "titlePlaceholder": "مثال: اجتماع الوحدة الأسبوعي",
+      "startsAt": "الموعد",
+      "place": "المكان"
+    },
+    "recorded": "{{done}} من {{total}} مسجّل",
+    "recordedState": "الكشف اتسجل",
+    "notRecorded": "الكشف لسه",
+    "notOpen": "التسجيل بيفتح مع بداية الاجتماع",
+    "emptyMeetings": "مفيش اجتماعات للوحدة دي لسه. ابدأ بواحد.",
+    "noUnit": "مفيش وحدة مرتبطة بحسابك",
+    "noUnitHint": "صلاحية تسجيل الحضور بتتحدد على نطاق وحدة. لو المفروض تكون قائد وحدة، التعيين أو الدور هو اللي بيديها.",
+    "notices": {
+      "created": "الاجتماع اتعمل."
+    },
+    "errors": {
+      "required": "العنوان والموعد مطلوبين.",
+      "error": "حصل خطأ.",
+      "forbidden": "مش مسموح تعمل اجتماع للوحدة دي.",
+      "invalid": "الموعد مش مقبول.",
+      "unknown": "الطلب مارجعش من السيرفر. جرّب تاني."
+    },
+    "states": {
+      "loading": "بنجيب اجتماعاتك…",
+      "noSession": "الجلسة انتهت. سجّل الدخول تاني.",
+      "forbidden": "مش مسموح.",
+      "notConfigured": "النسخة دي مش متصلة بقاعدة البيانات.",
+      "error": "قراءة الاجتماعات فشلت.",
+      "goToSignIn": "تسجيل الدخول"
+    },
+    "meetingCount_zero": "مفيش اجتماعات",
+    "meetingCount_one": "اجتماع واحد",
+    "meetingCount_two": "اجتماعين",
+    "meetingCount_few": "{{count}} اجتماعات",
+    "meetingCount_many": "{{count}} اجتماع",
+    "meetingCount_other": "{{count}} اجتماع",
+    "meetingCount": "{{count}} اجتماع",
+    "register": {
+      "eyebrow": "الحضور",
+      "pickTitle": "كشف الحضور",
+      "pickHint": "اختار الاجتماع اللي عايز تسجّل كشفه. الكشف بيتفتح بعد بداية الاجتماع.",
+      "noMeetings": "مفيش اجتماعات لسه. اعمل اجتماع من مركز القائد الأول.",
+      "open": "افتح الكشف",
+      "backToCentre": "رجوع لمركز القائد",
+      "meetingLabel": "كشف حضور الاجتماع",
+      "markAllPresent": "الكل حاضر",
+      "save": "احفظ الكشف",
+      "saving": "بنحفظ…",
+      "savedOnServer": "السيرفر ردّ إنه حفظ:",
+      "emptyRegister": "مفيش أعضاء شغّالين في الوحدة دي.",
+      "notOpen": "التسجيل بيفتح مع بداية الاجتماع. الكشف بيتقرا بس دلوقتي.",
+      "correctedChip": "متصحّح",
+      "reasonPlaceholder": "السبب (اختياري)",
+      "reasonFor": "سبب {{name}}",
+      "stateFor": "حالة {{name}}",
+      "progressLabel": "{{done}} من {{total}} مسجّل",
+      "state": {
+        "present": "حاضر",
+        "absent": "غايب",
+        "excused": "بعذر",
+        "late": "متأخر"
+      },
+      "errors": {
+        "forbidden": "مش مسموح تسجّل حضور الوحدة دي.",
+        "invalid": "الاجتماع لسه مبدأش — التسجيل بيفتح مع بدايته.",
+        "unknown": "الحفظ مارجعش من السيرفر، فمش عارفين إذا كان اتحفظ ولا لأ. المحاولة تانية آمنة: نفس الحضور مش هيتكرر، ولو الأول نجح السيرفر هيعتبره تصحيح.",
+        "error": "الحفظ فشل. الكشف اللي على الشاشة زي ما هو.",
+        "reloadFailed": "الكشف اتحفظ، بس قراءته تاني فشلت. اعمل تحديث للصفحة."
+      },
+      "memberCount": "{{count}} عضو",
+      "memberCount_zero": "مفيش أعضاء",
+      "memberCount_one": "عضو واحد",
+      "memberCount_two": "عضوين",
+      "memberCount_few": "{{count}} أعضاء",
+      "memberCount_many": "{{count}} عضو",
+      "memberCount_other": "{{count}} عضو",
+      "recordedCount": "{{count}} مسجّل",
+      "recordedCount_zero": "مفيش مسجّل",
+      "recordedCount_one": "مسجّل واحد",
+      "recordedCount_two": "اتنين مسجّلين",
+      "recordedCount_few": "{{count}} مسجّلين",
+      "recordedCount_many": "{{count}} مسجّل",
+      "recordedCount_other": "{{count}} مسجّل",
+      "pendingCount": "باقي {{count}}",
+      "pendingCount_zero": "مفيش باقي",
+      "pendingCount_one": "باقي واحد",
+      "pendingCount_two": "باقي اتنين",
+      "pendingCount_few": "باقي {{count}}",
+      "pendingCount_many": "باقي {{count}}",
+      "pendingCount_other": "باقي {{count}}",
+      "writtenCount": "{{count}} صف اتكتب",
+      "writtenCount_zero": "مفيش صفوف جديدة",
+      "writtenCount_one": "صف واحد اتكتب",
+      "writtenCount_two": "صفين اتكتبوا",
+      "writtenCount_few": "{{count}} صفوف اتكتبت",
+      "writtenCount_many": "{{count}} صف اتكتب",
+      "writtenCount_other": "{{count}} صف اتكتب",
+      "correctedCount": "{{count}} تصحيح",
+      "correctedCount_zero": "مفيش تصحيح",
+      "correctedCount_one": "تصحيح واحد",
+      "correctedCount_two": "تصحيحين",
+      "correctedCount_few": "{{count}} تصحيحات",
+      "correctedCount_many": "{{count}} تصحيح",
+      "correctedCount_other": "{{count}} تصحيح",
+      "dirtyCount": "{{count}} تغيير لسه متحفظش",
+      "dirtyCount_zero": "مفيش تغييرات",
+      "dirtyCount_one": "تغيير واحد لسه متحفظش",
+      "dirtyCount_two": "تغييرين لسه متحفظوش",
+      "dirtyCount_few": "{{count}} تغييرات لسه متحفظوش",
+      "dirtyCount_many": "{{count}} تغيير لسه متحفظش",
+      "dirtyCount_other": "{{count}} تغيير لسه متحفظش",
+      "nothingChanged": "مفيش تغيير لسه — اضغط حالة عشان تبدأ",
+      "correctedBy": "صحّحها {{name}}",
+      "rate_zero": "حضور {{percent}}٪ — مفيش اجتماعات لسه",
+      "rate_one": "حضور {{percent}}٪ من اجتماع واحد",
+      "rate_two": "حضور {{percent}}٪ من اجتماعين",
+      "rate_few": "حضور {{percent}}٪ من {{count}} اجتماعات",
+      "rate_many": "حضور {{percent}}٪ من {{count}} اجتماع",
+      "rate_other": "حضور {{percent}}٪ من {{count}} اجتماع",
+      "rate": "حضور {{percent}}٪ من {{count}} اجتماع"
+    }
+  },
+  "dateField": {
+    "day": "اليوم",
+    "month": "الشهر",
+    "year": "السنة",
+    "hour": "الساعة",
+    "minute": "الدقيقة",
+    "hint": "بالترتيب: يوم/شهر/سنة ثم الساعة:الدقيقة — الأسهم بتزوّد وتنقص",
+    "invalid": "التاريخ ناقص أو مش موجود",
+    "dateHint": "بالترتيب: يوم/شهر/سنة — الأسهم بتزوّد وتنقص"
+  },
+  "versions": {
+    "revision": "إصدار {{revision}}",
+    "live": "الشغّال دلوقتي",
+    "revert": "ارجع للإصدار ده",
+    "revertHint": "مش بنشر تاني إصدار قديم — بنعمل مسودة جديدة بنفس المحتوى، والإصدار القديم بيفضل متجاوَز.",
+    "state": {
+      "live": "منشور",
+      "draft": "مسودة متحققة",
+      "superseded": "متجاوَز",
+      "published": "منشور",
+      "unknown": "حالة غير معروفة"
+    }
+  },
+  "import": {
+    "eyebrow": "سجل الأعضاء",
+    "title": "استيراد أعضاء",
+    "subtitle": "الملف بيتقرا في المتصفح، والصفوف بتروح للسيرفر. مفيش أي كتابة قبل ما تدوس «استورد».",
+    "modeTitle": "الملف ده عن إيه؟",
+    "modeHint": "نفس الأعمدة، وسجل مختلف: واحد بيسجّل ناس شغّالة في الوحدات، والتاني بيسجّل أسماء قدّمت.",
+    "modes": {
+      "active": "أعضاء شغّالين",
+      "activeNote": "هيتسجلوا على إنهم نشطين في وحداتهم.",
+      "applicant": "أسماء تقديم",
+      "applicantNote": "هيتسجلوا على إنهم مقدّمين، لسه ما انضموش."
+    },
+    "modeOverrides": "لو الملف فيه عمود status، العمود هو اللي بيغلب الاختيار ده.",
+    "emptyCode": "(فاضي)",
+    "pickFile": "اختار ملف Excel أو CSV",
+    "reading": "بنقرا الملف…",
+    "fileHint": "‎.csv أو ‎.xlsx. أول صف لازم يكون أسماء الأعمدة. أقصى 1000 صف.",
+    "previewTitle": "اللي هيحصل لو استوردت",
+    "rowCount_zero": "مفيش صفوف",
+    "rowCount_one": "صف واحد",
+    "rowCount_two": "صفين",
+    "rowCount_few": "{{count}} صفوف",
+    "rowCount_many": "{{count}} صف",
+    "rowCount_other": "{{count}} صف",
+    "rowCount": "{{count}} صف",
+    "validCount_zero": "مفيش صف سليم",
+    "validCount_one": "صف واحد هيدخل",
+    "validCount_two": "صفين هيدخلوا",
+    "validCount_few": "{{count}} صفوف هتدخل",
+    "validCount_many": "{{count}} صف هيدخل",
+    "validCount_other": "{{count}} صف هيدخل",
+    "validCount": "{{count}} صف هيدخل",
+    "invalidCount_zero": "مفيش صف مرفوض",
+    "invalidCount_one": "صف واحد هيترفض",
+    "invalidCount_two": "صفين هيترفضوا",
+    "invalidCount_few": "{{count}} صفوف هتترفض",
+    "invalidCount_many": "{{count}} صف هيترفض",
+    "invalidCount_other": "{{count}} صف هيترفض",
+    "invalidCount": "{{count}} صف هيترفض",
+    "rowNumber": "صف {{row}}",
+    "problem": {
+      "emptyCode": "فاضي",
+      "first_name_required": "الاسم الأول مطلوب",
+      "last_name_required": "اسم العائلة مطلوب",
+      "gender_invalid": "الجنس لازم يكون ذكر أو أنثى",
+      "birth_date_required": "تاريخ الميلاد مطلوب",
+      "birth_date_format": "تاريخ الميلاد لازم يكون بالصيغة سنة-شهر-يوم، زي 2016-04-12",
+      "birth_date_invalid": "تاريخ الميلاد مش تاريخ صحيح",
+      "joined_on_format": "تاريخ الانضمام لازم يكون بالصيغة سنة-شهر-يوم، زي 2026-09-01",
+      "status_unknown": "حالة العضو «{{status}}» مش من الحالات المعروفة",
+      "stage_not_found": "كود المرحلة «{{stage}}» مش موجود",
+      "section_not_found": "كود القسم «{{section}}» مش موجود",
+      "unit_not_in_section": "كود الفرقة «{{unit}}» مش موجود في القسم «{{section}}»",
+      "stage_not_unit_stage": "المرحلة «{{stage}}» مش مرحلة الفرقة «{{unit}}»",
+      "gender_not_stage": "جنس العضو مش جنس المرحلة «{{stage}}»",
+      "gender_not_unit": "جنس العضو مش جنس الفرقة «{{unit}}»",
+      "scout_code_format": "كود العضو لازم يكون حروف إنجليزي وأرقام وشرطات، من 2 لـ20 خانة",
+      "scout_code_taken": "كود العضو «{{code}}» مستخدم بالفعل",
+      "guardian_name_required": "اسم ولي الأمر مطلوب مع رقم الهاتف",
+      "guardian_phone_required": "رقم ولي الأمر مطلوب مع الاسم",
+      "guardian_relation_required": "صلة القرابة مطلوبة مع بيانات ولي الأمر",
+      "guardian_phone_invalid": "رقم ولي الأمر مش رقم صحيح",
+      "duplicate_in_file": "«{{name}}» مكرر في الملف",
+      "member_exists": "«{{name}}» موجود بالفعل في السجل",
+      "father_name_required": "اسم الأب مطلوب",
+      "grandfather_name_required": "اسم الجد مطلوب"
+    },
+    "allValid": "كل الصفوف سليمة. مفيش أي كتابة لسه.",
+    "chooseAnother": "اختار ملف تاني",
+    "commit": "استورد",
+    "writing": "بنكتب…",
+    "nothingWritten": "الملف كله أو مفيش: صف واحد مرفوض = صفر كتابة.",
+    "doneTitle": "الاستيراد خلص",
+    "importId": "معرّف الدفعة: {{id}} — احتفظ بيه لو احتجت ترجع الاستيراد.",
+    "anotherFile": "ملف تاني",
+    "goToRegistry": "روح للسجل",
+    "batchesTitle": "دفعات الاستيراد",
+    "noBatches": "مفيش استيراد لسه.",
+    "batchRows_zero": "مفيش صفوف",
+    "batchRows_one": "صف واحد",
+    "batchRows_two": "صفين",
+    "batchRows_few": "{{count}} صفوف",
+    "batchRows_many": "{{count}} صف",
+    "batchRows_other": "{{count}} صف",
+    "batchRows": "{{count}} صف",
+    "undo": "تراجع",
+    "undone": "اتشالت",
+    "undoHint": "التراجع بيشيل كل صفوف الدفعة مرة واحدة، وبيرفض لو أي عضو بقى له حضور أو تسجيل أو كود تفعيل.",
+    "backToRegistry": "رجوع للسجل",
+    "status": {
+      "active": "شغّال",
+      "applicant": "مقدّم",
+      "suspended": "موقوف",
+      "alumni": "خريج",
+      "withdrawn": "منسحب"
+    },
+    "errors": {
+      "empty": "الملف فاضي.",
+      "unreadable": "مش قادرين نقرا الملف.",
+      "noHeader": "مفيش صف عناوين.",
+      "missingColumns": "الملف ناقصه أعمدة إجبارية: {{columns}}",
+      "noSession": "الجلسة انتهت. سجّل الدخول تاني.",
+      "forbidden": "مش مسموح تستورد أعضاء.",
+      "notConfigured": "النسخة دي مش متصلة بقاعدة البيانات.",
+      "invalid": "السيرفر رفض الملف. بص على الصفوف المرفوضة.",
+      "unknown": "الطلب مارجعش من السيرفر — مش عارفين إذا اتحفظ ولا لأ. المحاولة تانية آمنة.",
+      "error": "الاستيراد فشل."
+    },
+    "doneMembers": "{{count}} عضو اتسجل",
+    "doneMembers_zero": "مفيش أعضاء اتسجلوا",
+    "doneMembers_one": "عضو واحد اتسجل",
+    "doneMembers_two": "عضوان اتسجلا",
+    "doneMembers_few": "{{count}} أعضاء اتسجلوا",
+    "doneMembers_many": "{{count}} عضو اتسجل",
+    "doneMembers_other": "{{count}} عضو اتسجل",
+    "doneGuardians": "، و{{count}} ولي أمر",
+    "doneGuardians_zero": "، ومفيش أولياء أمور جداد",
+    "doneGuardians_one": "، وولي أمر واحد",
+    "doneGuardians_two": "، وولي أمرين",
+    "doneGuardians_few": "، و{{count}} أولياء أمور",
+    "doneGuardians_many": "، و{{count}} ولي أمر",
+    "doneGuardians_other": "، و{{count}} ولي أمر"
+  },
+  "announcements": {
+    "eyebrow": "التواصل الداخلي",
+    "title": "الإعلانات",
+    "subtitle": "كل إعلان بيتكتب هنا وبيتقرأ هنا. الجمهور هو اللي بيحدد مين يشوفه: الكل، أو مرحلة، أو فرقة، أو أصحاب دور معين. مفيش رسايل برة النظام.",
+    "new": "إعلان جديد",
+    "counts": "ظاهر {{live}} من {{total}}",
+    "empty": "مفيش أي إعلان لسه. ابدأ بإعلان جديد.",
+    "states": {
+      "loading": "بيحمّل الإعلانات…",
+      "loadingFeed": "بيحمّل الإعلانات…",
+      "noSession": "الصفحة دي للأعضاء المسجّلين.",
+      "goToSignIn": "تسجيل الدخول",
+      "notConfigured": "الاتصال بقاعدة البيانات مش مضبوط.",
+      "forbidden": "مالكش صلاحية تشوف قائمة الإعلانات.",
+      "error": "تعذّر تحميل الإعلانات."
+    },
+    "status": {
+      "draft": "مسودة",
+      "published": "منشور"
+    },
+    "state": {
+      "draft": "مسودة",
+      "scheduled": "مجدول",
+      "live": "ظاهر",
+      "expired": "منتهي",
+      "archived": "مؤرشف"
+    },
+    "audienceKinds": {
+      "all": "الكل",
+      "stage": "مرحلة",
+      "unit": "فرقة",
+      "role": "دور"
+    },
+    "actions": {
+      "edit": "تعديل",
+      "archive": "أرشفة"
+    },
+    "meta": {
+      "publishOn": "النشر: {{date}}",
+      "expiresOn": "ينتهي: {{date}}",
+      "createdBy": "أنشأه {{name}}",
+      "archiveReason": "سبب الأرشفة: {{reason}}"
+    },
+    "notices": {
+      "created": "الإعلان اتحفظ.",
+      "updated": "التعديل اتحفظ.",
+      "archived": "الإعلان اترشّف ومش هيظهر تاني."
+    },
+    "form": {
+      "newTitle": "إعلان جديد",
+      "editTitle": "تعديل الإعلان",
+      "close": "إغلاق",
+      "titleAr": "العنوان",
+      "titleEn": "العنوان بالإنجليزي (اختياري)",
+      "bodyAr": "النص",
+      "bodyEn": "النص بالإنجليزي (اختياري)",
+      "audience": "الجمهور",
+      "stage": "المرحلة",
+      "unit": "الفرقة",
+      "role": "الدور",
+      "status": "الحالة",
+      "statusHint": "المسودة مش بتظهر لحد. المنشور بيظهر من تاريخ النشر.",
+      "publishOn": "تاريخ النشر",
+      "publishOnHint": "أول يوم يظهر فيه الإعلان، بتوقيت القاهرة.",
+      "expiresOn": "تاريخ الانتهاء (اختياري)",
+      "expiresOnHint": "آخر يوم يظهر فيه الإعلان، واليوم ده داخل الحساب.",
+      "choose": "اختار",
+      "save": "احفظ",
+      "saving": "بيحفظ…",
+      "cancel": "إلغاء",
+      "emptyValue": "—",
+      "liveNow": "الإعلان ده ظاهر للناس دلوقتي"
+    },
+    "archive": {
+      "title": "أرشفة الإعلان",
+      "body": "«{{title}}» هيخرج من كل القوايم ومش هينفع يتعدّل تاني. السبب بيتسجّل معاه.",
+      "reason": "سبب الأرشفة",
+      "confirm": "أرشف",
+      "cancel": "إلغاء",
+      "busy": "بيأرشف…"
+    },
+    "problem": {
+      "title_required": "العنوان مطلوب.",
+      "body_required": "نص الإعلان مطلوب.",
+      "status_invalid": "الحالة «{{status}}» مش معروفة.",
+      "audience_kind_invalid": "نوع الجمهور «{{kind}}» مش معروف.",
+      "audience_target_required": "اختار الجمهور نفسه: مرحلة أو فرقة أو دور.",
+      "stage_not_found": "المرحلة مش موجودة في المؤسسة.",
+      "unit_not_found": "الفرقة مش موجودة في المؤسسة.",
+      "role_not_found": "الدور «{{role}}» مش موجود.",
+      "publish_date_required": "تاريخ النشر مطلوب.",
+      "publish_date_format": "تاريخ النشر لازم يكون بالصيغة سنة-شهر-يوم، زي 2026-12-27.",
+      "publish_date_invalid": "تاريخ النشر مش تاريخ صحيح.",
+      "expiry_date_format": "تاريخ الانتهاء لازم يكون بالصيغة سنة-شهر-يوم، زي 2026-12-31.",
+      "expiry_date_invalid": "تاريخ الانتهاء مش تاريخ صحيح.",
+      "expiry_before_publish": "تاريخ الانتهاء لازم يكون بعد تاريخ النشر أو في نفس اليوم.",
+      "announcement_not_found": "الإعلان مش موجود.",
+      "announcement_archived": "الإعلان ده مؤرشف ومش هينفع يتعدّل. اكتب إعلان جديد.",
+      "announcement_missing": "البيانات وصلت ناقصة. جرّب تاني.",
+      "reason_required": "سبب الأرشفة مطلوب.",
+      "already_archived": "الإعلان ده مؤرشف بالفعل.",
+      "not_configured": "الشاشة مش متوصلة بقاعدة البيانات.",
+      "no_session": "الجلسة انتهت. سجّل الدخول تاني."
+    },
+    "feed": {
+      "eyebrow": "الإعلانات",
+      "title": "إعلانات المجموعة",
+      "subtitle": "كل اللي ظاهر هنا موجه ليك: للكل، أو لمرحلتك، أو لفرقتك، أو لدورك.",
+      "empty": "مفيش إعلانات ظاهرة دلوقتي.",
+      "published": "نُشر في {{date}}",
+      "until": "لحد {{date}}"
+    }
+  },
+  "service": {
+    "eyebrow": "الخدمة والتطوع",
+    "title": "ساعات التطوع والخدمة",
+    "sub": "سجّل ساعات خدمة العضو، واعتمدها أو ارفضها، والإجماليات بتتحسب من نفس التسجيلات.",
+    "unit": "الفرقة",
+    "backToCentre": "رجوع لمركز القائد",
+    "totalsLink": "إجمالي الساعات",
+    "noUnit": "مفيش وحدة مرتبطة بحسابك",
+    "noUnitHint": "صلاحية ساعات الخدمة بتتحدد على نطاق وحدة. لو المفروض تكون قائد وحدة، التعيين أو الدور هو اللي بيديها.",
+    "states": {
+      "loading": "بنجيب ساعات الخدمة…",
+      "notConfigured": "النسخة دي مش متصلة بقاعدة البيانات.",
+      "noSession": "الجلسة انتهت. سجّل الدخول تاني.",
+      "forbidden": "مالكش صلاحية تعمل ده.",
+      "unknown": "الطلب مارجعش من السيرفر — مش عارفين إذا اتحفظ ولا لأ. المحاولة تانية آمنة.",
+      "goToSignIn": "تسجيل الدخول"
+    },
+    "form": {
+      "label": "تسجيل ساعات خدمة",
+      "title": "تسجيل ساعات",
+      "editTitle": "تعديل تسجيل",
+      "cancelEdit": "إلغاء التعديل",
+      "member": "العضو",
+      "noMembers": "مفيش أعضاء شغّالين في الفرقة دي.",
+      "date": "تاريخ الخدمة",
+      "hours": "عدد الساعات",
+      "hoursPlaceholder": "مثال: 3 أو 2.5",
+      "kind": "نوع الخدمة",
+      "activity": "النشاط (اختياري)",
+      "noActivity": "بدون نشاط",
+      "description": "الوصف",
+      "descriptionPlaceholder": "إيه اللي اتعمل بالظبط",
+      "dayLimit": "الحد 24 ساعة للعضو في اليوم، والساعات بتتحسب على يوم الخدمة مش يوم التسجيل.",
+      "save": "سجّل الساعات",
+      "saving": "بنحفظ…",
+      "saveEdit": "احفظ التعديل",
+      "forMember": "التسجيل للعضو: {{name}}"
+    },
+    "list": {
+      "label": "تسجيلات ساعات الخدمة",
+      "title": "التسجيلات",
+      "filterLabel": "فلتر بالحالة",
+      "all": "الكل",
+      "empty": "مفيش تسجيلات بالحالة دي.",
+      "corrected": "معدّل",
+      "edit": "تعديل",
+      "approve": "اعتماد",
+      "reject": "رفض",
+      "confirmReject": "تأكيد الرفض",
+      "cancel": "إلغاء",
+      "reasonLabel": "سبب الرفض: {{reason}}",
+      "rejectReasonPlaceholder": "سبب الرفض",
+      "rejectReasonFor": "سبب رفض ساعات {{name}}",
+      "noApprovePermission": "الاعتماد أو الرفض محتاج صلاحية أعلى. التسجيلات اللي بتسجلها بتستنى اعتماد."
+    },
+    "state": {
+      "recorded": "مسجّلة",
+      "approved": "معتمدة",
+      "rejected": "مرفوضة"
+    },
+    "kinds": {
+      "community": "خدمة مجتمع",
+      "environment": "بيئة",
+      "health": "صحة",
+      "education": "تعليم",
+      "event_support": "مساندة أنشطة",
+      "other": "أخرى"
+    },
+    "notices": {
+      "recorded": "الساعات اتسجلت. مستنية اعتماد.",
+      "updated": "التعديل اتحفظ.",
+      "approved": "الساعات اتعمدت.",
+      "rejected": "الساعات اترفضت، والسبب محفوظ معاها."
+    },
+    "problem": {
+      "member_not_found": "العضو مش موجود.",
+      "member_required": "اختار العضو الأول.",
+      "entry_missing": "مفيش بيانات في الطلب.",
+      "date_required": "تاريخ الخدمة مطلوب.",
+      "date_invalid": "تاريخ الخدمة مش تاريخ صحيح.",
+      "date_in_future": "تاريخ الخدمة {{date}} في المستقبل. الساعات بتتسجل بعد الخدمة.",
+      "hours_required": "عدد الساعات مطلوب.",
+      "hours_invalid": "عدد الساعات «{{hours}}» مش رقم.",
+      "hours_not_positive": "عدد الساعات لازم يكون أكبر من صفر (الطلب {{hours}}).",
+      "hours_over_day_limit": "يوم {{date}} عليه {{recorded}} ساعة، والطلب {{requested}} — الحد {{limit}} ساعة للعضو في اليوم.",
+      "kind_required": "اختار نوع الخدمة.",
+      "kind_unknown": "نوع الخدمة «{{kind}}» مش معروف.",
+      "activity_not_found": "النشاط مش موجود.",
+      "entry_not_found": "التسجيل مش موجود.",
+      "entry_decided": "التسجيل حالته «{{state}}»، فتعديله محتاج صلاحية الاعتماد.",
+      "decision_unknown": "القرار «{{state}}» مش معروف. الاختيارات: اعتماد أو رفض.",
+      "rejection_reason_required": "الرفض محتاج سبب، عشان العضو يعرف يرد.",
+      "not_configured": "النسخة دي مش متصلة بقاعدة البيانات.",
+      "no_session": "الجلسة انتهت. سجّل الدخول تاني.",
+      "forbidden": "مالكش صلاحية تعمل ده.",
+      "unknown": "الطلب مارجعش من السيرفر — مش عارفين إذا اتحفظ ولا لأ. المحاولة تانية آمنة.",
+      "error": "حصل خطأ. جرّب تاني."
+    },
+    "totals": {
+      "title": "إجمالي ساعات الخدمة",
+      "sub": "الإجماليات محسوبة في قاعدة البيانات مرة واحدة، وبتتقرا هنا زي ما هي.",
+      "backToHours": "رجوع لتسجيل الساعات",
+      "from": "من",
+      "to": "إلى",
+      "memberList": "إجمالي كل عضو",
+      "member": "العضو",
+      "approved": "معتمدة",
+      "pending": "مستنية اعتماد",
+      "rejected": "مرفوضة",
+      "memberCard": "إجمالي العضو",
+      "memberHint": "المعتمدة هي اللي بتتحسب في إجمالي العضو، والمستنية لسه محتاجة قرار.",
+      "unitList": "إجمالي الفرق",
+      "unitListForbidden": "إجمالي الفرق لكل المجموعة محتاج صلاحية على مستوى المجموعة. إجمالي فرقتك موجود فوق.",
+      "unit": "الفرقة",
+      "membersWithHours": "أعضاء لهم ساعات معتمدة",
+      "memberCount": "عدد الأعضاء: {{n}}",
+      "empty": "مفيش بيانات في الفترة دي.",
+      "showMemberFor": "إجمالي العضو: {{name}}"
+    },
+    "hoursCount": "{{count}} ساعة",
+    "hoursCount_zero": "{{count}} ساعة",
+    "hoursCount_one": "ساعة واحدة",
+    "hoursCount_two": "ساعتان",
+    "hoursCount_few": "{{count}} ساعات",
+    "hoursCount_many": "{{count}} ساعة",
+    "hoursCount_other": "{{count}} ساعة"
+  },
+  "inventory": {
+    "archive": "أرشف",
+    "archived": "مؤرشف",
+    "archivedNoMove": "الصنف ده مؤرشف، مفيش حركات عليه. رجّعه الأول.",
+    "backToItems": "رجوع للأصناف",
+    "balanceAfterHint": "الرصيد بعد الحركة: {{quantity}}",
+    "balanceNow": "الرصيد الحالي {{quantity}} {{unit}}",
+    "cancel": "إلغاء",
+    "columns": {
+      "code": "الكود",
+      "name": "الصنف",
+      "kind": "النوع",
+      "unit": "الوحدة",
+      "balance": "الرصيد",
+      "reorderLevel": "الحد الأدنى",
+      "actions": "إجراءات",
+      "shortfall": "الناقص"
+    },
+    "count": "{{count}} صنف",
+    "count_few": "{{count}} أصناف",
+    "count_many": "{{count}} صنف",
+    "count_one": "صنف واحد",
+    "count_other": "{{count}} صنف",
+    "count_two": "صنفين",
+    "count_zero": "مفيش أصناف",
+    "destination": {
+      "member": "عضو",
+      "unit": "فرقة",
+      "meeting": "اجتماع"
+    },
+    "destinationPlaceholder": {
+      "member": "دور بالاسم أو الكود",
+      "unit": "دور باسم الفرقة",
+      "meeting": "دور بعنوان الاجتماع"
+    },
+    "empty": "مفيش أصناف مسجّلة لسه.",
+    "emptyAll": "مفيش أصناف ولا حركات مسجّلة لسه.",
+    "edit": "تعديل",
+    "editTitle": "تعديل صنف",
+    "eyebrow": "المخزن",
+    "fields": {
+      "code": "الكود",
+      "nameAr": "الاسم بالعربي",
+      "nameEn": "الاسم بالإنجليزي",
+      "kind": "النوع",
+      "unit": "الوحدة",
+      "reorderLevel": "الحد الأدنى",
+      "openingBalance": "الرصيد الافتتاحي",
+      "openingHint": "بيتسجل كأول حركة، ومش بيتعدل بعد كده.",
+      "openingLocked": "الرصيد الافتتاحي اتسجل كحركة. لتصحيح الرصيد، اعمل تسوية جرد.",
+      "quantity": "الكمية",
+      "counted": "الكمية اللي على الرف",
+      "reason": "السبب",
+      "destinationKind": "الصرف لمين",
+      "destination": "اختار الجهة",
+      "note": "ملاحظة",
+      "notePlaceholder": "سبب مختصر (اختياري)"
+    },
+    "includeArchived": "اعرض المؤرشف كمان",
+    "kind": {
+      "uniform": "زي",
+      "tools": "أدوات",
+      "supplies": "مستلزمات"
+    },
+    "ledgerCount": "{{count}} حركة",
+    "ledgerCount_few": "{{count}} حركات",
+    "ledgerCount_many": "{{count}} حركة",
+    "ledgerCount_one": "حركة واحدة",
+    "ledgerCount_other": "{{count}} حركة",
+    "ledgerCount_two": "حركتين",
+    "ledgerCount_zero": "مفيش حركات",
+    "ledgerEmpty": "مفيش حركات على الصنف ده لسه.",
+    "ledgerLabel": "سجل الحركات",
+    "ledgerTitle": "حركات الصنف",
+    "low": "تحت الحد الأدنى",
+    "lowCount": "{{count}} تحت الحد الأدنى",
+    "lowCount_few": "{{count}} أصناف تحت الحد الأدنى",
+    "lowCount_many": "{{count}} صنف تحت الحد الأدنى",
+    "lowCount_one": "صنف واحد تحت الحد الأدنى",
+    "lowCount_other": "{{count}} صنف تحت الحد الأدنى",
+    "lowCount_two": "صنفين تحت الحد الأدنى",
+    "lowCount_zero": "مفيش حاجة تحت الحد الأدنى",
+    "lowEmpty": "كل الأصناف فوق الحد الأدنى.",
+    "lowNone": "مفيش حاجة تحت الحد الأدنى",
+    "lowStockLink": "شوف الأصناف اللي تحت الحد الأدنى",
+    "lowSubtitle": "أصناف الرصيد بتاعها أقل من الحد الأدنى اللي اتحدد لها، وهي لسه مستخدمة.",
+    "lowTitle": "تحت الحد الأدنى",
+    "minimumIs": "الحد الأدنى {{quantity}}",
+    "move": "حركة",
+    "moveEyebrow": "حركة مخزن",
+    "moveKind": {
+      "supply": "توريد",
+      "issue": "صرف",
+      "adjustment": "تسوية جرد"
+    },
+    "moveKindLabel": "نوع الحركة",
+    "movePickHint": "اختار الصنف اللي هتسجّل عليه الحركة.",
+    "movePickTitle": "حركة على صنف",
+    "newItem": "صنف جديد",
+    "newTitle": "صنف جديد",
+    "noDestinations": "مفيش نتايج",
+    "notices": {
+      "created": "الصنف اتضاف.",
+      "updated": "الصنف اتعدل.",
+      "archived": "الصنف اترشّح للأرشيف.",
+      "restored": "الصنف رجع للمخزن.",
+      "moved": "الحركة اتسجلت: {{delta}}، والرصيد بقى {{balance}}."
+    },
+    "openItem": "افتح الصنف",
+    "problem": {
+      "item_missing": "بيانات الصنف مش مكتملة.",
+      "item_not_found": "الصنف مش موجود.",
+      "code_required": "كود الصنف مطلوب.",
+      "code_format": "الكود «{{code}}» مش مقبول: حروف وأرقام وشرطات، من 2 لـ 20.",
+      "code_taken": "الكود «{{code}}» مستخدم لصنف تاني.",
+      "name_required": "الاسم بالعربي مطلوب.",
+      "kind_unknown": "النوع «{{kind}}» مش معروف.",
+      "unit_unknown": "الوحدة «{{unit}}» مش معروفة.",
+      "reorder_negative": "الحد الأدنى ما ينفعش يكون بالسالب ({{value}}).",
+      "opening_negative": "الرصيد الافتتاحي ما ينفعش يكون بالسالب ({{value}}).",
+      "opening_balance_fixed": "الرصيد الافتتاحي لـ «{{item}}» بيتسجل مرة واحدة. لتصحيحه، اعمل تسوية جرد.",
+      "movement_kind_unknown": "نوع الحركة «{{kind}}» مش معروف.",
+      "quantity_required": "الكمية مطلوبة.",
+      "quantity_negative": "الكمية ما ينفعش تكون بالسالب ({{value}}).",
+      "quantity_zero": "حركة بكمية صفر مش حركة.",
+      "reason_not_allowed": "السبب «{{reason}}» مش مناسب لنوع الحركة «{{kind}}».",
+      "destination_required": "الصرف لازم يتسجل لمين: عضو أو فرقة أو اجتماع.",
+      "destination_kind_unknown": "نوع الجهة «{{kind}}» مش معروف.",
+      "destination_not_found": "الجهة المختارة مش موجودة في المنظمة.",
+      "insufficient_stock": "الرصيد مش كافي: المتاح {{available}} والمطلوب {{requested}}.",
+      "nothing_to_adjust": "الجرد طابق الرصيد ({{balance}})، فمفيش تسوية.",
+      "movement_immutable": "الحركة اتسجلت خلاص ومش بتتعدل. التصحيح حركة جديدة.",
+      "unit_locked_after_movement": "الوحدة «{{unit}}» اتحفظت على الصنف «{{item}}» بعد أول حركة. الوحدة مش بتتغير بعد كده لأن معنى الأرقام هيتغير.",
+      "quantity": "حركة بكمية صفر مش حركة."
+    },
+    "quantityCounted": "الجرد بيسجّل اللي على الرف، مش الفرق",
+    "quantityMoved": "الكمية اللي اتحركت",
+    "readOnly": "الصلاحية بتاعتك للقراءة بس، فمفيش تعديل على الشاشة دي.",
+    "reason": {
+      "opening": "رصيد افتتاحي",
+      "purchase": "شراء",
+      "donation": "تبرع",
+      "return": "مرتجع",
+      "issue": "صرف",
+      "stocktake": "جرد"
+    },
+    "restore": "رجّعه",
+    "save": "احفظ الصنف",
+    "saveMove": "سجّل الحركة",
+    "saving": "بنحفظ…",
+    "states": {
+      "loading": "بنجيب المخزن…",
+      "no_session": "الجلسة انتهت. سجّل الدخول تاني.",
+      "forbidden": "مش مسموح لك تشوف المخزن.",
+      "not_configured": "النسخة دي مش متصلة بقاعدة البيانات.",
+      "notConfiguredHint": "الشاشة دي محتاجة قاعدة بيانات وجلسة.",
+      "error": "قراءة المخزن فشلت.",
+      "goToSignIn": "تسجيل الدخول",
+      "cannotMove": "مش مسموح لك تحرّك المخزن."
+    },
+    "subtitle": "الأصناف اللي المنظمة بتملكها، وكل حركة بتفسّر الرصيد.",
+    "title": "المخزون ومخزن الزي",
+    "unit": {
+      "piece": "قطعة",
+      "set": "طقم",
+      "pair": "زوج",
+      "box": "علبة",
+      "metre": "متر",
+      "kit": "شنطة"
+    },
+    "unknownActor": "مستخدم غير معروف",
+    "movePickAnother": "اختر صنف تاني",
+    "tabs": {
+      "label": "أقسام المخزن",
+      "items": "الأصناف",
+      "move": "حركة على صنف",
+      "low": "نواقص المخزون"
+    }
+  },
+  "memberPortal": {
+    "states": {
+      "loading": "بنجهّز صفحتك…",
+      "not_configured": "الصفحة مش متوصّلة بقاعدة البيانات في النسخة دي.",
+      "no_session": "محتاج تسجّل الدخول الأول.",
+      "forbidden": "الحساب ده مش مربوط بعضو، فمفيش صفحة شخصية يعرضها.",
+      "error": "حصلت مشكلة وأنا بقرأ بياناتك.",
+      "explain": "الصفحة دي بتعرض بياناتك انت بس — مفيش أي عضو تاني بيظهر فيها.",
+      "retry": "جرّب تاني"
+    },
+    "home": {
+      "eyebrow": "صفحتي",
+      "openFile": "ملفي",
+      "stats": {
+        "attendance": "نسبة الحضور",
+        "attendanceHint": "حضرت {{present}} من {{count}} اجتماع",
+        "noMeetings": "مفيش اجتماعات مسجّلة لسه",
+        "hours": "ساعات التطوع المعتمدة",
+        "hoursHint": "الساعات المعتمدة هي اللي اعتمدها القائد",
+        "hoursPending": "{{count}} ساعة مستنية الاعتماد",
+        "badges": "الشارات",
+        "nextBadge": "اللي بعدها: {{name}}",
+        "allBadges": "كسبت كل الشارات",
+        "attendanceHint_zero": "لسه محضرتش ولا اجتماع",
+        "attendanceHint_one": "حضرت {{present}} من اجتماع واحد",
+        "attendanceHint_two": "حضرت {{present}} من اجتماعين",
+        "attendanceHint_few": "حضرت {{present}} من {{count}} اجتماعات",
+        "attendanceHint_many": "حضرت {{present}} من {{count}} اجتماع",
+        "attendanceHint_other": "حضرت {{present}} من {{count}} اجتماع",
+        "hoursPending_zero": "مفيش ساعات مستنية الاعتماد",
+        "hoursPending_one": "ساعة واحدة مستنية الاعتماد",
+        "hoursPending_two": "ساعتان مستنيتان الاعتماد",
+        "hoursPending_few": "{{count}} ساعات مستنية الاعتماد",
+        "hoursPending_many": "{{count}} ساعة مستنية الاعتماد",
+        "hoursPending_other": "{{count}} ساعة مستنية الاعتماد"
+      }
+    },
+    "badges": {
+      "title": "شاراتي",
+      "subtitle": "الشارات بتتحسب من حضورك وساعاتك وأنشطتك — مش حد بيمنحها لك.",
+      "earned": "كسبتها",
+      "remaining": "لسه",
+      "measure": "{{unit}}: {{have}} من {{need}}",
+      "percentMeasure": "النسبة: {{have}}٪ من {{need}}٪",
+      "unit": {
+        "meetings": "الاجتماعات",
+        "hours": "الساعات",
+        "percent": "الحضور",
+        "activities": "الأنشطة"
+      },
+      "items": {
+        "regular_attendance": {
+          "name": "حضور منتظم",
+          "rule": "90٪ حضور على 5 اجتماعات على الأقل"
+        },
+        "hours_100": {
+          "name": "مئة ساعة",
+          "rule": "100 ساعة تطوع معتمدة"
+        },
+        "hours_50": {
+          "name": "خمسين ساعة",
+          "rule": "50 ساعة تطوع معتمدة"
+        },
+        "active_member": {
+          "name": "عضو نشط",
+          "rule": "3 أنشطة مسجّل فيها وبدأت"
+        }
+      }
+    },
+    "sections": {
+      "attendance": "حضوري",
+      "attendanceSub": "اجتماعات فرقتي من يوم ما انضميت",
+      "attendanceEmpty": "مفيش اجتماعات مسجّلة لفرقتك لسه.",
+      "hours": "ساعات التطوع",
+      "hoursSub": "آخر ما اتسجّل لك",
+      "hoursEmpty": "مفيش ساعات مسجّلة لسه.",
+      "announcements": "إعلانات",
+      "announcementsSub": "اللي نازل لدلوقتي وموجّه لك",
+      "announcementsEmpty": "مفيش إعلانات نازلة دلوقتي.",
+      "activities": "أنشطة فرقتي",
+      "activitiesSub": "الجاي واللي فات",
+      "activitiesEmpty": "مفيش أنشطة نازلة لفرقتك دلوقتي.",
+      "all": "الكل",
+      "hoursEntry": "{{count}} ساعة",
+      "hoursEntry_zero": "{{count}} ساعة",
+      "hoursEntry_one": "ساعة واحدة",
+      "hoursEntry_two": "ساعتان",
+      "hoursEntry_few": "{{count}} ساعات",
+      "hoursEntry_many": "{{count}} ساعة",
+      "hoursEntry_other": "{{count}} ساعة"
+    },
+    "attendance": {
+      "present": "حاضر",
+      "late": "متأخر",
+      "absent": "غايب",
+      "excused": "بعذر",
+      "unrecorded": "مش مسجّل"
+    },
+    "service": {
+      "recorded": "مستنية الاعتماد",
+      "approved": "معتمدة",
+      "rejected": "مرفوضة"
+    },
+    "registration": {
+      "registered": "مسجّل",
+      "attended": "حضر",
+      "waitlisted": "قائمة انتظار",
+      "cancelled": "ملغي",
+      "no_show": "ماحضرش",
+      "none": "مش مسجّل"
+    },
+    "status": {
+      "active": "نشط",
+      "applicant": "طالب انضمام",
+      "suspended": "موقوف",
+      "alumni": "خريج",
+      "withdrawn": "منسحب"
+    },
+    "profile": {
+      "eyebrow": "ملفي",
+      "title": "ملف العضو",
+      "subtitle": "بياناتك زي ما هي مسجّلة عند القيادة. لو فيها حاجة غلط، كلّم قائد فرقتك.",
+      "back": "رجوع لصفحتي",
+      "code": "رقم العضوية",
+      "nameAr": "الاسم بالعربي",
+      "nameEn": "الاسم بالإنجليزي",
+      "stage": "المرحلة",
+      "unit": "الفرقة",
+      "section": "القطاع",
+      "status": "الحالة",
+      "birthDate": "تاريخ الميلاد",
+      "joinedOn": "تاريخ الانضمام",
+      "school": "المدرسة",
+      "guardians": "ولي الأمر",
+      "guardiansSub": "المسجّل على ملفك",
+      "guardiansEmpty": "مفيش ولي أمر مسجّل على ملفك.",
+      "primary": "أساسي",
+      "relation": {
+        "father": "الأب",
+        "mother": "الأم",
+        "guardian": "ولي أمر",
+        "brother": "الأخ",
+        "sister": "الأخت",
+        "uncle": "العم/الخال",
+        "other": "قريب"
+      }
+    },
+    "activities": {
+      "eyebrow": "أنشطتي",
+      "title": "الأنشطة",
+      "subtitle": "أنشطة فرقتك والأنشطة العامة، وحالتك في كل واحدة.",
+      "back": "رجوع لصفحتي",
+      "upcoming": "الجاي",
+      "upcomingSub": "الأنشطة اللي لسه جاية",
+      "upcomingEmpty": "مفيش أنشطة جاية دلوقتي.",
+      "past": "اللي فات",
+      "pastSub": "الأنشطة اللي بدأت",
+      "pastEmpty": "مفيش أنشطة فاتت."
+    }
+  },
+  "calendar": {
+    "eyebrow": "الوقت والجدولة",
+    "title": "التقويم",
+    "sub": "كل مواعيد المنظمة في مكان واحد: الاجتماعات والأنشطة والمناسبات والتدريبات.",
+    "weekStartNote": "الأسبوع بيبدأ {{day}}",
+    "previous": "السابق",
+    "next": "التالي",
+    "today": "النهارده",
+    "viewLabel": "طريقة العرض",
+    "unit": "الفرقة",
+    "allUnits": "كل الفرق",
+    "new": "موعد جديد",
+    "empty": "مفيش مواعيد في اليوم ده.",
+    "view": {
+      "month": "شهر",
+      "week": "أسبوع",
+      "day": "يوم"
+    },
+    "source": {
+      "manual": "مُدخل هنا",
+      "meeting": "من الاجتماعات",
+      "activity": "من الأنشطة"
+    },
+    "conflictKind": {
+      "unit": "نفس الفرقة",
+      "leader": "نفس القائد",
+      "place": "نفس المكان"
+    },
+    "conflictTitle": "تعارض مع {{n}} موعد تاني",
+    "conflictHint": "مفيش حاجة اتحفظت. عدّل الوقت أو الفرقة أو المكان، أو الغِ التاني الأول.",
+    "moreCount": "و{{count}} كمان",
+    "moreCount_zero": "و{{count}} كمان",
+    "moreCount_one": "وواحد كمان",
+    "moreCount_two": "واتنين كمان",
+    "moreCount_few": "و{{count}} كمان",
+    "moreCount_many": "و{{count}} كمان",
+    "moreCount_other": "و{{count}} كمان",
+    "states": {
+      "loading": "بنجيب المواعيد…",
+      "notConfigured": "النسخة دي مش متصلة بقاعدة البيانات.",
+      "noSession": "الجلسة انتهت. سجّل الدخول تاني.",
+      "forbidden": "مالكش صلاحية تعمل ده.",
+      "unknown": "الطلب مارجعش من السيرفر — مش عارفين إذا اتحفظ ولا لأ.",
+      "goToSignIn": "تسجيل الدخول"
+    },
+    "form": {
+      "label": "إضافة موعد",
+      "title": "موعد جديد",
+      "editTitle": "تعديل موعد",
+      "close": "إغلاق",
+      "kind": "النوع",
+      "titleAr": "العنوان",
+      "unit": "الفرقة",
+      "wholeOrganization": "كل المنظمة",
+      "startsAt": "يبدأ",
+      "endsAt": "ينتهي",
+      "place": "المكان",
+      "placePlaceholder": "مثال: مقر المجموعة",
+      "leader": "المسؤول",
+      "noLeader": "بدون مسؤول",
+      "notes": "ملاحظات",
+      "save": "احفظ الموعد",
+      "saving": "بنحفظ…",
+      "edit": "تعديل",
+      "cancel": "إلغاء الموعد"
+    },
+    "notices": {
+      "created": "الموعد اتحفظ.",
+      "updated": "التعديل اتحفظ.",
+      "cancelled": "الموعد اتلغى، والصف بيفضل في السجل بعلامة «ملغي»."
+    },
+    "cancel": {
+      "title": "إلغاء الموعد",
+      "lead": "هيتشال «{{title}}» من التقويم. الصف بيفضل في السجل بعلامة «ملغي».",
+      "reason": "سبب الإلغاء (اختياري)",
+      "reasonPlaceholder": "مثال: اتأجل لأسبوع الاستعداد",
+      "confirm": "تأكيد الإلغاء",
+      "back": "رجوع",
+      "working": "بيتلغي…"
+    },
+    "problem": {
+      "entry_missing": "مفيش بيانات في الطلب.",
+      "title_required": "عنوان الموعد مطلوب.",
+      "kind_unknown": "نوع الموعد «{{kind}}» مش معروف.",
+      "start_required": "وقت البداية مطلوب.",
+      "start_invalid": "وقت البداية مش وقت صحيح.",
+      "end_required": "وقت النهاية مطلوب — الموعد لازم يكون له نهاية عشان نعرف يتعارض مع إيه.",
+      "end_invalid": "وقت النهاية مش وقت صحيح.",
+      "window_invalid": "وقت النهاية لازم يكون بعد البداية.",
+      "unit_not_found": "الفرقة مش موجودة في المنظمة.",
+      "leader_not_found": "المسؤول مش موجود.",
+      "entry_not_found": "الموعد مش موجود.",
+      "entry_projected": "الموعد ده جاي من {{source}}، فبيتعدّل من مكانه الأصلي.",
+      "conflict": "الموعد بيتعارض مع {{count}} موعد تاني ({{kinds}}).",
+      "conflict_zero": "مفيش أي تعارض.",
+      "conflict_one": "الموعد بيتعارض مع موعد واحد ({{kinds}}).",
+      "conflict_two": "الموعد بيتعارض مع موعدين ({{kinds}}).",
+      "conflict_few": "الموعد بيتعارض مع {{count}} مواعيد ({{kinds}}).",
+      "conflict_many": "الموعد بيتعارض مع {{count}} موعد ({{kinds}}).",
+      "conflict_other": "الموعد بيتعارض مع {{count}} موعد ({{kinds}}).",
+      "already_cancelled": "الموعد ملغي بالفعل.",
+      "forbidden": "مالكش صلاحية تعمل ده.",
+      "no_session": "الجلسة انتهت. سجّل الدخول تاني.",
+      "not_configured": "النسخة دي مش متصلة بقاعدة البيانات.",
+      "unknown": "الطلب مارجعش من السيرفر — مش عارفين إذا اتحفظ ولا لأ.",
+      "error": "حصل خطأ. جرّب تاني."
+    }
+  },
+  "guardians": {
+    "eyebrow": "الأعضاء والأسر",
+    "title": "أولياء الأمور",
+    "subtitle": "كل ولي أمر هنا مرتبط بعضو واحد أو أكتر. الأخوات والأشقاء هما نفس الصف: رقم واحد لولي أمر واحد، مش نسختين. واللي مالوش ولي أمر بيظهر في قايمة تحت لحد ما يتربط أو يتسجل إنه مستقل بسبب.",
+    "states": {
+      "loading": "بيحمّل أولياء الأمور…",
+      "noSession": "الصفحة دي للأعضاء المسجّلين.",
+      "goToSignIn": "تسجيل الدخول",
+      "notConfigured": "الاتصال بقاعدة البيانات مش مضبوط.",
+      "forbidden": "مالكش صلاحية تشوف أولياء الأمور.",
+      "error": "تعذّر تحميل أولياء الأمور."
+    },
+    "count": {
+      "members": "الأعضاء",
+      "guardians": "أولياء الأمور",
+      "links": "الروابط",
+      "without": "بدون ولي أمر",
+      "exempt": "مستقلون"
+    },
+    "list": {
+      "title": "أولياء الأمور",
+      "search": "ابحث بالاسم أو الرقم",
+      "find": "ابحث",
+      "empty": "مفيش أولياء أمور مرتبطين بأعضاء في نطاقك لسه.",
+      "noMatch": "مفيش نتيجة للبحث ده.",
+      "memberCount_zero": "مفيش أعضاء",
+      "memberCount_one": "عضو واحد",
+      "memberCount_two": "عضوان",
+      "memberCount_few": "{{count}} أعضاء",
+      "memberCount_many": "{{count}} عضوًا",
+      "memberCount_other": "{{count}} عضو",
+      "memberCount": "{{count}} عضو"
+    },
+    "detail": {
+      "member": "العضو",
+      "unit": "الفرقة والمرحلة",
+      "relation": "نوع العلاقة",
+      "actions": "إجراء",
+      "primary": "أساسي"
+    },
+    "relation": {
+      "father": "أب",
+      "mother": "أم",
+      "guardian": "ولي أمر",
+      "other": "أخرى"
+    },
+    "actions": {
+      "link": "اربط ولي أمر",
+      "unlink": "افك الربط",
+      "exempt": "سجّل استثناء",
+      "clearExemption": "شيل الاستثناء",
+      "addMember": "أضف عضوًا لولي الأمر ده"
+    },
+    "without": {
+      "title": "أعضاء بدون ولي أمر",
+      "hint": "الأعضاء دول مالهمش ولي أمر مسجّل. اربط واحد، أو سجّل استثناء بسبب لو العضو مستقل.",
+      "empty": "كل الأعضاء في نطاقك ليهم ولي أمر أو استثناء مسجّل."
+    },
+    "exempt": {
+      "title": "أعضاء مستقلون باستثناء",
+      "hint": "الاستثناء بيقول إن العضو ده مش محتاج ولي أمر، ومكتوب معاه مين قرر وليه."
+    },
+    "form": {
+      "name": "اسم ولي الأمر",
+      "phone": "رقم الموبايل",
+      "email": "البريد (اختياري)",
+      "member": "العضو",
+      "choose": "اختار",
+      "relation": "نوع العلاقة",
+      "primary": "خليه ولي الأمر الأساسي",
+      "reason": "سبب الاستثناء",
+      "emptyValue": "—"
+    },
+    "dialog": {
+      "cancel": "إلغاء",
+      "busy": "بيحفظ…",
+      "linkNew": {
+        "title": "ربط ولي أمر",
+        "body": "هيتربط ولي أمر جديد بالعضو «{{name}}». لو الرقم مسجّل قبل كده، الربط بيروح لولي الأمر الموجود بدل ما يتكرر.",
+        "confirm": "اربط"
+      },
+      "linkExisting": {
+        "title": "أضف عضوًا",
+        "body": "العضو اللي هتختاره هيتربط بولي الأمر «{{name}}» — كده الإخوات بيبقوا تحت نفس ولي الأمر.",
+        "confirm": "أضف"
+      },
+      "exempt": {
+        "title": "تسجيل استثناء",
+        "body": "«{{name}}» هيخرج من قايمة «بدون ولي أمر» لأن له استثناء مسجّل. السبب بيتحفظ معاه.",
+        "confirm": "سجّل الاستثناء"
+      },
+      "unlink": {
+        "title": "فك الربط",
+        "body": "هيتشال ربط «{{guardian}}» بالعضو «{{member}}». لو كان أساسي وفيه ولي أمر تاني، التاني بيبقى أساسي.",
+        "confirm": "افك الربط"
+      }
+    },
+    "notices": {
+      "linked": "الربط اتحفظ.",
+      "unlinked": "الربط اتشال.",
+      "exempted": "الاستثناء اتسجل.",
+      "exemptionCleared": "الاستثناء اتشال."
+    },
+    "problem": {
+      "guardian_name_required": "اسم ولي الأمر مطلوب.",
+      "guardian_phone_required": "رقم الموبايل مطلوب.",
+      "guardian_phone_invalid": "الرقم مش رقم موبايل صحيح.",
+      "guardian_phone_taken": "الرقم ده مسجّل باسم «{{name}}». اختار ولي الأمر الموجود بدل ما تعمل واحد جديد.",
+      "relation_invalid": "نوع العلاقة «{{relation}}» مش من الأنواع الأربعة.",
+      "guardian_given_twice": "اختار ولي أمر موجود أو اكتب واحد جديد، مش الاتنين.",
+      "already_linked": "«{{name}}» مرتبط بالعضو ده بالفعل.",
+      "member_not_found": "العضو مش موجود.",
+      "guardian_not_found": "ولي الأمر مش موجود في نطاقك.",
+      "link_not_found": "الربط ده مش موجود أصلًا.",
+      "member_has_guardian": "العضو ده ليه ولي أمر، فمش محتاج استثناء.",
+      "exemption_not_found": "مفيش استثناء مسجّل للعضو ده.",
+      "reason_required": "السبب مطلوب.",
+      "not_configured": "الشاشة مش متوصلة بقاعدة البيانات.",
+      "no_session": "الجلسة انتهت. سجّل الدخول تاني.",
+      "error": "حصلت مشكلة. جرّب تاني."
+    }
+  },
+  "messaging": {
+    "eyebrow": "المراسلات الداخلية",
+    "title": "الرسائل",
+    "subtitle": "رسائل رسمية جوه النظام: محادثة بين شخصين، أو رسالة واحدة لفرقة أو قطاع أو القيادة. الرسالة مابتتعدلش ومابتتمسحش، واللي بيقرأ بيتسجل.",
+    "states": {
+      "loading": "بيحمّل الرسائل…",
+      "loadingThread": "بيحمّل المحادثة…",
+      "noSession": "الصفحة دي للموظفين المسجّلين.",
+      "goToSignIn": "تسجيل الدخول",
+      "notConfigured": "الاتصال بقاعدة البيانات مش مضبوط.",
+      "forbidden": "مالكش صلاحية تشوف الرسائل.",
+      "error": "تعذّر تحميل الرسائل."
+    },
+    "summary": {
+      "unread_zero": "مفيش رسائل غير مقروءة",
+      "unread_one": "رسالة واحدة غير مقروءة",
+      "unread_two": "رسالتان غير مقروءتين",
+      "unread_few": "{{count}} رسائل غير مقروءة",
+      "unread_many": "{{count}} رسالة غير مقروءة",
+      "unread_other": "{{count}} رسالة غير مقروءة",
+      "unread": "{{count}} رسالة غير مقروءة",
+      "conversations_zero": "مفيش محادثات",
+      "conversations_one": "محادثة واحدة",
+      "conversations_two": "محادثتان",
+      "conversations_few": "{{count}} محادثات",
+      "conversations_many": "{{count}} محادثة",
+      "conversations_other": "{{count}} محادثة",
+      "conversations": "{{count}} محادثة",
+      "unreadConversations_zero": "مفيش محادثات فيها جديد",
+      "unreadConversations_one": "محادثة واحدة فيها جديد",
+      "unreadConversations_two": "محادثتان فيهما جديد",
+      "unreadConversations_few": "{{count}} محادثات فيها جديد",
+      "unreadConversations_many": "{{count}} محادثة فيها جديد",
+      "unreadConversations_other": "{{count}} محادثة فيها جديد",
+      "unreadConversations": "{{count}} محادثة فيها جديد",
+      "broadcast_zero": "مفيش رسائل جماعية",
+      "broadcast_one": "رسالة جماعية واحدة",
+      "broadcast_two": "رسالتان جماعيتان",
+      "broadcast_few": "{{count}} رسائل جماعية",
+      "broadcast_many": "{{count}} رسالة جماعية",
+      "broadcast_other": "{{count}} رسالة جماعية",
+      "broadcast": "{{count}} رسالة جماعية"
+    },
+    "tabs": {
+      "label": "تصفية الرسائل",
+      "all": "الكل",
+      "unread": "غير المقروء",
+      "direct": "محادثات",
+      "broadcast": "رسائل جماعية"
+    },
+    "actions": {
+      "newDirect": "محادثة جديدة",
+      "newBroadcast": "رسالة جماعية",
+      "send": "إرسال",
+      "cancel": "إلغاء",
+      "backToInbox": "رجوع للرسائل"
+    },
+    "compose": {
+      "body": "نص الرسالة",
+      "direct": {
+        "title": "محادثة جديدة",
+        "hint": "بتتكلم مع موظف تاني. لو كتبت له قبل كده، الرسالة بتكمل المحادثة نفسها.",
+        "recipient": "المستلم",
+        "choose": "اختار موظف"
+      },
+      "broadcast": {
+        "title": "رسالة جماعية",
+        "hint": "رسالة واحدة لمجموعة محددة. المستقبلين بيتسجلوا وقت الإرسال، فاللي يتعيّن بعدها مش بياخدها.",
+        "audience": "الجمهور",
+        "choose": "اختار الجمهور",
+        "subject": "الموضوع"
+      }
+    },
+    "audience": {
+      "leadership": "القيادة"
+    },
+    "list": {
+      "label": "قائمة الرسائل",
+      "count_zero": "مفيش رسائل",
+      "count_one": "رسالة واحدة",
+      "count_two": "رسالتان",
+      "count_few": "{{count}} رسائل",
+      "count_many": "{{count}} رسالة",
+      "count_other": "{{count}} رسالة",
+      "count": "{{count}} رسالة",
+      "empty": "مفيش محادثات لسه. ابدأ محادثة من فوق.",
+      "noMatch": "مفيش رسائل في التصفية دي.",
+      "broadcastTo": "رسالة جماعية لـ{{audience}}",
+      "direct": "محادثة بين شخصين",
+      "you": "أنت:",
+      "noMessages": "مفيش رسائل",
+      "unknownSender": "موظف",
+      "unreadLabel_zero": "مفيش غير مقروء",
+      "unreadLabel_one": "رسالة واحدة غير مقروءة",
+      "unreadLabel_two": "رسالتان غير مقروءتين",
+      "unreadLabel_few": "{{count}} رسائل غير مقروءة",
+      "unreadLabel_many": "{{count}} رسالة غير مقروءة",
+      "unreadLabel_other": "{{count}} رسالة غير مقروءة",
+      "unreadLabel": "{{count}} غير مقروء"
+    },
+    "thread": {
+      "label": "المحادثة",
+      "you": "أنت",
+      "notRead": "لسه ماقراهاش حد",
+      "readBy_zero": "لسه ماقراهاش حد",
+      "readBy_one": "قراها {{names}}",
+      "readBy_two": "قراها {{names}}",
+      "readBy_few": "قراها {{count}}: {{names}}",
+      "readBy_many": "قراها {{count}}: {{names}}",
+      "readBy_other": "قراها {{count}}: {{names}}",
+      "readBy": "قراها {{names}}",
+      "reply": "رد",
+      "replyLabel": "كتابة رد",
+      "readOnly": "مالكش صلاحية تكتب رد."
+    },
+    "problem": {
+      "body_required": "اكتب نص الرسالة.",
+      "body_too_long": "النص أطول من {{max}} حرف.",
+      "subject_required": "الرسالة الجماعية محتاجة موضوع.",
+      "subject_too_long": "الموضوع أطول من {{max}} حرف.",
+      "recipient_required": "اختار المستلم.",
+      "recipient_self": "ماتقدرش تبعت لنفسك.",
+      "recipient_not_found": "المستلم مش موجود.",
+      "recipient_not_staff": "المراسلات الداخلية للموظفين بس. الأعضاء وأولياء الأمور مالهمش رسائل هنا.",
+      "audience_kind_invalid": "الجمهور ده مش معروف.",
+      "audience_target_required": "اختار الجمهور.",
+      "audience_empty": "مفيش حد في الجمهور ده غيرك.",
+      "conversation_not_found": "المحادثة مش موجودة.",
+      "not_configured": "الاتصال بقاعدة البيانات مش مضبوط.",
+      "no_session": "لازم تسجل دخول الأول."
+    }
+  },
+  "progression": {
+    "eyebrow": "البرنامج",
+    "title": "الترقي والشارات",
+    "subtitle": "المراحل والمراتب من المناهج الرسمية: الترقية على المنهج وحده — المدة والشارات والخطوات.",
+    "ladder": {
+      "title": "المراحل الأربع",
+      "colour": "اللون: {{colour}}",
+      "minBadges_zero": "بدون حد أدنى للشارات",
+      "minBadges_one": "شارة واحدة كحد أدنى",
+      "minBadges_two": "شارتان كحد أدنى",
+      "minBadges_few": "{{count}} شارات كحد أدنى",
+      "minBadges_many": "{{count}} شارة كحد أدنى",
+      "minBadges_other": "{{count}} شارة كحد أدنى",
+      "minBadges": "{{count}} شارة كحد أدنى",
+      "refs": "المراجع: {{refs}}"
+    },
+    "journey": {
+      "stations": "رحلة بثلاث محطات، كل محطة بعدد خطواتها",
+      "progress_card": "بطاقة تقدم لكل مرتبة، من غير عدد خطوات",
+      "tracks": "ثلاثة مسارات، كل مسار يعادل مرتبة"
+    },
+    "units": {
+      "label": "الفرقة"
+    },
+    "roster": {
+      "title": "أعضاء الفرقة",
+      "empty": "مفيش أعضاء في الفرقة دي",
+      "ready": "مستوفٍ",
+      "notReady": "مش مستوفٍ",
+      "top": "أعلى مرتبة",
+      "count_zero": "مفيش أعضاء",
+      "count_one": "عضو واحد",
+      "count_two": "عضوان",
+      "count_few": "{{count}} أعضاء",
+      "count_many": "{{count}} عضوًا",
+      "count_other": "{{count}} عضو",
+      "count": "{{count}} عضو"
+    },
+    "states": {
+      "loading": "جارٍ التحميل…",
+      "notConfigured": "النسخة دي مش متصلة بقاعدة البيانات",
+      "noSession": "الجلسة انتهت",
+      "forbidden": "مش مسموح لك تشوف الترقي",
+      "failed": "التحميل مارجعش",
+      "explain": "لو المشكلة استمرت، كلّم قائد الفرقة.",
+      "retry": "حاول تاني"
+    },
+    "rank": {
+      "current": "المرتبة الحالية",
+      "none": "من غير مرتبة",
+      "startFromRecord": "تاريخ الالتحاق غير مسجّل، فالمدة محسوبة من تاريخ إنشاء السجل.",
+      "monthsCount_zero": "أقل من شهر",
+      "monthsCount_one": "شهر واحد",
+      "monthsCount_two": "شهران",
+      "monthsCount_few": "{{count}} أشهر",
+      "monthsCount_many": "{{count}} شهرًا",
+      "monthsCount_other": "{{count}} شهر",
+      "monthsCount": "{{count}} شهر"
+    },
+    "panel": {
+      "title": "ملف الترقي",
+      "age": "{{age}} سنة",
+      "noProgramme": "مفيش برنامج للمرحلة دي. البراعم خارج المناهج، فمفيش مراتب ولا شارات."
+    },
+    "next": {
+      "title": "المطلوب للمرتبة التالية: {{rank}}",
+      "none": "أعلى مرتبة في المرحلة — لا مرتبة تالية.",
+      "eligible": "كل شروط المنهج اتحققت"
+    },
+    "requirement": {
+      "months": "المدة في المرتبة الحالية",
+      "badges": "شارات الهواية",
+      "steps": "خطوات المحطة",
+      "unstated": "مش مذكور في المنهج"
+    },
+    "unit": {
+      "months": "شهر",
+      "badges": "شارة",
+      "steps": "خطوة"
+    },
+    "blocker": {
+      "rankStartUnknown": "تاريخ بداية المرتبة غير مسجّل، فالمدة غير معروفة"
+    },
+    "actions": {
+      "awardRank": "اعتماد المرتبة التالية",
+      "awardBadge": "منح الشارة",
+      "badgeLabel": "شارة من كتالوج المرحلة",
+      "badgePick": "اختر شارة",
+      "stepLabel": "رقم الخطوة",
+      "stepPlaceholder": "1",
+      "recordStep": "تسجيل الخطوة"
+    },
+    "badges": {
+      "page": "صفحة {{page}}",
+      "unnamed": "شارة من غير اسم مستخرج"
+    },
+    "notice": {
+      "saved": "تم الحفظ"
+    },
+    "problem": {
+      "failed": "الطلب مانفذش",
+      "rank_not_eligible": "الشروط لسه مش مكتملة",
+      "rank_complete": "أعلى مرتبة في المرحلة",
+      "badge_not_found": "الشارة مش موجودة",
+      "badge_under_review": "الشارة دي تحت المراجعة ولسه مش بتتُمنح",
+      "badge_not_for_stage": "الشارة مش من مرحلة العضو",
+      "badge_already_awarded": "الشارة ممنوحة خلاص",
+      "step_out_of_range": "رقم الخطوة خارج بطاقة المحطة",
+      "step_already_recorded": "الخطوة مسجّلة خلاص",
+      "member_not_found": "العضو مش موجود",
+      "rank_not_found": "المرتبة مش موجودة",
+      "rank_has_no_steps": "المرتبة دي من غير خطوات في المنهج",
+      "rank_not_for_stage": "المرتبة مش من مرحلة العضو",
+      "step_not_recorded": "الخطوة مش مسجّلة",
+      "revoke_reason_required": "سبب السحب لازم",
+      "badge_not_awarded": "الشارة مش ممنوحة"
+    },
+    "portal": {
+      "eyebrow": "ترقياتي",
+      "title": "ترقياتي وشاراتي",
+      "stageLine": "{{stage}} · من {{from}} إلى {{to}} سنة",
+      "tracks": "مسارات الجوالة",
+      "tracksNote": "ثلاثة مسارات، كل مسار يعادل مرتبة، ومفيش ترتيب إلزامي بينها.",
+      "badgesTitle": "شارات هواياتي",
+      "badgesNote": "شارات المنهج الرسمية لمرحلتي، بشرطها وصفحتها في دليل الشارات. منفصلة عن شارات الحضور والساعات في صفحتي الرئيسية — دي سجلي الرسمي، واللي في صفحتك الرئيسية مؤشرات نشاط بس.",
+      "badgesEarned_zero": "لسه مفيش شارات منشورة",
+      "badgesEarned_one": "شارة واحدة من {{total}}",
+      "badgesEarned_two": "شارتان من {{total}}",
+      "badgesEarned_few": "{{count}} شارات من {{total}}",
+      "badgesEarned_many": "{{count}} شارة من {{total}}",
+      "badgesEarned_other": "{{count}} شارة من {{total}}",
+      "badgesEarned": "{{count}} شارة من {{total}}",
+      "badgesOpen": "شارات لسه مفتوحة",
+      "badgesAll": "كل شارات مرحلتك ممنوحة.",
+      "indicatorNote": "الشارات الرسمية هي سجل الترقية. أما «حضور منتظم» و«خمسون ساعة» و«مئة ساعة» و«عضو نشط» في صفحتك الرئيسية فهي مؤشرات نشاط، ومش شروط ترقية في المنهج."
+    },
+    "remaining": "متبقي: {{value}}",
+    "count": {
+      "months_zero": "مفيش شهور",
+      "months_one": "شهر واحد",
+      "months_two": "شهران",
+      "months_few": "{{count}} أشهر",
+      "months_many": "{{count}} شهرًا",
+      "months_other": "{{count}} شهر",
+      "months": "{{count}} شهر",
+      "badges_zero": "لا شارات",
+      "badges_one": "شارة واحدة",
+      "badges_two": "شارتان",
+      "badges_few": "{{count}} شارات",
+      "badges_many": "{{count}} شارة",
+      "badges_other": "{{count}} شارة",
+      "badges": "{{count}} شارة",
+      "steps_zero": "لا خطوات",
+      "steps_one": "خطوة واحدة",
+      "steps_two": "خطوتان",
+      "steps_few": "{{count}} خطوات",
+      "steps_many": "{{count}} خطوة",
+      "steps_other": "{{count}} خطوة",
+      "steps": "{{count}} خطوة"
+    }
+  },
+  "consents": {
+    "eyebrow": "الحماية والموافقات",
+    "title": "سجل الموافقات",
+    "subtitle": "موافقة ولي الأمر الإلكترونية: من وافق، على أي نص، ومن لم يجب بعد. النص محفوظ بنصه، وكل موافقة مثبتة على النسخة التي وُقعت عليها.",
+    "states": {
+      "loading": "جاري التحميل…",
+      "not_configured": "الصفحة مش متوصّلة بقاعدة البيانات في النسخة دي.",
+      "no_session": "الصفحة دي محتاجة تسجيل دخول.",
+      "forbidden": "الحساب ده مش معاه صلاحية قراءة الموافقات.",
+      "error": "حصل خطأ في القراءة. جرّب تاني."
+    },
+    "summary": {
+      "members": "أعضاء",
+      "granted": "موافقة سارية",
+      "outdated": "على نص قديم",
+      "refused": "رفض",
+      "withdrawn": "مسحوبة",
+      "none": "بدون إجابة"
+    },
+    "wording": {
+      "title": "نص الموافقة",
+      "current": "النسخة السارية: {{version}}",
+      "version": "نسخة {{version}}",
+      "status": {
+        "published": "سارية",
+        "superseded": "مستبدلة"
+      },
+      "used_zero": "لا موافقات",
+      "used_one": "موافقة واحدة",
+      "used_two": "موافقتان",
+      "used_few": "{{count}} موافقات",
+      "used_many": "{{count}} موافقة",
+      "used_other": "{{count}} موافقة",
+      "used": "{{count}} موافقة"
+    },
+    "decisions": {
+      "birthDate": "تاريخ الميلاد حقل مطلوب في القسم الأول.",
+      "refusal": "«لا أوافق» في القسم الثاني توقف التسجيل الإلكتروني — مفيش مسار ورقي داخل السيستم.",
+      "verification": "مفيش تحقق من رقم ولي الأمر: الموافقة إقرار، وبتتسجل بطابعها الزمني ونسخة النص وبصمته.",
+      "note": "التلاتة دول قرارات صاحب المشروع، مش إعدادات على الشاشة."
+    },
+    "register": {
+      "title": "الأعضاء",
+      "search": "ابحث بالاسم أو الكود",
+      "filter": "تصفية",
+      "all": "الكل",
+      "empty": "مفيش أعضاء مطابقين.",
+      "atVersion": "على نسخة {{version}}",
+      "noAnswer": "بدون إجابة"
+    },
+    "state": {
+      "none": "بدون إجابة",
+      "granted": "موافقة سارية",
+      "outdated": "على نص قديم",
+      "refused": "رفض",
+      "withdrawn": "مسحوبة"
+    },
+    "detail": {
+      "guardian": "ولي الأمر",
+      "recorded": "تاريخ التسجيل",
+      "withdrawn": "تاريخ السحب",
+      "historyLine": "نسخة {{version}} — {{status}} — {{date}}",
+      "withdrawalLine": "سحب بتاريخ {{date}} — {{by}}",
+      "noGuardian": "مفيش ولي أمر مرتبط بالعضو، فمفيش رابط يتصدّر. اربط ولي الأمر الأول من شاشة أولياء الأمور."
+    },
+    "action": {
+      "issueLink": "رابط الموافقة",
+      "reissueLink": "رابط جديد",
+      "withdraw": "سحب الموافقة",
+      "withdrawReason": "سبب السحب"
+    },
+    "notice": {
+      "linkIssued": "الرابط اتصدّر لـ {{name}}. ابعته لولي الأمر من قناتكم المعتادة.",
+      "linkHint": "الرابط يفتح صفحة واحدة، ومحتاج كود العضوية معاه.",
+      "withdrawn_zero": "الموافقة اتسحبت، ومفيش تسجيلات لم تحصل بعد اتوقفت.",
+      "withdrawn_one": "الموافقة اتسحبت، واتوقف تسجيل واحد لم يحصل بعد.",
+      "withdrawn_two": "الموافقة اتسحبت، واتوقف تسجيلين لم يحصلا بعد.",
+      "withdrawn_few": "الموافقة اتسحبت، واتوقف {{count}} تسجيلات لم تحصل بعد.",
+      "withdrawn_many": "الموافقة اتسحبت، واتوقف {{count}} تسجيلًا لم يحصل بعد.",
+      "withdrawn_other": "الموافقة اتسحبت، واتوقف {{count}} تسجيل لم يحصل بعد.",
+      "withdrawn": "الموافقة اتسحبت، واتوقف {{count}} تسجيل لم يحصل بعد."
+    },
+    "form": {
+      "emptyValue": "—"
+    },
+    "problem": {
+      "name_required": "اكتب الاسم الرباعي للعضو.",
+      "name_incomplete": "الاسم لازم يكون رباعي أو على الأقل تلات مقاطع.",
+      "guardian_name_required": "اكتب اسم ولي الأمر.",
+      "relation_invalid": "اختار صلة القرابة.",
+      "phone_invalid": "رقم الهاتف مش صحيح.",
+      "phone_mismatch": "الرقمين مش متطابقين. اكتب نفس الرقم في الخانتين.",
+      "phone_confirm_required": "أعد كتابة رقم الهاتف للتأكيد.",
+      "email_invalid": "البريد الإلكتروني مش صحيح.",
+      "birth_date_required": "تاريخ الميلاد مطلوب.",
+      "birth_date_invalid": "تاريخ الميلاد مش صحيح.",
+      "declaration_required": "لازم تأكيد الإقرار النهائي قبل الإرسال.",
+      "data_decision_required": "اختار موافق أو غير موافق في القسم الثاني.",
+      "health_scope_invalid": "اختار قرارك في القسم الثالث.",
+      "media_scope_invalid": "اختار قرارك في القسم الرابع.",
+      "consent_exists": "فيه موافقة مسجلة على النسخة {{version}} بالفعل.",
+      "consent_link_invalid": "الرابط مش صحيح أو منتهي، أو كود العضوية مش مطابق.",
+      "consent_link_locked": "الرابط مقفول بعد محاولات كتير. اطلب رابط جديد.",
+      "consent_already_recorded": "الموافقة مسجلة بالفعل من الرابط ده.",
+      "consent_not_withdrawable": "مفيش موافقة سارية تنسحب.",
+      "consent_text_missing": "مفيش نص موافقة منشور.",
+      "member_not_found": "العضو مش موجود.",
+      "member_has_no_guardian": "العضو مفيش ولي أمر مرتبط بيه.",
+      "guardian_not_linked": "ولي الأمر ده مش مرتبط بالعضو.",
+      "consent_link_required": "اصدر رابط موافقة الأول.",
+      "channel_invalid": "قناة غير معروفة.",
+      "reason_required": "اكتب السبب.",
+      "organization_missing": "مفيش مؤسسة معرّفة.",
+      "not_configured": "الخدمة مش متوصّلة.",
+      "no_session": "محتاج تسجيل دخول.",
+      "error": "حصل خطأ. جرّب تاني."
+    }
+  },
+  "consentForm": {
+    "title": "موافقة ولي الأمر",
+    "subtitle": "هذا النموذج يُستكمل من ولي الأمر أو الممثل القانوني للعضو. اقرأ النص كاملًا قبل الاختيار.",
+    "code": {
+      "title": "افتح النموذج",
+      "hint": "اكتب كود العضوية الخاص بعضوك لتأكيد إن النموذج لطفلك.",
+      "label": "كود العضوية",
+      "open": "افتح النموذج"
+    },
+    "member": {
+      "title": "العضو",
+      "confirm": "راجع البيانات: لو مش طفلك، اقفل الصفحة وكلّم المجموعة."
+    },
+    "fields": {
+      "fullName": "الاسم الرباعي للعضو",
+      "birthDate": "تاريخ الميلاد",
+      "guardianName": "اسم ولي الأمر",
+      "relation": "صلة القرابة",
+      "phone": "رقم الهاتف المحمول",
+      "phoneAgain": "أعد كتابة الرقم للتأكيد",
+      "email": "البريد الإلكتروني",
+      "readOnly": "محفوظ من سجل العضوية"
+    },
+    "relation": {
+      "father": "الأب",
+      "mother": "الأم",
+      "guardian": "ولي أمر",
+      "other": "أخرى"
+    },
+    "submit": {
+      "hint": "بالإرسال توافق على النص المنشور (نسخة {{version}})، وتُسجل إجابتك بتاريخها.",
+      "action": "أرسل الموافقة"
+    },
+    "done": {
+      "title": "تم تسجيل إجابتك",
+      "granted": "تم تسجيل الموافقة.",
+      "refused": "تم تسجيل عدم الموافقة. لن يتم التسجيل الإلكتروني للعضو.",
+      "version": "نسخة النص",
+      "at": "وقت التسجيل"
+    },
+    "withdraw": {
+      "title": "سحب الموافقة",
+      "hint": "لو غيّرت رأيك، اسحب الموافقة من هنا. السحب بيتسجل بتاريخه، والمعالجة بتتوقف ما عدا السجل.",
+      "reason": "سبب السحب (اختياري)",
+      "action": "اسحب الموافقة"
+    },
+    "withdrawn_zero": "تم سحب الموافقة، ومفيش تسجيلات لم تحصل بعد اتوقفت.",
+    "withdrawn_one": "تم سحب الموافقة، واتوقف تسجيل واحد لم يحصل بعد.",
+    "withdrawn_two": "تم سحب الموافقة، واتوقف تسجيلين لم يحصلا بعد.",
+    "withdrawn_few": "تم سحب الموافقة، واتوقف {{count}} تسجيلات لم تحصل بعد.",
+    "withdrawn_many": "تم سحب الموافقة، واتوقف {{count}} تسجيلًا لم يحصل بعد.",
+    "withdrawn_other": "تم سحب الموافقة، واتوقف {{count}} تسجيل لم يحصل بعد.",
+    "withdrawn": "تم سحب الموافقة، واتوقف {{count}} تسجيل لم يحصل بعد."
+  },
+  "fees": {
+    "eyebrow": "الاشتراكات والرسوم",
+    "tabs": {
+      "label": "أقسام المالية",
+      "plans": "الخطط",
+      "subscriptions": "اشتراكات الأعضاء",
+      "invoices": "الفواتير",
+      "payment": "تسجيل دفعة",
+      "arrears": "المتأخرات"
+    },
+    "states": {
+      "loading": "بيتم التحميل…",
+      "notConfigured": "لم يتم توصيل الخادم بعد.",
+      "noSession": "يلزم تسجيل الدخول.",
+      "forbidden": "مالكش صلاحية على الشاشة دي.",
+      "unknown": "حصل خطأ في القراءة. جرّب تاني.",
+      "goToSignIn": "تسجيل الدخول"
+    },
+    "actions": {
+      "save": "حفظ",
+      "saving": "بيتم الحفظ…",
+      "cancel": "إلغاء"
+    },
+    "year": {
+      "label": "السنة الدراسية",
+      "current": "الحالية",
+      "summary": "{{code}} · {{plans}} خطة · {{subscribed}} مشترك",
+      "none": "مفيش سنة دراسية معرّفة",
+      "noneHint": "الاشتراكات والفواتير بتتسجل جوه سنة. لازم تتعرّف سنة الأول — من الإعداد أو من ميجريشن الإعداد الأولي."
+    },
+    "plans": {
+      "title": "خطط الاشتراك",
+      "sub": "كل خطة ليها مبلغ وعدد أقساط وتاريخ استحقاق، والمبلغ بيتثبّت على العضو وقت الإسناد.",
+      "add": "خطة جديدة",
+      "edit": "تعديل الخطة",
+      "formTitle": "بيانات الخطة",
+      "code": "الكود",
+      "name": "الاسم بالعربي",
+      "nameEn": "الاسم بالإنجليزي",
+      "amount": "المبلغ (جنيه)",
+      "instalments": "عدد الأقساط",
+      "dueOn": "تاريخ الاستحقاق",
+      "notes": "ملاحظات",
+      "active": "مفعّلة",
+      "inactive": "موقوفة",
+      "saved": "الخطة اتحفظت.",
+      "list": "الخطط",
+      "count": "{{n}} خطة",
+      "empty": "مفيش خطط في السنة دي.",
+      "plan": "الخطة",
+      "fee": "الرسم",
+      "subscribers": "مشتركون",
+      "collected": "محصّل",
+      "editOne": "تعديل {{name}}"
+    },
+    "subscriptions": {
+      "title": "اشتراكات الأعضاء",
+      "sub": "مستحق كل عضو في السنة: الخطة، الخصم بسببه، والصافي. الفاتورة بتتصدر لما الإدارة تقرر.",
+      "search": "بحث",
+      "searchHint": "كود العضو أو الاسم",
+      "list": "الأعضاء",
+      "count": "{{n}} عضو",
+      "empty": "مفيش أعضاء مطابقين.",
+      "member": "العضو",
+      "plan": "الخطة",
+      "amount": "المستحق",
+      "paid": "مدفوع",
+      "pick": "اختيار {{name}}",
+      "noPlan": "مفيش اشتراك",
+      "formTitle": "إسناد اشتراك",
+      "noPlans": "مفيش خطط مفعّلة",
+      "discount": "الخصم (جنيه)",
+      "discountReason": "سبب الخصم",
+      "net": "الرسم {{list}} — الصافي {{net}}",
+      "issue": "إصدار الفاتورة",
+      "openInvoices": "افتح الفواتير",
+      "current": "المستحق الحالي {{amount}}",
+      "defineFirst": "معرّفتش خطط للسنة دي — ابدأ من تعريف الخطط.",
+      "saved": "الاشتراك اتحفظ.",
+      "invoiced": "الفاتورة اتصدرت."
+    },
+    "invoices": {
+      "title": "الفواتير",
+      "sub": "كل فاتورة برقم متسلسل داخل السنة، وكل دفعة عليها بإيصال مرقّم.",
+      "allStates": "كل الحالات",
+      "list": "فواتير السنة",
+      "count": "{{n}} فاتورة",
+      "empty": "مفيش فواتير بالحالة دي.",
+      "member": "العضو",
+      "number": "الرقم",
+      "total": "الإجمالي",
+      "balance": "المتبقي",
+      "open": "فتح الفاتورة {{number}}",
+      "detail": "تفاصيل الفاتورة",
+      "dueOn": "الاستحقاق",
+      "payments": "الدفعات",
+      "noPayments": "مفيش دفعات على الفاتورة.",
+      "receipt": "الإيصال",
+      "receivedOn": "يوم التحصيل",
+      "method": "الطريقة",
+      "amount": "المبلغ",
+      "status": "الحالة",
+      "reversed": "معكوسة",
+      "activePayment": "سارية",
+      "credits": "الإشعارات الدائنة",
+      "reason": "السبب",
+      "creditAmount": "قيمة الإشعار (جنيه)",
+      "recordPayment": "تسجيل دفعة",
+      "addCredit": "إضافة إشعار دائن",
+      "void": "إلغاء الفاتورة",
+      "voidReason": "سبب الإلغاء: {{reason}}",
+      "credited": "الإشعار الدائن اتسجل.",
+      "voided": "الفاتورة اتلغت.",
+      "stateLabel": "الحالة",
+      "state": {
+        "issued": "صادرة",
+        "partly": "مدفوعة جزئيًا",
+        "paid": "مسددة",
+        "settledByCredit": "مسددة بإشعار",
+        "void": "ملغية"
+      }
+    },
+    "method": {
+      "cash": "كاش",
+      "transfer": "تحويل بنكي",
+      "wallet": "محفظة إلكترونية"
+    },
+    "payment": {
+      "title": "تسجيل دفعة",
+      "sub": "المبلغ بيتسجل على الفاتورة، والإيصال بيتولّد برقمه في نفس اللحظة.",
+      "choose": "فواتير عليها متبقي",
+      "count": "{{n}} فاتورة",
+      "empty": "مفيش فواتير عليها متبقي — كل حاجة مسددة.",
+      "pick": "اختيار {{number}}",
+      "formTitle": "بيانات الدفعة",
+      "remaining": "المتبقي {{amount}}",
+      "amount": "المبلغ (جنيه)",
+      "method": "طريقة الدفع",
+      "reference": "المرجع",
+      "receivedOn": "يوم التحصيل",
+      "receiptIssued": "اتسجلت. إيصال رقم {{serial}} — المتبقي {{balance}}.",
+      "record": "تسجيل الدفعة",
+      "openInvoice": "افتح الفواتير"
+    },
+    "arrears": {
+      "title": "تقرير المتأخرات",
+      "sub": "المتأخرات = المستحق (بعد الإشعارات الدائنة) − المدفوع، لكل عضو ولكل مرحلة.",
+      "total": "إجمالي المتأخرات",
+      "membersOwing": "أعضاء عليهم متبقي",
+      "overdue": "متأخرين عن الاستحقاق",
+      "byStage": "بالتجميع على المرحلة",
+      "stage": "المرحلة",
+      "members": "أعضاء",
+      "due": "المستحق",
+      "balance": "المتأخر",
+      "byMember": "لكل عضو",
+      "count": "{{n}} عضو",
+      "empty": "مفيش متأخرات في السنة دي.",
+      "member": "العضو",
+      "paid": "مدفوع",
+      "late": "التأخير",
+      "days": "{{n}} يوم"
+    },
+    "problem": {
+      "field_required": "الحقل «{{field}}» مطلوب.",
+      "date_invalid": "التاريخ في «{{field}}» مش صحيح.",
+      "year_code_invalid": "كود السنة لازم يكون زي 2026/2027.",
+      "year_dates_invalid": "نهاية السنة لازم تكون بعد بدايتها.",
+      "organization_missing": "مفيش منظمة معرّفة في النظام.",
+      "year_not_found": "السنة الدراسية مش موجودة.",
+      "year_required": "اختر السنة الدراسية الأول.",
+      "plan_code_invalid": "كود الخطة لازم يكون حروف وأرقام إنجليزي، من 2 لـ32 حرف.",
+      "plan_name_required": "اسم الخطة مطلوب.",
+      "amount_invalid": "المبلغ مش صحيح — اكتب رقم بالجنيه، وخانتين عشريتين على الأكثر.",
+      "amount_too_large": "المبلغ أكبر من الحد المسموح.",
+      "instalments_invalid": "عدد الأقساط لازم يكون من 1 لـ12.",
+      "stage_not_found": "المرحلة مش موجودة.",
+      "plan_not_found": "الخطة مش موجودة.",
+      "plan_code_taken": "فيه خطة تانية بنفس الكود «{{code}}» في نفس السنة.",
+      "member_not_found": "العضو مش موجود.",
+      "plan_required": "اختر الخطة الأول.",
+      "plan_other_year": "الخطة دي بتاعة سنة تانية.",
+      "plan_inactive": "الخطة موقوفة — مش ينفع يُسند عليها اشتراك جديد.",
+      "plan_year_locked": "الخطة عليها مشتركون — مش ينفع تتنقل لسنة تانية. سيبها في سنتها، واعمل خطة جديدة للسنة الجديدة.",
+      "discount_invalid": "الخصم مش صحيح.",
+      "discount_too_large": "الخصم أكبر من قيمة الخطة.",
+      "discount_reason_required": "الخصم لازم يكون له سبب مكتوب.",
+      "discount_needs_approval": "الخصم محتاج موافقة مسؤول مالي (finance.approve).",
+      "subscription_invoiced": "الاشتراك ده اتفوتر بالفعل — تعديل المبلغ بيحتاج إشعار دائن على الفاتورة.",
+      "subscription_not_found": "الاشتراك مش موجود.",
+      "subscription_not_active": "الاشتراك مش نشط — مش ينفع يتفوتر.",
+      "invoice_not_found": "الفاتورة مش موجودة.",
+      "invoice_already_void": "الفاتورة ملغية بالفعل.",
+      "void_reason_required": "إلغاء الفاتورة لازم يكون له سبب.",
+      "invoice_has_payments": "على الفاتورة دفعات — اعكس الدفعات الأول.",
+      "credit_reason_required": "الإشعار الدائن لازم يكون له سبب.",
+      "credit_over_balance": "الإشعار الدائن أكبر من المتبقي على الفاتورة.",
+      "method_required": "اختر طريقة الدفع.",
+      "method_unknown": "طريقة الدفع «{{method}}» مش معروفة.",
+      "date_in_future": "التاريخ {{date}} في المستقبل — الدفعة بتتسجل يوم ما المبلغ وصل.",
+      "invoice_settled": "الفاتورة مسددة بالكامل — مفيش متبقي عليها.",
+      "payment_over_balance": "المبلغ أكبر من المتبقي: المتبقي {{balance}} قرش والمدخل {{requested}} قرش.",
+      "payment_not_found": "الدفعة مش موجودة.",
+      "payment_already_reversed": "الدفعة معكوسة بالفعل.",
+      "reversal_reason_required": "عكس الدفعة لازم يكون له سبب.",
+      "state_unknown": "الحالة «{{state}}» مش معروفة.",
+      "forbidden": "مالكش صلاحية على الشاشة دي.",
+      "unknown": "مش عارفين نتيجة العملية — راجع الفاتورة قبل ما تعيد.",
+      "error": "حصل خطأ. جرّب تاني.",
+      "no_session": "يلزم تسجيل الدخول.",
+      "not_configured": "لم يتم توصيل الخادم بعد."
+    }
+  },
+  "library": {
+    "eyebrow": "المكتبة والأدوات",
+    "title": "الأصناف",
+    "subtitle": "كل صف نسخة واحدة. اللي بره يبان مع مين ومعاه لحد إمتى.",
+    "count_zero": "{{count}} صنف",
+    "count_one": "{{count}} صنف",
+    "count_two": "{{count}} صنف",
+    "count_few": "{{count}} صنف",
+    "count_many": "{{count}} صنف",
+    "count_other": "{{count}} صنف",
+    "count": "{{count}} صنف",
+    "outCount": "{{count}} بره",
+    "outCount_zero": "{{count}} بره",
+    "outCount_one": "{{count}} بره",
+    "outCount_two": "{{count}} بره",
+    "outCount_few": "{{count}} بره",
+    "outCount_many": "{{count}} بره",
+    "outCount_other": "{{count}} بره",
+    "lateCount": "{{count}} متأخر",
+    "lateCount_zero": "{{count}} متأخر",
+    "lateCount_one": "{{count}} متأخر",
+    "lateCount_two": "{{count}} متأخر",
+    "lateCount_few": "{{count}} متأخر",
+    "lateCount_many": "{{count}} متأخر",
+    "lateCount_other": "{{count}} متأخر",
+    "openCount": "{{count}} إعارة مفتوحة",
+    "openCount_zero": "{{count}} إعارة مفتوحة",
+    "openCount_one": "{{count}} إعارة مفتوحة",
+    "openCount_two": "{{count}} إعارة مفتوحة",
+    "openCount_few": "{{count}} إعارة مفتوحة",
+    "openCount_many": "{{count}} إعارة مفتوحة",
+    "openCount_other": "{{count}} إعارة مفتوحة",
+    "filterKind": "فلتر النوع",
+    "search": "بحث",
+    "includeArchived": "اعرض المؤرشف",
+    "newItem": "صنف جديد",
+    "editTitle": "تعديل الصنف",
+    "newTitle": "صنف جديد",
+    "save": "احفظ الصنف",
+    "saving": "بيحفظ…",
+    "cancel": "إلغاء",
+    "edit": "تعديل",
+    "archive": "أرشف",
+    "restore": "رجّع",
+    "archived": "مؤرشف",
+    "readOnly": "شاشتك للقراءة بس.",
+    "empty": "المكتبة فاضية — ضيف أول صنف.",
+    "emptyAll": "مفيش أصناف، ولا حتى مؤرشفة.",
+    "nobody": "—",
+    "noDue": "—",
+    "lend": "إعارة",
+    "lendTitle": "إعارة صنف",
+    "lendSub": "اختار النسخة، اختار العضو، وحدد تاريخ الاستحقاق.",
+    "pickItem": "الصنف",
+    "pickMember": "العضو",
+    "nothingAvailable": "مفيش أصناف متاحة للإعارة دلوقتي.",
+    "noMembers": "مفيش أعضاء مطابقين.",
+    "outNow": "بره المكتبة دلوقتي",
+    "outEmpty": "مفيش حاجة بره.",
+    "backToItems": "رجوع للأصناف",
+    "returnsTitle": "الإرجاع",
+    "returnsSub": "اللي بره، وحالة الصنف لما رجع.",
+    "openEmpty": "مفيش إعارات مفتوحة.",
+    "takeBack": "استلم",
+    "overdueTitle": "المتأخرات",
+    "overdueSub": "اللي لسه بره وعدّى تاريخ استحقاقه.",
+    "overdueEmpty": "مفيش متأخرات.",
+    "overdueLink": "المتأخرات",
+    "goToReturns": "شاشة الإرجاع",
+    "daysLate_zero": "مش متأخر",
+    "daysLate_one": "متأخر يوم",
+    "daysLate_two": "متأخر يومين",
+    "daysLate_few": "متأخر {{count}} أيام",
+    "daysLate_many": "متأخر {{count}} يوم",
+    "daysLate_other": "متأخر {{count}} يوم",
+    "daysLate": "متأخر {{count}} يوم",
+    "unknown": "مش معروف",
+    "fields": {
+      "code": "الكود",
+      "nameAr": "الاسم بالعربي",
+      "nameEn": "الاسم بالإنجليزي",
+      "kind": "النوع",
+      "note": "ملاحظة",
+      "dueOn": "تاريخ الاستحقاق"
+    },
+    "kind": {
+      "all": "الكل",
+      "book": "كتب",
+      "tool": "أدوات",
+      "device": "أجهزة"
+    },
+    "state": {
+      "available": "متاح",
+      "on_loan": "معار",
+      "overdue": "متأخر"
+    },
+    "condition": {
+      "pick": "اختار الحالة",
+      "good": "سليم",
+      "damaged": "متضرر",
+      "lost": "مفقود"
+    },
+    "columns": {
+      "code": "الكود",
+      "name": "الصنف",
+      "kind": "النوع",
+      "state": "الحالة",
+      "holder": "معه",
+      "dueOn": "الاستحقاق",
+      "actions": "إجراءات",
+      "condition": "حالة الإرجاع",
+      "daysLate": "أيام التأخير"
+    },
+    "tabs": {
+      "items": "الأصناف",
+      "lend": "إعارة",
+      "returns": "إرجاع",
+      "overdue": "متأخرات",
+      "label": "أقسام المكتبة"
+    },
+    "states": {
+      "loading": "بيحمّل…",
+      "not_configured": "المكتبة مش متصلة بقاعدة البيانات.",
+      "no_session": "محتاج تسجيل دخول.",
+      "forbidden": "مالكش صلاحية على المكتبة.",
+      "error": "حصل خطأ، جرّب تاني.",
+      "goToSignIn": "سجّل الدخول",
+      "notConfiguredHint": "شغّل النظام بقاعدة بيانات عشان المكتبة تشتغل."
+    },
+    "notices": {
+      "created": "الصنف اتضاف.",
+      "updated": "الصنف اتعدّل.",
+      "archived": "الصنف اتأرشف.",
+      "restored": "الصنف رجع للمكتبة.",
+      "lent": "اتعار {{code}} لحد {{due}}.",
+      "returned": "{{code}} رجع سليم.",
+      "returnedLate": "{{code}} رجع، وكان متأخر {{count}} يوم.",
+      "returnedLate_zero": "{{code}} رجع، وكان متأخر {{count}} يوم.",
+      "returnedLate_one": "{{code}} رجع، وكان متأخر {{count}} يوم.",
+      "returnedLate_two": "{{code}} رجع، وكان متأخر {{count}} يوم.",
+      "returnedLate_few": "{{code}} رجع، وكان متأخر {{count}} يوم.",
+      "returnedLate_many": "{{code}} رجع، وكان متأخر {{count}} يوم.",
+      "returnedLate_other": "{{code}} رجع، وكان متأخر {{count}} يوم."
+    },
+    "problem": {
+      "kind_unknown": "النوع مش معروف.",
+      "state_unknown": "الحالة مش معروفة.",
+      "item_missing": "مفيش بيانات للصنف.",
+      "item_not_found": "الصنف مش موجود.",
+      "code_required": "الكود مطلوب.",
+      "code_format": "الكود لازم حروف وأرقام إنجليزي، من 2 لـ 20 خانة (مثال BK-001).",
+      "name_required": "الاسم بالعربي مطلوب.",
+      "code_taken": "الكود ده مستخدم لصنف تاني.",
+      "item_on_loan": "الصنف {{code}} بره المكتبة دلوقتي.",
+      "item_archived": "الصنف {{code}} مؤرشف ومينفعش يتعار.",
+      "member_not_found": "العضو مش موجود في المنظمة.",
+      "member_not_active": "العضو {{member}} مش نشط.",
+      "due_required": "تاريخ الاستحقاق مطلوب.",
+      "due_before_today": "تاريخ الاستحقاق {{due_on}} قبل النهاردة.",
+      "loan_not_found": "الإعارة مش موجودة.",
+      "already_returned": "الإعارة دي اتسجل رجوعها قبل كده يوم {{returned_on}}.",
+      "condition_required": "اختار حالة الصنف لما رجع.",
+      "condition_unknown": "حالة الإرجاع مش معروفة.",
+      "item_required": "اختار الصنف.",
+      "member_required": "اختار العضو.",
+      "loan_identity_immutable": "بيانات الإعارة الأساسية مينفعش تتعدل — رجّع الصنف وأعره من جديد.",
+      "loan_immutable": "سجل الإعارة مينفعش يتمسح.",
+      "error": "حصل خطأ."
+    }
+  }
 }
-
-function open(path: string) {
-  return render(
-    <MemoryRouter initialEntries={[path]}>
-      <Routes>
-        <Route path="/admin/members/new" element={<MemberForm />} />
-        <Route path="/admin/members/:memberId/edit" element={<MemberForm />} />
-      </Routes>
-    </MemoryRouter>,
-  );
-}
-
-describe('the member form', () => {
-  it('sends what the person typed, with the stage and the unit they chose', async () => {
-    const save = vi.fn(async () => ({ ok: true as const, data: { memberId: 'm-2', scoutCode: 'AS-2026-0143', created: true } }));
-    setMemberRepository(fake({ save }));
-    open('/admin/members/new');
-
-    await userEvent.type(await screen.findByLabelText('الاسم الأول'), 'أحمد');
-    await userEvent.type(screen.getByLabelText('اسم العائلة'), 'سيد');
-    // The date is typed into the product's own boxes: day, month, year — never a browser control in its own locale.
-    const birth = within(screen.getByRole('group', { name: /تاريخ الميلاد/ }));
-    await userEvent.type(birth.getByLabelText('اليوم'), '12');
-    await userEvent.type(birth.getByLabelText('الشهر'), '04');
-    await userEvent.type(birth.getByLabelText('السنة'), '2016');
-    await userEvent.selectOptions(screen.getByLabelText('الفرقة'), 'unit-n1-a');
-    await userEvent.click(screen.getByRole('button', { name: 'أضف العضو' }));
-
-    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
-    const [values, id] = save.mock.calls[0] as unknown as [MemberFormValues, string | null];
-    expect(values.first_name_ar).toBe('أحمد');
-    expect(values.last_name_ar).toBe('سيد');
-    expect(values.birth_date).toBe('2016-04-12');
-    expect(values.stage_id).toBe('stage-baraem');
-    expect(values.unit_id).toBe('unit-n1-a');
-    expect(id).toBeNull();
-  });
-
-  it('offers only the units of the chosen stage', async () => {
-    setMemberRepository(fake());
-    open('/admin/members/new');
-    const unit = await screen.findByLabelText('الفرقة');
-    expect(unit.textContent).toContain('فرقة النيل أ');
-    expect(unit.textContent).not.toContain('فرقة الأشبال أ');
-  });
-
-  it('writes the refusal under the field the database named', async () => {
-    setMemberRepository(
-      fake({
-        save: async () => ({ ok: false as const, problem: { code: 'unit_full', params: { unit: 'n1-a', capacity: '24' } } }),
-      }),
-    );
-    open('/admin/members/new');
-    await userEvent.type(await screen.findByLabelText('الاسم الأول'), 'أحمد');
-    await userEvent.click(screen.getByRole('button', { name: 'أضف العضو' }));
-
-    // The sentence is the screen's, built from the code and the parameters the server sent back.
-    expect(await screen.findByText('الفرقة «n1-a» كاملة (24 أعضاء)')).toBeInTheDocument();
-  });
-
-  it('refuses before the form when the person may not create a member', async () => {
-    setMemberRepository(
-      fake({
-        read: async (memberId) => ({
-          ok: true,
-          data: { member: memberId ? member : null, structure, can: { create: false, update: false } },
-        }),
-      }),
-    );
-    open('/admin/members/new');
-    expect(await screen.findByText(/مالكش صلاحية تضيف عضو/)).toBeInTheDocument();
-    // The form is not drawn at all: no field to fill, no save to press.
-    expect(screen.queryByLabelText('الاسم الأول')).toBeNull();
-  });
-
-  it('starts an edit from the member as they are, and shows the number that will not change', async () => {
-    setMemberRepository(fake());
-    open('/admin/members/m-1/edit');
-    expect(await screen.findByDisplayValue('مريم')).toBeInTheDocument();
-    expect(screen.getByDisplayValue('حسن محمود')).toBeInTheDocument();
-    expect(screen.getAllByText(/AS-2026-0142/).length).toBeGreaterThan(0);
-  });
-});
