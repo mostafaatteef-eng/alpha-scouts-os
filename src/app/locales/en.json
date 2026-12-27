@@ -749,7 +749,8 @@
       "overdueNote_two": "{{count}} overdue tasks",
       "overdueNote_few": "{{count}} overdue tasks",
       "overdueNote_many": "{{count}} overdue tasks",
-      "overdueNote_other": "{{count}} overdue tasks"
+      "overdueNote_other": "{{count}} overdue tasks",
+      "registrationsNoCapacity": "{{registered}} registrations across upcoming activities; capacity is not defined."
     },
     "stages": {
       "chartLabel": "Active members by scout stage",
