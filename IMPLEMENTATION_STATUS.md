@@ -1,5 +1,10 @@
 # IMPLEMENTATION_STATUS.md — ALPHA SCOUTS OS (ASOS)
 
+## M19 — member profile and external document links (0121–0122)
+
+**Status: in progress; not production-verified.** The member registry links to a profile with member, guardian and placement details. Documents follow owner decision B-04: HTTPS URL, description and document date only; no upload bucket or file bytes. Migration 0122 removes the temporary upload workflow, creates the scoped link table, and audits link changes. A development preview and schema assertions are included. Remaining gates: CI, target-database migration application, authenticated scope tests, and visual review at 390/1440.
+
+
 ## Executive dashboard analytics — integration verification (0100)
 
 Dashboard analytics and M13 corrections (0120) are being integrated. The prior dashboard CI run 52095476097 passed 395 unit tests, 1,003 database checks, 34 application E2E and 55 layout checks before the latest M13 integration. Combined CI and production verification remain required. Migration 0100 has not been independently verified on production.
