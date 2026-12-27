@@ -3,7 +3,7 @@ import { parseDashboardSummary } from '../../src/core/dashboard';
 
 const empty = {
   memberTotal: 0, activeTotal: 0, stages: [], upcomingTotal: 0, upcoming: [], draftTotal: 0,
-  activityTotals: { registered: 0, capacity: 0, capacityActivities: 0 },
+  activityTotals: { registered: 0, registeredWithCapacity: 0, capacity: 0, capacityActivities: 0 },
   attendance: {
     periodWeeks: 12, meetingsCount: 0, membersTracked: 0, eligibleCount: 0, attendedCount: 0,
     presentCount: 0, lateCount: 0, absentCount: 0, excusedCount: 0, unrecordedCount: 0,
