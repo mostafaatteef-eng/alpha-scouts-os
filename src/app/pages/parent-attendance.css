@@ -1,0 +1,78 @@
+/* The parent's attendance screen. One card per child; nothing wider than the phone it is read on. */
+.pa-page { display: flex; flex-direction: column; gap: 16px; max-width: 1080px; }
+
+.pa-head { display: flex; flex-direction: column; gap: 4px; }
+.pa-eyebrow { margin: 0; font-size: 12px; color: var(--as-ink-soft); letter-spacing: 0.04em; }
+.pa-title { margin: 0; font-size: clamp(20px, 4vw, 26px); line-height: 1.3; }
+.pa-hint { margin: 0; font-size: 13px; color: var(--as-ink-soft); }
+
+.pa-state { margin: 0; font-size: 13px; color: var(--as-ink-soft); }
+.pa-state--card {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
+  padding: 16px; border: 1px solid var(--as-line); border-radius: 12px; background: var(--as-surface);
+}
+.pa-state--card h2 { margin: 0; font-size: 16px; }
+.pa-state__note { margin: 0; font-size: 13px; color: var(--as-ink-soft); }
+
+.pa-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+
+.pa-child {
+  display: flex; flex-direction: column; gap: 10px; max-width: 560px;
+  padding: 14px; border: 1px solid var(--as-line); border-radius: 12px; background: var(--as-surface);
+  /* A card is a boundary: nothing inside it may be drawn outside it. */
+  overflow: hidden;
+}
+
+.pa-child__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; min-width: 0; }
+.pa-child__who { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.pa-child__name { font-weight: 600; font-size: 15px; overflow-wrap: anywhere; }
+.pa-child__meta { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; color: var(--as-ink-soft); min-width: 0; }
+.pa-code { font-variant-numeric: tabular-nums; padding: 0 6px; border: 1px solid var(--as-line-soft); border-radius: 6px; }
+
+.pa-rate {
+  flex: 0 0 auto; font-size: 20px; font-weight: 700; line-height: 1.1;
+  padding: 4px 10px; border-radius: 10px; border: 1px solid var(--as-line-soft);
+  font-variant-numeric: tabular-nums;
+}
+.pa-rate.is-good { color: var(--as-good, #1a7f4b); }
+.pa-rate.is-warn { color: var(--as-warn, #9a6400); }
+.pa-rate.is-unknown { color: var(--as-ink-soft); font-weight: 500; }
+
+/* Three numbers, three equal columns. `minmax(0, 1fr)` is what stops a long Arabic label from widening its column and
+   pushing the row past the card — the defect a grid with `auto` columns produces at 320. */
+/* Compact on purpose: three columns stretched across a 1000px card put each label a hand's width away from
+   its own number, and the row reads as three unrelated figures instead of one child's record. */
+.pa-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; max-width: 380px; }
+.pa-fact {
+  display: flex; flex-direction: column; gap: 2px; min-width: 0;
+  /* Each number and its own label read as one thing: a light box, not three figures floating in a wide row. */
+  padding: 6px 8px; border-radius: 8px; background: var(--as-surface-2, rgba(0, 0, 0, 0.03));
+}
+.pa-fact__label { font-size: 11px; color: var(--as-ink-soft); overflow-wrap: anywhere; }
+.pa-fact__value { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.pa-sentence { margin: 0; font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; max-width: 62ch; }
+.pa-sentence__month { color: var(--as-ink-soft); }
+
+.pa-child__foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.pa-child__relation { font-size: 12px; color: var(--as-ink-soft); }
+
+.pa-meetings { list-style: none; margin: 4px 0 0; padding: 8px 0 0; border-top: 1px solid var(--as-line-soft); display: flex; flex-direction: column; gap: 6px; }
+.pa-meetings__empty { font-size: 12px; color: var(--as-ink-soft); }
+.pa-meeting { display: flex; align-items: center; gap: 8px; font-size: 12px; min-width: 0; flex-wrap: wrap; }
+.pa-meeting__title { flex: 1 1 40%; min-width: 0; overflow-wrap: anywhere; }
+.pa-meeting__date { flex: 0 0 auto; color: var(--as-ink-soft); font-variant-numeric: tabular-nums; }
+
+.pa-pill { flex: 0 0 auto; font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--as-line-soft); }
+.pa-pill.is-good { color: var(--as-good, #1a7f4b); border-color: currentColor; }
+.pa-pill.is-warn { color: var(--as-warn, #9a6400); border-color: currentColor; }
+.pa-pill.is-bad { color: var(--as-bad, #a01b1b); border-color: currentColor; }
+.pa-pill.is-muted { color: var(--as-ink-soft); }
+
+@media (max-width: 420px) {
+  .pa-child { padding: 12px; }
+  .pa-rate { font-size: 17px; padding: 3px 8px; }
+  .pa-facts { gap: 6px; }
+  .pa-fact__label { font-size: 10px; }
+  .pa-fact__value { font-size: 14px; }
+}

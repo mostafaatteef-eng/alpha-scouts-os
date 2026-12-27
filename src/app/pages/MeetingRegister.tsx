@@ -10,6 +10,12 @@ import {
   type RegisterRow,
   type UnitRef,
 } from '../../core/attendance';
+import {
+  AttendanceQueue,
+  IndexedDbQueueStore,
+  MemoryQueueStore,
+  type PendingRegister,
+} from '../../core/attendance/queue';
 import { formatDateTime, formatNumber } from '../../core/format';
 import './meeting-register.css';
 
@@ -35,6 +41,17 @@ type RegisterLoad = { kind: 'loading' } | { kind: 'failed'; messageKey: string }
 
 type Outcome = { written: number | null; corrected: number | null };
 
+/**
+ * Where a register goes when the network does not answer.
+ *
+ * IndexedDB where the browser has it, memory where it does not (a refused private mode): a queue in memory still keeps
+ * the work for the life of the screen, and the screen says it is waiting either way. It never says saved.
+ */
+function makeQueue(writer: ConstructorParameters<typeof AttendanceQueue>[1]): AttendanceQueue {
+  const hasIndexedDb = typeof indexedDB !== 'undefined';
+  return new AttendanceQueue(hasIndexedDb ? new IndexedDbQueueStore() : new MemoryQueueStore(), writer);
+}
+
 export function MeetingRegister() {
   const { t, i18n } = useTranslation();
   const arabic = i18n.language !== 'en';
@@ -48,6 +65,17 @@ export function MeetingRegister() {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [queued, setQueued] = useState<PendingRegister[]>([]);
+  const [syncing, setSyncing] = useState(false);
+
+  const queue = useMemo(() => makeQueue(repo), [repo]);
+
+  const refreshQueue = useCallback(
+    async (id: string | null) => {
+      setQueued(id ? await queue.pendingFor(id) : []);
+    },
+    [queue],
+  );
 
   const readMeetings = useCallback(async () => {
     if (!repo.isConfigured) {
@@ -92,6 +120,27 @@ export function MeetingRegister() {
   useEffect(() => {
     if (meetingId) void readRegister(meetingId);
   }, [meetingId, readRegister]);
+
+  useEffect(() => {
+    void refreshQueue(meetingId);
+  }, [meetingId, refreshQueue]);
+
+  // The browser says the network is back: try the queue once. The listener is removed with the screen, so a register
+  // left behind by a navigation is not synced by a component that is no longer drawn.
+  useEffect(() => {
+    const onOnline = () => {
+      void (async () => {
+        const result = await queue.sync();
+        await refreshQueue(meetingId);
+        if (result.confirmed > 0 && meetingId) {
+          const fresh = await repo.register(meetingId);
+          if (fresh.ok) setRegister({ kind: 'ready', rows: fresh.data });
+        }
+      })();
+    };
+    window.addEventListener('online', onOnline);
+    return () => window.removeEventListener('online', onOnline);
+  }, [queue, meetingId, refreshQueue, repo]);
 
   const meeting = useMemo(
     () => (load.kind === 'ready' && meetingId ? load.meetings.find((row) => row.meetingId === meetingId) ?? null : null),
@@ -149,7 +198,18 @@ export function MeetingRegister() {
     });
     const result = await repo.record(meetingId, entries);
     if (!result.ok) {
-      // Nothing is cleared: the person's work stays on the screen until the server has it.
+      // No answer at all is not a refusal: the request may or may not have been written. The register goes to the
+      // device's queue with the time it was taken, and the screen says it is waiting — never that it is saved.
+      if (result.reason === 'unknown') {
+        await queue.enqueue(meetingId, entries);
+        await refreshQueue(meetingId);
+        setEdits({});
+        setBusy(false);
+        setProblem(null);
+        setOutcome(null);
+        return;
+      }
+      // A refusal is a refusal: nothing is cleared, and the person's work stays on the screen.
       setBusy(false);
       setProblem(t(`centre.register.errors.${result.reason ?? 'error'}`));
       return;
@@ -163,6 +223,22 @@ export function MeetingRegister() {
     }
     setRegister({ kind: 'ready', rows: fresh.data });
     setEdits({});
+    await refreshQueue(meetingId);
+  };
+
+  const syncNow = async () => {
+    if (!meetingId) return;
+    setSyncing(true);
+    const result = await queue.sync();
+    setSyncing(false);
+    await refreshQueue(meetingId);
+    if (result.confirmed > 0) {
+      const fresh = await repo.register(meetingId);
+      if (fresh.ok) {
+        setRegister({ kind: 'ready', rows: fresh.data });
+        setOutcome({ written: null, corrected: null });
+      }
+    }
   };
 
   if (load.kind === 'loading') return <p className="rg-state">{t('centre.states.loading')}</p>;
@@ -260,6 +336,19 @@ export function MeetingRegister() {
             <span className="rg-saved__count">{t('centre.register.correctedCount', { count: outcome.corrected })}</span>
           )}
         </p>
+      )}
+
+      {queued.length > 0 && (
+        <div className="rg-pending" role="status">
+          <div className="rg-pending__head">
+            <span className="rg-pending__title">{t('centre.register.queue.title')}</span>
+            <span className="rg-pending__count" dir="ltr">{formatNumber(queued.length)}</span>
+          </div>
+          <p className="rg-pending__body">{t('centre.register.queue.body')}</p>
+          <button type="button" className="as-btn as-btn--sm" onClick={() => void syncNow()} disabled={syncing}>
+            {syncing ? t('centre.register.queue.syncing') : t('centre.register.queue.retry')}
+          </button>
+        </div>
       )}
 
       <section className="rg-card" aria-label={t('centre.register.meetingLabel')}>
