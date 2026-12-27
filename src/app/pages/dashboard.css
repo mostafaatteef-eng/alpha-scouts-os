@@ -177,8 +177,8 @@
 .dsh-filters__title { display: flex; align-items: center; gap: 8px; min-height: 38px; color: var(--as-ink); margin-inline-end: 4px; }
 .dsh-filters__title svg { color: var(--as-primary); }
 .dsh-filter { display: grid; gap: 5px; min-width: 150px; flex: 1 1 150px; color: var(--as-ink-3); font-size: 12px; }
-.dsh-filter select { width: 100%; min-height: 38px; padding: 7px 10px; border: 1px solid var(--as-hairline-strong); border-radius: 7px; background: var(--as-surface); color: var(--as-ink); font: inherit; font-size: 13px; }
-.dsh-filter select:focus-visible, .dsh-filter-clear:focus-visible { outline: 2px solid var(--as-primary); outline-offset: 2px; }
+.dsh-filter .dsh-filter__select { width: 100%; min-height: 38px; padding: 7px 10px; border: 1px solid var(--as-hairline-strong); border-radius: 7px; background: var(--as-surface); color: var(--as-ink); font: inherit; font-size: 13px; }
+.dsh-filter .dsh-filter__select:focus-visible, .dsh-filter-clear:focus-visible { outline: 2px solid var(--as-primary); outline-offset: 2px; }
 .dsh-filter-clear { min-height: 38px; padding: 0 10px; border: 0; border-radius: 7px; color: var(--as-primary); background: transparent; cursor: pointer; font: inherit; font-size: 13px; font-weight: 600; }
 .dsh-filter-clear:hover { background: var(--as-primary-soft); }
 .dsh-export { display: inline-flex; align-items: center; gap: 7px; min-height: 38px; }
