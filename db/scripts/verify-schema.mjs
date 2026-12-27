@@ -6566,6 +6566,47 @@ check('badges: the administrator approves what the leader recorded, and only the
   JSON.stringify(bdAdminApprovesLeaderGrant.counts));
 
 
+// `0010_grants.sql` grants on the tables that existed when it ran. A table created later keeps its RLS policies and
+// its read policy but no privilege of its own, so a direct client read answers 403 at run time while every local check
+// passes (0158 was exactly that: programme_ranks, reached from M21's certificate generator). A policy is not a
+// privilege — the request is refused before the policy is consulted.
+//
+// The predicate is `has_any_column_privilege`, not `has_table_privilege`: 0036 grants a visitor select on named columns
+// of media_publications and withholds the rest, which is the right shape for public data. A table-level test would call
+// that table unreadable while production serves it, and the check would be wrong rather than strict.
+//
+// Only tables the browser reads directly are held to this: a table reached through an `app.*` security-definer routine
+// needs no table privilege for the caller, and most of this schema works that way. The direct reads are taken from the
+// source, excluding `storage.from(...)`, which names a bucket, not a table.
+const directTables = new Set();
+const walkSource = async (dir) => {
+  for (const entry of await readdir(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) { await walkSource(full); continue; }
+    if (!/\.(ts|tsx)$/.test(entry.name)) continue;
+    const text = await readFile(full, 'utf8');
+    for (const m of text.matchAll(/(?<!storage)\.from\(\s*['"]([a-z0-9_]+)['"]/g)) directTables.add(m[1]);
+  }
+};
+await walkSource(path.join(here, '..', '..', 'src'));
+
+const rlsReadPolicies = await q(`
+  select c.relname as tbl, r.rolname as role
+    from pg_class c
+    join pg_namespace n on n.oid = c.relnamespace and n.nspname = 'public'
+    join pg_policy pol on pol.polrelid = c.oid and pol.polcmd in ('r', '*')
+    join pg_roles r on r.oid = any(pol.polroles)
+   where c.relkind = 'r'
+     and c.relrowsecurity
+     and not has_any_column_privilege(r.oid, c.oid, 'SELECT')
+   order by 1, 2`);
+const unprivilegedDirect = rlsReadPolicies.filter((r) => directTables.has(r.tbl));
+check('rls: every table the client reads directly grants select to the role its read policy names',
+  unprivilegedDirect.length === 0,
+  unprivilegedDirect.length
+    ? unprivilegedDirect.map((r) => `${r.tbl} -> ${r.role}`).join(', ')
+    : `${directTables.size} directly-read tables, every read policy backed by a grant`);
+
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {
   console.log('\nFailures:');

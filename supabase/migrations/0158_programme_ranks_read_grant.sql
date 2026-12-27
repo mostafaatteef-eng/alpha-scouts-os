@@ -1,0 +1,19 @@
+-- 0158_programme_ranks_read_grant.sql
+--
+-- `0010_grants.sql` grants select/insert/update/delete on every table that existed when it ran. A table created
+-- afterwards keeps whatever RLS policies it declares but inherits no privilege, and RLS never replaces a grant:
+-- the request is refused before any policy is consulted.
+--
+-- `programme_ranks` (0080a) declares `programme_ranks_read ... for select to authenticated using (true)` and
+-- revokes from `anon`, but no migration ever granted select to `authenticated`. Every other module reaches its
+-- tables through `app.*` security-definer routines, so the gap stayed invisible until M21 read the table straight
+-- from the client. Measured on the live site, signed in as an administrator, opening /admin/certificates/new:
+--
+--   403  GET /rest/v1/programme_ranks?select=id,name_ar,programme_level,rank_order
+--        &order=programme_level.asc,rank_order.asc
+--
+-- The visible effect today is masked: the screen stops at "no template yet" and never shows the rank list. With a
+-- template present, the rank selector for issuing a certificate is empty and issuing cannot proceed.
+--
+-- The grant restores what the policy already intended. RLS still decides which rows a caller may see.
+grant select on programme_ranks to authenticated;

@@ -68,7 +68,7 @@ and 97 checks against a tree holding 45 and 396).
 
 | Fact | Value | Where it comes from |
 |---|---|---|
-| Migrations | **138** (`0001` … `0100`, `0104`–`0135`, `0151`–`0157`; 0048, 0072, 0073, `0101`–`0103`, `0119` and `0136`–`0150` free) | `ls supabase/migrations` |
+| Migrations | **139** (`0001` … `0100`, `0104`–`0135`, `0151`–`0158`; 0048, 0072, 0073, `0101`–`0103`, `0119` and `0136`–`0150` free) | `ls supabase/migrations` |
 | Migrations | **104** (`0001` … `0086`, `0090` … `0099`, `0100` … `0103` for M14, `0120`; 0072/0073 reserved for M16, 0087–0089 free) | `ls supabase/migrations` |
 | Database checks | **958 passed, 0 failed** | `node db/scripts/verify-schema.mjs` |
 | Unit tests (Vitest) | **381 passed, 0 failed**, 50 files | `npx vitest run` |
