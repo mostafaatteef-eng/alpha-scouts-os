@@ -1,3 +1,23 @@
+## 2026-12-27 — Executive Dashboard Analytics on current main (PR #7, CI run 52095102912)
+
+**Result: SUCCESS.** This run includes the latest finance migrations 0096–0099 and dashboard migration 0100.
+
+| Gate | Result |
+|---|---|
+| TypeScript, unit tests and production bundle (`npm run verify`) | PASS |
+| Vitest | **395 passed, 0 failed — 51 files** |
+| Database/schema integration harness | **1,003 passed, 0 failed** |
+| Dashboard database assertions | PASS — organisation scope, capacity-scoped registrations, started-meeting denominator with unrecorded rows, privacy-preserving weekly stage/unit aggregates, overdue tasks excluding completed tasks |
+| Application browser E2E | **34 passed** |
+| Responsive layout E2E | **55 passed** across 320px, 390px and 1440px |
+
+Migration 0100 is present in the repository and passed the isolated database harness. It has **not yet been applied to the production Supabase project**. The frontend remains compatible with the existing RPC payload and displays an explicit pending-migration notice until 0100 is applied.
+
+CI: https://github.com/mostafaatteef-eng/alpha-scouts-os/actions/runs/52095102912
+PR: https://github.com/mostafaatteef-eng/alpha-scouts-os/pull/7
+
+---
+
 ## 2026-12-27 — Executive Dashboard Analytics, original feature-branch CI
 
 The original implementation branch passed CI on run 52093740338 before synchronization with the newer `main` branch:
