@@ -1,0 +1,73 @@
+#!/usr/bin/env node
+// Drift gate: a migration file on this commit that production has not recorded.
+//
+// Why this exists: `0124_member_four_part_names.sql` reached `main` and was never applied. The bundle deployed and the
+// form sent `father_name_ar` to a function that did not read it — the two name parts were accepted on screen and
+// dropped by the database, with no error and no trace. Every local check was green, because every local check runs
+// against a database built from these same files.
+//
+// The local gate cannot see production, so this check runs where the connection string exists: the deploy workflow and
+// the migrations workflow, both of which hold `SUPABASE_DB_URL`.
+//
+// Usage:
+//   node db/scripts/check-migrations-applied.mjs            # uses SUPABASE_DB_URL
+//   node db/scripts/check-migrations-applied.mjs --applied versions.txt
+//                                                           # one version per line, when there is no connection
+// Exit: 0 no drift · 1 files pending in production · 2 cannot verify (no connection and no list)
+import { readdirSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import path from 'node:path';
+
+const root = process.env.ASOS_ROOT ?? path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', '..');
+const dir = path.join(root, 'supabase', 'migrations');
+const onDisk = readdirSync(dir)
+  .filter((f) => f.endsWith('.sql'))
+  .map((f) => f.split('_')[0])
+  .sort();
+
+const argFile = process.argv.indexOf('--applied');
+let applied = null;
+
+if (argFile !== -1 && process.argv[argFile + 1]) {
+  applied = readFileSync(process.argv[argFile + 1], 'utf8')
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+} else if (process.env.SUPABASE_DB_URL) {
+  try {
+    const out = execFileSync(
+      'psql',
+      [process.env.SUPABASE_DB_URL, '-At', '-c', 'select version from supabase_migrations.schema_migrations order by version'],
+      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
+    );
+    applied = out.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  } catch (error) {
+    console.error('cannot read the applied migrations from the database:', String(error.stderr ?? error).slice(0, 400));
+    process.exit(2);
+  }
+}
+
+if (applied === null) {
+  console.log('SKIP  no SUPABASE_DB_URL and no --applied list: the applied set cannot be read from here.');
+  console.log('      This check is only meaningful where the production connection exists (deploy and migrations workflows).');
+  process.exit(2);
+}
+
+const appliedSet = new Set(applied);
+const pending = onDisk.filter((v) => !appliedSet.has(v));
+const unknown = applied.filter((v) => !onDisk.includes(v));
+
+console.log(`files on this commit: ${onDisk.length} · recorded in production: ${applied.length}`);
+
+if (unknown.length) {
+  // Not a failure: another branch may have applied something this commit does not carry yet.
+  console.log(`WARN  recorded in production and absent from this commit: ${unknown.join(', ')}`);
+}
+
+if (pending.length) {
+  console.error(`FAIL  on this commit and not applied to production: ${pending.join(', ')}`);
+  console.error('      A deployed bundle that expects these columns or functions reads and writes them as if they exist.');
+  process.exit(1);
+}
+
+console.log('PASS  every migration on this commit is recorded in production');
