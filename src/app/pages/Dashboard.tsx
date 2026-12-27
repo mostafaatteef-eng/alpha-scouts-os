@@ -329,8 +329,8 @@ function Body({ data, arabic, locale }: { data: Data; arabic: boolean; locale: s
             meta={attendanceRate === null ? t('dashboard.attendance.noData') : percent(attendanceRate, locale)} />
           {trendData.length === 0 ? (
             <div className="dsh-empty-state" role="status">
-              <strong>{t('dashboard.attendance.empty')}</strong>
-              <p>{summary.attendance.meetingsCount === 0 ? t('dashboard.attendance.noMeetings') : t('dashboard.attendance.noMatchingRecords')}</p>
+              <strong className="dsh-empty-state__title">{t('dashboard.attendance.empty')}</strong>
+              <p className="dsh-empty-state__detail">{summary.attendance.meetingsCount === 0 ? t('dashboard.attendance.noMeetings') : t('dashboard.attendance.noMatchingRecords')}</p>
             </div>
           ) : (
             <div className="dsh-chart" role="img" aria-label={t('dashboard.attendance.chartLabel')}>
@@ -356,8 +356,8 @@ function Body({ data, arabic, locale }: { data: Data; arabic: boolean; locale: s
           <PanelHead id="dsh-unit-title" title={t('dashboard.units.title')} meta={t('dashboard.units.meta', { count: unitData.length })} />
           {unitData.length === 0 ? (
             <div className="dsh-empty-state" role="status">
-              <strong>{t('dashboard.units.empty')}</strong>
-              <p>{summary.attendance.meetingsCount === 0 ? t('dashboard.attendance.noMeetings') : t('dashboard.attendance.noMatchingRecords')}</p>
+              <strong className="dsh-empty-state__title">{t('dashboard.units.empty')}</strong>
+              <p className="dsh-empty-state__detail">{summary.attendance.meetingsCount === 0 ? t('dashboard.attendance.noMeetings') : t('dashboard.attendance.noMatchingRecords')}</p>
             </div>
           ) : (
             <div className="dsh-chart" role="img" aria-label={t('dashboard.units.chartLabel')}>
@@ -407,8 +407,8 @@ function Body({ data, arabic, locale }: { data: Data; arabic: boolean; locale: s
             meta={t('dashboard.attendanceBreakdown.meta')} />
           {attendanceTotals.eligible === 0 ? (
             <div className="dsh-empty-state" role="status">
-              <strong>{t('dashboard.attendanceBreakdown.empty')}</strong>
-              <p>{summary.attendance.meetingsCount === 0 ? t('dashboard.attendance.noMeetings') : t('dashboard.attendance.noMatchingRecords')}</p>
+              <strong className="dsh-empty-state__title">{t('dashboard.attendanceBreakdown.empty')}</strong>
+              <p className="dsh-empty-state__detail">{summary.attendance.meetingsCount === 0 ? t('dashboard.attendance.noMeetings') : t('dashboard.attendance.noMatchingRecords')}</p>
             </div>
           ) : (
             <div className="dsh-breakdown">
