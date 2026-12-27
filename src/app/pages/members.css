@@ -140,3 +140,5 @@
 @media (max-width: 900px) {
   .mb-unit-filter { flex: 1 1 100%; }
 }
+
+.mb-person__link{color:inherit;text-decoration:none;font-weight:600;text-align:start}.mb-person__link:hover{color:var(--as-primary);text-decoration:underline;text-underline-offset:3px}.mb-person__link:focus-visible{outline:2px solid var(--as-focus);outline-offset:3px;border-radius:3px}
