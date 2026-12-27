@@ -24,7 +24,7 @@ describe('dashboard aggregate contract', () => {
     expect(parseDashboardSummary(empty).success).toBe(true);
   });
   it('accepts the pre-0100 RPC payload while the migration is pending', () => {
-    const { activityTotals, attendance, tasks, ...legacy } = empty;
+    const legacy = Object.fromEntries(Object.entries(empty).filter(([key]) => !['activityTotals', 'attendance', 'tasks'].includes(key)));
     const result = parseDashboardSummary(legacy);
     expect(result.success).toBe(true);
     if (result.success) {
