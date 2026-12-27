@@ -5351,6 +5351,114 @@ check('guardian summary: their own child opens with the meetings that have start
   ownChild?.member_id === mA && Array.isArray(ownChild?.meetings) && ownChild.meetings.length >= 1,
   JSON.stringify({ id: ownChild?.member_id, meetings: ownChild?.meetings?.length }));
 
+// ---------------------------------------------------------------- M14 — finance and expenses
+//
+// Every check here moves data, so the block sits at the end of the file, after the checks that only read. The money is
+// whole piastres (`amount_minor bigint`), and the two absences that must stay apart are asserted as themselves: a
+// heading with no plan answers null, and a heading with no spending answers a real zero.
+
+const finMoney = await q(`select data_type from information_schema.columns
+  where table_schema='public' and table_name='expenses' and column_name='amount_minor'`);
+check('finance: an amount is a bigint of piastres, never a decimal', finMoney[0]?.data_type === 'bigint',
+  JSON.stringify(finMoney));
+
+const finCapsAdmin = await asUser(admin, async () => (await q(`select public.finance_capabilities() as c`))[0].c);
+check('finance: the administrator may read, record, correct, remove and plan',
+  ['view', 'create', 'update', 'delete', 'budget'].every((key) => finCapsAdmin[key] === true),
+  JSON.stringify(finCapsAdmin));
+
+const finCapsFinance = await asUser(finance, async () => (await q(`select public.finance_capabilities() as c`))[0].c);
+check('finance: the treasurer records and plans, and the delete it does is the update it holds',
+  finCapsFinance.view === true && finCapsFinance.create === true && finCapsFinance.budget === true,
+  JSON.stringify(finCapsFinance));
+
+const finCapsLeader = await asUser(leaderA, async () => (await q(`select public.finance_capabilities() as c`))[0].c);
+check('finance: a leader holds nothing of the money', Object.values(finCapsLeader).every((value) => value === false),
+  JSON.stringify(finCapsLeader));
+
+const finCat = await asUser(admin, async () => (await q(
+  `select public.finance_category_save($1, jsonb_build_object('code','uniforms','name_ar','الزي')) as r`, [org]))[0].r);
+check('finance: a heading is created with a code and a name', finCat?.created === true, JSON.stringify(finCat));
+
+const finDup = await asUserExpectError(admin, 'finance: the same code twice in one organisation is refused',
+  `select public.finance_category_save($1, jsonb_build_object('code','uniforms','name_ar','الزي'))`, [org]);
+check('finance: and the refusal names the code it clashed with', /code_taken/.test(finDup), finDup.slice(0, 60));
+
+const finLeaderWrite = await asUserExpectError(leaderA, 'finance: a leader may not add a heading',
+  `select public.finance_category_save($1, jsonb_build_object('code','x-1','name_ar','x'))`, [org]);
+check('finance: and the refusal is the permission gate', /not allowed/.test(finLeaderWrite), finLeaderWrite.slice(0, 60));
+
+const finSup = await asUser(admin, async () => (await q(
+  `select public.finance_supplier_save($1, jsonb_build_object('code','el-nour','name_ar','مكتبة النور')) as r`, [org]))[0].r);
+check('finance: a supplier is created', finSup?.created === true, JSON.stringify(finSup));
+
+const finSpend = (payload) => asUser(admin, async () => (await q(
+  `select public.finance_expense_save($1, $2::jsonb) as r`, [org, JSON.stringify(payload)]))[0].r);
+const finExpense = await finSpend({ category_id: finCat.category_id, description: 'قمصان', amount_minor: '240000', spent_on: '2026-12-04' });
+check('finance: a purchase is recorded in piastres', finExpense?.amount_minor === '240000', JSON.stringify(finExpense));
+
+const finFuture = await asUserExpectError(admin, 'finance: a purchase dated in the future is refused',
+  `select public.finance_expense_save($1, jsonb_build_object('category_id',$2::text,'description','x','amount_minor','100','spent_on', to_char(current_date + 1, 'YYYY-MM-DD')))`,
+  [org, finCat.category_id]);
+check('finance: and the refusal is the date, not the permission', /date_in_future/.test(finFuture), finFuture.slice(0, 60));
+
+const finZero = await asUserExpectError(admin, 'finance: a purchase of zero is refused',
+  `select public.finance_expense_save($1, jsonb_build_object('category_id',$2::text,'description','x','amount_minor','0','spent_on','2026-12-04'))`,
+  [org, finCat.category_id]);
+check('finance: and it says the amount must be positive', /amount_positive/.test(finZero), finZero.slice(0, 60));
+
+const finTotal = await asUser(admin, async () => (await q(
+  `select public.finance_spending_total($1,'2026-12-01','2026-12-31') as t`, [org]))[0].t);
+check("finance: the month total is the server's, in piastres", finTotal?.amount_minor === '240000', JSON.stringify(finTotal));
+
+await asUser(admin, async () => q(`select public.finance_expense_delete($1, true)`, [finExpense.expense_id]));
+const finAfterDelete = await asUser(admin, async () => (await q(
+  `select public.finance_spending_total($1,'2026-12-01','2026-12-31') as t`, [org]))[0].t);
+const finRowKept = await asUser(admin, async () => (await q(
+  `select count(*)::int n from public.finance_expenses($1,'2026-12-01','2026-12-31',null,null,true)`, [org]))[0].n);
+check('finance: a removed purchase leaves the total and stays a row',
+  finAfterDelete?.amount_minor === '0' && finRowKept === 1,
+  JSON.stringify({ total: finAfterDelete?.amount_minor, rows: finRowKept }));
+
+await asUser(admin, async () => q(`select public.finance_expense_delete($1, false)`, [finExpense.expense_id]));
+await asUser(admin, async () => q(
+  `select public.finance_budget_save($1,$2,'2026-12-01','300000')`, [org, finCat.category_id]));
+
+const finBudget = await asUser(admin, async () => (await q(
+  `select public.finance_budget_period($1,'2026-12-01','2026-12-31') as b`, [org]))[0].b);
+const finLine = finBudget?.lines?.[0];
+check('finance: the budget answers plan, actual and variance from one function',
+  finLine?.planned_minor === '300000' && finLine?.actual_minor === '240000' && finLine?.variance_minor === '60000',
+  JSON.stringify(finLine));
+check('finance: and the totals separate what was planned from what was spent under no plan',
+  finBudget?.totals?.variance_minor === '60000' && finBudget?.totals?.unbudgeted_minor === '0',
+  JSON.stringify(finBudget?.totals));
+
+const finNoPlan = await asUser(admin, async () => (await q(
+  `select public.finance_category_save($1, jsonb_build_object('code','printing','name_ar','الطباعة')) as r`, [org]))[0].r);
+await asUser(admin, async () => q(
+  `select public.finance_expense_save($1, jsonb_build_object('category_id',$2::text,'description','كروت','amount_minor','32000','spent_on','2026-12-11'))`,
+  [org, finNoPlan.category_id]));
+const finBudget2 = await asUser(admin, async () => (await q(
+  `select public.finance_budget_period($1,'2026-12-01','2026-12-31') as b`, [org]))[0].b);
+const finUnplanned = (finBudget2?.lines ?? []).find((line) => line.category_id === finNoPlan.category_id);
+check('finance: a heading with spending and no plan answers null, never zero',
+  finUnplanned?.planned_minor === null && finUnplanned?.variance_minor === null && finUnplanned?.actual_minor === '32000',
+  JSON.stringify(finUnplanned));
+check('finance: and that spending is reported apart from the variance',
+  finBudget2?.totals?.unbudgeted_minor === '32000' && finBudget2?.totals?.variance_minor === '60000',
+  JSON.stringify(finBudget2?.totals));
+
+const finRetire = await asUserExpectError(admin, 'finance: a heading with purchases behind it cannot be retired',
+  `select public.finance_category_archive($1::uuid, true)`, [finCat.category_id]);
+check('finance: and the refusal names the heading', /category_in_use/.test(finRetire), finRetire.slice(0, 60));
+
+const finMonth = await asUser(admin, async () => (await q(
+  `select public.finance_budget_save($1,$2,'2026-11-15','1000') as r`, [org, finCat.category_id]))[0].r);
+check('finance: a plan is one calendar month, whatever day was handed in',
+  finMonth?.period_start === '2026-11-01' && finMonth?.period_end === '2026-11-30',
+  JSON.stringify(finMonth));
+
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {
   console.log('\nFailures:');

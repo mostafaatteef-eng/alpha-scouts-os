@@ -11,6 +11,7 @@ import { MembersArea } from './pages/MembersArea';
 import { InventoryArea } from './pages/InventoryArea';
 import { LibraryArea } from './pages/LibraryArea';
 import { FinanceArea } from './pages/FinanceArea';
+import { ExpensesArea } from './pages/ExpensesArea';
 import { ActivitiesArea } from './pages/ActivitiesArea';
 import { PortalGuard } from './PortalGuard';
 
@@ -148,6 +149,16 @@ export const router = createHashRouter([
           { path: 'admin/finance/invoices', lazy: async () => ({ Component: (await import('./pages/FeesInvoices')).FeesInvoices }) },
           { path: 'admin/finance/payment', lazy: async () => ({ Component: (await import('./pages/FeesPayment')).FeesPayment }) },
           { path: 'admin/finance/arrears', lazy: async () => ({ Component: (await import('./pages/FeesArrears')).FeesArrears }) },
+        ],
+      },
+      {
+        // The spending area, beside the fees area and not inside it: one menu entry, three screens — what was spent, the
+        // shops it was paid to, and the month's plan against its spending. The tab bar is a layout route.
+        element: <ExpensesArea />,
+        children: [
+          { path: 'admin/expenses', lazy: async () => ({ Component: (await import('./pages/Expenses')).Expenses }) },
+          { path: 'admin/expenses/suppliers', lazy: async () => ({ Component: (await import('./pages/Suppliers')).Suppliers }) },
+          { path: 'admin/expenses/budget', lazy: async () => ({ Component: (await import('./pages/ExpensesBudget')).ExpensesBudget }) },
         ],
       },
       { path: 'admin/permissions', element: <PortalHome portal="admin" /> },

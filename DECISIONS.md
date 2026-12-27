@@ -660,3 +660,36 @@ additive.
 **Checked:** `tests/unit/attendance-queue.test.ts` (9 tests: capture time kept, same identity on retry, duplicate counts
 as confirmed, no answer keeps the row, a refusal is counted apart) and `tests/unit/register-offline.test.tsx` (the screen
 shows the waiting bar and never the saved sentence).
+### ADR-045 — A budget period is one calendar month (2026-12-27)
+
+**Decision.** `budgets` carries `period_start`/`period_end`, and both the table constraint and `app.finance_budget_save`
+make that period exactly one calendar month: any date handed in is normalised to the first of its month, and a range that
+is not a whole month is refused. A longer view is several months summed, never one figure pro-rated across them.
+
+**Why.** A planned figure is only comparable with the spending of the same span. Pro-rating a year into a month invents
+arithmetic nobody can explain to a treasurer, and the number it produces is a rounding of a decision nobody made.
+
+**Reversal cost.** One constraint and one line of the save function; existing rows already sit on month boundaries.
+
+### ADR-046 — The person recording an expense is the person who spent it (2026-12-27)
+
+**Decision.** `expenses.spent_by` is the signed-in account that records the purchase. There is no picker for "somebody
+else spent this".
+
+**Why.** This system is for leaders, not clerks: the person who spends is the leader doing the work, and the path where one
+person files another's purchase does not exist in the product yet. A picker with nobody behind it would be a control that
+suggests a workflow the permissions do not support.
+
+**Reversal cost.** One optional argument on `app.finance_expense_save` and one field on the form.
+
+### ADR-047 — Spending sits beside fees, not inside it (2026-12-27)
+
+**Decision.** M13's fees area keeps `/admin/finance`; M14's spending area is `/admin/expenses`, with its own menu entry in
+the same `nav.group.money` group and on the same `finance` capability key.
+
+**Why.** The owner's decision, after M13 went live: money coming in from members and money going out to shops are two
+subjects, done by different people (a subscriptions clerk and a treasurer), and one tab bar over both would put them in
+one screen. The direction of the change was chosen to fall on the module that had not shipped: moving a live path risks
+saved links and screens already measured.
+
+**Reversal cost.** Two paths and two menu entries; no schema, no permission and no screen logic changes.
