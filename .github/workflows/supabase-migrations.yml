@@ -1,0 +1,61 @@
+name: Apply Supabase database migrations
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_production:
+        description: "Select yes only after reviewing the dry-run against the intended Supabase project."
+        type: choice
+        required: true
+        default: "no"
+        options:
+          - "no"
+          - "yes"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-production-migrations
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    if: github.event.inputs.confirm_production == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+    steps:
+      - name: Checkout migration files
+        uses: actions/checkout@v4
+
+      - name: Require a direct Supabase database URL
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${SUPABASE_DB_URL:-}" ]]; then
+            echo "::error::Add SUPABASE_DB_URL as a repository Actions secret. Do not paste it into chat or commit it."
+            exit 1
+          fi
+          if [[ ! "$SUPABASE_DB_URL" =~ ^postgres(ql)?:// ]]; then
+            echo "::error::SUPABASE_DB_URL must be a PostgreSQL connection URL."
+            exit 1
+          fi
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Show remote migration history
+        run: supabase migration list --remote="$SUPABASE_DB_URL"
+
+      - name: Preview pending migrations
+        run: supabase db push --remote="$SUPABASE_DB_URL" --dry-run
+
+      - name: Apply reviewed migrations
+        run: supabase db push --remote="$SUPABASE_DB_URL" --yes
+
+      - name: Verify remote migration history
+        run: supabase migration list --remote="$SUPABASE_DB_URL"
