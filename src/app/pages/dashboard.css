@@ -261,3 +261,24 @@
 }
 
 .dsh-pending { margin: 0 0 16px; padding: 12px 14px; border: 1px solid var(--as-hairline); border-radius: 12px; background: var(--as-canvas-2); color: var(--as-ink-2); font-size: 13px; line-height: 1.7; }
+
+
+/* Dashboard clarity: explain genuine empty data, keep Arabic chart labels outside the plot, and expose loading/error state. */
+.dsh-chart--stages { height: 290px; }
+.dsh-empty-state {
+  display: grid;
+  align-content: center;
+  gap: 7px;
+  min-height: 150px;
+  padding: 20px 18px;
+}
+.dsh-empty-state strong { color: var(--as-ink); font-size: 13px; font-weight: 600; }
+.dsh-empty-state p { margin: 0; color: var(--as-ink-3); font-size: 12px; line-height: 1.8; }
+.dsh-error-detail { margin: 8px 0 12px; color: var(--as-ink-2); font-size: 13px; line-height: 1.8; }
+.dsh-refresh:disabled { cursor: wait; opacity: .72; }
+.dsh-refresh:disabled svg { animation: dsh-refresh-spin 1s linear infinite; }
+@keyframes dsh-refresh-spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .dsh-refresh:disabled svg { animation: none; }
+}
