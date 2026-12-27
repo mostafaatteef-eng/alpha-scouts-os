@@ -1182,12 +1182,15 @@ const publicFns = await q(`select p.proname,
 // and the check below proves each one is service-role only rather than forgotten.
 const SERVICE_ONLY = [
   'consume_activation_code', 'record_login_attempt', 'resolve_membership_login',
+  // 0168: the phone sign-in path resolves a phone to the account's synthetic address. It answers "does this phone
+  // exist", so a browser must never be able to call it: the edge function holds the service role.
+  'resolve_phone_login',
   // M23's `register_session`, `mfa_required_for` and `mfa_verify_for` were listed here by its delivery. They come
   // with 0143/0144, which are not applied (ADR M23-6): Supabase Auth owns sessions and the second factor, so those
   // functions do not exist and must not be listed as if they did.
 ];
 const missingExecute = publicFns.filter((f) => !f.ok && !SERVICE_ONLY.includes(f.proname)).map((f) => f.proname);
-check('grants: every public function is executable by the signed-in role, except the documented service-only three',
+check('grants: every public function is executable by the signed-in role, except the documented service-only ones',
   missingExecute.length === 0, JSON.stringify(missingExecute));
 const serviceOnlyOk = await q(`select p.proname,
     has_function_privilege('service_role', p.oid, 'execute') as svc,
