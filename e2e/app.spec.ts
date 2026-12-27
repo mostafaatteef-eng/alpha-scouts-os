@@ -181,7 +181,7 @@ test('the public landing page navigation and calls to action work', async ({ pag
   const signIn = page.locator('.ph-signin');
   await expect(signIn).toBeVisible();
   await signIn.click();
-  await expect(page).toHaveURL(/#\\/login$/);
+  await expect(page).toHaveURL((url) => url.hash === '#/login');
   await expect(page.getByRole('heading', { name: 'تسجيل الدخول' })).toBeVisible();
 });
 
