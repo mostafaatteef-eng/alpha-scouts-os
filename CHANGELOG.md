@@ -13,6 +13,8 @@
   a supply with no appointment.
 - **An item that is not in the store no longer reads as a permission problem.** When the detail call fails, the screen
   says so and offers the way back to the picker instead of leaving the refusal to speak for itself.
+- **`import.doneBody` fixed rather than recorded:** «{{members}} عضو اتسجلوا، و{{guardians}} ولي أمر» became two
+  counters, each in its six forms — «3 أعضاء اتسجلوا، وولي أمر واحد» — and its exception left the i18n guard.
 - **The i18n guard got its second rule:** a quantity placeholder that is not `{{count}}` — `{{hours}}`, `{{pending}}`,
   `{{members}}` — is a counter that never met the plural function, and the test now fails on it. The three values that
   genuinely quote a number are named one by one, and the list only shrinks.

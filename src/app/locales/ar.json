@@ -1574,7 +1574,6 @@
     "writing": "بنكتب…",
     "nothingWritten": "الملف كله أو مفيش: صف واحد مرفوض = صفر كتابة.",
     "doneTitle": "الاستيراد خلص",
-    "doneBody": "{{members}} عضو اتسجلوا، و{{guardians}} ولي أمر.",
     "importId": "معرّف الدفعة: {{id}} — احتفظ بيه لو احتجت ترجع الاستيراد.",
     "anotherFile": "ملف تاني",
     "goToRegistry": "روح للسجل",
@@ -1609,7 +1608,21 @@
       "invalid": "السيرفر رفض الملف. بص على الصفوف المرفوضة.",
       "unknown": "الطلب مارجعش من السيرفر — مش عارفين إذا اتحفظ ولا لأ. المحاولة تانية آمنة.",
       "error": "الاستيراد فشل."
-    }
+    },
+    "doneMembers": "{{count}} عضو اتسجل",
+    "doneMembers_zero": "مفيش أعضاء اتسجلوا",
+    "doneMembers_one": "عضو واحد اتسجل",
+    "doneMembers_two": "عضوان اتسجلا",
+    "doneMembers_few": "{{count}} أعضاء اتسجلوا",
+    "doneMembers_many": "{{count}} عضو اتسجل",
+    "doneMembers_other": "{{count}} عضو اتسجل",
+    "doneGuardians": "، و{{count}} ولي أمر",
+    "doneGuardians_zero": "، ومفيش أولياء أمور جداد",
+    "doneGuardians_one": "، وولي أمر واحد",
+    "doneGuardians_two": "، وولي أمرين",
+    "doneGuardians_few": "، و{{count}} أولياء أمور",
+    "doneGuardians_many": "، و{{count}} ولي أمر",
+    "doneGuardians_other": "، و{{count}} ولي أمر"
   },
   "announcements": {
     "eyebrow": "التواصل الداخلي",

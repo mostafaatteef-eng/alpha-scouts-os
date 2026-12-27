@@ -1529,7 +1529,6 @@
     "writing": "Writing…",
     "nothingWritten": "The whole file or nothing: one refused row means no write.",
     "doneTitle": "The import is done",
-    "doneBody": "{{members}} members recorded, and {{guardians}} guardians.",
     "importId": "Batch id: {{id}} — keep it in case you need to undo the import.",
     "anotherFile": "Another file",
     "goToRegistry": "Go to the registry",
@@ -1561,7 +1560,21 @@
       "invalid": "The server refused the file. Look at the refused rows.",
       "unknown": "The request did not come back — it is unknown whether it was written. Retrying is safe.",
       "error": "The import failed."
-    }
+    },
+    "doneMembers": "{{count}} members recorded",
+    "doneMembers_zero": "No members recorded",
+    "doneMembers_one": "1 member recorded",
+    "doneMembers_two": "2 members recorded",
+    "doneMembers_few": "{{count}} members recorded",
+    "doneMembers_many": "{{count}} members recorded",
+    "doneMembers_other": "{{count}} members recorded",
+    "doneGuardians": ", and {{count}} guardians",
+    "doneGuardians_zero": ", and no new guardians",
+    "doneGuardians_one": ", and 1 guardian",
+    "doneGuardians_two": ", and 2 guardians",
+    "doneGuardians_few": ", and {{count}} guardians",
+    "doneGuardians_many": ", and {{count}} guardians",
+    "doneGuardians_other": ", and {{count}} guardians"
   },
   "announcements": {
     "eyebrow": "Internal communication",

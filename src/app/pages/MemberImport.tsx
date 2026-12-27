@@ -254,7 +254,10 @@ export function MemberImport() {
         <section className="mi-card mi-card--done">
           <h2 className="mi-card__title">{t('import.doneTitle')}</h2>
           <p className="mi-ok">
-            <Check size={14} aria-hidden="true" /> {t('import.doneBody', { members: formatNumber(result.inserted), guardians: formatNumber(result.guardians) })}
+            <Check size={14} aria-hidden="true" />{' '}
+            {/* Two counters, each written in its six Arabic forms: «3 أعضاء اتسجلوا، وولي أمر واحد». */}
+            {t('import.doneMembers', { count: result.inserted })}
+            {t('import.doneGuardians', { count: result.guardians })}
           </p>
           <p className="mi-hint">{t('import.importId', { id: result.importId })}</p>
           <div className="mi-actions">

@@ -92,9 +92,6 @@ const QUOTED_QUANTITY = new Set([
   // «عدد الساعات «{{hours}}» مش رقم» — the value is quoted back to the person, not counted with a noun.
   'service.problem.hours_invalid',
   'service.problem.hours_not_positive',
-  // «{{members}} عضو اتسجلوا، و{{guardians}} ولي أمر» — two counters in one sentence, still waiting for the plural
-  // function. Recorded here so it cannot be copied into a new screen; the fix is its own change.
-  'import.doneBody',
 ]);
 
 describe('quantity placeholders', () => {
