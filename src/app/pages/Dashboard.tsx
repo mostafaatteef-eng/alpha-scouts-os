@@ -217,12 +217,11 @@ function Body({ data, arabic, locale }: { data: Data; arabic: boolean; locale: s
   const fullUnits = units.filter(unit => unit.capacity > 0 && unit.capacityLeft <= 0);
   const nearCapacityActivities = summary.upcoming.filter(activity => activity.capacity !== null &&
     activity.capacity > 0 && activity.registered / activity.capacity >= 0.8);
-  const insights = [
-    ...(summary.tasks.overdue > 0 ? [{ key: 'overdue', tone: 'danger' as const, title: t('dashboard.insights.overdue', { count: summary.tasks.overdue }), detail: t('dashboard.insights.overdueMeta'), to: '/admin' }] : []),
+  const insights: { key: string; tone: 'danger' | 'warning' | 'info'; title: string; detail: string; to?: string }[] = [
     ...(summary.draftTotal > 0 ? [{ key: 'drafts', tone: 'warning' as const, title: t('dashboard.insights.drafts', { count: summary.draftTotal }), detail: t('dashboard.insights.draftsMeta'), to: '/admin/activities' }] : []),
     ...(fullUnits.length > 0 ? [{ key: 'full-units', tone: 'warning' as const, title: t('dashboard.insights.fullUnits', { count: fullUnits.length }), detail: t('dashboard.insights.fullUnitsMeta'), to: '/admin/organization' }] : []),
     ...(nearCapacityActivities.length > 0 ? [{ key: 'capacity', tone: 'info' as const, title: t('dashboard.insights.capacity', { count: nearCapacityActivities.length }), detail: t('dashboard.insights.capacityMeta'), to: '/admin/activities' }] : []),
-    ...(summary.attendance.eligibleCount === 0 ? [{ key: 'attendance', tone: 'info' as const, title: t('dashboard.insights.noAttendance'), detail: t('dashboard.insights.noAttendanceMeta'), to: '/admin' }] : []),
+    ...(summary.attendance.eligibleCount === 0 ? [{ key: 'attendance', tone: 'info' as const, title: t('dashboard.insights.noAttendance'), detail: t('dashboard.insights.noAttendanceMeta'), }] : []),
   ];
 
   const clearFilters = () => { setSelectedStage('all'); setSelectedUnit('all'); setPeriodWeeks(12); };
@@ -288,7 +287,7 @@ function Body({ data, arabic, locale }: { data: Data; arabic: boolean; locale: s
               <article className={`dsh-insight dsh-insight--${item.tone}`} key={item.key}>
                 <span className="dsh-insight__icon"><AlertTriangle size={17} aria-hidden="true" /></span>
                 <div className="dsh-insight__copy"><strong>{item.title}</strong><span>{item.detail}</span></div>
-                <Link to={item.to} className="dsh-link">{t('dashboard.insights.open')} <ArrowLeft size={14} /></Link>
+                {item.to ? <Link to={item.to} className="dsh-link">{t('dashboard.insights.open')} <ArrowLeft size={14} /></Link> : null}
               </article>
             ))}
           </div>
@@ -304,7 +303,7 @@ function Body({ data, arabic, locale }: { data: Data; arabic: boolean; locale: s
                 <BarChart data={stageData} layout="vertical" margin={{ top: 8, right: 14, bottom: 4, left: 8 }}
                   onClick={event => {
                     const payload = (event as { activePayload?: { payload?: { stageId?: string } }[] } | null)?.activePayload?.[0]?.payload;
-                    if (payload?.stageId) setSelectedStage(payload.stageId);
+                    if (payload?.stageId) { setSelectedStage(payload.stageId); setSelectedUnit('all'); }
                   }}>
                   <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="var(--as-hairline)" />
                   <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11 }} />
@@ -396,7 +395,7 @@ function Body({ data, arabic, locale }: { data: Data; arabic: boolean; locale: s
           <p className="dsh-chart-hint">{t('dashboard.programme.note')}</p>
         </section>
         <section className="dsh-card dsh-panel" aria-labelledby="dsh-task-title">
-          <PanelHead id="dsh-task-title" title={t('dashboard.tasks.title')} action={<Link className="dsh-link" to="/admin">{t('dashboard.tasks.open')} <ArrowLeft size={14} /></Link>} />
+          <PanelHead id="dsh-task-title" title={t('dashboard.tasks.title')} />
           <div className="dsh-progress-metrics">
             <Metric value={summary.tasks.open} label={t('dashboard.tasks.openCount')} />
             <Metric value={summary.tasks.overdue} label={t('dashboard.tasks.overdue')} tone={summary.tasks.overdue > 0 ? 'danger' : 'normal'} />
