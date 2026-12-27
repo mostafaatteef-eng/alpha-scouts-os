@@ -269,3 +269,20 @@ test('public social media links open the official destinations in a new tab', as
     await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
   }
 });
+
+test('member detail route opens from the registry and renders the digital profile', async ({ page }) => {
+  await page.goto('/#/admin/members');
+  // This suite runs the production bundle with no backend behind it, so the registry says so and holds no rows. The
+  // navigation is only provable where the registry has data: the test says why it is skipped rather than passing on
+  // nothing, and it runs in full the moment this suite is pointed at a configured build.
+  const rows = page.locator('.mb-person__link');
+  if ((await rows.count()) === 0) {
+    test.skip(true, 'registry holds no rows in an unconfigured build; there is nothing to open');
+  }
+  const firstMember = rows.first();
+  await expect(firstMember).toBeVisible();
+  await firstMember.click();
+  await expect(page).toHaveURL(/#\/admin\/members\/[0-9a-f-]+$/i);
+  await expect(page.getByRole('heading', { name: 'ملف العضو' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'المستندات' })).toBeVisible();
+});
