@@ -31,9 +31,10 @@ export default defineConfig({
     { name: 'desktop-1440', use: { viewport: { width: 1440, height: 900 } } },
   ],
   webServer: {
-    command: 'npx vite --port 4175 --strictPort --bypass-lock',
+    // The first dev-server start on a cold CI runner optimises the dependency graph; 120s was not enough there.
+    command: 'npx vite --host 127.0.0.1 --port 4175 --strictPort --bypass-lock',
     url: 'http://127.0.0.1:4175',
     reuseExistingServer: true,
-    timeout: 120_000,
+    timeout: 300_000,
   },
 });
