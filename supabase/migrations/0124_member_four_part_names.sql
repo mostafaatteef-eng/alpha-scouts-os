@@ -355,7 +355,7 @@ begin
     from (
       select m.id as member_id, m.scout_code,
              concat_ws(' ', m.first_name_ar, m.father_name_ar, m.grandfather_name_ar, m.last_name_ar) as full_name_ar,
-             nullif(btrim(coalesce(m.first_name_en, '') || ' ' || coalesce(m.last_name_en, '')), '') as full_name_en,
+             nullif(concat_ws(' ', nullif(btrim(m.first_name_en), ''), nullif(btrim(m.father_name_en), ''), nullif(btrim(m.grandfather_name_en), ''), nullif(btrim(m.last_name_en), '')), '') as full_name_en,
              m.gender, m.birth_date, m.status,
              m.st_code, m.st_ar, m.st_en, m.unit_id, m.un_code, m.un_ar, m.un_en, m.is_synthetic
         from matched m
@@ -600,7 +600,7 @@ begin
           and lower(coalesce(m.grandfather_name_ar, '')) = lower(v_grandfather_ar)
           and lower(m.last_name_ar) = lower(v_last_ar)
           and m.birth_date = v_birth::date) then
-        v_problems := v_problems || app.import_problem('member_exists', jsonb_build_object('name', v_first_ar || ' ' || v_last_ar));
+        v_problems := v_problems || app.import_problem('member_exists', jsonb_build_object('name', concat_ws(' ', v_first_ar, v_father_ar, v_grandfather_ar, v_last_ar)));
       end if;
     end if;
 
