@@ -169,11 +169,22 @@ export function MemberForm() {
 
       <section className="mf-card" aria-label={t('members.form.who')}>
         <h2 className="mf-card__title">{t('members.form.who')}</h2>
+        <p className="mf-hint">{t('members.form.fullNameHint')}</p>
         <div className="mf-grid">
           <label className="mf-field mf-field--required">
             <span>{t('members.form.firstNameAr')}</span>
             <input className="mf-field__input" required aria-required="true" value={values.first_name_ar} onChange={(e) => set('first_name_ar', e.target.value)} autoComplete="off" />
             {field('first_name_ar')}
+          </label>
+          <label className="mf-field mf-field--required">
+            <span>{t('members.form.fatherNameAr')}</span>
+            <input className="mf-field__input" required aria-required="true" value={values.father_name_ar} onChange={(e) => set('father_name_ar', e.target.value)} autoComplete="off" />
+            {field('father_name_ar')}
+          </label>
+          <label className="mf-field mf-field--required">
+            <span>{t('members.form.grandfatherNameAr')}</span>
+            <input className="mf-field__input" required aria-required="true" value={values.grandfather_name_ar} onChange={(e) => set('grandfather_name_ar', e.target.value)} autoComplete="off" />
+            {field('grandfather_name_ar')}
           </label>
           <label className="mf-field mf-field--required">
             <span>{t('members.form.lastNameAr')}</span>
@@ -183,6 +194,14 @@ export function MemberForm() {
           <label className="mf-field">
             <span>{t('members.form.firstNameEn')}</span>
             <input className="mf-field__input" dir="ltr" value={values.first_name_en} onChange={(e) => set('first_name_en', e.target.value)} autoComplete="off" />
+          </label>
+          <label className="mf-field">
+            <span>{t('members.form.fatherNameEn')}</span>
+            <input className="mf-field__input" dir="ltr" value={values.father_name_en} onChange={(e) => set('father_name_en', e.target.value)} autoComplete="off" />
+          </label>
+          <label className="mf-field">
+            <span>{t('members.form.grandfatherNameEn')}</span>
+            <input className="mf-field__input" dir="ltr" value={values.grandfather_name_en} onChange={(e) => set('grandfather_name_en', e.target.value)} autoComplete="off" />
           </label>
           <label className="mf-field">
             <span>{t('members.form.lastNameEn')}</span>
