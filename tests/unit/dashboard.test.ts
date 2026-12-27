@@ -24,7 +24,11 @@ describe('dashboard aggregate contract', () => {
     expect(parseDashboardSummary(empty).success).toBe(true);
   });
   it('accepts the pre-0100 RPC payload while the migration is pending', () => {
-    const legacy = Object.fromEntries(Object.entries(empty).filter(([key]) => !['activityTotals', 'attendance', 'tasks'].includes(key)));
+    const legacy = {
+      ...Object.fromEntries(Object.entries(empty).filter(([key]) => !['activityTotals', 'attendance', 'tasks'].includes(key))),
+      upcomingTotal: 1,
+      upcoming: [{ activityId: 'a1', titleAr: 'نشاط', titleEn: 'Activity', status: 'open', startsAt: '2026-12-30T10:00:00Z', capacity: 10, registered: 2 }],
+    };
     const result = parseDashboardSummary(legacy);
     expect(result.success).toBe(true);
     if (result.success) {
