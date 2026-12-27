@@ -10,7 +10,6 @@ const empty = {
     ratePercent: null, weekly: [],
   },
   tasks: { open: 0, overdue: 0, totalVisible: 0 },
-  programme: { membersWithRank: 0, approvedBadges: 0, journeySteps: 0 },
 };
 
 const row = {
