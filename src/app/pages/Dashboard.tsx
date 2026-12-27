@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  Activity, AlertTriangle, ArrowLeft, Award, CalendarDays, CheckCircle2, ClipboardList,
-  Download, Filter, Layers3, Printer, RefreshCw, Users,
+  Activity, AlertTriangle, ArrowLeft, CalendarDays, CheckCircle2, ClipboardList,
+  Download, Filter, FileText, Layers3, Printer, RefreshCw, Users,
 } from 'lucide-react';
 import {
   Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer,
@@ -242,8 +242,8 @@ function Body({ data, arabic, locale }: { data: Data; arabic: boolean; locale: s
             : t('dashboard.kpi.registrationsNoCapacity', { registered: formatNumber(summary.activityTotals.registered) })} />
         <Kpi icon={<ClipboardList size={16} />} label={t('dashboard.kpi.openTasks')} value={formatNumber(summary.tasks.open)}
           note={t('dashboard.kpi.overdueNote', { count: summary.tasks.overdue })} />
-        <Kpi icon={<Award size={16} />} label={t('dashboard.kpi.rankProgress')} value={formatNumber(summary.programme.membersWithRank)}
-          note={t('dashboard.kpi.rankProgressNote', { badges: formatNumber(summary.programme.approvedBadges), steps: formatNumber(summary.programme.journeySteps) })} />
+        <Kpi icon={<FileText size={16} />} label={t('dashboard.kpi.drafts')} value={formatNumber(summary.draftTotal)}
+          note={t('dashboard.kpi.draftsNote')} />
       </section>
 
       <section className="dsh-card dsh-filters" aria-label={t('dashboard.filters.title')}>
@@ -390,14 +390,36 @@ function Body({ data, arabic, locale }: { data: Data; arabic: boolean; locale: s
       </div>
 
       <div className="dsh-bottom-grid">
-        <section className="dsh-card dsh-panel" aria-labelledby="dsh-programme-title">
-          <PanelHead id="dsh-programme-title" title={t('dashboard.programme.title')} meta={t('dashboard.programme.meta')} />
-          <div className="dsh-progress-metrics">
-            <Metric value={summary.programme.membersWithRank} label={t('dashboard.programme.membersWithRank')} />
-            <Metric value={summary.programme.approvedBadges} label={t('dashboard.programme.approvedBadges')} />
-            <Metric value={summary.programme.journeySteps} label={t('dashboard.programme.journeySteps')} />
-          </div>
-          <p className="dsh-chart-hint">{t('dashboard.programme.note')}</p>
+        <section className="dsh-card dsh-panel" aria-labelledby="dsh-attendance-breakdown-title">
+          <PanelHead id="dsh-attendance-breakdown-title" title={t('dashboard.attendanceBreakdown.title')}
+            meta={t('dashboard.attendanceBreakdown.meta', { count: attendanceTotals.eligible })} />
+          {attendanceTotals.eligible === 0 ? <p className="dsh-empty">{t('dashboard.attendanceBreakdown.empty')}</p> : (
+            <div className="dsh-breakdown">
+              <div className="dsh-breakdown__track" role="img" aria-label={t('dashboard.attendanceBreakdown.chartLabel')}>
+                <span className="dsh-breakdown__segment dsh-breakdown__segment--present" style={{ width: `${100 * attendanceTotals.present / attendanceTotals.eligible}%` }} />
+                <span className="dsh-breakdown__segment dsh-breakdown__segment--late" style={{ width: `${100 * attendanceTotals.late / attendanceTotals.eligible}%` }} />
+                <span className="dsh-breakdown__segment dsh-breakdown__segment--absent" style={{ width: `${100 * attendanceTotals.absent / attendanceTotals.eligible}%` }} />
+                <span className="dsh-breakdown__segment dsh-breakdown__segment--excused" style={{ width: `${100 * attendanceTotals.excused / attendanceTotals.eligible}%` }} />
+                <span className="dsh-breakdown__segment dsh-breakdown__segment--unrecorded" style={{ width: `${100 * attendanceTotals.unrecorded / attendanceTotals.eligible}%` }} />
+              </div>
+              <div className="dsh-breakdown__legend">
+                {[
+                  ['present', t('dashboard.attendanceBreakdown.present'), attendanceTotals.present],
+                  ['late', t('dashboard.attendanceBreakdown.late'), attendanceTotals.late],
+                  ['absent', t('dashboard.attendanceBreakdown.absent'), attendanceTotals.absent],
+                  ['excused', t('dashboard.attendanceBreakdown.excused'), attendanceTotals.excused],
+                  ['unrecorded', t('dashboard.attendanceBreakdown.unrecorded'), attendanceTotals.unrecorded],
+                ].map(([key, label, value]) => (
+                  <div className="dsh-breakdown__item" key={String(key)}>
+                    <span className={`dsh-breakdown__dot dsh-breakdown__dot--${key}`} />
+                    <span>{label}</span>
+                    <bdi>{formatNumber(Number(value))}</bdi>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+          <p className="dsh-chart-hint">{t('dashboard.attendanceBreakdown.note')}</p>
         </section>
         <section className="dsh-card dsh-panel" aria-labelledby="dsh-task-title">
           <PanelHead id="dsh-task-title" title={t('dashboard.tasks.title')} />
