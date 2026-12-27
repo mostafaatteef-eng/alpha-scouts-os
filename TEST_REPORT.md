@@ -1,3 +1,15 @@
+# Release verification update — 2026-12-27
+
+**Last confirmed production release:** main 0ff356c9, run 52111616200 — SUCCESS. The run passed 441 Vitest tests across 59 files, 1,088 PGlite schema/RLS/business-rule checks, 40 application E2E, 81 responsive-layout E2E and four production smoke tests.
+
+**Current main:** e0c53b8 includes the M14 finance update. Deployment run 52113898901 is in progress; do not treat the prior production smoke as evidence that this newer commit is already live.
+
+**Privileged MFA implementation:** PR #26 is under review. It adds the AAL2 database gate and TOTP enrollment/verification flow. The first CI attempt exposed type and permission-test regressions; those were corrected by normalizing Supabase AAL response types, reading the session after verify, preserving the latest appointment-aware has_permission logic, and restoring test JWT claims after AAL-specific assertions. The rerun is pending.
+
+**Hosted staging:** not run. A separate staging project and its six environment secrets remain an owner-provisioned dependency. No production migration has been applied.
+
+---
+
 # 2026-12-27 — Production smoke and release gate verification (Run 52111616200)
 
 **Verified main HEAD:** `0ff356c9eb5c70746dfece3f8e8c5a860ed2b5c5`. The earlier handoff SHA `8ffefa1665535a885dae1d63f7cc7cef7498914f` is not the current `main` head; GitHub reports the deployment run and current branch at `0ff356c`.
