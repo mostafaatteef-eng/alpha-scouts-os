@@ -17,8 +17,19 @@ import { setActivitiesRepository, type ActivitiesRepository } from '../../core/a
 const makeSummary = (empty: boolean) => ({
   ok: true as const,
   data: empty
-    ? { memberTotal: 0, activeTotal: 0, stages: [], upcomingTotal: 0, upcoming: [], draftTotal: 0 }
+    ? {
+        analyticsAvailable: true,
+        memberTotal: 0, activeTotal: 0, stages: [], upcomingTotal: 0, upcoming: [], draftTotal: 0,
+        activityTotals: { registered: 0, registeredWithCapacity: 0, capacity: 0, capacityActivities: 0 },
+        attendance: {
+          periodWeeks: 12 as const, meetingsCount: 0, membersTracked: 0, eligibleCount: 0, attendedCount: 0,
+          presentCount: 0, lateCount: 0, absentCount: 0, excusedCount: 0, unrecordedCount: 0,
+          ratePercent: null, weekly: [],
+        },
+        tasks: { open: 0, overdue: 0, totalVisible: 0 },
+      }
     : {
+        analyticsAvailable: true,
         memberTotal: 92, activeTotal: 86, draftTotal: 2, upcomingTotal: 3,
         stages: [
           { id: 's1', nameAr: 'الأشبال', nameEn: 'Cubs', count: 34 },
@@ -31,6 +42,22 @@ const makeSummary = (empty: boolean) => ({
           { activityId: 'a2', titleAr: 'معسكر القادة', titleEn: 'Leaders camp', status: 'approved' as const, startsAt: '2027-01-23T09:00:00Z', capacity: 24, registered: 0 },
           { activityId: 'a3', titleAr: 'يوم الخدمة المجتمعية', titleEn: 'Community service day', status: 'open' as const, startsAt: '2027-02-06T08:00:00Z', capacity: 60, registered: 12 },
         ],
+        activityTotals: { registered: 46, registeredWithCapacity: 46, capacity: 124, capacityActivities: 3 },
+        attendance: {
+          periodWeeks: 12 as const, meetingsCount: 8, membersTracked: 64, eligibleCount: 200, attendedCount: 164,
+          presentCount: 150, lateCount: 14, absentCount: 20, excusedCount: 8, unrecordedCount: 8, ratePercent: 82,
+          weekly: [
+            { weekStart: '2026-12-01', stageId: 's1', stageNameAr: 'الأشبال', stageNameEn: 'Cubs', unitId: 'u0', unitNameAr: 'فرقة 1', unitNameEn: 'Unit 1', eligibleCount: 25, attendedCount: 20, presentCount: 18, lateCount: 2, absentCount: 3, excusedCount: 1, unrecordedCount: 1, ratePercent: 80 },
+            { weekStart: '2026-12-01', stageId: 's2', stageNameAr: 'الزهرات', stageNameEn: 'Flowers', unitId: 'u1', unitNameAr: 'فرقة 2', unitNameEn: 'Unit 2', eligibleCount: 25, attendedCount: 20, presentCount: 18, lateCount: 2, absentCount: 3, excusedCount: 1, unrecordedCount: 1, ratePercent: 80 },
+            { weekStart: '2026-12-08', stageId: 's1', stageNameAr: 'الأشبال', stageNameEn: 'Cubs', unitId: 'u0', unitNameAr: 'فرقة 1', unitNameEn: 'Unit 1', eligibleCount: 25, attendedCount: 20, presentCount: 18, lateCount: 2, absentCount: 3, excusedCount: 1, unrecordedCount: 1, ratePercent: 80 },
+            { weekStart: '2026-12-08', stageId: 's2', stageNameAr: 'الزهرات', stageNameEn: 'Flowers', unitId: 'u1', unitNameAr: 'فرقة 2', unitNameEn: 'Unit 2', eligibleCount: 25, attendedCount: 20, presentCount: 18, lateCount: 2, absentCount: 3, excusedCount: 1, unrecordedCount: 1, ratePercent: 80 },
+            { weekStart: '2026-12-15', stageId: 's1', stageNameAr: 'الأشبال', stageNameEn: 'Cubs', unitId: 'u0', unitNameAr: 'فرقة 1', unitNameEn: 'Unit 1', eligibleCount: 25, attendedCount: 21, presentCount: 19, lateCount: 2, absentCount: 2, excusedCount: 1, unrecordedCount: 1, ratePercent: 84 },
+            { weekStart: '2026-12-15', stageId: 's2', stageNameAr: 'الزهرات', stageNameEn: 'Flowers', unitId: 'u1', unitNameAr: 'فرقة 2', unitNameEn: 'Unit 2', eligibleCount: 25, attendedCount: 21, presentCount: 19, lateCount: 2, absentCount: 2, excusedCount: 1, unrecordedCount: 1, ratePercent: 84 },
+            { weekStart: '2026-12-22', stageId: 's1', stageNameAr: 'الأشبال', stageNameEn: 'Cubs', unitId: 'u0', unitNameAr: 'فرقة 1', unitNameEn: 'Unit 1', eligibleCount: 25, attendedCount: 21, presentCount: 20, lateCount: 1, absentCount: 2, excusedCount: 1, unrecordedCount: 1, ratePercent: 84 },
+            { weekStart: '2026-12-22', stageId: 's2', stageNameAr: 'الزهرات', stageNameEn: 'Flowers', unitId: 'u1', unitNameAr: 'فرقة 2', unitNameEn: 'Unit 2', eligibleCount: 25, attendedCount: 21, presentCount: 20, lateCount: 1, absentCount: 2, excusedCount: 1, unrecordedCount: 1, ratePercent: 84 },
+          ],
+        },
+        tasks: { open: 7, overdue: 2, totalVisible: 18 },
       },
 });
 
@@ -49,7 +76,7 @@ const makeOrg = (empty: boolean): OrgRepository => ({
         },
         rows: empty ? [] : Array.from({ length: 12 }, (_, i) => ({
           sectionId: 's1', sectionCode: 's1', sectionNameAr: 'قطاع', sectionNameEn: 'Sector', sectionSynthetic: false,
-          stageId: 'st', stageCode: 'kashafa', stageNameAr: 'الكشافة', stageNameEn: 'Scouts', stageGender: 'male' as const,
+          stageId: ['s1', 's2', 's3', 's4'][i % 4], stageCode: 'kashafa', stageNameAr: 'الكشافة', stageNameEn: 'Scouts', stageGender: 'male' as const,
           unitId: `u${i}`, unitCode: `U-${i}`, unitNameAr: `فرقة ${i}`, unitNameEn: `Unit ${i}`,
           unitGender: 'male' as const, capacity: 40, active: true, synthetic: false, parentUnitId: null,
           activeMembers: 30, subunits: 0, capacityLeft: 10,

@@ -1,5 +1,9 @@
 # IMPLEMENTATION_STATUS.md — ALPHA SCOUTS OS (ASOS)
 
+## Executive dashboard analytics — integration verification (0100)
+
+Dashboard analytics and M13 corrections (0120) are being integrated. The prior dashboard CI run 52095476097 passed 395 unit tests, 1,003 database checks, 34 application E2E and 55 layout checks before the latest M13 integration. Combined CI and production verification remain required. Migration 0100 has not been independently verified on production.
+
 ## Live verification is a condition, not an extra
 
 A green gate is not evidence that a screen works. On 2026-12-27 the unit distribution screen passed 927 database checks
@@ -33,7 +37,7 @@ and 97 checks against a tree holding 45 and 396).
 
 | Fact | Value | Where it comes from |
 |---|---|---|
-| Migrations | **100** (`0001` … `0086`, `0090` … `0099`, `0120`; 0072/0073 reserved for M16, 0087–0089 free) | `ls supabase/migrations` |
+| Migrations | **101** (`0001` … `0086`, `0090` … `0100`, `0120`; 0072/0073 reserved for M16, 0087–0089 free) | `ls supabase/migrations` |
 | Database checks | **958 passed, 0 failed** | `node db/scripts/verify-schema.mjs` |
 | Unit tests (Vitest) | **381 passed, 0 failed**, 50 files | `npx vitest run` |
 | Type check | **0 errors**, application and functions | `tsc -p tsconfig.json --noEmit`, `tsc -p tsconfig.functions.json` |
