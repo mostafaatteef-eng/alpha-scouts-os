@@ -6192,6 +6192,23 @@ check('transport: and the refusal is the permission gate', /not allowed to manag
 const trAudit = await q(`select count(*)::int n from audit_events where event_type like 'transport.%'`);
 check('transport: every write is audited', trAudit[0].n >= 6, `${trAudit[0].n} events`);
 
+// Hosted Supabase installs pgcrypto in the `extensions` schema; the in-process database installs it in `public`.
+// A routine that calls pgp_sym_* without `extensions` on its search_path therefore passes every check here and fails
+// in production at run time (0154 was exactly that). This reads the configured search_path of every routine that calls
+// pgcrypto, extension members excluded.
+const pgpRoutines = await q(`
+  select n.nspname || '.' || p.proname as fn,
+         coalesce(array_to_string(p.proconfig, ','), '') as cfg
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+   where p.prosrc like '%pgp_sym_%'
+     and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')
+     and n.nspname not in ('extensions', 'pg_catalog')`);
+const pgpWithoutExtensions = pgpRoutines.filter((r) => !r.cfg.includes('extensions'));
+check('pgcrypto: every routine that calls it puts the extensions schema on its search_path',
+  pgpWithoutExtensions.length === 0,
+  pgpWithoutExtensions.length ? pgpWithoutExtensions.map((r) => r.fn).join(', ') : `${pgpRoutines.length} routines`);
+
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {
   console.log('\nFailures:');
