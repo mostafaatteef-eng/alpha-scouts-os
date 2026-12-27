@@ -251,7 +251,7 @@ export function Members() {
                         <span className={`mb-arch${member.status === 'active' ? '' : ' is-gold'}`} aria-hidden="true">
                           {member.nameAr.trim().replace(/^[أا]\.\s*/, '').slice(0, 1)}
                         </span>
-                        <span className="mb-person__name">{name(member.nameAr, member.nameEn)}</span>
+                        <Link className="mb-person__name mb-person__link" to={`/admin/members/${member.memberId}`}>{name(member.nameAr, member.nameEn)}</Link>
                         {member.synthetic ? (
                           <span className="as-badge as-badge--warning">{t('members.synthetic')}</span>
                         ) : null}
