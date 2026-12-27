@@ -220,7 +220,7 @@ function Body({ data, arabic, locale }: { data: Data; arabic: boolean; locale: s
     ...(summary.draftTotal > 0 ? [{ key: 'drafts', tone: 'warning' as const, title: t('dashboard.insights.drafts', { count: summary.draftTotal }), detail: t('dashboard.insights.draftsMeta'), to: '/admin/activities' }] : []),
     ...(fullUnits.length > 0 ? [{ key: 'full-units', tone: 'warning' as const, title: t('dashboard.insights.fullUnits', { count: fullUnits.length }), detail: t('dashboard.insights.fullUnitsMeta'), to: '/admin/organization' }] : []),
     ...(nearCapacityActivities.length > 0 ? [{ key: 'capacity', tone: 'info' as const, title: t('dashboard.insights.capacity', { count: nearCapacityActivities.length }), detail: t('dashboard.insights.capacityMeta'), to: '/admin/activities' }] : []),
-    ...(summary.attendance.eligibleCount === 0 ? [{ key: 'attendance', tone: 'info' as const, title: t('dashboard.insights.noAttendance'), detail: t('dashboard.insights.noAttendanceMeta'), }] : []),
+    ...(summary.analyticsAvailable && summary.attendance.eligibleCount === 0 ? [{ key: 'attendance', tone: 'info' as const, title: t('dashboard.insights.noAttendance'), detail: t('dashboard.insights.noAttendanceMeta'), }] : []),
   ];
 
   const clearFilters = () => { setSelectedStage('all'); setSelectedUnit('all'); setPeriodWeeks(12); };
@@ -228,19 +228,20 @@ function Body({ data, arabic, locale }: { data: Data; arabic: boolean; locale: s
 
   return (
     <>
+      {!summary.analyticsAvailable ? <p className="dsh-pending" role="status">{t('dashboard.analyticsPending')}</p> : null}
       <section className="dsh-kpis" aria-label={t('dashboard.kpis')}>
         <Kpi icon={<Users size={16} />} label={t('dashboard.kpi.activeMembers')} value={formatNumber(summary.activeTotal)}
           note={t('dashboard.kpi.registeredNote', { total: formatNumber(summary.memberTotal) })} hero />
         <Kpi icon={<Activity size={16} />} label={t('dashboard.kpi.attendance')} value={percent(attendanceRate, locale)}
-          note={attendanceTotals.eligible > 0 ? t('dashboard.kpi.attendanceNote', { count: attendanceTotals.eligible }) : t('dashboard.kpi.noAttendance')} />
+          note={!summary.analyticsAvailable ? t('dashboard.analyticsPendingShort') : attendanceTotals.eligible > 0 ? t('dashboard.kpi.attendanceNote', { count: attendanceTotals.eligible }) : t('dashboard.kpi.noAttendance')} />
         <Kpi icon={<Layers3 size={16} />} label={t('dashboard.kpi.units')} value={formatNumber(activeUnitCount)}
           note={t('dashboard.kpi.capacityNote', { seats: formatNumber(seatsLeft) })} />
         <Kpi icon={<CalendarDays size={16} />} label={t('dashboard.kpi.upcoming')} value={formatNumber(summary.upcomingTotal)}
-          note={summary.activityTotals.capacityActivities > 0
+          note={!summary.analyticsAvailable ? t('dashboard.analyticsPendingShort') : summary.activityTotals.capacityActivities > 0
             ? t('dashboard.kpi.registrationsNote', { registered: formatNumber(summary.activityTotals.registeredWithCapacity), capacity: formatNumber(summary.activityTotals.capacity) })
             : t('dashboard.kpi.registrationsNoCapacity', { registered: formatNumber(summary.activityTotals.registered) })} />
-        <Kpi icon={<ClipboardList size={16} />} label={t('dashboard.kpi.openTasks')} value={formatNumber(summary.tasks.open)}
-          note={t('dashboard.kpi.overdueNote', { count: summary.tasks.overdue })} />
+        <Kpi icon={<ClipboardList size={16} />} label={t('dashboard.kpi.openTasks')} value={summary.analyticsAvailable ? formatNumber(summary.tasks.open) : '—'}
+          note={summary.analyticsAvailable ? t('dashboard.kpi.overdueNote', { count: summary.tasks.overdue }) : t('dashboard.analyticsPendingShort')} />
         <Kpi icon={<FileText size={16} />} label={t('dashboard.kpi.drafts')} value={formatNumber(summary.draftTotal)}
           note={t('dashboard.kpi.draftsNote')} />
       </section>
