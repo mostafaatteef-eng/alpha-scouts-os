@@ -38,6 +38,18 @@ describe('localisation', () => {
     expect(enKeys).toEqual(arKeys);
   });
 
+  it('no key exists in one locale and not the other, in either direction', () => {
+    // The base-key test above forgives a plural form the other language does not use. That forgiveness hid 48 keys:
+    // sixteen Arabic counters carried `_two`, `_few` and `_many` while English carried neither, so a screen that
+    // asked for `centre.meetingCount_few` in English printed the key itself. A leaf that exists in one file and not
+    // the other is now a failure, and the message names it.
+    const arLeaves = keyPaths(ar).sort();
+    const enLeaves = keyPaths(en).sort();
+    const onlyAr = arLeaves.filter((key) => !enLeaves.includes(key));
+    const onlyEn = enLeaves.filter((key) => !arLeaves.includes(key));
+    expect({ onlyAr, onlyEn }).toEqual({ onlyAr: [], onlyEn: [] });
+  });
+
   it('every plural form belongs to a base key that exists in both locales', () => {
     for (const [locale, tree] of [['ar', ar], ['en', en]] as const) {
       const keys = keyPaths(tree);

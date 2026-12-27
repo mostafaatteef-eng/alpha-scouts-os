@@ -20,37 +20,12 @@ function leaves(node: unknown, path = ''): [string, unknown][] {
 }
 
 /**
- * Counters that still write one sentence for six forms. The list only shrinks: a new counter that does this fails, and
- * an entry that is fixed must leave the list. It reaches zero when every counter in the product speaks Arabic.
+ * Counters that still write one sentence for six forms. The list reached zero on 2026-12-27: every counter in the
+ * product now carries its six CLDR forms in `ar.json` and its own forms in `en.json`. It stays as an empty list so
+ * that the mechanism is still here, and it may only shrink: a new counter written as one sentence fails this test,
+ * and an entry added here to silence it is a counter that speaks broken Arabic.
  */
-const KNOWN = [
-  'org.positions.pending',
-  'activities.subtitleWithCount',
-  'activities.calendar.more',
-  'dashboard.stages.meta',
-  'dashboard.todo.applications',
-  'dashboard.todo.drafts',
-  'config.history.count',
-  'roles.impact.moreHolders',
-  'roles.matrix.selected',
-  'roles.confirm.body',
-  'roles.count',
-  'fields.fieldCount',
-  'fields.versionCount',
-  'workflow.edgeCount',
-  'workflow.versionCount',
-  'centre.meetingCount',
-  'centre.register.memberCount',
-  'centre.register.recordedCount',
-  'centre.register.pendingCount',
-  'centre.register.writtenCount',
-  'centre.register.correctedCount',
-  'centre.register.dirtyCount',
-  'import.rowCount',
-  'import.validCount',
-  'import.invalidCount',
-  'import.batchRows',
-];
+const KNOWN: string[] = [];
 
 describe('counters', () => {
   const counters = (locale: Record<string, unknown>) =>
