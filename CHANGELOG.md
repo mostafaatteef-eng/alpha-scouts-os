@@ -1,3 +1,12 @@
+## 2026-12-27 — isolated Supabase staging integration gate (PR #18)
+
+- Added a manually triggered GitHub Actions workflow bound to the `supabase-staging` environment. It refuses the known production project ref and verifies that the database URL identifies the configured staging project.
+- Added `db/scripts/verify-supabase-staging.mjs`: six temporary Auth identities (administrator, two unit leaders, member, guardian and finance), two synthetic members in separate development-only units, real Auth sign-in, RLS visibility checks, finance least-privilege, membership-number Edge Function sign-in and generic credential-failure checks.
+- Generated member, guardian and Auth records are tracked for cleanup in a `finally` block. No real member data is used and no production migration or Edge Function deployment is part of this workflow.
+- Added `docs/STAGING-TESTS.md` with the one-time staging project and GitHub environment secret setup.
+- CI passed: 59 Vitest files, 1,088 database/RLS checks, 40 application E2E, 81 layout E2E and staging script syntax. Main Pages deployment run 52109885996 succeeded; all four desktop/mobile production smoke tests passed.
+- **Not yet executed:** hosted staging role-matrix checks require a separate Supabase staging project and its GitHub environment secrets. This is not inferred from the green isolated test suite.
+
 # CHANGELOG.md — ALPHA SCOUTS OS (ASOS)
 
 ## 2026-12-27 — member digital profile and external document links (0121–0123, CI + Pages deployed; Supabase activation pending)
