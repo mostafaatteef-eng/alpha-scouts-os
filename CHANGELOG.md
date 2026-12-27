@@ -1,3 +1,5 @@
+# CHANGELOG.md — ALPHA SCOUTS OS (ASOS)
+
 ## 2026-12-27 — executive dashboard analytics (0100, in review)
 
 - Extended the existing `public.dashboard_summary(uuid)` contract with privacy-preserving attendance aggregates for the latest 12 Cairo weeks, grouped by stage and unit; upcoming registration/capacity totals; and task counts visible to the current account.
@@ -8,8 +10,6 @@
 - Added backward compatibility: until migration 0100 is applied, the existing RPC payload remains readable and the dashboard explicitly labels the new analytics as pending rather than reporting false zeroes.
 - Limitations: no historical membership-growth chart without membership event history; browser print-to-PDF rather than a native PDF pipeline; no XLSX generation or saved views.
 - Status: synchronized with current `main`; CI passed on run 52095102912 (395 unit tests, 1,003 database checks, 34 app E2E and 55 responsive-layout E2E). Production migration 0100 and live verification remain release gates.
-
-# CHANGELOG.md — ALPHA SCOUTS OS (ASOS)
 
 ## 2026-12-27 — members can be distributed into their units (0094)
 

@@ -27,6 +27,18 @@ const STATE_KEY: Record<InvoiceState, string> = {
   void: 'fees.invoices.state.void',
 };
 
+/**
+ * The label a state gets on this screen.
+ *
+ * `paid` means "nothing left to ask for", and that can happen without money arriving — a credit note can settle an
+ * invoice. Calling that "paid" would tell the officer cash came in when it did not, so it reads «مسددة بإشعار». The
+ * database keeps one state (`paid`); the difference is a sentence, not a fourth state.
+ */
+const stateKey = (state: InvoiceState, paidMinor: number, creditsMinor: number): string =>
+  state === 'paid' && paidMinor === 0 && creditsMinor > 0
+    ? 'fees.invoices.state.settledByCredit'
+    : STATE_KEY[state];
+
 const STATE_CLASS: Record<InvoiceState, string> = {
   issued: 'fz-badge fz-badge--issued',
   partly_paid: 'fz-badge fz-badge--partly',
@@ -122,6 +134,12 @@ export function FeesInvoices() {
     );
   }
 
+  // A detail invoice is settled by a credit note when nothing was paid and something was credited.
+  const settledByCredit = detail.kind === 'ready'
+    && detail.data.invoice.state === 'paid'
+    && detail.data.payments.every((payment) => payment.reversed)
+    && detail.data.credits.length > 0;
+
   return (
     <div className="fz-page">
       <header>
@@ -186,10 +204,10 @@ export function FeesInvoices() {
                       <span className="fz-code" dir="ltr">{row.code}</span>
                     </button>
                   </th>
-                  <td className="fz-num" dir="ltr">{row.number}</td>
-                  <td className="fz-num" dir="ltr">{formatMoneyMinor(row.totalMinor)}</td>
-                  <td className={row.balanceMinor > 0 ? 'fz-num fz-num--due' : 'fz-num'} dir="ltr">{formatMoneyMinor(row.balanceMinor)}</td>
-                  <td><span className={STATE_CLASS[row.state]}>{t(STATE_KEY[row.state])}</span></td>
+                  <td className="fz-num" data-label={t('fees.invoices.number')} dir="ltr">{row.number}</td>
+                  <td className="fz-num" data-label={t('fees.invoices.total')} dir="ltr">{formatMoneyMinor(row.totalMinor)}</td>
+                  <td className={row.balanceMinor > 0 ? 'fz-num fz-num--due' : 'fz-num'} data-label={t('fees.invoices.balance')} dir="ltr">{formatMoneyMinor(row.balanceMinor)}</td>
+                  <td data-label={t('fees.invoices.stateLabel')}><span className={STATE_CLASS[row.state]}>{t(stateKey(row.state, row.paidMinor, row.creditsMinor))}</span></td>
                 </tr>
               ))}
             </tbody>
@@ -203,7 +221,9 @@ export function FeesInvoices() {
         <section className="fz-card" aria-label={t('fees.invoices.detail')}>
           <div className="fz-card__head">
             <h2 className="fz-card__title">{detail.data.invoice.number}</h2>
-            <span className={STATE_CLASS[detail.data.invoice.state]}>{t(STATE_KEY[detail.data.invoice.state])}</span>
+            <span className={STATE_CLASS[detail.data.invoice.state]}>
+              {settledByCredit ? t('fees.invoices.state.settledByCredit') : t(STATE_KEY[detail.data.invoice.state])}
+            </span>
             <span className="fz-code" dir="ltr">{detail.data.invoice.code} · {detail.data.invoice.name}</span>
           </div>
 

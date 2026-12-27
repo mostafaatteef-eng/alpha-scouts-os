@@ -198,7 +198,20 @@ export function PublicHome() {
 
       <footer className="ph-foot">
         <img src={`${import.meta.env.BASE_URL}branding/logo-horizontal-teal.png`} alt="" aria-hidden="true" />
-        <p>{t('public.footer')}</p>
+        <div className="ph-footer-info">
+          <p>{t('public.footer')}</p>
+          <nav aria-label={arabic ? 'منصات التواصل الاجتماعي' : 'Social media'} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px', marginTop: '12px' }}>
+            {[
+              { name: 'Facebook', url: 'https://www.facebook.com/share/1E1qNKmiRJ/?mibextid=wwXIfr', path: 'M14 8h3V4h-3c-3 0-5 2-5 5v3H6v4h3v8h4v-8h3l1-4h-4V9c0-.7.3-1 1-1z' },
+              { name: 'Instagram', url: 'https://www.instagram.com/scouts_alpha/', path: 'M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5zm0 2a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3zm5 3a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6zm5.5-3a1 1 0 1 1 0 2 1 1 0 0 1 0-2z' },
+              { name: 'LinkedIn', url: 'https://www.linkedin.com/company/alpha-scout-groups/', path: 'M4 3a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM2 9h4v13H2zm7 0h4v2c1-1.5 2.5-2.3 4-2.3 3.5 0 5 2 5 6V22h-4v-7c0-2-.6-3-2.3-3S13 13 13 15v7H9z' },
+            ].map((social) => (
+              <a key={social.name} className="ph-social" href={social.url} target="_blank" rel="noopener noreferrer" aria-label={social.name} title={social.name} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '44px', height: '44px', border: '1px solid var(--ph-line)', borderRadius: '50%', background: 'var(--ph-white)', color: 'var(--ph-teal)' }}>
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={social.path} /></svg>
+              </a>
+            ))}
+          </nav>
+        </div>
         <Link to={signedIn ? '/admin' : '/login'}>
           {signedIn ? t('public.enterSystem') : t('public.signIn')}
           <Forward size={15} aria-hidden="true" />

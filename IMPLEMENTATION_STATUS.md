@@ -1,10 +1,8 @@
-## Executive dashboard analytics — in progress (migration 0100)
-
-The dashboard UI and migration 0100 are authored on `feat/executive-dashboard-analytics-main-sync`, based on the latest `main`. The feature branch now preserves the newer finance migrations 0096–0099. Until migration 0100 is applied, the dashboard accepts the legacy RPC response and explicitly labels attendance/task/registration analytics as pending. Restricted rank/badge/journey tables remain excluded rather than receiving broader grants.
-
-This module is **not complete** until the synchronized branch CI passes, migration 0100 is applied to the target Supabase database, and the deployed dashboard is opened and verified live at 320, 390 and 1440 pixels.
-
 # IMPLEMENTATION_STATUS.md — ALPHA SCOUTS OS (ASOS)
+
+## Executive dashboard analytics — integration verification (0100)
+
+Dashboard analytics and M13 corrections (0120) are being integrated. The prior dashboard CI run 52095476097 passed 395 unit tests, 1,003 database checks, 34 application E2E and 55 layout checks before the latest M13 integration. Combined CI and production verification remain required. Migration 0100 has not been independently verified on production.
 
 ## Live verification is a condition, not an extra
 
@@ -39,9 +37,9 @@ and 97 checks against a tree holding 45 and 396).
 
 | Fact | Value | Where it comes from |
 |---|---|---|
-| Migrations | **100** (`0001` … `0086`, then `0090` … `0100`; 0072/0073 reserved for M16, 0087–0089 free) | `ls supabase/migrations` |
-| Database checks | **1,003 passed, 0 failed** | `node db/scripts/verify-schema.mjs` |
-| Unit tests (Vitest) | **395 passed, 0 failed**, 51 files | `npx vitest run` |
+| Migrations | **101** (`0001` … `0086`, `0090` … `0100`, `0120`; 0072/0073 reserved for M16, 0087–0089 free) | `ls supabase/migrations` |
+| Database checks | **958 passed, 0 failed** | `node db/scripts/verify-schema.mjs` |
+| Unit tests (Vitest) | **381 passed, 0 failed**, 50 files | `npx vitest run` |
 | Type check | **0 errors**, application and functions | `tsc -p tsconfig.json --noEmit`, `tsc -p tsconfig.functions.json` |
 | Production build | clean; bundle credential guard clean | `npm run verify` |
 | Screens that exist | **26** (below), 74 `path:` entries | `grep -c "path: '" src/app/routes.tsx` |

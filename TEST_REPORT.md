@@ -1,3 +1,5 @@
+# TEST_REPORT.md — ALPHA SCOUTS OS (ASOS)
+
 ## 2026-12-27 — Executive Dashboard Analytics on current main (PR #7, CI run 52095102912)
 
 **Result: SUCCESS.** This run includes the latest finance migrations 0096–0099 and dashboard migration 0100.
@@ -31,7 +33,19 @@ The original implementation branch passed CI on run 52093740338 before synchroni
 
 This run was against the earlier 95-migration branch and is **not** evidence for the synchronized branch. A new full CI run is required after porting the dashboard onto current `main`, which contains migrations 0096–0099.
 
-# TEST_REPORT.md — ALPHA SCOUTS OS (ASOS)
+
+## 2026-12-27 — M13 corrections (0120), branch `m13-display` cut from `a25626a`
+
+| Command | Result |
+|---|---|
+| `node db/scripts/verify-schema.mjs` | **1001 passed, 0 failed** — 998 before 0120, three added: the migration applies, a promotion does not move last term's arrears to the new stage, and a plan with subscribers cannot be moved to another year |
+| `npx tsc -p tsconfig.json --noEmit` | clean |
+| `npx vitest run` (two halves) | **390 passed, 0 failed**, 51 files |
+| `npm run build` + `check-bundle` | clean, 125 files, no development preview |
+| `node scripts/check-whitespace.mjs` | clean |
+| `python3 scripts/check-docs.py` | 68 passed, 0 failed |
+| Playwright (bundle and layout, 320/390/1440) | 30 passed; 55 passed, 5 skipped |
+| The invoices screen at 390, over the harness | the credit-settled invoice reads «مسددة بإشعار»; the two paid ones still read «مسددة» |
 
 ## 2026-12-27 — M02 unit distribution (0094), run on the branch `m02-unit-distribution`
 

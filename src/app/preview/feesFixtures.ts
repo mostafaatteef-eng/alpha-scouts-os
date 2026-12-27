@@ -34,6 +34,8 @@ export const FEES_INVOICES: FeesInvoiceRow[] = [
   { id: 'i2', serial: 2, number: '2026/2027-0002', memberId: 'm2', code: 'AS-0002', name: 'مريم سيد', kind: 'subscription', totalMinor: 100000, creditsMinor: 0, paidMinor: 40000, balanceMinor: 60000, state: 'partly_paid', issuedOn: '2026-09-05', dueOn: '2026-10-15' },
   { id: 'i3', serial: 3, number: '2026/2027-0003', memberId: 'm3', code: 'AS-0003', name: 'عمر خالد', kind: 'subscription', totalMinor: 150000, creditsMinor: 0, paidMinor: 0, balanceMinor: 150000, state: 'issued', issuedOn: '2026-09-05', dueOn: '2026-10-15' },
   { id: 'i4', serial: 4, number: '2026/2027-0004', memberId: 'm5', code: 'AS-0005', name: 'زياد فتحي', kind: 'subscription', totalMinor: 150000, creditsMinor: 20000, paidMinor: 130000, balanceMinor: 0, state: 'paid', issuedOn: '2026-09-05', dueOn: '2026-10-15' },
+  // Paid by a credit note, not by money: the screen must say so rather than call it paid.
+  { id: 'i5', serial: 5, number: '2026/2027-0005', memberId: 'm4', code: 'AS-0004', name: 'سلمى منصور', kind: 'subscription', totalMinor: 120000, creditsMinor: 120000, paidMinor: 0, balanceMinor: 0, state: 'paid', issuedOn: '2026-09-05', dueOn: '2026-10-15' },
 ];
 
 export const FEES_DETAIL: Record<string, FeesInvoiceDetail> = {

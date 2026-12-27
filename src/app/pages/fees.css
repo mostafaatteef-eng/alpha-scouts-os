@@ -68,10 +68,17 @@
 @media (max-width: 700px) {
   .fz-title { font-size: 24px; line-height: 30px; }
   .fz-field { min-width: 0; flex: 1 1 140px; }
-  .fz-table { table-layout: fixed; width: 100%; }
-  .fz-table th, .fz-table td { padding: 6px 5px; }
-  .fz-table thead th { font-size: 10px; line-height: 13px; }
-  .fz-table th:first-child { width: 44%; }
-  .fz-num { font-size: 12px; }
   .fz-figure__value { font-size: 18px; }
+
+  /* A money table on a phone is a card, not a squeezed table. Four columns of "EGP 1,200.00" cannot shrink and cannot
+     wrap, and a fixed layout drew one amount over the column beside it — measured on the preview at 320, where the
+     page still did not scroll sideways, so a width check alone said the screen was fine. Each cell now carries its own
+     label (drawn from `data-label`) and the row stacks. */
+  .fz-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .fz-table, .fz-table tbody, .fz-table tr, .fz-table th, .fz-table td { display: block; width: auto; }
+  .fz-table tr { padding-block: 8px; border-block-end: 1px solid var(--as-hairline); }
+  .fz-table th, .fz-table td { border: 0; padding: 2px 0; }
+  .fz-table td { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .fz-table td::before { content: attr(data-label); font-size: 11px; font-weight: 600; color: var(--as-ink-3); }
+  .fz-table td:empty { display: none; }
 }

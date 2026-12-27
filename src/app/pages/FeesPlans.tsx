@@ -260,9 +260,9 @@ export function FeesPlans() {
                           <span className="fz-code" dir="ltr">{plan.code}{plan.isActive ? '' : ` — ${t('fees.plans.inactive')}`}</span>
                         </button>
                       </th>
-                      <td className="fz-num" dir="ltr">{formatMoneyMinor(plan.amountMinor)}</td>
-                      <td className="fz-num" dir="ltr">{formatNumber(plan.subscribers)}</td>
-                      <td className="fz-num fz-num--paid" dir="ltr">{formatMoneyMinor(plan.collectedMinor)}</td>
+                      <td className="fz-num" data-label={t('fees.plans.fee')} dir="ltr">{formatMoneyMinor(plan.amountMinor)}</td>
+                      <td className="fz-num" data-label={t('fees.plans.subscribers')} dir="ltr">{formatNumber(plan.subscribers)}</td>
+                      <td className="fz-num fz-num--paid" data-label={t('fees.plans.collected')} dir="ltr">{formatMoneyMinor(plan.collectedMinor)}</td>
                     </tr>
                   ))}
                 </tbody>
