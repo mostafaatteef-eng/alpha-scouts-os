@@ -206,6 +206,17 @@ check('RLS: leader of unit A sees only unit A', eq(leaderASees, ['S-001']), JSON
 const leaderATargetsB = await asUser(leaderA, async () => (await q(`select count(*)::int n from members where id=$1`, [mB]))[0].n);
 check('RLS: leader of unit A cannot read unit B member by id', leaderATargetsB === 0, `saw ${leaderATargetsB}`);
 
+const leaderAFunctionTargetB = await asUser(leaderA, async () => {
+  try { await q(`select app.member_for_edit($1)`, [mB]); return 'allowed'; }
+  catch { return 'denied'; }
+});
+check('RPC: SECURITY DEFINER member_for_edit refuses a member outside the leader scope', leaderAFunctionTargetB === 'denied', leaderAFunctionTargetB);
+const leaderAFunctionTargetA = await asUser(leaderA, async () => {
+  try { return (await q(`select app.member_for_edit($1) as body`, [mA]))[0]?.body?.scout_code ?? null; }
+  catch { return null; }
+});
+check('RPC: member_for_edit still returns a member inside the leader scope', leaderAFunctionTargetA === 'S-001', String(leaderAFunctionTargetA));
+
 await asUser(leaderA, async () => {
   try { await q(`update members set notes='x' where id=$1`, [mB]); } catch { /* denied is expected */ }
 });
