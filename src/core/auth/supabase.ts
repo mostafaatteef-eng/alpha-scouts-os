@@ -6,6 +6,8 @@ import type {
   AuthResult,
   AuthSession,
   MembershipSignInInput,
+  MfaEnrollment,
+  MfaStatus,
 } from './provider';
 
 /**
@@ -78,6 +80,70 @@ export class SupabaseAuthProvider implements AuthProvider {
         verified: true,
       },
     };
+  }
+
+  async requiresMfa(): Promise<boolean> {
+    const { data, error } = await this.client.rpc('mfa_required');
+    if (error) throw error;
+    return data === true;
+  }
+
+  async getMfaStatus(): Promise<MfaStatus> {
+    const [assurance, factors] = await Promise.all([
+      this.client.auth.mfa.getAuthenticatorAssuranceLevel(),
+      this.client.auth.mfa.listFactors(),
+    ]);
+    if (assurance.error) throw assurance.error;
+    if (factors.error) throw factors.error;
+    return {
+      currentLevel: assurance.data.currentLevel ?? null,
+      nextLevel: assurance.data.nextLevel ?? null,
+      factors: factors.data.all
+        .filter((factor) => factor.factor_type === 'totp')
+        .map((factor) => ({
+          id: factor.id,
+          status: factor.status === 'verified' ? 'verified' : 'unverified',
+          friendlyName: factor.friendly_name ?? null,
+        })),
+    };
+  }
+
+  async enrollMfa(): Promise<MfaEnrollment> {
+    const { data, error } = await this.client.auth.mfa.enroll({
+      factorType: 'totp',
+      friendlyName: 'Alpha Scouts authenticator',
+    });
+    if (error) throw error;
+    if (!data.totp?.qr_code || !data.totp.secret || !data.totp.uri) {
+      throw new Error('Supabase did not return a complete TOTP enrollment payload');
+    }
+    return { id: data.id, qrCode: data.totp.qr_code, secret: data.totp.secret, uri: data.totp.uri };
+  }
+
+  async challengeMfa(factorId: string): Promise<string> {
+    const { data, error } = await this.client.auth.mfa.challenge({ factorId });
+    if (error) throw error;
+    return data.id;
+  }
+
+  async verifyMfa(factorId: string, challengeId: string, code: string): Promise<AuthResult> {
+    const { data, error } = await this.client.auth.mfa.verify({ factorId, challengeId, code });
+    if (error || !data.session) {
+      return { ok: false, reason: 'provider_error', messageKey: 'mfa.errors.invalidCode' };
+    }
+    return {
+      ok: true,
+      session: {
+        userId: data.session.user.id,
+        expiresAt: new Date((data.session.expires_at ?? 0) * 1000).toISOString(),
+        verified: true,
+      },
+    };
+  }
+
+  async removeMfaFactor(factorId: string): Promise<void> {
+    const { error } = await this.client.auth.mfa.unenroll({ factorId });
+    if (error) throw error;
   }
 
   async signOut(): Promise<void> {
