@@ -5216,6 +5216,141 @@ check('library: row level security hides the shelf from an account without the a
 const libAudit = (await q(`select count(*)::int n from audit_events where event_type like 'library.%'`))[0]?.n ?? -1;
 check('library: every write left an audit row', libAudit >= 4, `${libAudit} rows`);
 
+// ---------------------------------------------------------------- 0130: a register taken with no signal
+
+// The register keeps the time it was taken, and a batch that arrives twice is written once. Both are checked here
+// because both fail quietly: a row dated at arrival looks correct and is wrong, and a retry that writes again reports
+// every row as a correction made by the person who took the register.
+
+const offMeeting = await asUser(admin, async () =>
+  (await q(`select public.create_meeting($1::uuid, $2::jsonb) as id`,
+    [attUnit, JSON.stringify({ title_ar: 'اجتماع المخيم', starts_at: '2026-12-02T08:00:00Z' })])).at(0).id);
+const offMember = (await q(`select id from members where unit_id = $1 and status = 'active' order by scout_code limit 1`, [attUnit]))[0].id;
+const offCaptured = '2026-12-02T10:15:00Z';
+
+const offFirst = await asUser(admin, async () =>
+  (await q(`select public.record_attendance_batch($1::uuid, $2, $3::timestamptz, $4::jsonb) as r`,
+    [offMeeting, 'batch-check-1', offCaptured, JSON.stringify([{ member_id: offMember, state: 'present' }])])).at(0).r);
+check('offline: a batch is applied once and says so',
+  offFirst?.outcome === 'applied' && offFirst?.written === 1, JSON.stringify(offFirst));
+
+const offRow = (await q(`select recorded_at, corrected_by from attendance where meeting_id = $1 and member_id = $2`,
+  [offMeeting, offMember]))[0];
+check('offline: the row carries the time the register was taken, not the time it arrived',
+  offRow?.recorded_at?.toISOString?.() === new Date(offCaptured).toISOString() && offRow?.corrected_by === null,
+  JSON.stringify(offRow));
+
+const offSecond = await asUser(admin, async () =>
+  (await q(`select public.record_attendance_batch($1::uuid, $2, $3::timestamptz, $4::jsonb) as r`,
+    [offMeeting, 'batch-check-1', offCaptured, JSON.stringify([{ member_id: offMember, state: 'absent' }])])).at(0).r);
+const offRowAfter = (await q(`select state::text as state, corrected_by from attendance where meeting_id = $1 and member_id = $2`,
+  [offMeeting, offMember]))[0];
+check('offline: the same batch again writes nothing and answers with the first answer',
+  offSecond?.outcome === 'duplicate' && offSecond?.written === 1 && offRowAfter?.state === 'present' && offRowAfter?.corrected_by === null,
+  JSON.stringify({ offSecond, offRowAfter }));
+const offBatchRows = (await q(`select count(*)::int n from attendance_batches where client_batch_id = 'batch-check-1'`))[0].n;
+check('offline: one batch row per identifier', offBatchRows === 1, `${offBatchRows} rows`);
+
+// A duplicate is still a fact worth keeping: two devices that both took this register is what an auditor reads.
+const offDuplicateAudit = (await q(`select count(*)::int n from audit_events where event_type = 'attendance.offline_duplicate'`))[0].n;
+check('offline: the duplicate is recorded in the audit log', offDuplicateAudit >= 1, `${offDuplicateAudit} rows`);
+
+let offFuture = 'accepted';
+try {
+  await asUser(admin, async () => {
+    await q(`select public.record_attendance_batch($1::uuid, $2, $3::timestamptz, $4::jsonb)`,
+      [offMeeting, 'batch-check-2', '2099-01-01T00:00:00Z', JSON.stringify([{ member_id: offMember, state: 'present' }])]);
+  });
+} catch (e) { offFuture = e.code; }
+check('offline: a register dated in the future is refused (22023)', offFuture === '22023', String(offFuture));
+
+let offBeforeStart = 'accepted';
+try {
+  await asUser(admin, async () => {
+    await q(`select public.record_attendance_batch($1::uuid, $2, $3::timestamptz, $4::jsonb)`,
+      [offMeeting, 'batch-check-3', '2026-12-02T07:00:00Z', JSON.stringify([{ member_id: offMember, state: 'present' }])]);
+  });
+} catch (e) { offBeforeStart = e.code; }
+check('offline: a register dated before its meeting started is refused (22023)', offBeforeStart === '22023', String(offBeforeStart));
+
+let offOutsider = 'accepted';
+try {
+  await asUser(leaderB, async () => {
+    await q(`select public.record_attendance_batch($1::uuid, $2, $3::timestamptz, $4::jsonb)`,
+      [offMeeting, 'batch-check-4', offCaptured, JSON.stringify([{ member_id: offMember, state: 'present' }])]);
+  });
+} catch (e) { offOutsider = e.code; }
+check('offline: somebody without attendance.update on the unit is refused (42501)', offOutsider === '42501', String(offOutsider));
+
+// ---------------------------------------------------------------- 0131: the parent's summary
+
+// The function takes no member id, so the only thing it can answer is "the caller's own children". The check is the
+// absence of the parameter as much as the numbers: a member account and a leader are both refused, and a guardian
+// asking about somebody else's child is refused by the child read.
+
+// The child's own unit held a meeting that has started, and the child was in it: a rate needs something to divide by.
+// (The fixture member joined today, and 0060 counts from the day a member joined — an older meeting is correctly not
+// theirs, which is exactly why this meeting is created after the member exists.)
+const childUnit = (await q(`select unit_id from members where id = $1`, [mA]))[0].unit_id;
+const gmMeeting = await asUser(admin, async () =>
+  (await q(`select public.create_meeting($1::uuid, $2::jsonb) as id`,
+    [childUnit, JSON.stringify({ title_ar: 'اجتماع الأسبوع', starts_at: new Date(Date.now() - 3600000).toISOString() })])).at(0).id);
+await q(`insert into attendance (meeting_id, member_id, state) values ($1,$2,'present')`, [gmMeeting, mA]);
+
+const parentSummary = await asUser(parent, async () =>
+  (await q(`select public.guardian_attendance_summary() as body`)).at(0).body);
+const parentChildren = parentSummary?.children ?? [];
+check('guardian summary: the parent gets one entry for their own child',
+  parentChildren.length === 1 && parentChildren[0]?.member_id === mA, JSON.stringify(parentChildren.map((c) => c.member_id)));
+check('guardian summary: the rate is computed from the meetings, not stored',
+  parentChildren[0]?.meetings >= 1 && parentChildren[0]?.rate_percent === 100 && parentChildren[0]?.attended >= 1,
+  JSON.stringify(parentChildren[0] ?? null));
+
+// The number a parent reads and the number a leader reads are the same number. Two definitions of "how often is he
+// there" would let the parent and the leader say different things about the same child, which is worse than no summary.
+const leaderRate = await asUser(admin, async () =>
+  (await q(`select rate_percent, meetings_count from public.attendance_rates($1::uuid, $2::date, $3::date) where member_id = $4`,
+    [attOrg, '2000-01-01', new Date().toISOString().slice(0, 10), mA])).at(0));
+check('guardian summary: the rate equals the leader screen rate for the same child',
+  leaderRate && leaderRate.rate_percent === parentChildren[0]?.rate_percent && leaderRate.meetings_count === parentChildren[0]?.meetings,
+  JSON.stringify({ leader: leaderRate, guardian: parentChildren[0]?.rate_percent, guardianMeetings: parentChildren[0]?.meetings }));
+
+// A child whose unit has held no started meeting has an unknown rate, not a zero. A zero on a parent's screen reads
+// as "your child never comes", and the truth is that nothing has happened yet.
+const quietParent = await makeUser('parent.quiet@asos.test');
+const quietGuardian = (await q(`insert into guardians (user_id, full_name, phone) values ($1,'ولي أمر بلا اجتماعات','+201000000077') returning id`, [quietParent]))[0].id;
+await q(`insert into member_guardians (member_id, guardian_id, relation, is_primary) values ($1,$2,'mother',false)`, [mB, quietGuardian]);
+const quietSummary = await asUser(quietParent, async () =>
+  (await q(`select public.guardian_attendance_summary() as body`)).at(0).body);
+const quietChild = (quietSummary?.children ?? [])[0];
+check('guardian summary: a child with no meetings has an unknown rate, not a zero',
+  quietChild?.meetings === 0 && quietChild?.rate_percent === null,
+  JSON.stringify({ meetings: quietChild?.meetings, rate: quietChild?.rate_percent }));
+
+let parentAsMember = 'accepted';
+try {
+  await asUser(childUser, async () => { await q(`select public.guardian_attendance_summary()`); });
+} catch (e) { parentAsMember = e.code; }
+check('guardian summary: a scout account is refused (42501)', parentAsMember === '42501', String(parentAsMember));
+
+let parentAsLeader = 'accepted';
+try {
+  await asUser(leaderA, async () => { await q(`select public.guardian_attendance_summary()`); });
+} catch (e) { parentAsLeader = e.code; }
+check('guardian summary: a leader who is not a guardian is refused (42501)', parentAsLeader === '42501', String(parentAsLeader));
+
+let otherChild = 'accepted';
+try {
+  await asUser(parent, async () => { await q(`select public.guardian_child_attendance($1::uuid)`, [mB]); });
+} catch (e) { otherChild = e.code; }
+check('guardian summary: a child who is not theirs is refused (42501)', otherChild === '42501', String(otherChild));
+
+const ownChild = await asUser(parent, async () =>
+  (await q(`select public.guardian_child_attendance($1::uuid) as body`, [mA])).at(0).body);
+check('guardian summary: their own child opens with the meetings that have started',
+  ownChild?.member_id === mA && Array.isArray(ownChild?.meetings) && ownChild.meetings.length >= 1,
+  JSON.stringify({ id: ownChild?.member_id, meetings: ownChild?.meetings?.length }));
+
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {
   console.log('\nFailures:');

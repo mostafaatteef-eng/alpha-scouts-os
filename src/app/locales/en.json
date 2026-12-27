@@ -30,9 +30,10 @@
       "oversight": "Oversight",
       "people": "People and structure",
       "programme": "Programme",
-      "stores": "Inventory",
+      "stores": "Store and tools",
       "governance": "Governance",
-      "money": "Money"
+      "money": "Money",
+      "communication": "Communication"
     },
     "activityFields": "Activity fields",
     "workflow": "Activity workflow",
@@ -49,7 +50,8 @@
     "myProgressRanks": "My ranks and badges",
     "more": "More",
     "moreTitle": "All screens",
-    "library": "Library"
+    "library": "Library",
+    "childAttendance": "Children's attendance"
   },
   "page": {
     "title": "Dashboard",
@@ -1755,7 +1757,14 @@
       "rate_few": "{{percent}}% of {{count}} meetings",
       "rate_many": "{{percent}}% of {{count}} meetings",
       "rate_other": "{{percent}}% of {{count}} meetings",
-      "rate": "{{percent}}% of {{count}} meetings"
+      "rate": "{{percent}}% of {{count}} meetings",
+      "queue": {
+        "title": "Register kept on this device",
+        "body": "The connection dropped before the server confirmed the save. The register is kept on this device with the time it was taken and will sync when the connection returns — it is not on the server yet.",
+        "retry": "Try syncing now",
+        "syncing": "Syncing…",
+        "confirmed": "Synced with the server."
+      }
     }
   },
   "dateField": {
@@ -3547,6 +3556,52 @@
       "loan_identity_immutable": "A loan's item, member and day are written once — return it and lend it again.",
       "loan_immutable": "A loan record is never deleted.",
       "error": "Something went wrong."
+    }
+  },
+  "parentAttendance": {
+    "eyebrow": "Attendance",
+    "title": "My children's attendance",
+    "hint": "The rate comes from the meetings their unit held. A meeting nobody recorded is not an absence.",
+    "facts": {
+      "meetings": "Meetings",
+      "attended": "Attended",
+      "absentThisMonth": "Absent this month"
+    },
+    "sentence": {
+      "noMeetings": "No meetings yet — the result appears here once the unit holds one.",
+      "summary": "Attended {{attended}} of {{total}} meetings — {{rate}}%.",
+      "monthAbsent": "This month: {{absent}} absent."
+    },
+    "meetings": {
+      "show": "Show meetings",
+      "hide": "Hide meetings",
+      "empty": "No meetings recorded."
+    },
+    "state": {
+      "present": "Present",
+      "late": "Late",
+      "absent": "Absent",
+      "excused": "Excused",
+      "not_recorded": "Not recorded"
+    },
+    "relation": {
+      "father": "Father",
+      "mother": "Mother",
+      "guardian": "Guardian",
+      "other": "Relative"
+    },
+    "states": {
+      "loading": "Loading…",
+      "not_configured": "The service is not configured on this device.",
+      "no_session": "Sign in first.",
+      "forbidden": "This account is not linked to a child as a guardian.",
+      "error": "Attendance could not be read.",
+      "explain": "If you are a guardian and cannot see your child, the administration links the account to the child.",
+      "retry": "Try again"
+    },
+    "empty": {
+      "title": "No children linked to this account",
+      "body": "If you are a guardian and cannot see your child, the administration links your account to the child."
     }
   }
 }

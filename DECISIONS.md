@@ -596,3 +596,67 @@ receipts, no approval chain.
 **Decision:** the return records the condition (`good` / `damaged` / `lost`) and no amount. A `charge_amount_minor`
 column with nothing to post it to would be a number the product shows and cannot honour.
 **Cost of reversing:** one nullable `charge_amount_minor bigint` column and one approval function when M13 exists.
+
+## ADR M07-1 — an offline register keeps the time it was taken, and its batch has one identity (2026-12-27)
+
+**Assumed:** B-11 asked whether offline capture is required. It is: attendance at a camp is taken where there is no
+signal, and a register written from memory two hours later is a record of memory.
+**Decision:** the device makes a `client_batch_id` before it tries to write, and sends it with `captured_at`. The server
+stores the batch in `attendance_batches`, writes the attendance rows dated `captured_at`, and answers a second attempt
+with the same identifier with the first attempt's numbers and no write. `app.record_attendance_at` is the one body that
+records a register; `app.record_attendance` is that body dated `now()`, so the online screen and the batch cannot drift
+apart in their states, correction fields or audit event.
+**Alternatives rejected:** trusting the device clock without a bound (a phone set a week ahead writes a register dated
+next week); de-duplicating by meeting and member alone (a leader who corrects a register legitimately sends the same
+member twice); resolving conflicts in the browser (the second device's write would win by arriving later, not by being
+righter).
+**Cost of reversing:** one table and two functions; the attendance rows are ordinary rows and the batch table can be
+dropped without touching them.
+**Checked:** `db/scripts/verify-schema.mjs` proves the duplicate is a no-op, that the row carries the capture time, that
+a future or pre-meeting capture is refused, and that a person without `attendance.update` on the unit is refused.
+
+## ADR M07-2 — the guardian's summary takes no member id (2026-12-27)
+
+**Assumed:** a parent portal needs attendance for the caller's own children, and nothing else.
+**Decision:** `app.guardian_attendance_summary()` has no parameter at all. The children come from `member_guardians`
+joined to `guardians.user_id = app.current_user_id()`, so the shape of the function is the permission: it cannot be
+asked about somebody else. The one function that does take a member id, `app.guardian_child_attendance`, checks the
+link against the caller's own guardian row and answers "not a guardian of this member" (`42501`) for an id that is not
+theirs and for an id that does not exist.
+**Alternatives rejected:** a member id parameter on the summary with a scope check inside (0065's reasoning: the answer
+then depends on a policy being right every time); a view the browser filters (a filter is not an authorization).
+**Cost of reversing:** none to the data; two functions replaced.
+**Checked:** the guardian sees one entry for their own child with a rate computed from the meetings; a scout account and
+a leader who is not a guardian are both refused; a guardian asking about another family's child is refused.
+
+## ADR M07-3 — the parent's screen shows an unknown rate as a dash, and an unrecorded meeting as unrecorded (2026-12-27)
+
+**Assumed:** a parent reads the screen to answer "is my child attending", and the number is the fastest answer.
+**Decision:** the percentage is drawn only when there is something to divide by; with no meetings it is a dash, because
+a `0%` on a parent's screen reads as "your child never comes" when the truth is that the unit has not met yet. A meeting
+with no attendance row is labelled `not_recorded` and is not counted as an absence: the register not being filled is the
+leader's gap, not the child's. Both are the same rule the register already follows, said on the other side of the record.
+**Alternatives rejected:** showing `0%` with a footnote (the footnote is read after the number, and the number is what
+the parent repeats at home); counting unrecorded meetings as absent (it turns a leader's unfinished work into a child's
+disciplinary record).
+**Cost of reversing:** two locale strings and one conditional.
+**Checked:** `tests/unit/parent-attendance.test.tsx` asserts the dash and the `not_recorded` label; the e2e layout spec
+asserts the dash on the rendered screen at 320, 390 and 1440.
+
+## ADR M07-4 — the register waits on the device instead of claiming a save, and the shell stays without a service worker (2026-12-27)
+
+**Assumed:** a leader's save can fail with no answer at all, and the screen must neither lose the work nor lie about it.
+**Decision:** a save whose request comes back with no answer is written to an IndexedDB queue with the time it was
+taken and a device-made batch id, and the screen shows a waiting bar. The queue syncs on the `online` event and on
+demand; the server's `duplicate` answer counts as confirmation; a refusal stays on the device and is counted separately
+because a retry would fail the same way forever. **No service worker is added:** `vite.config.ts` deliberately keeps the
+build free of one so a deploy cannot be served stale, and the build-id reload depends on that. The consequence is
+recorded, not hidden: the register survives a dropped connection on an open screen, and the application still does not
+cold-start with no signal.
+**Alternatives rejected:** retrying in the screen only (closing the tab loses the register); a service worker added
+quietly (it would contradict a deliberate freshness decision and belong to the owner's call, not this module's).
+**Cost of reversing:** the queue is one module behind an interface (`QueueStore`), and adding a shell cache later is
+additive.
+**Checked:** `tests/unit/attendance-queue.test.ts` (9 tests: capture time kept, same identity on retry, duplicate counts
+as confirmed, no answer keeps the row, a refusal is counted apart) and `tests/unit/register-offline.test.tsx` (the screen
+shows the waiting bar and never the saved sentence).

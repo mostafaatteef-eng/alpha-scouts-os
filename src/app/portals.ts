@@ -59,10 +59,12 @@ export const PORTALS: Record<PortalId, Portal> = {
       // own «الموافقات» entry on `/parent/consents` — a different route for a different person, untouched here.
       { key: 'consents', path: '/admin/consents', labelKey: 'nav.consents', capability: 'consents', icon: ShieldCheck, screen: true, group: 'nav.group.people' },
       { key: 'activities', path: '/admin/activities', labelKey: 'nav.activities', capability: 'activities', icon: CalendarCheck, screen: true, group: 'nav.group.programme' },
+      { key: 'media', path: '/admin/media', labelKey: 'nav.media', capability: 'media', icon: Images, screen: true, group: 'nav.group.programme' },
       { key: 'calendar', path: '/admin/calendar', labelKey: 'nav.calendar', capability: 'calendar', icon: CalendarDays, screen: true, group: 'nav.group.programme' },
       { key: 'announcements', path: '/admin/announcements', labelKey: 'nav.announcements', capability: 'announcements', icon: Megaphone, screen: true, group: 'nav.group.programme' },
-      { key: 'messages', path: '/admin/messages', labelKey: 'nav.messages', capability: 'messaging.view', icon: MessageSquare, screen: true, group: 'nav.group.oversight' },
-      { key: 'media', path: '/admin/media', labelKey: 'nav.media', capability: 'media', icon: Images, screen: true, group: 'nav.group.programme' },
+      // A conversation is not oversight: it is the channel people use to reach each other, and it reads as a
+      // heading of its own rather than as a second «المتابعة» further down the list.
+      { key: 'messages', path: '/admin/messages', labelKey: 'nav.messages', capability: 'messaging.view', icon: MessageSquare, screen: true, group: 'nav.group.communication' },
       { key: 'inventory', path: '/admin/inventory', labelKey: 'nav.inventory', capability: 'inventory', icon: Package, screen: true, group: 'nav.group.stores' },
       // The library sits under the same area as the store, because the same person runs both, and the capability key
       // that opens it is the one the store already answers — no second key is added to `my_capabilities`.
@@ -71,8 +73,8 @@ export const PORTALS: Record<PortalId, Portal> = {
       { key: 'roles', path: '/admin/roles', labelKey: 'nav.roles', capability: 'roles', icon: ShieldCheck, screen: true, group: 'nav.group.governance' },
       { key: 'permissions', path: '/admin/permissions', labelKey: 'nav.permissions', icon: ShieldCheck, screen: false, group: 'nav.group.governance' },
       // The money area: five screens behind one entry (0099 owns the `finance` key, M14 reads the same one).
-      { key: 'finance', path: '/admin/finance', labelKey: 'nav.finance', capability: 'finance', icon: Wallet, screen: true, group: 'nav.group.money' },
       { key: 'settings', path: '/admin/settings', labelKey: 'nav.settings', icon: Settings, screen: false, group: 'nav.group.governance' },
+      { key: 'finance', path: '/admin/finance', labelKey: 'nav.finance', capability: 'finance', icon: Wallet, screen: true, group: 'nav.group.money' },
     ],
   },
   leader: {
@@ -108,6 +110,7 @@ export const PORTALS: Record<PortalId, Portal> = {
     home: '/parent',
     nav: [
       { key: 'dashboard', path: '/parent', labelKey: 'nav.myChildren', icon: LayoutDashboard, screen: false },
+      { key: 'attendance', path: '/parent/attendance', labelKey: 'nav.childAttendance', icon: CalendarCheck, screen: true },
       { key: 'consents', path: '/parent/consents', labelKey: 'nav.consents', icon: ShieldCheck, screen: false },
       // The guardian's feed has a screen and a route; without an entry it was reachable only by typing the URL.
       { key: 'announcements', path: '/parent/announcements', labelKey: 'nav.announcements', icon: Megaphone, screen: true },
