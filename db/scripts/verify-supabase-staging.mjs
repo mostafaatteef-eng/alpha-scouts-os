@@ -215,6 +215,7 @@ function decodeBase32(value) {
     if (bits >= 8) {
       bytes.push((buffer >>> (bits - 8)) & 0xff);
       bits -= 8;
+      buffer &= (1 << bits) - 1;
     }
   }
   return Buffer.from(bytes);
@@ -232,6 +233,11 @@ function totpCode(secret, timestamp = Date.now()) {
     | ((digest[offset + 2] & 0xff) << 8)
     | (digest[offset + 3] & 0xff);
   return String(binary % 1_000_000).padStart(6, '0');
+}
+
+// RFC 6238 SHA-1 test vector (6 digits): T=59s must yield 287082.
+if (totpCode('GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', 59_000) !== '287082') {
+  throw new Error('The staging TOTP generator failed its RFC 6238 self-test.');
 }
 
 async function completeTotpMfa(client, label) {
