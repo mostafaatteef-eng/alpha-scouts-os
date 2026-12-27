@@ -36,6 +36,8 @@ const entry = (key: string, label: string, source: string, load: () => Promise<{
 
 export const PREVIEWS: PreviewEntry[] = [
   entry('public', 'الصفحة العامة', 'PublicPreview', () => import('../pages/PublicPreview').then((m) => ({ default: m.PublicPreview }))),
+  entry('messages', 'الرسائل', 'MessagesPreview', () => import('../pages/MessagesPreview').then((m) => ({ default: m.MessagesPreview }))),
+  entry('message-thread', 'محادثة', 'MessageThreadPreview', () => import('../pages/MessageThreadPreview').then((m) => ({ default: m.MessageThreadPreview }))),
   entry('dashboard', 'لوحة المتابعة', 'DashboardPreview', () => import('../pages/DashboardPreview').then((m) => ({ default: m.DashboardPreview }))),
   entry('members', 'سجل الأعضاء', 'MembersPreview', () => import('../pages/MembersPreview').then((m) => ({ default: m.MembersPreview }))),
   entry('organization', 'الهيكل التنظيمي', 'OrganizationPreview', () => import('../pages/OrganizationPreview').then((m) => ({ default: m.OrganizationPreview }))),

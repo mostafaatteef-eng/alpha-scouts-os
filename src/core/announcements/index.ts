@@ -160,10 +160,19 @@ export interface AnnouncementRepository {
   loadFeed(): Promise<AnnouncementsRead<AnnouncementFeedItem[]>>;
 }
 
+// The key is never built from a raw database code: `not_configured` is a reason, `notConfigured` is a key, and the
+// difference is the raw Latin word that used to appear as the page heading in the no-backend state.
+const FAILURE_KEY: Record<AnnouncementsFailure, string> = {
+  not_configured: 'notConfigured',
+  no_session: 'noSession',
+  forbidden: 'forbidden',
+  error: 'error',
+};
+
 const failure = (reason: AnnouncementsFailure): AnnouncementsRead<never> => ({
   ok: false,
   reason,
-  messageKey: `announcements.states.${reason}`,
+  messageKey: `announcements.states.${FAILURE_KEY[reason]}`,
 });
 
 export class UnconfiguredAnnouncementRepository implements AnnouncementRepository {

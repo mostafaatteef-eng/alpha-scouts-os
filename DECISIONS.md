@@ -1,5 +1,57 @@
 # DECISIONS.md — ALPHA SCOUTS OS (ASOS)
 
+## 2026-12-27 — health data is encrypted, and the key is not in the repository (0083)
+
+**Decision (owner):** the four `_enc` columns on `member_health` hold ciphertext. Encryption is `pgcrypto`
+(`pgp_sym_encrypt`), which ships with PostgreSQL and with Supabase.
+
+**Where the key lives — and where it must not.** The first draft read it from `current_setting('app.enc_key')`. That is
+a hole: a setting made at database or role level is readable by any session of that role, so
+`select current_setting('app.enc_key')` would have handed the key to whoever asked. The key now sits in
+`app.encryption_keys`, a table in the `app` schema with row level security enabled **and forced**, **no policy at all**,
+and no grant to any client role. The only reader is `app.enc_key()`, a `security definer` function owned by the
+migration's role. `authenticated` and `anon` hold no `select` on the table and no `execute` on the function, and the
+application administrator is refused on the table as well.
+
+**The deploy step:** one row, written once, **by the deploy agent** — not by the owner, not by the application, not by a
+migration, and never in the repository. The agent generates 48 random bytes, runs
+`insert into app.encryption_keys (id, key_material) values ('health', '<generated>');` once, and **does not print the
+key in any report or log**. The row is verified with `node db/scripts/check-encryption-key.mjs`, which reads the
+**length only** — never the value — and also proves no client role can reach the table or the function.
+
+**What this protects against, and what it does not.** The key lives in the same database as the ciphertext, so this
+encryption protects against **reading the rows through the interface** — an over-broad grant, a misconfigured policy, a
+screen that should not have shown a field — and against anyone who gets a partial dump of `member_health` alone. It does
+**not** protect against a **full database dump** taken together with the key row. That is accepted: the threat this
+guards is a permission mistake in the product, not a total compromise of the database host. Saying it plainly here is
+the point; a security claim that hides its boundary is worse than no claim.
+
+**Reset and seed must not touch it.** `supabase db reset` drops and rebuilds the database, which destroys the key row
+and with it every encrypted record — that is a property of a reset, not of this table, and it is why a reset is never
+run against a project holding real records. `supabase/seed.sql` contains no `drop` and no `truncate`, and
+`app.encryption_keys` is never seeded: a key that a seed file could recreate would be a key in the repository.
+
+**Why not application-side encryption:** the product is a static site on GitHub Pages. Any key in the client is a
+public key, so encryption in the browser protects nothing.
+
+**Why it fails closed:** `app.enc_key()` raises when the setting is missing or shorter than 32 characters. There is no
+`coalesce`, no `try/catch` that falls back to plain text, and no path that writes a row the database could never read
+back. A column named `_enc` that holds plaintext is worse than an honest column, because the name tells every reader
+the data is safe.
+
+**The consequence that has to be said out loud:** **losing the key loses the data.** The ciphertext is not recoverable
+without it, so any backup that holds these rows must be paired with a backup of the key kept somewhere else. A restore
+without the key restores unreadable bytes.
+
+**National ID:** not stored. The owner decided (same day) that no national ID is kept for now — no screen shows it and
+no operation needs it. `members.national_id_enc` stays empty by policy; a future feature that needs it arrives with its
+own permission (`members.view_national_id`) and its own migration.
+
+**Verification:** the in-process database used by `db/scripts/verify-schema.mjs` loads pgcrypto as a contrib module, so
+the checks read the stored bytes and prove they hold no plaintext, prove the round trip through the gated function, and
+prove the fail-closed refusal. Nothing about the encryption is asserted only in production.
+
+
 ## 2026-12-27 — three product decisions that shape what is not built
 
 | Decision | What it closes | What it means in the code |

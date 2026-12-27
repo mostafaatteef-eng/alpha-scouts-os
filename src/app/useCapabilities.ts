@@ -8,8 +8,8 @@ import { ALL_CAPABILITIES, getCapabilityRepository, type Capabilities } from '..
  * call never removes a link the person may use. The screen behind each link still reports its own refusal, which is
  * the honest second line of defence.
  */
-export function useCapabilities(): Capabilities {
-  const [capabilities, setCapabilities] = useState<Capabilities>(ALL_CAPABILITIES);
+export function useCapabilities(): Record<string, boolean> {
+  const [capabilities, setCapabilities] = useState<Record<string, boolean>>({ ...ALL_CAPABILITIES });
 
   useEffect(() => {
     let alive = true;

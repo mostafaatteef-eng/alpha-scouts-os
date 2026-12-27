@@ -1,6 +1,6 @@
 import {
   ArrowDownToLine, Award, CalendarCheck, CalendarDays, ClipboardList, FilePlus2, Images, KeyRound, LayoutDashboard, Network, Settings,
-  GitBranch, ListChecks, ShieldCheck, HandHeart, Megaphone, Package, SlidersHorizontal, TriangleAlert, Upload, User, UserCog, UserPlus, Users, Wallet, type LucideIcon,
+  GitBranch, ListChecks, ShieldCheck, HandHeart, Megaphone, MessageSquare, Package, SlidersHorizontal, TriangleAlert, Upload, User, UserCog, UserPlus, Users, Wallet, type LucideIcon,
 } from 'lucide-react';
 
 import type { Capability } from '../core/capabilities';
@@ -30,7 +30,9 @@ export interface PortalNavItem {
    * owner's rule: a link a person cannot use is not shown and then refused (0075, `app.my_capabilities`). An entry
    * with no capability is shown to anyone signed in.
    */
-  capability?: Capability;
+  // A module may answer its own capability (`messaging.view` comes from the messaging module). The shell reads one
+  // map and does not care which function produced a key.
+  capability?: string;
 }
 
 export interface Portal {
@@ -55,6 +57,7 @@ export const PORTALS: Record<PortalId, Portal> = {
       { key: 'activities', path: '/admin/activities', labelKey: 'nav.activities', capability: 'activities', icon: CalendarCheck, screen: true, group: 'nav.group.programme' },
       { key: 'calendar', path: '/admin/calendar', labelKey: 'nav.calendar', capability: 'calendar', icon: CalendarDays, screen: true, group: 'nav.group.programme' },
       { key: 'announcements', path: '/admin/announcements', labelKey: 'nav.announcements', capability: 'announcements', icon: Megaphone, screen: true, group: 'nav.group.programme' },
+      { key: 'messages', path: '/admin/messages', labelKey: 'nav.messages', capability: 'messaging.view', icon: MessageSquare, screen: true, group: 'nav.group.oversight' },
       { key: 'media', path: '/admin/media', labelKey: 'nav.media', capability: 'media', icon: Images, screen: true, group: 'nav.group.programme' },
       { key: 'inventory', path: '/admin/inventory', labelKey: 'nav.inventory', capability: 'inventory', icon: Package, screen: true, group: 'nav.group.stores' },
       { key: 'configuration', path: '/admin/configuration', labelKey: 'nav.configuration', capability: 'configuration', icon: SlidersHorizontal, screen: true, group: 'nav.group.governance' },
@@ -72,6 +75,7 @@ export const PORTALS: Record<PortalId, Portal> = {
       { key: 'centre', path: '/leader', labelKey: 'nav.centre', capability: 'attendance', icon: ClipboardList, screen: true },
       { key: 'attendance', path: '/leader/attendance', labelKey: 'nav.attendance', capability: 'attendance', icon: ClipboardList, screen: true },
       { key: 'service', path: '/leader/service', labelKey: 'nav.service', capability: 'service', icon: HandHeart, screen: true },
+      { key: 'messages', path: '/leader/messages', labelKey: 'nav.messages', capability: 'messaging.view', icon: MessageSquare, screen: true },
       { key: 'calendar', path: '/leader/calendar', labelKey: 'nav.calendar', capability: 'calendar', icon: CalendarDays, screen: true },
       { key: 'members', path: '/leader/members', labelKey: 'nav.unitMembers', icon: Users, screen: false },
       { key: 'awards', path: '/leader/awards', labelKey: 'nav.progression', icon: Award, screen: false },

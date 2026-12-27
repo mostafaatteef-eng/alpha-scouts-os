@@ -60,7 +60,11 @@ describe('localisation', () => {
       // The register's attendance rate, and the service hours a leader records: both are counters, both pluralise.
       'centre.register.rate', 'service.hoursCount',
       // The calendar's "+N more" in a month cell, and the number of moments a save would clash with.
-      'calendar.moreCount', 'calendar.problem.conflict'];
+      'calendar.moreCount', 'calendar.problem.conflict',
+      // The messaging counters: the four totals in the header, the row count, the per-row unread label and the receipts.
+      'messaging.summary.unread', 'messaging.summary.conversations', 'messaging.summary.unreadConversations',
+      'messaging.summary.broadcast', 'messaging.list.count', 'messaging.list.unreadLabel',
+      'messaging.thread.readBy'];
     const has = (tree: unknown, path: string) =>
       path.split('.').reduce<unknown>((acc, part) => (acc as Record<string, unknown> | undefined)?.[part], tree) !== undefined;
     for (const counter of counters) {

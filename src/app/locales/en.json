@@ -44,7 +44,8 @@
     "inventory": "Inventory",
     "inventoryMove": "Stock movement",
     "inventoryLow": "Below the minimum",
-    "calendar": "Calendar"
+    "calendar": "Calendar",
+    "messages": "Messages"
   },
   "page": {
     "title": "Dashboard",
@@ -2318,6 +2319,138 @@
       "not_configured": "The screen is not connected to the database.",
       "no_session": "The session has ended. Sign in again.",
       "error": "Something went wrong. Try again."
+    }
+  },
+  "messaging": {
+    "eyebrow": "Internal messaging",
+    "title": "Messages",
+    "subtitle": "Official messages inside the system: a conversation between two people, or one message to a unit, a section or the leadership. A message is never edited or deleted, and who read it is recorded.",
+    "states": {
+      "loading": "Loading messages…",
+      "loadingThread": "Loading the conversation…",
+      "noSession": "This page is for signed-in staff.",
+      "goToSignIn": "Sign in",
+      "notConfigured": "The database connection is not configured.",
+      "forbidden": "You may not read messages.",
+      "error": "Messages could not be loaded."
+    },
+    "summary": {
+      "unread_zero": "No unread messages",
+      "unread_one": "One unread message",
+      "unread_other": "{{count}} unread messages",
+      "unread": "{{count}} unread messages",
+      "conversations_zero": "No conversations",
+      "conversations_one": "One conversation",
+      "conversations_other": "{{count}} conversations",
+      "conversations": "{{count}} conversations",
+      "unreadConversations_zero": "No conversation has anything new",
+      "unreadConversations_one": "One conversation has something new",
+      "unreadConversations_other": "{{count}} conversations have something new",
+      "unreadConversations": "{{count}} conversations have something new",
+      "broadcast_zero": "No group messages",
+      "broadcast_one": "One group message",
+      "broadcast_other": "{{count}} group messages",
+      "broadcast": "{{count}} group messages",
+      "unread_two": "{{count}} unread messages",
+      "unread_few": "{{count}} unread messages",
+      "unread_many": "{{count}} unread messages",
+      "conversations_two": "{{count}} conversations",
+      "conversations_few": "{{count}} conversations",
+      "conversations_many": "{{count}} conversations",
+      "unreadConversations_two": "{{count}} conversations have something new",
+      "unreadConversations_few": "{{count}} conversations have something new",
+      "unreadConversations_many": "{{count}} conversations have something new",
+      "broadcast_two": "{{count}} group messages",
+      "broadcast_few": "{{count}} group messages",
+      "broadcast_many": "{{count}} group messages"
+    },
+    "tabs": {
+      "label": "Filter messages",
+      "all": "All",
+      "unread": "Unread",
+      "direct": "Conversations",
+      "broadcast": "Group messages"
+    },
+    "actions": {
+      "newDirect": "New conversation",
+      "newBroadcast": "Group message",
+      "send": "Send",
+      "cancel": "Cancel",
+      "backToInbox": "Back to messages"
+    },
+    "compose": {
+      "body": "Message",
+      "direct": {
+        "title": "New conversation",
+        "hint": "You are writing to another staff account. If you have written to them before, this continues that conversation.",
+        "recipient": "Recipient",
+        "choose": "Choose a staff account"
+      },
+      "broadcast": {
+        "title": "Group message",
+        "hint": "One message to a defined group. Recipients are recorded when it is sent, so someone appointed afterwards does not receive it.",
+        "audience": "Audience",
+        "choose": "Choose the audience",
+        "subject": "Subject"
+      }
+    },
+    "audience": {
+      "leadership": "the leadership"
+    },
+    "list": {
+      "label": "Messages",
+      "count_zero": "No messages",
+      "count_one": "One message",
+      "count_other": "{{count}} messages",
+      "count": "{{count}} messages",
+      "empty": "No conversations yet. Start one above.",
+      "noMatch": "Nothing matches this filter.",
+      "broadcastTo": "Group message to {{audience}}",
+      "direct": "Conversation between two people",
+      "you": "You:",
+      "noMessages": "No messages",
+      "unknownSender": "Staff member",
+      "unreadLabel_zero": "Nothing unread",
+      "unreadLabel_one": "One unread message",
+      "unreadLabel_other": "{{count}} unread messages",
+      "unreadLabel": "{{count}} unread",
+      "count_two": "{{count}} messages",
+      "count_few": "{{count}} messages",
+      "count_many": "{{count}} messages",
+      "unreadLabel_two": "{{count}} unread messages",
+      "unreadLabel_few": "{{count}} unread messages",
+      "unreadLabel_many": "{{count}} unread messages"
+    },
+    "thread": {
+      "label": "Conversation",
+      "you": "You",
+      "notRead": "Not read yet",
+      "readBy_zero": "Not read yet",
+      "readBy_one": "Read by {{names}}",
+      "readBy_other": "Read by {{count}}: {{names}}",
+      "readBy": "Read by {{names}}",
+      "reply": "Reply",
+      "replyLabel": "Write a reply",
+      "readOnly": "You may not write a reply.",
+      "readBy_two": "Read by {{count}}: {{names}}",
+      "readBy_few": "Read by {{count}}: {{names}}",
+      "readBy_many": "Read by {{count}}: {{names}}"
+    },
+    "problem": {
+      "body_required": "Write the message.",
+      "body_too_long": "The message is longer than {{max}} characters.",
+      "subject_required": "A group message needs a subject.",
+      "subject_too_long": "The subject is longer than {{max}} characters.",
+      "recipient_required": "Choose a recipient.",
+      "recipient_self": "You cannot write to yourself.",
+      "recipient_not_found": "That recipient does not exist.",
+      "recipient_not_staff": "Internal messaging is for staff. Members and guardians have no messages here.",
+      "audience_kind_invalid": "That audience is not recognised.",
+      "audience_target_required": "Choose the audience.",
+      "audience_empty": "Nobody but you is in that audience.",
+      "conversation_not_found": "That conversation does not exist.",
+      "not_configured": "The database connection is not configured.",
+      "no_session": "Sign in first."
     }
   }
 }

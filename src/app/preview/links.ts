@@ -29,6 +29,7 @@ const PATH_TO_PREVIEW: Record<string, string> = {
   '/admin/inventory/move': 'inventory-move',
   '/admin/inventory/low': 'inventory-low',
   '/admin/announcements': 'announcements',
+  '/admin/messages': 'messages',
   '/leader/announcements': 'announcement-feed',
   '/member/announcements': 'announcement-feed',
   '/parent/announcements': 'announcement-feed',

@@ -4,6 +4,7 @@
 // behave. Exit code 0 = all checks passed.
 // Usage: node db/scripts/verify-schema.mjs
 import { PGlite } from '@electric-sql/pglite';
+import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
 import { readdir, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
@@ -25,7 +26,9 @@ function check(name, ok, detail = '') {
 }
 const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
-const db = new PGlite();
+// pgcrypto ships as a contrib module of the in-process database, so 0083's encryption is verified here rather than
+// described: the checks below read the stored bytes and prove they hold no plaintext.
+const db = new PGlite({ extensions: { pgcrypto } });
 const q = async (sql, params) => (await db.query(sql, params)).rows;
 
 async function expectError(label, sql, params) {
@@ -468,6 +471,57 @@ check('enrolment: the roles screen is offered no application permission', catalo
 const dashboardKeys = await asUser(admin, async () => Object.keys((await q(`select public.dashboard_summary($1) as s`, [org]))[0].s));
 check('enrolment: the dashboard no longer counts applications', !dashboardKeys.includes('applicationTotal'), JSON.stringify(dashboardKeys));
 
+// ---------------------------------------------------------------- leader grants (0082)
+// The owner's review of the roles against «the system is for leaders» found three grants that were never made. Each is
+// checked as the grant itself, not as the screen that reads it.
+const grantsOf = async (role, codes) => {
+  const rows = await q(`select permission_code from role_permissions where role_code = $1 and permission_code = any($2::text[])`,
+    [role, codes]);
+  return rows.map((row) => row.permission_code).sort();
+};
+
+for (const role of ['gsl', 'dgsl', 'membership']) {
+  const held = await grantsOf(role, ['members.create']);
+  check(`leader grants: ${role} may register a member`, held.includes('members.create'), JSON.stringify(held));
+}
+
+const programmeCalendar = await grantsOf('programme', ['calendar.view']);
+check('leader grants: the programme role reads the calendar it plans into', programmeCalendar.includes('calendar.view'),
+  JSON.stringify(programmeCalendar));
+
+const membershipName = (await q(`select name_ar from roles where code = 'membership'`))[0]?.name_ar;
+check('leader grants: the membership role is named without the administrative half', membershipName === 'مفوض العضوية',
+  String(membershipName));
+
+const governanceGrants = await q(
+  `select role_code, permission_code from role_permissions
+    where permission_code in ('configuration.view','workflow.view') and role_code <> 'admin'`);
+check('leader grants: the governance tabs belong to the administrator alone', governanceGrants.length === 0,
+  JSON.stringify(governanceGrants));
+
+const capabilitiesNow = await asUser(admin, async () => q(`select app.my_capabilities() as c`));
+const capabilityKeys = Object.keys(capabilitiesNow[0].c);
+check('leader grants: the capabilities answer carries no dead key', !capabilityKeys.includes('applications'),
+  JSON.stringify(capabilityKeys));
+
+// 0082 is a wrapper, so it must subtract exactly one key and nothing else: a fixed body would delete whatever a later
+// migration appended (0081 adds `progression`), and the answer would depend on migration order.
+const baseKeys = (await q(`select app.my_capabilities_pre0082() as c`))[0].c;
+const expectedKeys = Object.keys(baseKeys).filter((key) => key !== 'applications').sort();
+check('leader grants: the wrapper subtracts one key and leaves the rest untouched',
+  JSON.stringify([...capabilityKeys].sort()) === JSON.stringify(expectedKeys),
+  `${capabilityKeys.length} keys vs ${expectedKeys.length} expected`);
+
+if (Object.prototype.hasOwnProperty.call(baseKeys, 'progression')) {
+  check('leader grants: a key another migration appended survives the wrapper', capabilityKeys.includes('progression'),
+    JSON.stringify(capabilityKeys.filter((key) => key.includes('progress'))));
+} else {
+  console.log('NOTE  leader grants: the base function has no `progression` yet (0081 is not in this tree); the wrapper check above is what holds until it is.');
+}
+check('leader grants: and it still answers the areas the menu reads',
+  ['members', 'membersCreate', 'calendar', 'inventory', 'roles'].every((key) => capabilityKeys.includes(key)),
+  JSON.stringify(capabilityKeys));
+
 // ---------------------------------------------------------------- members registry
 const numberOne = (await asUser(admin, async () => q(`select app.next_membership_number($1) as n`, [org])))[0].n;
 const numberTwo = (await asUser(admin, async () => q(`select app.next_membership_number($1) as n`, [org])))[0].n;
@@ -514,9 +568,8 @@ check('wrappers: both exist in public', wrapperRows.length === 2, wrapperRows.ma
 const definerOnes = wrapperRows.filter((r) => r.prosecdef).map((r) => r.proname);
 check('wrappers: every wrapper is SECURITY INVOKER', definerOnes.length === 0, definerOnes.join(',') || 'none is definer');
 check('wrappers: authenticated may execute both', wrapperRows.every((r) => r.auth_exec === true), JSON.stringify(wrapperRows.map((r) => [r.proname, r.auth_exec])));
-// One wrapper is open to an anonymous caller on purpose: `submit_application` is the public
-// enrolment window, and a public window with no session cannot exist otherwise. Everything else
-// is closed to anon, including deciding an application.
+// No staff wrapper is open to an anonymous caller. The public enrolment window that used to be the
+// exception was removed with the feature (0077), so the rule is now unconditional.
 const anonOpen = wrapperRows.filter((r) => r.anon_exec).map((r) => r.proname).sort();
 // No staff wrapper is open to anon. The public enrolment window has its own function
 // (`submit_public_application`, checked below); the counter entry is not reachable without a session.
@@ -3704,6 +3757,278 @@ check('calendar: the night the clocks go back, one hour apart in UTC reads the s
   calFold[0].a === '23:30' && calFold[0].b === '23:30', JSON.stringify(calFold[0]));
 
 await q(`delete from permission_overrides where reason = 'اختبار التقويم'`);
+
+// ---------------------------------------------------------------- one capability answer (0084)
+// The shell reads one function. These checks prove the messaging keys come from `my_capabilities` itself, and that the
+// type the application queue left behind is gone.
+const shellKeys = Object.keys((await asUser(admin, async () => q(`select app.my_capabilities() as c`)))[0].c);
+check('capabilities: the messaging keys come from the shell\'s own answer',
+  ['messaging.view', 'messaging.send', 'messaging.broadcast', 'messaging.read'].every((key) => shellKeys.includes(key)),
+  JSON.stringify(shellKeys.filter((key) => key.startsWith('messaging'))));
+
+const moduleKeys = await asUser(admin, async () => q(`select capability from app.messaging_capabilities()`));
+check('capabilities: and the module still answers for its own screens',
+  moduleKeys.map((row) => row.capability).sort().join(',') === 'broadcast,read,send,view',
+  JSON.stringify(moduleKeys));
+
+const enumLeft = (await q(`select count(*)::int as n from pg_type t join pg_namespace n on n.oid = t.typnamespace
+  where n.nspname = 'app' and t.typname = 'application_source'`))[0].n;
+check('capabilities: the application source type is gone with the queue', enumLeft === 0, String(enumLeft));
+
+// ---------------------------------------------------------------- M12: internal messaging
+// The module's own fixtures: a second staff account to write to, and the people it must never reach.
+const asUserError = async (user, sql, params = []) => {
+  try { await asUser(user, async () => q(sql, params)); return null; } catch (e) { return e.message; }
+};
+const mCaps = async (user) => asUser(user, async () => q(`select capability, allowed from public.messaging_capabilities()`));
+const mCap = (rows, key) => rows.find((r) => r.capability === key)?.allowed === true;
+
+const mAdminCaps = await mCaps(admin);
+check('messaging: an administrator may read, write and broadcast',
+  mCap(mAdminCaps, 'view') && mCap(mAdminCaps, 'send') && mCap(mAdminCaps, 'broadcast'), JSON.stringify(mAdminCaps));
+const mLeaderCaps = await mCaps(leaderA);
+check('messaging: a unit leader may read, write and broadcast',
+  mCap(mLeaderCaps, 'view') && mCap(mLeaderCaps, 'send') && mCap(mLeaderCaps, 'broadcast'), JSON.stringify(mLeaderCaps));
+const parentCaps = await mCaps(parent);
+check('messaging: a guardian is told there is no messaging for this account',
+  parentCaps.length === 4 && parentCaps.every((row) => row.allowed === false), JSON.stringify(parentCaps));
+const childCaps = await mCaps(childUser);
+check('messaging: a scout\'s account is told the same',
+  childCaps.length === 4 && childCaps.every((row) => row.allowed === false), JSON.stringify(childCaps));
+
+check('messaging: a guardian cannot open an inbox',
+  (await asUserError(parent, `select * from public.messaging_inbox($1)`, [org]))?.includes('not allowed') === true);
+check('messaging: a scout cannot open an inbox',
+  (await asUserError(childUser, `select * from public.messaging_inbox($1)`, [org]))?.includes('not allowed') === true);
+
+// A direct thread between two staff accounts.
+const direct = (await asUser(leaderA, async () =>
+  q(`select public.messaging_start_direct($1,$2,$3) r`, [org, finance, 'السلام عليكم، محتاج أعرف موعد صرف مكافآت الفرقة.'])))[0].r;
+const directParts = (await q(`select count(*)::int n from conversation_participants where conversation_id=$1`, [direct.conversation_id]))[0].n;
+check('messaging: a direct conversation is opened with exactly its two people', directParts === 2, `${directParts} participants`);
+check('messaging: the recipient has one unread message, the sender none',
+  (await asUser(finance, async () => (await q(`select public.messaging_unread($1) n`, [direct.conversation_id]))[0].n)) === 1
+  && (await asUser(leaderA, async () => (await q(`select public.messaging_unread($1) n`, [direct.conversation_id]))[0].n)) === 0);
+
+const secondWrite = (await asUser(leaderA, async () =>
+  q(`select public.messaging_start_direct($1,$2,$3) r`, [org, finance, 'وموعد الاجتماع كمان.'])))[0].r;
+const directMsgs = (await q(`select count(*)::int n from messages where conversation_id=$1`, [direct.conversation_id]))[0].n;
+check('messaging: writing to the same person again finds the one thread, not a second one',
+  secondWrite.conversation_id === direct.conversation_id && directMsgs === 2, `${directMsgs} messages`);
+
+check('messaging: a message to a scout is refused by name, not by permission',
+  (await asUser(leaderA, async () => {
+    try { await q(`select public.messaging_start_direct($1,$2,$3)`, [org, childUser, 'رسالة']); return null; }
+    catch (e) { return e.message; }
+  })) === 'recipient_not_staff');
+check('messaging: a message to yourself is refused',
+  (await asUser(leaderA, async () => {
+    try { await q(`select public.messaging_start_direct($1,$2,$3)`, [org, leaderA, 'رسالة']); return null; }
+    catch (e) { return e.message; }
+  })) === 'recipient_self');
+check('messaging: an empty message is refused',
+  (await asUser(leaderA, async () => {
+    try { await q(`select public.messaging_start_direct($1,$2,$3)`, [org, finance, '   ']); return null; }
+    catch (e) { return e.message; }
+  })) === 'body_required');
+
+// A conversation between two people is theirs: a third staff account is refused, and so is an administrator.
+check('messaging: a leader of another unit cannot open a thread they are not in',
+  (await asUserError(leaderB, `select public.messaging_thread($1)`, [direct.conversation_id]))?.includes('not a participant') === true);
+check('messaging: an administrator cannot read a conversation they are not in',
+  (await asUserError(admin, `select public.messaging_thread($1)`, [direct.conversation_id]))?.includes('not a participant') === true,
+  'no read-everything role in this version');
+check('messaging: a leader of another unit cannot write into it',
+  (await asUserError(leaderB, `select public.messaging_send($1,$2)`, [direct.conversation_id, 'دخول']))?.includes('not a participant') === true);
+const otherSees = await asUser(leaderB, async () => (await q(`select count(*)::int n from messages`))[0].n);
+check('messaging: row level security shows a stranger no messages at all', otherSees === 0, `saw ${otherSees}`);
+
+// Receipts: the reader marks, the sender sees who and when, and the counter follows the same rows.
+const marked = (await asUser(finance, async () => (await q(`select public.messaging_mark_read($1) n`, [direct.conversation_id]))[0].n));
+check('messaging: opening a thread marks its unread messages read', marked === 2, `${marked} marked`);
+check('messaging: the unread counter drops to zero on the same rows',
+  (await asUser(finance, async () => (await q(`select public.messaging_unread($1) n`, [direct.conversation_id]))[0].n)) === 0);
+const threadView = (await asUser(leaderA, async () => (await q(`select public.messaging_thread($1) t`, [direct.conversation_id]))[0].t));
+check('messaging: the sender sees who read each message and when',
+  threadView.messages.length === 2 && threadView.messages.every((m) => m.read_by.length === 1 && m.read_by[0].read_at),
+  JSON.stringify(threadView.messages.map((m) => m.read_by.length)));
+
+// The record: written once.
+await expectError('messaging: a message cannot be edited', `update messages set body='changed' where id=$1`, [direct.message_id]);
+await expectError('messaging: a message cannot be deleted', `delete from messages where id=$1`, [direct.message_id]);
+await expectError('messaging: a scout cannot be added to a conversation',
+  `insert into conversation_participants (conversation_id,user_id) values ($1,$2)`, [direct.conversation_id, childUser]);
+await expectError('messaging: a guardian cannot be added to a conversation',
+  `insert into conversation_participants (conversation_id,user_id) values ($1,$2)`, [direct.conversation_id, parent]);
+await expectError('messaging: a direct conversation has exactly two participants',
+  `insert into conversation_participants (conversation_id,user_id) values ($1,$2)`, [direct.conversation_id, leaderB]);
+await expectError('messaging: a read receipt is not rewritten', `update message_reads set read_at=now() where user_id=$1`, [finance]);
+
+// Broadcasts: one message to a unit, a section or the leadership, with the audience recorded as it stood.
+const emptyBroadcast = await asUser(leaderA, async () => {
+  try { await q(`select public.messaging_broadcast($1,'unit',$2,$3,$4)`, [org, uA, 'تنبيه', 'الاجتماع بكرة']); return null; }
+  catch (e) { return e.message; }
+});
+check('messaging: a group message that reaches nobody but its author is refused', emptyBroadcast === 'audience_empty', String(emptyBroadcast));
+
+const unitBroadcast = (await asUser(admin, async () =>
+  q(`select public.messaging_broadcast($1,'unit',$2,$3,$4) r`, [org, uA, 'تعليمات الفرقة', 'كشف الحضور يتسلّم قبل الخميس.'])))[0].r;
+check('messaging: a unit broadcast reaches the unit\'s own leaders',
+  unitBroadcast.recipients === 1, `${unitBroadcast.recipients} recipients`);
+const leaderInbox = await asUser(leaderA, async () => q(`select * from public.messaging_inbox($1)`, [org]));
+const broadcastRow = leaderInbox.find((row) => row.conversation_id === unitBroadcast.conversation_id);
+check('messaging: the broadcast arrives in the unit leader\'s inbox, unread, with its subject',
+  broadcastRow?.subject_ar === 'تعليمات الفرقة' && broadcastRow?.unread === 1 && broadcastRow?.kind === 'broadcast',
+  JSON.stringify(broadcastRow ?? null));
+check('messaging: a leader cannot address another unit',
+  (await asUserError(leaderA, `select public.messaging_broadcast($1,'unit',$2,$3,$4)`, [org, uB, 'تنبيه', 'نص']))?.includes('not allowed') === true);
+check('messaging: a leader of one unit cannot address the whole section',
+  (await asUserError(leaderA, `select public.messaging_broadcast($1,'section',$2,$3,$4)`, [org, sec, 'تنبيه', 'نص']))?.includes('not allowed') === true);
+const leadershipBroadcast = (await asUser(leaderA, async () =>
+  q(`select public.messaging_broadcast($1,'leadership',null,$2,$3) r`, [org, 'تقرير أسبوعي', 'الفرقة أدّت ١٤ ساعة خدمة.'])))[0].r;
+check('messaging: a unit leader can report upward to the leadership', leadershipBroadcast.recipients >= 1, `${leadershipBroadcast.recipients}`);
+check('messaging: a group message without a subject is refused',
+  (await asUser(admin, async () => {
+    try { await q(`select public.messaging_broadcast($1,'unit',$2,$3,$4)`, [org, uA, '  ', 'نص']); return null; }
+    catch (e) { return e.message; }
+  })) === 'subject_required');
+
+const audiences = await asUser(leaderA, async () => q(`select * from public.messaging_audiences($1)`, [org]));
+const allowedUnit = audiences.filter((row) => row.kind === 'unit' && row.allowed).map((row) => row.target_id);
+check('messaging: the audience picker offers a leader their own unit and the leadership, and nothing else',
+  allowedUnit.length === 1 && allowedUnit[0] === uA
+  && audiences.some((row) => row.kind === 'leadership' && row.allowed)
+  && !audiences.some((row) => row.kind === 'section' && row.allowed),
+  JSON.stringify(audiences.filter((row) => row.allowed).map((row) => `${row.kind}:${row.label_ar ?? ''}`)));
+
+// One counter: the header total and the per-conversation badges are the same function. Both are read at the same
+// moment, after every message above, or the two answers describe two different inboxes.
+const leaderInboxNow = await asUser(leaderA, async () => q(`select * from public.messaging_inbox($1)`, [org]));
+const summary = await asUser(leaderA, async () => (await q(`select public.messaging_summary($1) s`, [org]))[0].s);
+const leaderSum = leaderInboxNow.reduce((sum, row) => sum + row.unread, 0);
+check('messaging: the header total is the sum of the rows it shows',
+  summary.unread === leaderSum, `${summary.unread} vs ${leaderSum}`);
+check('messaging: the summary counts the conversations the person is in',
+  summary.conversations === leaderInboxNow.length && summary.broadcast >= 1 && summary.direct >= 1, JSON.stringify(summary));
+
+// A delegation lends authority; it does not make a guardian staff.
+await q(`insert into delegations (from_user_id,to_user_id,role_code,scope_type,reason,ends_at)
+  values ($1,$2,'leader','organization','اختبار تفويض مراسلات', now() + interval '1 day')`, [admin, parent]);
+const delegatedCaps = await mCaps(parent);
+check('messaging: a guardian holding a delegation is still not a staff account',
+  delegatedCaps.every((row) => row.allowed === false), JSON.stringify(delegatedCaps));
+check('messaging: and is still refused the inbox',
+  (await asUserError(parent, `select * from public.messaging_inbox($1)`, [org])) !== null);
+
+// The audit records that something was said, never what was said.
+const sentEvents = await q(`select count(*)::int n from audit_events where event_type = 'messages.sent'`);
+check('messaging: every send is audited', sentEvents[0].n === 4, `${sentEvents[0].n} events`);
+const auditBodies = await q(`select count(*)::int n from audit_events
+  where event_type = 'messages.sent'
+    and (redacted_change_summary::text like '%كشف الحضور%' or redacted_change_summary::text like '%السلام عليكم%')`);
+check('messaging: the audit carries the conversation and the count, never the words', auditBodies[0].n === 0);
+
+
+// ---------------------------------------------------------------- health encryption (0083)
+// The four `_enc` columns were named for an encryption that did not exist. These checks prove the ciphertext, the
+// fail-closed key, and that the only way in is the gated function.
+const KEY = 'test-key-0123456789abcdef0123456789';
+const safetyUser = await makeUser('safety@asos.test');
+await q(`insert into user_roles (user_id,role_code,scope_type) values ($1,'safety','organization')`, [safetyUser]);
+// The safety role is a role, not a scope: `can_access_member` still has to open for the member. The test grants the
+// read it needs the way a real deployment would (a permission at organisation scope), so the check exercises the
+// health gate rather than the membership gate.
+await q(`insert into user_roles (user_id, role_code, scope_type, scope_id) values ($1,'safety','unit',$2)`,
+  [safetyUser, uA]);
+
+const healthFns = (await q(`select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+  where n.nspname = 'app' and p.proname in ('enc_key','member_health_read','member_health_write','can_touch_health')`)).map((r) => r.proname);
+check('encryption: the four functions exist', healthFns.length === 4, JSON.stringify(healthFns.sort()));
+
+const keyAcl = await q(`select has_function_privilege('anon', 'app.enc_key()', 'execute') as anon,
+                               has_function_privilege('authenticated', 'app.enc_key()', 'execute') as auth`);
+check('encryption: the key function is executable by no client', keyAcl[0].anon === false && keyAcl[0].auth === false,
+  JSON.stringify(keyAcl[0]));
+
+// The key must not be reachable from any surface a client holds. A session setting would have been readable by whoever
+// the setting belonged to, which is the hole this shape exists to close.
+const noSetting = await q(`select current_setting('app.enc_key', true) as s`);
+check('encryption: the key is not a session or database setting', noSetting[0].s === null || noSetting[0].s === '',
+  String(noSetting[0].s));
+
+const leaderKeyTable = await asUserExpectError(leaderA, 'encryption: a leader cannot read the key table',
+  `select key_material from app.encryption_keys`, []);
+check('encryption: the refusal is a privilege error, not an empty result',
+  /permission denied|not allowed|42501/i.test(leaderKeyTable), leaderKeyTable.slice(0, 60));
+
+const leaderKeyFn = await asUserExpectError(leaderA, 'encryption: a leader cannot call the key function',
+  `select app.enc_key()`, []);
+
+const adminKeyTable = await asUserExpectError(admin, 'encryption: the application administrator cannot read the key table either',
+  `select key_material from app.encryption_keys`, []);
+
+const keyTablePrivs = await q(`select has_table_privilege('authenticated', 'app.encryption_keys', 'select') as auth,
+                                      has_table_privilege('anon', 'app.encryption_keys', 'select') as anon`);
+check('encryption: no client role holds select on the key table',
+  keyTablePrivs[0].auth === false && keyTablePrivs[0].anon === false, JSON.stringify(keyTablePrivs[0]));
+
+// fail closed: no key, no write, and no plaintext fallback. Run as a role that IS allowed to write, so the refusal
+// that comes back can only be the key — a refusal from the permission gate would prove nothing about the key.
+async function asUserExpectError(userId, label, sql, params) {
+  await db.exec(`reset role`);
+  await db.exec(`set role authenticated`);
+  await q(`select set_config('request.jwt.claims', $1, false)`, [JSON.stringify({ sub: userId, role: 'authenticated' })]);
+  try {
+    await db.query(sql, params);
+    check(label, false, 'statement unexpectedly succeeded');
+    return '';
+  } catch (e) {
+    check(label, true);
+    return e.message;
+  } finally {
+    await db.exec(`reset role`);
+  }
+}
+
+const noKey = await asUserExpectError(safetyUser, 'encryption: a write with no key is refused, not stored in plaintext',
+  `select app.member_health_write($1, '{"allergies":"بنسلين"}'::jsonb)`, [mA]);
+check('encryption: and it says why', /encryption key is not configured/.test(noKey), noKey.slice(0, 60));
+check('encryption: and it stored nothing',
+  (await q(`select count(*)::int n from member_health where member_id = $1`, [mA]))[0].n === 0);
+
+// The key is written where the deploy step writes it: a row in the private table. No session setting holds it.
+await q(`insert into app.encryption_keys (id, key_material) values ('health', $1)`, [KEY]);
+
+const written = await asUser(safetyUser, async () =>
+  (await q(`select app.member_health_write($1, $2::jsonb) as r`, [mA, JSON.stringify({
+    allergies: 'بنسلين', conditions: 'ربو', medication: 'فنتولين', emergency_contact: '+201000000001',
+  })]))[0].r);
+check('encryption: the safety role writes a record through the function', written?.recorded === true, JSON.stringify(written).slice(0, 80));
+check('encryption: and reads it back decrypted', written?.allergies === 'بنسلين', String(written?.allergies));
+
+// the stored bytes: bytea, and not the plaintext
+const stored = (await q(`select allergies_enc, conditions_enc from member_health where member_id = $1`, [mA]))[0];
+check('encryption: the column holds bytes, not text', Buffer.isBuffer(stored.allergies_enc) || stored.allergies_enc instanceof Uint8Array,
+  String(stored.allergies_enc?.constructor?.name));
+const hex = Buffer.from(stored.allergies_enc).toString('hex');
+check('encryption: the stored bytes carry no plaintext', !hex.includes(Buffer.from('بنسلين', 'utf8').toString('hex')),
+  `${hex.length} hex chars`);
+check('encryption: and the same holds for a second field',
+  !Buffer.from(stored.conditions_enc).toString('hex').includes(Buffer.from('ربو', 'utf8').toString('hex')));
+
+// the gate: a plain leader is refused on both paths
+const leaderRead = await asUserExpectError(leaderA, 'encryption: a plain leader cannot read a health record',
+  `select app.member_health_read($1)`, [mA]);
+check('encryption: the refusal is the gate, not a missing row', /not allowed/.test(leaderRead), leaderRead.slice(0, 60));
+const leaderWrite = await asUserExpectError(leaderA, 'encryption: nor write one',
+  `select app.member_health_write($1, '{"allergies":"x"}'::jsonb)`, [mA]);
+check('encryption: the write refusal is the gate too', /not allowed/.test(leaderWrite), leaderWrite.slice(0, 60));
+
+// RLS still stands behind the function: the table itself is not readable by a leader
+const leaderDirect = await asUser(leaderA, async () => (await q(`select count(*)::int n from member_health`))[0].n);
+check('encryption: a leader sees no row even reading the table directly', leaderDirect === 0, String(leaderDirect));
+
+
 
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {

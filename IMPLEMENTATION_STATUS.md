@@ -18,9 +18,9 @@ and 97 checks against a tree holding 45 and 396).
 
 | Fact | Value | Where it comes from |
 |---|---|---|
-| Migrations | **75** (`0001` … `0077`; 0072/0073 reserved for M16) | `ls supabase/migrations` |
-| Database checks | **734 passed, 0 failed** | `node db/scripts/verify-schema.mjs` |
-| Unit tests (Vitest) | **321 passed, 0 failed**, 41 files | `npx vitest run` |
+| Migrations | **80** (`0001` … `0079`, `0082`, `0083`, `0084`; 0072/0073 reserved for M16, 0080/0081 for M05/M06) | `ls supabase/migrations` |
+| Database checks | **811 passed, 0 failed** | `node db/scripts/verify-schema.mjs` |
+| Unit tests (Vitest) | **332 passed, 0 failed**, 42 files | `npx vitest run` |
 | Type check | **0 errors**, application and functions | `tsc -p tsconfig.json --noEmit`, `tsc -p tsconfig.functions.json` |
 | Production build | clean; bundle credential guard clean | `npm run verify` |
 | Screens that exist | **24** (below), 71 `path:` entries | `grep -c 'path:' src/app/routes.tsx` |

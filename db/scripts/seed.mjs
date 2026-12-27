@@ -5,6 +5,7 @@
 // it never touches a remote database.
 // Usage: node db/scripts/seed.mjs [--with-synthetic]
 import { PGlite } from '@electric-sql/pglite';
+import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
 import { readdir, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
@@ -13,7 +14,8 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const root = process.env.ASOS_ROOT ?? path.resolve(here, '..', '..');
 const withSynthetic = process.argv.includes('--with-synthetic');
 
-const db = new PGlite();
+// 0083 loads pgcrypto; the in-process database ships it as a contrib module, so the seed applies the same schema.
+const db = new PGlite({ extensions: { pgcrypto } });
 const q = async (sql, params) => (await db.query(sql, params)).rows;
 const run = async (file) => db.exec(await readFile(file, 'utf8'));
 

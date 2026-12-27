@@ -118,6 +118,10 @@ describe('what the interface offers', () => {
     // test failure too, for the day someone builds the list from a string.
     const { PORTALS } = await import('../../src/app/portals');
     const known = new Set(Object.keys(ALL_CAPABILITIES));
+    // A module that answers its own capabilities today (`messaging.view` from `app.messaging_capabilities`, merged into
+    // the shell's map by `useCapabilities`) is known without being in `my_capabilities`. The day 0084 carries it there,
+    // this line goes and the assertion covers it like the rest.
+    known.add('messaging.view');
     for (const portal of Object.values(PORTALS)) {
       for (const item of portal.nav) {
         if (item.capability) expect(known.has(item.capability), `${item.key}: ${item.capability}`).toBe(true);

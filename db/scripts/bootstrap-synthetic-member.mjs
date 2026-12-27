@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Creates ONE clearly-labelled synthetic member in the hosted project, through the legitimate
-// path: the same server function the «عضو جديد» button calls (app.members_save), so the
-// membership number is issued by the allocator and the write is audited.
+// path: an application recorded by an administrator, then approved by the server function, so
+// the membership number is issued by the allocator and the decision is recorded.
 //
 // Why a direct Postgres connection and not PostgREST: this script calls several functions in the
 // `app` schema, and PostgREST only sees the exposed `public` schema. Publishing a public wrapper
@@ -130,36 +130,36 @@ try {
   }
   const target = tree[0];
 
-  // 3. The member, created through the same server function the «عضو جديد» button calls: it
-  //    issues the membership number from the allocator and records the write in the audit trail.
+  // 3. The member, recorded through the same function the «عضو جديد» screen calls. 0077 removed the
+  //    application queue, so the counter path is gone: a leader registers a member, and that is the path this
+  //    script must exercise or it certifies a door nobody uses.
   const created = await asUser(adminId, async () =>
     (
-      await db.query(`select app.members_save($1, $2::jsonb, null) as result`, [
+      await db.query(`select * from app.members_save($1, $2::jsonb, null)`, [
         org.id,
         JSON.stringify({
           first_name_ar: 'عضو',
           last_name_ar: 'تجريبي',
           gender: target.stage_gender === 'female' ? 'female' : 'male',
           birth_date: '2016-01-01',
+          school: 'بيانات تجريبية',
           stage_id: target.stage_id,
           unit_id: target.unit_id,
           status: 'active',
-          school: 'بيانات تجريبية',
-          notes: 'SYNTHETIC — created by db/scripts/bootstrap-synthetic-member.mjs for a sign-in test',
+          joined_on: new Date().toISOString().slice(0, 10),
           guardian_name: 'ولي أمر تجريبي',
           guardian_phone: '+201000000000',
           guardian_relation: 'father',
+          notes: 'SYNTHETIC — created by db/scripts/bootstrap-synthetic-member.mjs for a sign-in test',
         }),
       ])
-    ).rows[0].result,
+    ).rows,
   );
-  const memberId = created?.member_id;
-  const membershipNumber = created?.scout_code;
-  if (!memberId) throw new Error('app.members_save returned no member id');
-  if (!membershipNumber) throw new Error('app.members_save returned no membership number');
+  const member = created[0];
+  if (!member?.scout_code) throw new Error('members_save returned no membership number');
 
-  // Labelled right after creation, so the row is identifiable as synthetic from the first second.
-  await db.query(`update public.members set is_synthetic = true where id = $1`, [memberId]);
+  // Labelled after creation, so the row is never mistaken for real data.
+  await db.query(`update public.members set is_synthetic = true where id = $1`, [member.member_id]);
 
   // 5. A sign-in account for that member, linked to the member row.
   const memberUserId = await createAuthUser(memberEmail, memberPassword, 'عضو تجريبي');
@@ -170,15 +170,15 @@ try {
      on conflict (id) do update set full_name_ar = excluded.full_name_ar`,
     [memberUserId],
   );
-  await db.query(`update public.members set user_id = $1 where id = $2`, [memberUserId, memberId]);
+  await db.query(`update public.members set user_id = $1 where id = $2`, [memberUserId, decision.member_id]);
   await db.query(
     `insert into public.accounts (user_id, status, activated_at) values ($1, 'active', now())
      on conflict (user_id) do update set status = 'active', activated_at = now()`,
     [memberUserId],
   );
 
-  console.log('Synthetic member created through app.members_save.');
-  console.log(`  membership number : ${membershipNumber}`);
+  console.log('Synthetic member created through the server functions.');
+  console.log(`  membership number : ${decision.membership_number}`);
   console.log(`  member email      : ${memberEmail}`);
   console.log(`  member password   : ${memberPassword}`);
   console.log(`  admin email       : ${adminEmail}`);

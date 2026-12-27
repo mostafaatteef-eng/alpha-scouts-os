@@ -1,5 +1,58 @@
 # CHANGELOG.md — ALPHA SCOUTS OS (ASOS)
 
+## 2026-12-27 — M12 merged onto the shell that holds at 320 (0078, 0079)
+
+- **Internal messaging arrives**: `conversations` with one thread per pair, `conversation_participants` as the audience
+  snapshot, append-only `messages`, `message_reads` as the receipts, and one unread counter computed in one place. Staff
+  only, twice over: the gate asks for a staff account *and* the permission, and a trigger refuses to add a scout or a
+  guardian to a conversation.
+- **Merged, not copied.** The bundle's versions of `Layout.tsx`, `routes.tsx`, `portals.ts`, the locales,
+  `verify-schema.mjs` and `i18n.test.ts` were built before the 320 shell fix, so only their blocks were applied: the two
+  routes, the two menu entries, the locale keys, the 39 database checks and the counters. The bundle's `Layout` would
+  have restored the wrapping header.
+- **One capability map.** `useCapabilities` merges the messaging module's own answer (`messaging.view` and friends) into
+  the map `my_capabilities` produces, so the navigation keeps reading one object. The day 0084 carries those keys in
+  `my_capabilities`, the merge call is what disappears.
+- **The locale-key repair came with it**, applied as a block as the manifest required: `guardians` and `announcements`
+  built their message key from a raw reason (`guardians.states.not_configured`), which rendered a Latin key as the page
+  heading in the no-backend state. Both now map the reason to a key first.
+- **Three checks moved, none were weakened.** The messaging block's fixture counts depended on the encryption fixtures
+  that ran before it, so the messaging block now runs first: 807 database checks, 0 failed.
+
+## 2026-12-27 — health data is encrypted, and the key is not in the repository (0083)
+
+- **The four `_enc` columns hold ciphertext now.** They were named for an encryption that never existed: `0004` created
+  `allergies_enc`, `conditions_enc`, `medication_enc` and `emergency_contact_enc` as `bytea`, and nothing ever wrote
+  anything but plaintext into them. `app.member_health_write` encrypts with `pgp_sym_encrypt`, `app.member_health_read`
+  decrypts, and both are gated on the safety role or the administrator plus access to that member.
+- **The key is outside the repository, in a table no client can read.** `app.encryption_keys` sits in the `app`
+  schema with row level security enabled and forced, no policy and no grant to any client role; the only reader is the
+  `security definer` function `app.enc_key()`. The first draft read it from `current_setting('app.enc_key')`, which any
+  session of that role could have read back — a setting is not a secret. `app.enc_key()` raises when the row is missing
+  — no plaintext fallback, and no row written that could not be read back. **Losing the key loses the data**; the
+  backup has to carry the key separately (recorded in DECISIONS).
+- **National ID is not stored.** The owner's decision: no screen shows it, no operation needs it, so the column stays
+  empty by policy and a future feature arrives with its own permission.
+- **The verification harness loads pgcrypto**, so the checks prove the ciphertext: the stored bytes are `bytea`, they
+  carry no plaintext, the round trip returns the original Arabic text, a leader is refused on both paths, and a write
+  with no key is refused before anything is stored. 760 database checks in total.
+
+## 2026-12-27 — the role templates catch up with «the system is for leaders» (0082)
+
+- **Three grants were missing, not decided.** `gsl`, `dgsl` and `membership` could not register a member at all — no
+  `members.create`, so the «عضو جديد» tab and the import were hidden from the three roles that run the membership file.
+  `programme` held no `calendar.view`, so the role that plans the programme could not see the calendar it plans into.
+  0082 grants both.
+- **`membership` loses the half of its name that read like clerical work**: «مفوض العضوية والشؤون الإدارية» becomes
+  «مفوض العضوية». The role stays — the membership commissioner is a leadership post, not a clerk.
+- **`activity_lead` stays as a limited delegation** on one activity (attendance only), not a role, and gains nothing.
+- **`app.my_capabilities()` is redefined without the `applications` key**, the last trace of the feature 0077 removed.
+  0076 is applied, so the key is dropped by a new definition rather than by editing the old one.
+- **The two governance tabs are asserted to be the administrator's alone.** If a functional role ever holds
+  `configuration.view` or `workflow.view`, 0082 removes it and says so.
+- No table and no business row is dropped. The only delete is on role grants, scoped to those two codes.
+- Eight database checks were added for these decisions (743 total).
+
 ## 2026-12-27 — the enrolment queue leaves the product (0077), and the shell holds at 320
 
 - **0077 removes the applications feature entirely**: the screen, its preview, `src/core/enrollment`, three routes, the
