@@ -42,7 +42,7 @@ and 97 checks against a tree holding 45 and 396).
 
 | Fact | Value | Where it comes from |
 |---|---|---|
-| Migrations | **109** (`0001` … `0086`, `0090` … `0101`, `0112`–`0114`, `0120`; 0072/0073 and `0102`–`0111` free) | `ls supabase/migrations` |
+| Migrations | **108** (`0001` … `0100`, `0112`–`0114`, `0120`–`0123`, `0151`; 0048, 0072, 0073, `0101`–`0119` and `0124`–`0150` free) | `ls supabase/migrations` |
 | Database checks | **958 passed, 0 failed** | `node db/scripts/verify-schema.mjs` |
 | Unit tests (Vitest) | **381 passed, 0 failed**, 50 files | `npx vitest run` |
 | Type check | **0 errors**, application and functions | `tsc -p tsconfig.json --noEmit`, `tsc -p tsconfig.functions.json` |
