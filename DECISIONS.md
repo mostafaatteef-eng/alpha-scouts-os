@@ -1,3 +1,13 @@
+## 2026-12-27 — executive dashboard analytics uses one aggregate contract (0096)
+
+**Decision.** Extend `public.dashboard_summary(uuid)` rather than create a parallel analytics engine. The function remains `STABLE SECURITY INVOKER`; every underlying table continues to apply its existing grants and RLS. The payload contains aggregate counts and weekly unit/stage buckets only, never member identifiers, names, birth dates, guardian details or health data.
+
+**Attendance definition.** Reuse the definition already established in 0060: only meetings that have started count; `present` and `late` are attendance; the denominator is eligible member-meeting pairs from `joined_on` onward; a missing register row remains in the denominator and is surfaced separately as `unrecorded`. The chart window is the latest 12 Cairo weeks. The UI can narrow this returned data to the latest 4, 8 or 12 recorded weeks, and by stage/unit; it cannot infer weeks with no meetings.
+
+**What is not inferred.** Historical membership growth is not charted because the current member model has no immutable membership-event history. Rank history, approved badges and journey steps are reported as scouting progression records, not as competency mastery or academic grades. Financial and safeguarding details are not included in the general dashboard. The activity capacity chart covers the five upcoming activities returned by the existing summary; the headline totals cover all upcoming activities.
+
+**Exports.** CSV export contains aggregate metrics and filtered weekly attendance only. Print uses the browser's print-to-PDF path. A native XLSX/PDF report-generation pipeline and saved views are not claimed as implemented in this increment.
+
 # DECISIONS.md — ALPHA SCOUTS OS (ASOS)
 
 ## 2026-12-27 — the waiting room is data, and a shared concept is never a code convention (0095)
