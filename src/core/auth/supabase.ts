@@ -6,6 +6,8 @@ import type {
   AuthResult,
   AuthSession,
   MembershipSignInInput,
+  MfaEnrollment,
+  MfaStatus,
 } from './provider';
 
 /**
@@ -20,6 +22,9 @@ import type {
  * session or one generic error. The client can therefore never ask the backend
  * whether a membership number exists.
  */
+const normalizeAssuranceLevel = (value: string | null | undefined): 'aal1' | 'aal2' | null =>
+  value === 'aal1' || value === 'aal2' ? value : null;
+
 export class SupabaseAuthProvider implements AuthProvider {
   readonly id = 'supabase' as const;
   readonly isConfigured = true;
@@ -78,6 +83,85 @@ export class SupabaseAuthProvider implements AuthProvider {
         verified: true,
       },
     };
+  }
+
+  async requiresMfa(): Promise<boolean> {
+    const { data, error } = await this.client.rpc('mfa_required');
+    if (!error) return data === true;
+
+    // Compatibility while the additive enforcement migration is awaiting its reviewed production apply.
+    // The existing capability door already answers these two privileged areas; the migration adds the backend AAL2 gate.
+    const fallback = await this.client.rpc('my_capabilities');
+    if (fallback.error || !fallback.data) throw error;
+    const capabilities = fallback.data as Record<string, unknown>;
+    return (capabilities.roles === true && capabilities.configuration === true) || capabilities.finance === true;
+  }
+
+  async getMfaStatus(): Promise<MfaStatus> {
+    const [assurance, factors] = await Promise.all([
+      this.client.auth.mfa.getAuthenticatorAssuranceLevel(),
+      this.client.auth.mfa.listFactors(),
+    ]);
+    if (assurance.error) throw assurance.error;
+    if (factors.error) throw factors.error;
+    return {
+      currentLevel: normalizeAssuranceLevel(assurance.data.currentLevel),
+      nextLevel: normalizeAssuranceLevel(assurance.data.nextLevel),
+      factors: factors.data.all
+        .filter((factor) => factor.factor_type === 'totp')
+        .map((factor) => ({
+          id: factor.id,
+          status: factor.status === 'verified' ? 'verified' : 'unverified',
+          friendlyName: factor.friendly_name ?? null,
+        })),
+    };
+  }
+
+  async enrollMfa(): Promise<MfaEnrollment> {
+    const { data, error } = await this.client.auth.mfa.enroll({
+      factorType: 'totp',
+      friendlyName: 'Alpha Scouts authenticator',
+    });
+    if (error) throw error;
+    if (!data.totp?.qr_code || !data.totp.secret || !data.totp.uri) {
+      throw new Error('Supabase did not return a complete TOTP enrollment payload');
+    }
+    return { id: data.id, qrCode: data.totp.qr_code, secret: data.totp.secret, uri: data.totp.uri };
+  }
+
+  async challengeMfa(factorId: string): Promise<string> {
+    const { data, error } = await this.client.auth.mfa.challenge({ factorId });
+    if (error) throw error;
+    return data.id;
+  }
+
+  async verifyMfa(factorId: string, challengeId: string, code: string): Promise<AuthResult> {
+    const { error } = await this.client.auth.mfa.verify({ factorId, challengeId, code });
+    if (error) {
+      return { ok: false, reason: 'provider_error', messageKey: 'mfa.errors.invalidCode' };
+    }
+    // MFA verify updates the client's stored session; read it back to confirm the AAL2 token is now active.
+    const { data, error: sessionError } = await this.client.auth.getSession();
+    if (sessionError || !data.session) {
+      return { ok: false, reason: 'provider_error', messageKey: 'mfa.errors.invalidCode' };
+    }
+    const { data: assurance, error: assuranceError } = await this.client.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (assuranceError || assurance.currentLevel !== 'aal2') {
+      return { ok: false, reason: 'provider_error', messageKey: 'mfa.errors.invalidCode' };
+    }
+    return {
+      ok: true,
+      session: {
+        userId: data.session.user.id,
+        expiresAt: new Date((data.session.expires_at ?? 0) * 1000).toISOString(),
+        verified: true,
+      },
+    };
+  }
+
+  async removeMfaFactor(factorId: string): Promise<void> {
+    const { error } = await this.client.auth.mfa.unenroll({ factorId });
+    if (error) throw error;
   }
 
   async signOut(): Promise<void> {

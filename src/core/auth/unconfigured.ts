@@ -1,4 +1,4 @@
-import type { AuthProvider, AuthResult, AuthSession } from './provider';
+import type { AuthProvider, AuthResult, AuthSession, MfaStatus } from './provider';
 
 const refusal = (): AuthResult => ({
   ok: false,
@@ -32,5 +32,29 @@ export class UnconfiguredAuthProvider implements AuthProvider {
 
   async getSession(): Promise<AuthSession | null> {
     return null;
+  }
+
+  async requiresMfa(): Promise<boolean> {
+    return false;
+  }
+
+  async getMfaStatus(): Promise<MfaStatus> {
+    return { currentLevel: null, nextLevel: null, factors: [] };
+  }
+
+  async enrollMfa(): Promise<never> {
+    throw new Error('Authentication is not configured');
+  }
+
+  async challengeMfa(): Promise<never> {
+    throw new Error('Authentication is not configured');
+  }
+
+  async verifyMfa(): Promise<AuthResult> {
+    return refusal();
+  }
+
+  async removeMfaFactor(): Promise<void> {
+    throw new Error('Authentication is not configured');
   }
 }

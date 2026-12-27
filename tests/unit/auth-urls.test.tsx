@@ -51,6 +51,13 @@ describe('sign-in completion', () => {
       }),
       signOut: async () => {},
       getSession: async () => null,
+      requiresMfa: async () => false,
+      getMfaStatus: async () => ({ currentLevel: 'aal1', nextLevel: 'aal1', factors: [] }),
+      enrollMfa: async () => ({ id: 'factor-1', qrCode: 'data:image/svg+xml,qr', secret: 'SECRET', uri: 'otpauth://totp/test' }),
+      challengeMfa: async () => 'challenge-1',
+      verifyMfa: async () => ({ ok: false, reason: 'provider_error', messageKey: 'mfa.errors.invalidCode' }),
+      removeMfaFactor: async () => {},
+      onSessionChange: () => () => {},
     };
     setAuthProvider(provider);
 

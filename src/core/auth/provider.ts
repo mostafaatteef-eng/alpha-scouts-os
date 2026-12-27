@@ -33,6 +33,25 @@ export interface MembershipSignInInput {
   password: string;
 }
 
+export interface MfaFactorSummary {
+  id: string;
+  status: 'verified' | 'unverified';
+  friendlyName: string | null;
+}
+
+export interface MfaStatus {
+  currentLevel: 'aal1' | 'aal2' | null;
+  nextLevel: 'aal1' | 'aal2' | null;
+  factors: MfaFactorSummary[];
+}
+
+export interface MfaEnrollment {
+  id: string;
+  qrCode: string;
+  secret: string;
+  uri: string;
+}
+
 export interface AuthProvider {
   readonly id: 'supabase' | 'unconfigured';
   readonly isConfigured: boolean;
@@ -40,6 +59,14 @@ export interface AuthProvider {
   signInWithMembershipNumber(input: MembershipSignInInput): Promise<AuthResult>;
   signOut(): Promise<void>;
   getSession(): Promise<AuthSession | null>;
+  /** Server-side role check; true for administrators and active finance-authorised accounts. */
+  requiresMfa(): Promise<boolean>;
+  /** Supabase Auth assurance level and the caller's own TOTP factors. */
+  getMfaStatus(): Promise<MfaStatus>;
+  enrollMfa(): Promise<MfaEnrollment>;
+  challengeMfa(factorId: string): Promise<string>;
+  verifyMfa(factorId: string, challengeId: string, code: string): Promise<AuthResult>;
+  removeMfaFactor(factorId: string): Promise<void>;
   /**
    * Notifies when the session appears or disappears. The gate needs this: after an OAuth return
    * the code exchange finishes asynchronously, so a single getSession() can legitimately return

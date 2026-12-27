@@ -1,3 +1,16 @@
+# Current release gate — 2026-12-27 (main e0c53b8; MFA PR #27 under review)
+
+- Latest confirmed Pages release: main e0c53b8, run 52113898901. CI passed 60 Vitest files / 445 tests, 1,116 PGlite schema/RLS checks, 40 application E2E, 90 responsive-layout E2E and four desktop/mobile production smoke tests.
+- PR #17: four-part member names. PR #18 and #20: seven-identity / three-member / two-sector staging matrix. PR #22: production migration preview gate. PR #27: privileged TOTP MFA and AAL2 enforcement, under CI review.
+- PR #27 preserves the M14 finance implementation and current main routes/locales. It adds migration 0153, the TOTP screen and server-side AAL2 gates for admin/finance permission paths.
+- Hosted staging remains unverified until a separate staging project and its six GitHub environment secrets are provisioned. The staging script now enrolls real TOTP factors for synthetic administrator and finance identities and verifies AAL1 denial/AAL2 restoration.
+- Migration 0153 has not been applied to production. The application compatibility fallback is not a substitute for the backend migration.
+- Backup/restore rehearsal, searchable audit-log UI/export, authenticated live role tests and end-to-end parent portal verification remain open.
+
+See docs/STAGING-TESTS.md, docs/AUTH-ACTIVATION.md and TEST_REPORT.md.
+
+---
+
 # Current release gate — 2026-12-27 (PR #18)
 
 - GitHub Pages is deployed at https://mostafaatteef-eng.github.io/alpha-scouts-os/.

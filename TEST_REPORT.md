@@ -1,3 +1,13 @@
+# Release verification update — 2026-12-27 (main e0c53b8)
+
+**Last confirmed production release:** main e0c53b8, run 52113898901 — SUCCESS. The run passed 445 Vitest tests across 60 files, 1,116 PGlite schema/RLS/business-rule checks, 40 application E2E, 90 responsive-layout E2E and four production smoke tests.
+
+**Privileged MFA:** PR #27 is under CI review. It adds TOTP enrollment/challenge/verification and a server-side AAL2 gate for administrator and finance permissions. Migration 0153 is not merged or applied to production yet.
+
+**Hosted staging:** not run. A separate staging project and six GitHub environment secrets remain an owner-provisioned dependency. The staging script now tests real TOTP enrollment for synthetic administrator and finance identities.
+
+---
+
 # 2026-12-27 — Production smoke and release gate verification (Run 52111616200)
 
 **Verified main HEAD:** `0ff356c9eb5c70746dfece3f8e8c5a860ed2b5c5`. The earlier handoff SHA `8ffefa1665535a885dae1d63f7cc7cef7498914f` is not the current `main` head; GitHub reports the deployment run and current branch at `0ff356c`.

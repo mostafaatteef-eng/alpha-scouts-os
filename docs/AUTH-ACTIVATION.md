@@ -12,13 +12,21 @@ Project: alpha-scouts-os · Region: eu-central-1 · URL: https://stuqksfglmttcgi
 | POST /rest/v1/rpc/resolve_membership_login | 404 — migrations not applied to the remote (deliberate) |
 | POST /functions/v1/membership-signin | 404 — not deployed |
 
+## Current release status — 2026-12-27
+
+- The public GitHub Pages app is deployed; the latest confirmed production smoke run is 52113898901 on main commit e0c53b8.
+- Production migration workflow is preview-first and restricted to main. A write run must include the successful preview-only run ID for the exact same commit.
+- PR #27 adds TOTP MFA for administrators and finance accounts and a server-side AAL2 gate in migration 0153. It is not merged or applied to production yet.
+- Do not treat the UI MFA gate as backend enforcement until migration 0153 is reviewed and applied.
+
 ## Activation steps that remain
 
-1. Apply migrations to the remote: supabase link --project-ref stuqksfglmttcgidjbhs then supabase db push.
-2. Deploy the Edge Function: supabase functions deploy membership-signin.
+1. Run .github/workflows/supabase-migrations.yml from main with confirm_production=no; review the pending migration list and dry-run. Only after explicit approval, run again with confirm_production=yes and the successful preview run ID for the exact same commit.
+2. After the approved migration apply, deploy the Edge Function: supabase functions deploy membership-signin.
 3. Set function secrets in the dashboard: SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY.
 4. Add the production origin to the Auth redirect allow-list when the stable URL exists.
 5. Confirm one real Google sign-in in a browser and record it here.
+6. After migration 0153 is applied, require administrator and finance users to enroll and verify a Supabase Auth TOTP factor before using privileged areas.
 
 ## Why membership sign-in lives in an Edge Function
 
