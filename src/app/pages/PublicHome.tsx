@@ -67,8 +67,8 @@ export function PublicHome() {
           <img className="ph-logo" src={`${import.meta.env.BASE_URL}branding/logo-horizontal-teal.png`} alt={t('public.orgName')} />
         </Link>
         <nav className="ph-nav" aria-label={t('public.orgName')}>
-          <a href="#values">{t('public.values.title')}</a>
-          {media.length > 0 && <a href="#news">{t('public.news.title')}</a>}
+          <Link to="/#values">{t('public.values.title')}</Link>
+          {media.length > 0 && <Link to="/#news">{t('public.news.title')}</Link>}
         </nav>
         <Link className="ph-signin" to={signedIn ? '/admin' : '/login'}>
           <span>{signedIn ? t('public.enterSystem') : t('public.signIn')}</span>
@@ -88,10 +88,10 @@ export function PublicHome() {
           </h1>
           <p className="ph-lead">{t('public.lead')}</p>
           <div className="ph-hero__actions">
-            <a className="ph-primary" href="#values">
+            <Link className="ph-primary" to="/#values">
               <span>{t('public.values.title')}</span>
               <Forward size={17} aria-hidden="true" />
-            </a>
+            </Link>
             <Link className="ph-secondary" to={signedIn ? '/admin' : '/login'}>
               {signedIn ? t('public.enterSystem') : t('public.signIn')}
               <ArrowUpLeft size={16} aria-hidden="true" />
@@ -113,8 +113,7 @@ export function PublicHome() {
           <div className="ph-visual__arch">
             <div className="ph-arch__inner">
               <Mountain size={64} strokeWidth={1.05} />
-              <span>ALPHA</span>
-              <small>SCOUTS &amp; GUIDES</small>
+              <span>{t('public.orgName')}</span>
             </div>
           </div>
           <div className="ph-visual__spark ph-visual__spark--one"><Sparkles size={18} /></div>
@@ -131,7 +130,7 @@ export function PublicHome() {
       <section className="ph-values-section" id="values" aria-labelledby="ph-values-title">
         <div className="ph-section-head">
           <div>
-            <span className="ph-section-kicker">ALPHA / OUR FOUNDATION</span>
+            <span className="ph-section-kicker">{t('public.eyebrow')}</span>
             <h2 id="ph-values-title">{t('public.values.title')}</h2>
           </div>
           <p>{t('public.lead')}</p>
@@ -155,7 +154,7 @@ export function PublicHome() {
         <section className="ph-news" id="news" aria-labelledby="ph-news-title">
           <div className="ph-section-head ph-news__head">
             <div>
-              <span className="ph-section-kicker">ALPHA / JOURNAL</span>
+              <span className="ph-section-kicker">{t('public.eyebrow')}</span>
               <h2 id="ph-news-title">{t('public.news.title')}</h2>
             </div>
             <p>{t('public.news.subtitle')}</p>
@@ -167,7 +166,7 @@ export function PublicHome() {
                 <span className="ph-feature__label">{t('public.news.featured')}</span>
               </div>
               <div className="ph-feature__body">
-                <span className="ph-section-kicker">ALPHA / FEATURED STORY</span>
+                <span className="ph-section-kicker">{t('public.news.featured')}</span>
                 <h3>{pick(feature).title}</h3>
                 {pick(feature).description && <p>{pick(feature).description}</p>}
               </div>
