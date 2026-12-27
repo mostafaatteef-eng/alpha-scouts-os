@@ -186,10 +186,10 @@ export function FeesInvoices() {
                       <span className="fz-code" dir="ltr">{row.code}</span>
                     </button>
                   </th>
-                  <td className="fz-num" dir="ltr">{row.number}</td>
-                  <td className="fz-num" dir="ltr">{formatMoneyMinor(row.totalMinor)}</td>
-                  <td className={row.balanceMinor > 0 ? 'fz-num fz-num--due' : 'fz-num'} dir="ltr">{formatMoneyMinor(row.balanceMinor)}</td>
-                  <td><span className={STATE_CLASS[row.state]}>{t(STATE_KEY[row.state])}</span></td>
+                  <td className="fz-num" data-label={t('fees.invoices.number')} dir="ltr">{row.number}</td>
+                  <td className="fz-num" data-label={t('fees.invoices.total')} dir="ltr">{formatMoneyMinor(row.totalMinor)}</td>
+                  <td className={row.balanceMinor > 0 ? 'fz-num fz-num--due' : 'fz-num'} data-label={t('fees.invoices.balance')} dir="ltr">{formatMoneyMinor(row.balanceMinor)}</td>
+                  <td data-label={t('fees.invoices.stateLabel')}><span className={STATE_CLASS[row.state]}>{t(STATE_KEY[row.state])}</span></td>
                 </tr>
               ))}
             </tbody>

@@ -129,9 +129,9 @@ export function FeesArrears() {
               {stages.rows.map((row) => (
                 <tr key={row.stageName}>
                   <th scope="row"><span className="fz-name">{row.stageName}</span></th>
-                  <td className="fz-num" dir="ltr">{formatNumber(row.members)}</td>
-                  <td className="fz-num" dir="ltr">{formatMoneyMinor(row.dueMinor)}</td>
-                  <td className="fz-num fz-num--due" dir="ltr">{formatMoneyMinor(row.balanceMinor)}</td>
+                  <td className="fz-num" data-label={t('fees.arrears.members')} dir="ltr">{formatNumber(row.members)}</td>
+                  <td className="fz-num" data-label={t('fees.arrears.due')} dir="ltr">{formatMoneyMinor(row.dueMinor)}</td>
+                  <td className="fz-num fz-num--due" data-label={t('fees.arrears.balance')} dir="ltr">{formatMoneyMinor(row.balanceMinor)}</td>
                 </tr>
               ))}
             </tbody>
@@ -165,10 +165,10 @@ export function FeesArrears() {
                     <span className="fz-name">{row.name}</span>
                     <span className="fz-code" dir="ltr">{row.code}{row.stageName ? ` · ${row.stageName}` : ''}</span>
                   </th>
-                  <td className="fz-num" dir="ltr">{formatMoneyMinor(row.dueMinor)}</td>
-                  <td className="fz-num fz-num--paid" dir="ltr">{formatMoneyMinor(row.paidMinor)}</td>
-                  <td className="fz-num fz-num--due" dir="ltr">{formatMoneyMinor(row.balanceMinor)}</td>
-                  <td className="fz-num" dir="ltr">{row.daysLate > 0 ? t('fees.arrears.days', { n: formatNumber(row.daysLate) }) : '—'}</td>
+                  <td className="fz-num" data-label={t('fees.arrears.due')} dir="ltr">{formatMoneyMinor(row.dueMinor)}</td>
+                  <td className="fz-num fz-num--paid" data-label={t('fees.arrears.paid')} dir="ltr">{formatMoneyMinor(row.paidMinor)}</td>
+                  <td className="fz-num fz-num--due" data-label={t('fees.arrears.balance')} dir="ltr">{formatMoneyMinor(row.balanceMinor)}</td>
+                  <td className="fz-num" data-label={t('fees.arrears.late')} dir="ltr">{row.daysLate > 0 ? t('fees.arrears.days', { n: formatNumber(row.daysLate) }) : '—'}</td>
                 </tr>
               ))}
             </tbody>

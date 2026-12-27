@@ -38,7 +38,9 @@ export function FeesPayment() {
   const [reference, setReference] = useState('');
   const [receivedOn, setReceivedOn] = useState(() => cairoToday());
   const [problem, setProblem] = useState<FeesProblem | null>(null);
-  const [receipt, setReceipt] = useState<{ serial: number; balanceAfterMinor: number } | null>(null);
+  // What the server answers: the receipt it issued and the balance it left. The names are the server's, not a
+  // second spelling invented here.
+  const [receipt, setReceipt] = useState<{ receiptSerial: number; balanceAfterMinor: number } | null>(null);
   const [busy, setBusy] = useState(false);
 
   const readYears = useCallback(async () => {
@@ -94,7 +96,7 @@ export function FeesPayment() {
       setProblem(result.problem);
       return;
     }
-    setReceipt({ serial: result.data.receiptSerial, balanceAfterMinor: result.data.balanceAfterMinor });
+    setReceipt(result.data);
     setAmount('');
     setReference('');
     await readRows();
@@ -168,9 +170,9 @@ export function FeesPayment() {
                       <span className="fz-code" dir="ltr">{row.code}</span>
                     </button>
                   </th>
-                  <td className="fz-num" dir="ltr">{row.number}</td>
-                  <td className="fz-num fz-num--due" dir="ltr">{formatMoneyMinor(row.balanceMinor)}</td>
-                  <td className="fz-num" dir="ltr">{row.dueOn}</td>
+                  <td className="fz-num" data-label={t('fees.invoices.number')} dir="ltr">{row.number}</td>
+                  <td className="fz-num fz-num--due" data-label={t('fees.invoices.balance')} dir="ltr">{formatMoneyMinor(row.balanceMinor)}</td>
+                  <td className="fz-num" data-label={t('fees.invoices.dueOn')} dir="ltr">{row.dueOn}</td>
                 </tr>
               ))}
             </tbody>
@@ -209,7 +211,7 @@ export function FeesPayment() {
           {receipt && (
             <p className="fz-ok" role="status">
               {t('fees.payment.receiptIssued', {
-                serial: formatNumber(receipt.serial),
+                serial: formatNumber(receipt.receiptSerial),
                 balance: formatMoneyMinor(receipt.balanceAfterMinor),
               })}
             </p>

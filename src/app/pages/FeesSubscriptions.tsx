@@ -198,9 +198,9 @@ export function FeesSubscriptions() {
                       <span className="fz-code" dir="ltr">{member.code}{member.unitName ? ` · ${member.unitName}` : ''}</span>
                     </button>
                   </th>
-                  <td>{member.planName ?? <span className="fz-code">{t('fees.subscriptions.noPlan')}</span>}</td>
-                  <td className="fz-num" dir="ltr">{member.amountMinor === null ? '—' : formatMoneyMinor(member.amountMinor)}</td>
-                  <td className="fz-num fz-num--paid" dir="ltr">{formatMoneyMinor(member.paidMinor)}</td>
+                  <td data-label={t('fees.subscriptions.plan')}>{member.planName ?? <span className="fz-code">{t('fees.subscriptions.noPlan')}</span>}</td>
+                  <td className="fz-num" data-label={t('fees.subscriptions.amount')} dir="ltr">{member.amountMinor === null ? '—' : formatMoneyMinor(member.amountMinor)}</td>
+                  <td className="fz-num fz-num--paid" data-label={t('fees.subscriptions.paid')} dir="ltr">{formatMoneyMinor(member.paidMinor)}</td>
                 </tr>
               ))}
             </tbody>
