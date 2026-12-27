@@ -1,5 +1,36 @@
 # CHANGELOG.md — ALPHA SCOUTS OS (ASOS)
 
+## 2026-12-27 — members can be distributed into their units (0094)
+
+- **The distribution screen.** `/admin/members/distribution`, a seventh tab in the members area: the stages with the
+  count of members waiting to be placed, a multi-select over the members sitting in a stage's intake unit, one target
+  unit, a confirmation that states how many move and where to, and the record of every move. A per-unit view shows who
+  is in each unit and moves people between them. Nothing is drawn that was not read: with no backend the screen says so.
+- **The members list can be narrowed to a unit.** It could be searched by name and filtered by status but not by unit,
+  so "who is in this unit" had no answer short of opening every row. `app.search_members` already took `p_unit`; the
+  registry now passes it.
+- **A move is one act, not forty.** `app.members_move(uuid[], uuid, text)` validates the whole selection first (member
+  exists, is in scope, the unit is active and belongs to the member's stage and gender, the unit has the places), then
+  writes one row per member in one transaction. One `update … where id = any(...)` from the browser would have run every
+  row's capacity check against the same snapshot, so twelve members could enter a unit with two places left; the loop is
+  what makes the placement trigger count what the previous statement wrote.
+- **Refusals stay codes.** `members_required`, `member_not_found`, `member_out_of_scope`, `unit_not_found`,
+  `unit_archived`, `unit_not_in_stage`, `gender_not_unit`, `unit_full` — the same codes the member form uses, because it
+  is the same rule and must not be worded twice. The screen writes the sentence, in both locales.
+- **The record has a home, so nothing new was created for it.** `audit_events` (0027) takes one row per moved member with
+  the actor, the batch id, the from-unit and the to-unit, written in the same transaction as the move; `members_moves`
+  reads it back joined to the member and the unit codes. `audit_events` is append-only by grant, not by convention.
+- **No table, column or data change.** 0094 is functions only. The migration's header says why: `unit_id` already holds
+  the fact, the audit trail already has a table, and the bulk write needs a function rather than a column.
+- **The one convention it introduces**, and the reason it is in one place: a stage's **intake unit** is recognised by its
+  code, `INTAKE-<stage code>`, computed by `app.intake_unit_code`. `members.unit_id` is `not null`, so there is no
+  "unassigned" state; the members who have not been placed are the members sitting in that unit. DECISIONS.md records
+  the assumption, the alternative column and what reversing it costs.
+- **Checks.** 833 database checks, 0 failed (22 new: the read model, the intake code, a three-member move, the audit
+  rows and their batch, the log read back, the no-op move, the cross-stage refusal, the empty selection, the full unit,
+  the leader's scope in both directions, and the read gate). The new screen has 7 unit tests; the members list gained
+  one for the unit filter; the two tab-bar tests that pin the members tabs were updated for the seventh tab.
+
 ## 2026-12-27 — M12 merged onto the shell that holds at 320 (0078, 0079)
 
 - **Internal messaging arrives**: `conversations` with one thread per pair, `conversation_participants` as the audience

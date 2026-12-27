@@ -1,5 +1,39 @@
 # DECISIONS.md — ALPHA SCOUTS OS (ASOS)
 
+## 2026-12-27 — an intake unit is recognised by its code, not by a new column (0094)
+
+**The problem.** `members.unit_id` is `not null` (0004), so the schema has no "unassigned" state. Forty imported members
+are in a unit from the moment they are registered, and the screen that distributes them has to know which unit is the
+waiting room rather than a real unit.
+
+**Decision (assumption, reversible):** a stage's intake unit is the unit whose code is `INTAKE-<stage code>`, computed
+by `app.intake_unit_code(text)`. One function, used by every read (`app.unit_distribution` marks the row with
+`is_intake` and returns the stage's `stage_intake_code`), so the screen never builds the string itself. The distribution
+screen creates that unit for a stage that has none, with the code it was given and a name the interface writes, and
+shows the code in the empty state so the rule is visible rather than hidden.
+
+**Why not a `units.is_intake` column**, which is the cleaner model: the owner's instruction for this work was a UI change
+on a backend that already supports it, with no schema change unless the audit trail genuinely had nowhere to live. It
+did have somewhere to live (`audit_events`, 0027), so the migration carries functions only. A boolean column would also
+need a partial unique index to stop two intake units in one stage, and a backfill for units that already exist — three
+schema changes and a data change, against one convention.
+
+**What it costs, and how to reverse it.** A unit named with that code by hand is treated as an intake unit; a unit
+renamed later stops being one. The reversal is small and additive: add `units.is_intake boolean not null default false`,
+set it for the rows whose code matches, add `unique (section_id, stage_id) where is_intake`, and change `is_intake` in
+`app.unit_distribution` to read the column. No screen changes: the interface reads `is_intake`, never the code.
+
+**A second assumption, same file.** The intake unit is created with `capacity = 500` (`INTAKE_CAPACITY`), the ceiling
+`units.capacity` allows. A waiting room whose capacity could refuse a registration would be a defect; the number is a
+constant in one module with that sentence beside it.
+
+**Why a migration at all, when the work was called a UI job.** One function cannot be avoided: a bulk move must be one
+transaction, and its capacity checks must see the rows written earlier in the same act. A single `update` statement run
+from the browser evaluates every row against one snapshot, so a unit with two places left would accept twelve members
+and the trigger would never fire. `app.members_move` writes one row per statement inside one transaction, which is the
+only way to have both all-or-nothing and a real capacity count. Nothing in it alters a table, a column or a row of
+data.
+
 ## 2026-12-27 — health data is encrypted, and the key is not in the repository (0083)
 
 **Decision (owner):** the four `_enc` columns on `member_health` hold ciphertext. Encryption is `pgcrypto`

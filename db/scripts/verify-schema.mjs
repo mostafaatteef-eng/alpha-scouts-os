@@ -4089,6 +4089,18 @@ const leaderDirect = await asUser(leaderA, async () => (await q(`select count(*)
 check('encryption: a leader sees no row even reading the table directly', leaderDirect === 0, String(leaderDirect));
 
 
+// ---------------------------------------------------------------- distributing members into units (0094)
+// The screen's server half: the structure with its counts, one act that moves a selection, and the record of what moved.
+// The rules are the placement trigger's (0014); these checks prove the function asks them the same way, refuses as a
+// code, and writes one audited row per member with who, when, from and to.
+
+const dSection = msTinySection;
+const dStage = msStage;
+const dTarget = await asUser(admin, async () => (await q(
+  `select public.create_unit($1::uuid,$2::uuid,'DIST-1','فرقة التوزيع','Distribution unit',40) as id`,
+  [dSection, dStage.id]))[0].id);
+
+
 
 // ---------------------------------------------------------------- progression: the curriculum's model (0080)
 // The four stages by age, the sixteen ranks, the 233 badges and the journey. Every number here is read from
@@ -4590,3 +4602,98 @@ if (failures.length) {
   failures.forEach((f) => console.log(' - ' + f));
   process.exit(1);
 }
+
+const dIntakeCode = (await q(`select app.intake_unit_code($1) as c`, [dStage.code]))[0].c;
+check('distribution: the intake code is computed in one place',
+  dIntakeCode === `INTAKE-${dStage.code.toUpperCase()}`, dIntakeCode);
+const dIntake = await asUser(admin, async () => (await q(
+  `select public.create_unit($1::uuid,$2::uuid,$3,'غير موزعين','Intake',500) as id`,
+  [dSection, dStage.id, dIntakeCode]))[0].id);
+
+const dRows = await asUser(admin, async () => (await q(`select * from public.unit_distribution($1::uuid)`, [msOrg])));
+const dIntakeRow = dRows.find((r) => r.unit_id === dIntake);
+const dTargetRow = dRows.find((r) => r.unit_id === dTarget);
+check('distribution: every unit of the organisation is in the read model', dRows.length >= 2, `${dRows.length} units`);
+check('distribution: the intake unit is marked and a normal unit is not',
+  dIntakeRow?.is_intake === true && dTargetRow?.is_intake === false,
+  JSON.stringify({ intake: dIntakeRow?.is_intake, target: dTargetRow?.is_intake }));
+check('distribution: a unit carries its member count and the places left',
+  dTargetRow?.members === 0 && dTargetRow?.capacity_left === 40,
+  JSON.stringify({ members: dTargetRow?.members, left: dTargetRow?.capacity_left }));
+
+// Three members waiting in the intake unit — the state the owner is in when he opens the screen.
+const dWaiting = [];
+for (const n of [1, 2, 3]) dWaiting.push(await msCall(msBody({ first_name_ar: `موزع ${n}`, unit_id: dIntake })));
+const dIds = dWaiting.map((m) => m.member_id);
+const dWaitingCount = (await asUser(admin, async () => (await q(
+  `select * from public.unit_distribution($1::uuid)`, [msOrg])))).find((r) => r.unit_id === dIntake)?.members;
+check('distribution: the waiting members are counted in the intake unit', dWaitingCount === 3, String(dWaitingCount));
+
+const dCall = (ids, unit) => asUser(admin, async () => (await q(
+  `select public.members_move($1::uuid[], $2::uuid) as r`, [ids, unit]))[0].r);
+const dRefusal = async (ids, unit) => {
+  try { await dCall(ids, unit); return null; } catch (e) { return { code: e.code, message: e.message, detail: e.detail }; }
+};
+
+const dResult = await dCall(dIds, dTarget);
+check('distribution: three members move into the target unit in one act',
+  dResult.moved === 3 && dResult.unchanged === 0, JSON.stringify(dResult));
+check('distribution: they are in the target unit afterwards',
+  (await q(`select count(*)::int n from members where id = any($1::uuid[]) and unit_id = $2::uuid`, [dIds, dTarget]))[0].n === 3,
+  'placed');
+check('distribution: the answer says where they came from', dResult.from?.[dIntakeCode] === 3, JSON.stringify(dResult.from));
+
+const dAudit = await q(`select resource_id, actor_id, redacted_change_summary s from audit_events
+  where event_type = 'members.unit_moved' and resource_id = any($1::uuid[])`, [dIds]);
+check('distribution: every moved member is audited with who, from and to',
+  dAudit.length === 3 && dAudit.every((r) => r.actor_id === admin && r.s.from_unit === dIntakeCode && r.s.to_unit === 'DIST-1'),
+  JSON.stringify(dAudit[0] ?? null));
+check('distribution: the rows of one act share one batch id',
+  new Set(dAudit.map((r) => r.s.batch)).size === 1, String(dAudit.length));
+
+const dLog = await asUser(admin, async () => (await q(`select * from public.members_moves($1::uuid, 20)`, [msOrg])));
+check('distribution: the move log names the units a person knows, with the codes beside them',
+  dLog.length >= 3
+    && dLog.some((r) => r.from_unit === 'غير موزعين' && r.from_unit_code === dIntakeCode
+      && r.to_unit === 'فرقة التوزيع' && r.to_unit_code === 'DIST-1'
+      && r.member_name && r.scout_code && r.actor_name === 'مستخدم'),
+  JSON.stringify(dLog[0] ?? null));
+
+const dAgain = await dCall(dIds, dTarget);
+check('distribution: moving the same members again moves nobody and says so',
+  dAgain.moved === 0 && dAgain.unchanged === 3, JSON.stringify(dAgain));
+
+const dOtherStageUnit = (await q(`select u.id from units u where u.stage_id <> $1 limit 1`, [dStage.id]))[0]?.id;
+const dCross = dOtherStageUnit ? await dRefusal([dIds[0]], dOtherStageUnit) : null;
+check('distribution: a unit from another stage is refused as unit_not_in_stage',
+  !dOtherStageUnit || (dCross?.code === '22023' && dCross.message === 'unit_not_in_stage'), JSON.stringify(dCross));
+
+const dEmpty = await dRefusal([], dTarget);
+check('distribution: an empty selection is refused as members_required',
+  dEmpty?.message === 'members_required', JSON.stringify(dEmpty));
+
+const dFull = await dRefusal([dIds[0]], msTinyUnit);
+check('distribution: a member cannot be pushed into a full unit',
+  dFull?.message === 'unit_full' && dFull.detail.includes('CAP-2'), JSON.stringify(dFull));
+check('distribution: a refused act moved nobody',
+  (await q(`select count(*)::int n from members where id = $1::uuid and unit_id = $2::uuid`, [dIds[0], dTarget]))[0].n === 1,
+  'still in the target unit');
+
+// The scope, asked explicitly because a security-definer function reads past row level security.
+const dLeaderUnit = await asUser(admin, async () => (await q(
+  `select public.create_unit($1::uuid,$2::uuid,'LEAD-1','فرقة القائد','Leader unit',40) as id`,
+  [sec, stM]))[0].id);
+await q(`insert into user_roles (user_id,role_code,scope_type,scope_id) values ($1,'leader','unit',$2)`, [leaderA, dLeaderUnit]);
+const dLeaderRefused = await asUserExpectError(leaderA,
+  'distribution: a leader cannot move members into a unit they do not run',
+  `select public.members_move($1::uuid[], $2::uuid)`, [dIds, dTarget]);
+check('distribution: and the refusal is the gate, not a missing row', /not allowed/.test(dLeaderRefused), dLeaderRefused.slice(0, 60));
+const dLeaderOwn = await asUser(leaderA, async () => (await q(
+  `select public.members_move($1::uuid[], $2::uuid) as r`, [[mA], dLeaderUnit]))[0].r);
+check('distribution: a leader moves a member of their unit into a unit they run',
+  dLeaderOwn.moved === 1, JSON.stringify(dLeaderOwn));
+
+const dNoView = await asUserExpectError(childUser,
+  'distribution: an account without members.view cannot read the distribution',
+  `select * from public.unit_distribution($1::uuid)`, [msOrg]);
+check('distribution: the read is gated on members.view', /not allowed/.test(dNoView), dNoView.slice(0, 60));

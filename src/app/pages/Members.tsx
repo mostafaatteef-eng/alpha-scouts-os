@@ -9,12 +9,21 @@ import {
   type MembersFailureReason,
   type MembersPage,
 } from '../../core/members';
+import { getDistributionRepository } from '../../core/members/distribution';
 import './members.css';
 
 type ViewState =
   | { kind: 'loading' }
   | { kind: 'failed'; reason: MembersFailureReason }
   | { kind: 'ready'; page: MembersPage };
+
+/** A unit the list can be narrowed to. The stage's intake unit is offered like any other: it is where unplaced members sit. */
+interface UnitChoice {
+  unitId: string;
+  nameAr: string;
+  nameEn: string;
+  stageNameAr: string;
+}
 
 const FILTERS: { key: string; status: MemberStatus | null }[] = [
   { key: 'all', status: null },
@@ -36,15 +45,41 @@ export function Members() {
   const [search, setSearch] = useState('');
   const [applied, setApplied] = useState('');
   const [status, setStatus] = useState<MemberStatus | null>(null);
+  const [unitId, setUnitId] = useState('');
+  const [units, setUnits] = useState<UnitChoice[]>([]);
   const [offset, setOffset] = useState(0);
   const [attempt, setAttempt] = useState(0);
   const pageSize = 50;
   const repo = getMembersRepository();
 
+  // The units this person may narrow by. A failed answer leaves the filter empty rather than drawing units that are
+  // not there: the list itself still works, and the filter is an addition, not the screen.
+  useEffect(() => {
+    let alive = true;
+    void getDistributionRepository().load().then((result) => {
+      if (!alive || !result.ok) return;
+      setUnits(
+        result.snapshot.stages.flatMap((stage) =>
+          stage.units
+            .filter((unit) => unit.active)
+            .map((unit) => ({
+              unitId: unit.unitId,
+              nameAr: unit.unitNameAr,
+              nameEn: unit.unitNameEn,
+              stageNameAr: stage.nameAr,
+            })),
+        ),
+      );
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
   useEffect(() => {
     let alive = true;
     setState({ kind: 'loading' });
-    void repo.search({ search: applied, status, limit: pageSize, offset }).then((result) => {
+    void repo.search({ search: applied, status, unitId: unitId || null, limit: pageSize, offset }).then((result) => {
       if (!alive) return;
       if (result.ok && offset > 0 && offset >= result.page.total) {
         setOffset(Math.max(0, Math.floor((result.page.total - 1) / pageSize) * pageSize));
@@ -55,7 +90,7 @@ export function Members() {
     return () => {
       alive = false;
     };
-  }, [repo, applied, status, offset, attempt]);
+  }, [repo, applied, status, unitId, offset, attempt]);
 
   const arabic = i18n.language !== 'en';
   const name = (ar: string, en: string | null) => (arabic ? ar : (en ?? ar));
@@ -148,6 +183,25 @@ export function Members() {
             </button>
           ))}
         </div>
+
+        {units.length > 0 ? (
+          <label className="mb-unit-filter">
+            <span>{t('members.unitFilter')}</span>
+            <select
+              className="as-input mb-unit-filter__select"
+              value={unitId}
+              onChange={(event) => { setOffset(0); setUnitId(event.target.value); }}
+            >
+              <option value="">{t('members.unitFilterAll')}</option>
+              {units.map((unit) => (
+                <option key={unit.unitId} value={unit.unitId}>
+                  {name(unit.nameAr, unit.nameEn)}
+                  {arabic ? ` — ${unit.stageNameAr}` : ''}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
       </div>
 
       {state.kind === 'loading' ? (

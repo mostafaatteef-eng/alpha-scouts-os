@@ -98,7 +98,7 @@ describe('application shell and portal routes', () => {
   });
 
   it('draws one tab bar for the members screens, pointing at the paths that already existed', () => {
-    // The consolidation is a tab bar over the existing routes, not a re-route: the five hrefs below are the paths the
+    // The consolidation is a tab bar over the existing routes, not a re-route: the hrefs below are the paths the
     // product had before it, so a bookmarked link, a message and the back button all still land where they did.
     const view = render(
       <MemoryRouter initialEntries={['/admin/members/import']}>
@@ -112,6 +112,7 @@ describe('application shell and portal routes', () => {
     // "everything visible" in this test, so it is present here; `guardians.test.tsx` pins the absent case.
     expect(hrefs).toEqual([
       '/admin/members',
+      '/admin/members/distribution',
       '/admin/members/new',
       '/admin/members/import',
       '/admin/appointments',

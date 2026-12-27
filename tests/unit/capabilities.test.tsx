@@ -57,7 +57,9 @@ describe('what the interface offers', () => {
     render(<MemoryRouter initialEntries={['/admin/members']}><MembersTabs /></MemoryRouter>);
 
     const bar = await screen.findByRole('navigation', { name: 'أقسام الأعضاء' });
-    expect(within(bar).getAllByRole('link').map((link) => link.textContent)).toEqual(['الأعضاء']);
+    // The registry and the distribution screen are the two tabs an account with the members area always holds: reading
+    // the list and placing the people on it are the same area.
+    expect(within(bar).getAllByRole('link').map((link) => link.textContent)).toEqual(['الأعضاء', 'التوزيع']);
     expect(screen.queryByText('عضو جديد')).not.toBeInTheDocument();
     expect(screen.queryByText('أكواد التفعيل')).not.toBeInTheDocument();
   });
@@ -68,7 +70,7 @@ describe('what the interface offers', () => {
 
     const bar = await screen.findByRole('navigation', { name: 'أقسام الأعضاء' });
     expect(within(bar).getAllByRole('link').map((link) => link.textContent)).toEqual([
-      'الأعضاء', 'عضو جديد', 'استيراد', 'التعيينات', 'أكواد التفعيل',
+      'الأعضاء', 'التوزيع', 'عضو جديد', 'استيراد', 'التعيينات', 'أكواد التفعيل',
     ]);
   });
 

@@ -1,9 +1,11 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { initI18n } from '../../src/app/i18n';
 import { Members } from '../../src/app/pages/Members';
 import { setMembersRepository, type MembersRepository, type MembersResult } from '../../src/core/members';
+import { setDistributionRepository } from '../../src/core/members/distribution';
 
 const renderPage = () =>
   render(
@@ -31,7 +33,10 @@ const member = {
   synthetic: true,
 };
 
-afterEach(() => setMembersRepository(null));
+afterEach(() => {
+  setMembersRepository(null);
+  setDistributionRepository(null);
+});
 
 describe('members registry screen', () => {
   beforeAll(async () => {
@@ -69,5 +74,55 @@ describe('members registry screen', () => {
     expect(screen.getByText('تجريبي')).toBeInTheDocument();
     // "نشط" appears twice by design: once as a filter chip and once as the row's status.
     expect(screen.getAllByText('نشط').length).toBe(2);
+  });
+
+  it('narrows the registry to one unit, because a leader asking "who is in this unit" had no way to ask', async () => {
+    const asked: (string | null | undefined)[] = [];
+    setMembersRepository({
+      isConfigured: true,
+      async search(query) {
+        asked.push(query.unitId);
+        return { ok: true, page: { rows: [member], total: 1 } };
+      },
+    });
+    setDistributionRepository({
+      isConfigured: true,
+      async load() {
+        return {
+          ok: true,
+          snapshot: {
+            stages: [
+              {
+                stageId: 'st-1', code: 'ashbal', nameAr: 'الأشبال', nameEn: 'Cubs', sort: 10, intakeCode: 'INTAKE-ASHBAL',
+                units: [
+                  {
+                    unitId: 'u-9', unitCode: 'A-AS-1', unitNameAr: 'أشبال أ ١', unitNameEn: 'Cubs A1',
+                    sectionId: 'sec-a', sectionNameAr: 'قطاع أ', capacity: 24, active: true, isIntake: false,
+                    members: 12, activeMembers: 12, capacityLeft: 12,
+                  },
+                ],
+              },
+            ],
+          },
+        };
+      },
+      async move() {
+        return { ok: false, problem: { code: 'not_configured', params: {} } };
+      },
+      async moves() {
+        return { ok: true, moves: [] };
+      },
+      async createIntakeUnit() {
+        return { ok: false, problem: { code: 'not_configured', params: {} } };
+      },
+    });
+    renderPage();
+
+    const filter = await screen.findByLabelText('الفرقة');
+    await screen.findByText('أحمد علي');
+    expect(asked[0]).toBeNull();
+
+    await userEvent.setup().selectOptions(filter, 'u-9');
+    expect(asked[asked.length - 1]).toBe('u-9');
   });
 });

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Members } from './Members';
 import { setMembersRepository, type MembersRepository } from '../../core/members';
+import { setDistributionRepository, type DistributionRepository } from '../../core/members/distribution';
 
 /**
  * Development harness for the members registry.
@@ -40,13 +41,68 @@ const EMPTY: MembersRepository = {
   },
 };
 
+/**
+ * The registry's unit filter reads the same read model as the distribution screen, so the harness answers it here: two
+ * units of two stages, which is all the filter needs to be judged.
+ */
+const UNITS: DistributionRepository = {
+  isConfigured: true,
+  async load() {
+    return {
+      ok: true,
+      snapshot: {
+        stages: [
+          {
+            stageId: 'st-ashbal', code: 'ashbal', nameAr: 'الأشبال', nameEn: 'Cubs', sort: 10, intakeCode: 'INTAKE-ASHBAL',
+            units: [
+              {
+                unitId: 'u-as-1', unitCode: 'A-AS-1', unitNameAr: 'أشبال أ 1', unitNameEn: 'Cubs A1',
+                sectionId: 'sec-a', sectionNameAr: 'قطاع أ', capacity: 24, active: true, isIntake: false,
+                members: 12, activeMembers: 12, capacityLeft: 12,
+              },
+              {
+                unitId: 'u-as-intake', unitCode: 'INTAKE-ASHBAL', unitNameAr: 'غير موزعين — الأشبال', unitNameEn: 'Unplaced — Cubs',
+                sectionId: 'sec-a', sectionNameAr: 'قطاع أ', capacity: 500, active: true, isIntake: true,
+                members: 6, activeMembers: 6, capacityLeft: 494,
+              },
+            ],
+          },
+          {
+            stageId: 'st-kashafa', code: 'kashafa', nameAr: 'الكشافة', nameEn: 'Scouts', sort: 20, intakeCode: 'INTAKE-KASHAFA',
+            units: [
+              {
+                unitId: 'u-ka-1', unitCode: 'A-KA-1', unitNameAr: 'كشافة أ 1', unitNameEn: 'Scouts A1',
+                sectionId: 'sec-a', sectionNameAr: 'قطاع أ', capacity: 32, active: true, isIntake: false,
+                members: 20, activeMembers: 20, capacityLeft: 12,
+              },
+            ],
+          },
+        ],
+      },
+    };
+  },
+  async move() {
+    return { ok: false, problem: { code: 'not_configured', params: {} } };
+  },
+  async moves() {
+    return { ok: true, moves: [] };
+  },
+  async createIntakeUnit() {
+    return { ok: false, problem: { code: 'not_configured', params: {} } };
+  },
+};
+
 export function MembersPreview() {
   const [ready, setReady] = useState(false);
   const empty = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('empty') === '1';
   useEffect(() => {
     setMembersRepository(empty ? EMPTY : STUB);
+    setDistributionRepository(UNITS);
     setReady(true);
-    return () => setMembersRepository(null);
+    return () => {
+      setMembersRepository(null);
+      setDistributionRepository(null);
+    };
   }, [empty]);
   return ready ? <Members /> : null;
 }

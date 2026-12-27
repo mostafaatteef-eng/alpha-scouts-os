@@ -78,6 +78,7 @@ export const router = createHashRouter([
         element: <MembersArea />,
         children: [
           { path: 'admin/members', lazy: async () => ({ Component: (await import('./pages/Members')).Members }) },
+          { path: 'admin/members/distribution', lazy: async () => ({ Component: (await import('./pages/UnitDistribution')).UnitDistribution }) },
           { path: 'admin/members/import', lazy: async () => ({ Component: (await import('./pages/MemberImport')).MemberImport }) },
                         ],
       },
@@ -144,6 +145,7 @@ export const router = createHashRouter([
       ...(import.meta.env.DEV ? [{ path: 'dev/announcements', lazy: async () => ({ Component: (await import('./pages/AnnouncementsPreview')).AnnouncementsPreview }) }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/dashboard', lazy: async () => ({ Component: (await import('./pages/DashboardPreview')).DashboardPreview }) }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/members', lazy: async () => ({ Component: (await import('./pages/MembersPreview')).MembersPreview }) }] : []),
+      ...(import.meta.env.DEV ? [{ path: 'dev/distribution', lazy: async () => ({ Component: (await import('./pages/UnitDistributionPreview')).UnitDistributionPreview }) }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/activation', lazy: async () => ({ Component: (await import('./pages/ActivationCodesPreview')).ActivationCodesPreview }) }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/organization', lazy: async () => ({ Component: (await import('./pages/OrganizationPreview')).OrganizationPreview }) }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/appointments', lazy: async () => ({ Component: (await import('./pages/AppointmentsPreview')).AppointmentsPreview }) }] : []),

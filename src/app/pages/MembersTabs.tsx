@@ -11,6 +11,7 @@ import { AreaTabs, type AreaTab } from './AreaTabs';
  */
 const TABS: AreaTab[] = [
   { key: 'list', to: '/admin/members', labelKey: 'members.tabs.list', capability: null },
+  { key: 'distribution', to: '/admin/members/distribution', labelKey: 'members.tabs.distribution', capability: 'members' },
   { key: 'new', to: '/admin/members/new', labelKey: 'members.tabs.new', capability: 'membersCreate' },
   { key: 'import', to: '/admin/members/import', labelKey: 'members.tabs.import', capability: 'membersCreate' },
   { key: 'appointments', to: '/admin/appointments', labelKey: 'members.tabs.appointments', capability: 'appointments' },
@@ -22,7 +23,9 @@ export function MembersTabs() {
   const { pathname } = useLocation();
 
   // The edit screen belongs to the registry tab: it is the same list, one row opened.
-  const active = pathname.startsWith('/admin/members/new')
+  const active = pathname.startsWith('/admin/members/distribution')
+    ? 'distribution'
+    : pathname.startsWith('/admin/members/new')
     ? 'new'
     : pathname.startsWith('/admin/members/import')
       ? 'import'

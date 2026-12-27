@@ -41,6 +41,8 @@ export type MembersResult =
 export interface MembersQuery {
   search?: string;
   status?: MemberStatus | null;
+  /** One unit, or nothing for every unit the person may see. `app.search_members` already takes it. */
+  unitId?: string | null;
   limit?: number;
   offset?: number;
 }
@@ -96,7 +98,7 @@ export class SupabaseMembersRepository implements MembersRepository {
       p_organization: org.id,
       p_query: query.search?.trim() ? query.search.trim() : null,
       p_stage: null,
-      p_unit: null,
+      p_unit: query.unitId ?? null,
       p_status: query.status ?? null,
       p_limit: query.limit ?? 50,
       p_offset: query.offset ?? 0,

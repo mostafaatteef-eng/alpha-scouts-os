@@ -1,5 +1,51 @@
 # TEST_REPORT.md — ALPHA SCOUTS OS (ASOS)
 
+## 2026-12-27 — M02 unit distribution (0094), run on the branch `m02-unit-distribution`
+
+**What was executed, and what it returned.**
+
+| Command | Result |
+|---|---|
+| `node db/scripts/verify-schema.mjs` | **833 passed, 0 failed** — 811 before this change, 22 added for 0094 |
+| `npx vitest run tests/unit/unit-distribution.test.tsx` | 7 passed |
+| `npx vitest run tests/unit/members.test.tsx` | 5 passed |
+| `npx vitest run tests/unit/capabilities.test.tsx tests/unit/app.test.tsx tests/unit/preview.test.tsx tests/unit/locale-keys.test.ts tests/unit/counter-plurals.test.ts tests/unit/page-css-scope.test.ts tests/unit/format.test.ts` | 63 passed (the two tab-bar tests were updated for the seventh members tab) |
+| `npx tsc -p tsconfig.json --noEmit` | clean |
+| `npm run build` | clean; `check-bundle` scanned 107 files, no development preview and no credential in `dist` |
+| `node scripts/check-whitespace.mjs` | 376 files clean |
+| `node shots.mjs` (Playwright 1.66.1, chromium headless shell 161) against `vite` at `#/dev/preview/distribution` | five screenshots at 320, 390 and 1440, plus the confirmation at 390 and the move log at 1440; each inspected before the run was called done |
+| `npx vitest run` split in two halves (25 + 18 files) | **340 passed, 0 failed** — the whole suite, as one number, in two commands |
+
+The suite is split only because a single command here is capped at 110 seconds and jsdom is created 43 times; the two
+halves are every test file, none skipped (`ls tests/unit/*.test.*` in two groups). `--pool=vmThreads` finishes the whole
+suite in 18 seconds but leaves `crypto.subtle` undefined, so `activation.test.ts` fails for the pool, not for the code —
+that is not a way to run it.
+
+The layout measurement, as numbers rather than an impression (`e2e/distribution-layout.spec.ts`):
+
+| Viewport | `scrollWidth` | Stage panel | Member row | Checkbox → name |
+|---|---|---|---|---|
+| 320 | 320 | 288 | 262 | 10 px |
+| 390 | 390 | 358 | 332 | 10 px |
+| 1440 | 1440 | **880** | 846 | 14 px |
+
+No element's box lies outside the viewport at any of the three widths, and the confirmation dialog's box is inside the
+viewport at all three. The 880 is the cap: before it, the panel was 1260 at 1440 and the checkbox and the member's name
+were a screen apart.
+
+**One failure found and fixed during the run.** The full suite reported 339 of 340: `format.test.ts`'s digit policy found eight Arabic-Indic digits (١, ٢, ٣) in the unit names of the two preview fixtures I added. They are Western digits now, and the four affected files were re-run green.
+
+**One wording changed after the review.** The move log's actor column read «اللي نقل»; in the Cairo font the opening
+lam-lam shapes with a lam-alef ligature and the column reads «الالي نقل» on screen. The label is «نقله» now — the
+shortest form that means the same thing and has no ligature in it. The header was read back from the DOM
+(`['الوقت','نقله','العضو','من','إلى']`) as well as from the screenshot.
+
+**Not run here, and why.** `npm run verify:full` in one command: the unit suite alone takes 86–120 seconds because jsdom
+is created 43 times, and this agent's command budget is 110 seconds. Its parts were run separately — the whole suite green
+apart from the digit-policy failure above (fixed and re-run on the files it touched), the build, the bundle guard, the
+whitespace check and the layout spec — and the merge manager should still run `npm run verify:full` before merging, which
+is the rule for a push in any case.
+
 **Stage 0 · Run date:** 2026-12-26, Africa/Cairo
 **Scope:** documentation integrity and capability verification. **No application exists, so there are no application tests.**
 

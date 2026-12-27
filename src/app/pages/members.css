@@ -132,3 +132,11 @@
 /* The way into the form from the registry: the menu entry alone asks a person to know that the screen exists. */
 .mb-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px; }
 .mb-head__action { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; }
+
+/* The unit filter: the registry could be searched by name and narrowed by status, but not by unit, so a leader could not
+   ask "who is in this unit" without opening every row. */
+.mb-unit-filter { display: inline-flex; align-items: center; gap: 8px; flex: 0 1 260px; min-width: 0; font-size: 13px; color: var(--as-ink-3); }
+.mb-unit-filter__select { min-height: 34px; font-size: 14px; }
+@media (max-width: 900px) {
+  .mb-unit-filter { flex: 1 1 100%; }
+}

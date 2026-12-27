@@ -20,6 +20,7 @@ const PATH_TO_PREVIEW: Record<string, string> = {
   '/leader/service/totals': 'service-totals',
   '/admin': 'dashboard',
   '/admin/members': 'members',
+  '/admin/members/distribution': 'distribution',
   '/admin/organization': 'organization',
   '/admin/guardians': 'guardians',
   '/admin/appointments': 'appointments',
