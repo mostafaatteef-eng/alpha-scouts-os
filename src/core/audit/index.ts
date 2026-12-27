@@ -2,7 +2,7 @@ import { getSupabaseClient } from '../supabase/client';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 
 export interface AuditEvent {
-  id: number;
+  id: number | string;
   event_type: string;
   actor_id: string | null;
   actor_role: string | null;
@@ -39,7 +39,7 @@ export interface AuditPage {
 
 export type AuditResult<T> =
   | { ok: true; value: T }
-  | { ok: false; reason: 'not_configured' | 'invalid_actor' | 'query_failed' | 'export_denied'; message?: string };
+  | { ok: false; reason: 'not_configured' | 'invalid_actor' | 'query_failed' | 'forbidden' | 'export_denied'; message?: string };
 
 export interface AuditRepository {
   readonly isConfigured: boolean;
@@ -103,7 +103,7 @@ export class SupabaseAuditRepository implements AuditRepository {
 
     const fromRow = Math.max(0, filters.page - 1) * filters.pageSize;
     const { data, error, count } = await query.range(fromRow, fromRow + filters.pageSize - 1);
-    if (error) return { ok: false, reason: 'query_failed', message: error.message };
+    if (error) return { ok: false, reason: error.code === '42501' ? 'forbidden' : 'query_failed', message: error.message };
     return { ok: true, value: { events: (data ?? []) as unknown as AuditEvent[], total: count ?? 0 } };
   }
 
