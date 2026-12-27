@@ -19,7 +19,7 @@ const makeSummary = (empty: boolean) => ({
   data: empty
     ? {
         memberTotal: 0, activeTotal: 0, stages: [], upcomingTotal: 0, upcoming: [], draftTotal: 0,
-        activityTotals: { registered: 0, capacity: 0, capacityActivities: 0 },
+        activityTotals: { registered: 0, registeredWithCapacity: 0, capacity: 0, capacityActivities: 0 },
         attendance: {
           periodWeeks: 12 as const, meetingsCount: 0, membersTracked: 0, eligibleCount: 0, attendedCount: 0,
           presentCount: 0, lateCount: 0, absentCount: 0, excusedCount: 0, unrecordedCount: 0,
@@ -41,7 +41,7 @@ const makeSummary = (empty: boolean) => ({
           { activityId: 'a2', titleAr: 'معسكر القادة', titleEn: 'Leaders camp', status: 'approved' as const, startsAt: '2027-01-23T09:00:00Z', capacity: 24, registered: 0 },
           { activityId: 'a3', titleAr: 'يوم الخدمة المجتمعية', titleEn: 'Community service day', status: 'open' as const, startsAt: '2027-02-06T08:00:00Z', capacity: 60, registered: 12 },
         ],
-        activityTotals: { registered: 46, capacity: 124, capacityActivities: 3 },
+        activityTotals: { registered: 46, registeredWithCapacity: 46, capacity: 124, capacityActivities: 3 },
         attendance: {
           periodWeeks: 12 as const, meetingsCount: 8, membersTracked: 64, eligibleCount: 200, attendedCount: 164,
           presentCount: 150, lateCount: 14, absentCount: 20, excusedCount: 8, unrecordedCount: 8, ratePercent: 82,
