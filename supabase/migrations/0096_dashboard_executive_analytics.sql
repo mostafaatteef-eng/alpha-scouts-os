@@ -85,7 +85,7 @@ as $$
            count(*)::int as total_count
     from tasks
     where organization_id = p_organization
-  ),
+  )
   select jsonb_build_object(
     'memberTotal', coalesce((select sum(total) from member_groups), 0),
     'activeTotal', coalesce((select sum(active) from member_groups), 0),
