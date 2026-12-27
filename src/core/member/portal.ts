@@ -38,8 +38,12 @@ export interface MemberFile {
   id: string;
   scoutCode: string;
   firstNameAr: string;
+  fatherNameAr: string;
+  grandfatherNameAr: string;
   lastNameAr: string;
   firstNameEn: string | null;
+  fatherNameEn: string | null;
+  grandfatherNameEn: string | null;
   lastNameEn: string | null;
   gender: 'male' | 'female';
   /** `YYYY-MM-DD`. */
@@ -239,8 +243,12 @@ function toPortal(value: unknown): MemberPortal {
       id: text(member.id),
       scoutCode: text(member.scoutCode),
       firstNameAr: text(member.firstNameAr),
+      fatherNameAr: text(member.fatherNameAr),
+      grandfatherNameAr: text(member.grandfatherNameAr),
       lastNameAr: text(member.lastNameAr),
       firstNameEn: textOrNull(member.firstNameEn),
+      fatherNameEn: textOrNull(member.fatherNameEn),
+      grandfatherNameEn: textOrNull(member.grandfatherNameEn),
       lastNameEn: textOrNull(member.lastNameEn),
       gender: member.gender === 'female' ? 'female' : 'male',
       birthDate: day(member.birthDate),

@@ -34,11 +34,11 @@ export function MemberProfile() {
   const { member } = state.portal;
   const rows: { key: string; label: string; value: string; ltr?: boolean }[] = [
     { key: 'code', label: t('memberPortal.profile.code'), value: member.scoutCode, ltr: true },
-    { key: 'nameAr', label: t('memberPortal.profile.nameAr'), value: `${member.firstNameAr} ${member.lastNameAr}` },
+    { key: 'nameAr', label: t('memberPortal.profile.nameAr'), value: [member.firstNameAr, member.fatherNameAr, member.grandfatherNameAr, member.lastNameAr].filter(Boolean).join(' ') },
     {
       key: 'nameEn',
       label: t('memberPortal.profile.nameEn'),
-      value: [member.firstNameEn, member.lastNameEn].filter(Boolean).join(' ') || '—',
+      value: [member.firstNameEn, member.fatherNameEn, member.grandfatherNameEn, member.lastNameEn].filter(Boolean).join(' ') || '—',
       ltr: true,
     },
     { key: 'stage', label: t('memberPortal.profile.stage'), value: arabic ? member.stageNameAr : (member.stageNameEn ?? member.stageNameAr) },

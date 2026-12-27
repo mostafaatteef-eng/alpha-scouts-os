@@ -67,7 +67,7 @@ describe('the scout\'s own portal', () => {
     setMemberPortalRepository(memberPortalFixture);
     renderHome();
 
-    expect(await screen.findByRole('heading', { name: 'يوسف طارق عبد الله' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'يوسف طارق عبد الله إبراهيم' })).toBeInTheDocument();
     // The rate is 100% over 5 meetings in the fixture: the screen prints the server's number, not its own division.
     expect(screen.getByText('100٪')).toBeInTheDocument();
     // Five meetings is the `few` form in Arabic: «5 اجتماعات», never «5 اجتماع».
@@ -126,6 +126,8 @@ describe('the scout\'s own portal', () => {
     expect(await screen.findByRole('heading', { name: 'ملف العضو' })).toBeInTheDocument();
     expect(screen.getByText('AS-1042')).toBeInTheDocument();
     expect(screen.getByText('فرقة الفجر')).toBeInTheDocument();
+    expect(screen.getByText('يوسف طارق عبد الله إبراهيم')).toBeInTheDocument();
+    expect(screen.getByText('Youssef Tarek Abdullah Ibrahim')).toBeInTheDocument();
     expect(screen.getByText('طارق عبد الله')).toBeInTheDocument();
     expect(screen.getByText('الأب')).toBeInTheDocument();
     // One member's file, drawn once: a second name would mean the page was handed a list.
@@ -187,7 +189,7 @@ describe('the scout\'s own portal', () => {
 
   it('draws the same three screens from the harness the screenshots come from', async () => {
     const home = render(<MemoryRouter><MemberHomePreview /></MemoryRouter>);
-    expect(await screen.findByRole('heading', { name: 'يوسف طارق عبد الله' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'يوسف طارق عبد الله إبراهيم' })).toBeInTheDocument();
     home.unmount();
 
     const profile = render(<MemoryRouter><MemberProfilePreview /></MemoryRouter>);
