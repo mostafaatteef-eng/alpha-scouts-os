@@ -6,6 +6,7 @@ import {
   FolderLock, GraduationCap, Pencil, ShieldAlert, UserRound,
 } from 'lucide-react';
 import { formatDate } from '../../core/format';
+import { DateField } from '../components/DateField';
 import { getMemberRepository, type MemberRecord } from '../../core/members/form';
 import {
   getMemberDocumentsRepository,
@@ -187,12 +188,12 @@ export function MemberDetail({ previewMemberId }: { previewMemberId?: string } =
           <header><FolderLock size={18}/><h3>{t('members.detail.documents')}</h3><span className="md-count">{documents.length}</span></header>
           <p className="md-documents__hint">{t('members.detail.externalLinksHint')}</p>
           {state.canUpdate && <div className="md-upload">
-            <label>{t('members.detail.documentType')}<select value={kind} onChange={(e)=>setKind(e.target.value as MemberDocumentKind)}>{KINDS.map((item)=><option key={item} value={item}>{t(`members.detail.kinds.${item}`)}</option>)}</select></label>
-            <label>{t('members.detail.documentDate')}<input type="date" value={documentDate} onChange={(e)=>setDocumentDate(e.target.value)} required/></label>
-            <label className="md-upload__file">{t('members.detail.externalUrl')}<input type="url" inputMode="url" placeholder="https://…" value={externalUrl} onChange={(e)=>setExternalUrl(e.target.value)} required maxLength={2048}/></label>
-            <label className="md-upload__file">{t('members.detail.description')}<textarea value={description} onChange={(e)=>setDescription(e.target.value)} rows={2} maxLength={500} required/></label>
-            <label>{t('members.detail.expiry')}<input type="date" value={expiresOn} onChange={(e)=>setExpiresOn(e.target.value)}/></label>
-            <button type="button" className="as-btn as-btn--primary" onClick={()=>void saveDocument()} disabled={!externalUrl.trim()||!description.trim()||!documentDate||busy}><ExternalLink size={15}/>{busy?t('members.detail.saving'):t('members.detail.addLink')}</button>
+            <label>{t('members.detail.documentType')}<select className="md-upload__select" value={kind} onChange={(e)=>setKind(e.target.value as MemberDocumentKind)}>{KINDS.map((item)=><option key={item} value={item}>{t(`members.detail.kinds.${item}`)}</option>)}</select></label>
+            <DateField mode="date" id="member-document-date" label={t('members.detail.documentDate')} value={documentDate} onChange={setDocumentDate} required />
+            <label className="md-upload__file">{t('members.detail.externalUrl')}<input className="md-upload__input" type="url" inputMode="url" placeholder="https://…" value={externalUrl} onChange={(e)=>setExternalUrl(e.target.value)} required maxLength={2048}/></label>
+            <label className="md-upload__file">{t('members.detail.description')}<textarea className="md-upload__textarea" value={description} onChange={(e)=>setDescription(e.target.value)} rows={2} maxLength={500} required/></label>
+            <DateField mode="date" id="member-document-expiry" label={t('members.detail.expiry')} value={expiresOn} onChange={setExpiresOn} />
+            <button type="button" className="as-btn as-btn--primary md-upload__submit" onClick={()=>void saveDocument()} disabled={!externalUrl.trim()||!description.trim()||!documentDate||busy}><ExternalLink size={15}/>{busy?t('members.detail.saving'):t('members.detail.addLink')}</button>
           </div>}
           {filesState==='loading'?<p className="md-empty">{t('members.detail.filesLoading')}</p>
             :filesState==='failed'?<p className="md-empty">{t('members.detail.filesFailed')}</p>
