@@ -1,3 +1,59 @@
+# 2026-12-27 — Production smoke and release gate verification (Run 52111616200)
+
+**Verified main HEAD:** `0ff356c9eb5c70746dfece3f8e8c5a860ed2b5c5`. The earlier handoff SHA `8ffefa1665535a885dae1d63f7cc7cef7498914f` is not the current `main` head; GitHub reports the deployment run and current branch at `0ff356c`.
+
+**Result: GitHub Pages deployment and production smoke PASS. Hosted Supabase staging remains unverified. No production database operation was performed.**
+
+| Gate | Verified result |
+|---|---:|
+| Run #185 overall | SUCCESS |
+| Build job | SUCCESS |
+| `npm run verify` Vitest | 59 files, 441 tests passed |
+| PGlite schema / RLS / business-rule harness | 1,088 passed, 0 failed |
+| Application browser E2E | 40 passed |
+| Responsive/layout E2E | 81 passed |
+| GitHub Pages deployment job | SUCCESS |
+| Production smoke job | SUCCESS |
+| Production smoke — desktop + mobile | 4 passed, 0 failed |
+| Hosted Supabase staging migration history | NOT VERIFIED in this run |
+| Hosted Supabase six-role (seven-identity incl. admin) RLS/auth matrix | NOT RUN in this run |
+| Production Supabase migration state | NOT READ OR CHANGED |
+
+Production smoke evidence is in artifact `production-pages-smoke-evidence` (artifact ID `17977222450`). The test opened the published Pages URL and checked the Arabic landing/sign-in layout plus anonymous session gating on protected portal routes at desktop and mobile viewports. This establishes public delivery and anonymous route guarding; it does **not** establish successful real-user authentication or hosted RLS isolation.
+
+## Repository and deployment identity
+
+- Current branch: `main`
+- Current HEAD: `0ff356c9eb5c70746dfece3f8e8c5a860ed2b5c5`
+- Run: [52111616200](https://github.com/mostafaatteef-eng/alpha-scouts-os/actions/runs/52111616200)
+- Published site: https://mostafaatteef-eng.github.io/alpha-scouts-os/
+- The deployment workflow checks all three frontend Supabase build secrets are present before building. This is not evidence that an authenticated user can complete sign-in against the hosted backend.
+
+## Supabase staging — outstanding activation gate
+
+The repository contains a manually gated workflow `.github/workflows/supabase-staging-integration.yml` and the staging test script `db/scripts/verify-supabase-staging.mjs`. The workflow requires the `supabase-staging` GitHub Environment and six secrets: staging project ref, URL, anon key, service-role key, direct DB URL, and Supabase access token. It rejects the known production project ref `stuqksfglmttcgidjbhs` and validates that the database URL identifies the configured staging project.
+
+The workflow's safe sequence is:
+
+1. Dispatch with `confirm_staging=yes`, `apply_migrations=no` for a read-only migration-history listing and dry-run preview.
+2. Review the uploaded migration-preview artifact.
+3. Dispatch again with `apply_migrations=yes`, supplying the successful preview run ID for the exact same commit.
+4. Run the synthetic auth/RLS matrix and inspect final migration history.
+
+The script exercises seven temporary identities: administrator, two unit leaders, section leader, member, guardian, and finance. This is six role categories if the two unit-leader accounts are counted as one category, plus two anonymous-denial assertions. Synthetic rows and identities are tagged and cleaned up by the script. **This workflow was not executed as part of Run #185**, so no hosted staging migration or role-isolation claim is made here.
+
+## Security review notes
+
+- Migration `0151_effective_permissions_scope.sql` documents and restricts arbitrary reads through `app.effective_permissions(uuid)`, but its own comments explicitly identify a related unresolved authorization surface: `app.has_permission_for(uuid, text, uuid)`. The migration also defers the matching `app.person_access(uuid)` screen-side change until the M23 migration that defines its dependencies. These must be checked against the complete migration chain and exercised in hosted staging before the security gate is signed off.
+- PGlite tests are valuable isolated checks; they are not a substitute for querying the actual Supabase remote migration history or testing JWT-backed RLS with the deployed Auth/Edge Function stack.
+- Production migration workflow `.github/workflows/supabase-migrations.yml` is separately gated by a preview-only run for the exact same commit. It was not invoked.
+
+## Next release gate
+
+Do not mark production readiness complete until the owner-configured staging environment has completed the preview, migration apply, synthetic role matrix, cleanup verification, and final remote migration-history comparison. Keep production migration workflow untouched until a separate explicit review and approval of its preview artifact.
+
+---
+
 # Release verification — 2026-12-27 (PR #18, main 3684284)
 
 **Result: SUCCESS — Pages deployed and production smoke checks passed.**
