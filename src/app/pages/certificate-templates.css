@@ -1,0 +1,166 @@
+/* The design editor: the form on one side, the paper on the other, and the paper is the same component the printer
+   draws. Nothing here restyles the certificate — the sheet owns its own file. */
+
+.ct-page { display: flex; flex-direction: column; gap: 14px; }
+.ct-head { display: flex; flex-direction: column; gap: 4px; }
+.ct-eyebrow { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: var(--as-ink-3); }
+.ct-title { margin: 0; font-size: 30px; line-height: 38px; font-weight: 600; color: var(--as-gold-ink); }
+[data-theme="dark"] .ct-title { color: var(--as-gold); }
+.ct-sub { margin: 2px 0 0; font-size: 13px; color: var(--as-ink-2); }
+
+.ct-layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 14px; align-items: start; }
+
+.ct-side {
+  position: sticky;
+  inset-block-start: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  background: var(--as-surface);
+  border: 1px solid var(--as-hairline);
+  border-radius: var(--as-radius-lg);
+  box-shadow: var(--as-elev-1);
+}
+.ct-side__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ct-side__head h2 { margin: 0; font-size: 13px; font-weight: 600; color: var(--as-ink); }
+.ct-side .as-btn { display: inline-flex; align-items: center; gap: 5px; }
+
+.ct-designs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.ct-design {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 9px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--as-radius-md);
+  background: var(--as-surface-2);
+  color: var(--as-ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.ct-design:hover { border-color: var(--as-hairline-strong); }
+.ct-design[aria-current="true"] { border-color: var(--as-primary); background: var(--as-primary-soft); }
+.ct-design__name { font-size: 13px; font-weight: 600; }
+.ct-design__meta { font-size: 11px; color: var(--as-ink-3); }
+.ct-design:focus-visible { outline: 2px solid var(--as-focus); outline-offset: 2px; }
+
+.ct-main { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.ct-card {
+  background: var(--as-surface);
+  border: 1px solid var(--as-hairline);
+  border-radius: var(--as-radius-lg);
+  padding: 14px 16px;
+  box-shadow: var(--as-elev-1);
+}
+.ct-card__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.ct-card__title { margin: 0 0 8px; font-size: 14px; font-weight: 600; color: var(--as-ink); }
+.ct-card__head .ct-card__title { margin: 0; }
+.ct-card--preview { display: flex; flex-direction: column; gap: 8px; }
+
+.ct-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px 14px; }
+.ct-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ct-field > span { font-size: 12px; font-weight: 600; color: var(--as-ink-2); }
+.ct-field--wide { grid-column: 1 / -1; }
+.ct-input {
+  /* A control takes the width of its cell, never its own intrinsic width: a file input and a colour input both arrive
+     with a width of their own, and at 320 that width is the page. */
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  min-height: 38px;
+  padding: 7px 10px;
+  border: 1px solid var(--as-field-line);
+  border-radius: var(--as-radius-md);
+  background: var(--as-surface-2);
+  color: var(--as-ink);
+  font: inherit;
+  font-size: 13.5px;
+}
+.ct-input:focus-visible { outline: 2px solid var(--as-focus); outline-offset: 1px; }
+.ct-input--color { padding: 3px; min-height: 38px; max-width: 120px; }
+.ct-input--num { width: 72px; text-align: center; }
+.ct-mini .ct-input--color { width: 64px; max-width: 64px; }
+
+.ct-check { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--as-ink-2); }
+
+.ct-bg { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin-block-start: 10px; }
+.ct-hint { margin: 0; font-size: 12px; color: var(--as-ink-3); }
+
+.ct-fields { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ct-field-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--as-hairline);
+  border-radius: var(--as-radius-md);
+  background: var(--as-surface-2);
+}
+.ct-field-row__name { flex: 0 0 120px; font-size: 12.5px; font-weight: 600; color: var(--as-ink); }
+.ct-mini { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ct-mini > span { font-size: 10.5px; color: var(--as-ink-3); }
+.ct-mini--wide { flex: 1 1 200px; max-width: 100%; }
+.ct-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--as-hairline);
+  border-radius: var(--as-radius-md);
+  background: var(--as-surface);
+  color: var(--as-danger);
+  cursor: pointer;
+}
+.ct-remove:focus-visible { outline: 2px solid var(--as-focus); outline-offset: 2px; }
+
+.ct-actions { display: flex; gap: 8px; margin-block-start: 12px; }
+.ct-actions .as-btn { display: inline-flex; align-items: center; gap: 6px; }
+
+.ct-problem {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--as-hairline);
+  border-radius: var(--as-radius-md);
+  background: var(--as-danger-soft);
+  font-size: 13px;
+  color: var(--as-ink);
+}
+.ct-notice {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--as-hairline);
+  border-radius: var(--as-radius-md);
+  background: var(--as-primary-soft);
+  font-size: 13px;
+  color: var(--as-ink);
+}
+.ct-state { margin: 0; padding: 18px 0; font-size: 13px; color: var(--as-ink-3); }
+.ct-state--card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 18px 16px;
+  background: var(--as-surface);
+  border: 1px solid var(--as-hairline);
+  border-radius: var(--as-radius-lg);
+}
+.ct-state--card h2 { margin: 0; font-size: 17px; color: var(--as-ink); }
+
+@media (max-width: 1000px) {
+  .ct-layout { grid-template-columns: 1fr; }
+  .ct-side { position: static; }
+  .ct-designs { flex-direction: row; flex-wrap: wrap; }
+  .ct-design { width: auto; }
+}
+
+@media (max-width: 640px) {
+  .ct-title { font-size: 26px; line-height: 32px; }
+  .ct-page { padding-block-end: 68px; }
+  .ct-field-row__name { flex-basis: 100%; }
+}

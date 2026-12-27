@@ -25,7 +25,7 @@ Production smoke evidence is in artifact `production-pages-smoke-evidence` (arti
 
 - Current branch: `main`
 - Current HEAD: `0ff356c9eb5c70746dfece3f8e8c5a860ed2b5c5`
-- Run: [52111616200](https://github.com/mostafaatteef-eng/alpha-scouts-os/actions/runs/52111616200)
+- Run: [52111616200](run 52111616200 (Actions)
 - Published site: https://mostafaatteef-eng.github.io/alpha-scouts-os/
 - The deployment workflow checks all three frontend Supabase build secrets are present before building. This is not evidence that an authenticated user can complete sign-in against the hosted backend.
 

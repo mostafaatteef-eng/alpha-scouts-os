@@ -14,6 +14,7 @@ import { FinanceArea } from './pages/FinanceArea';
 import { ExpensesArea } from './pages/ExpensesArea';
 import { ActivitiesArea } from './pages/ActivitiesArea';
 import { PortalGuard } from './PortalGuard';
+import { CertificatesArea } from './pages/CertificatesArea';
 
 /**
  * Hash routing keeps the static build deployable on any host without rewrite
@@ -47,6 +48,9 @@ export const router = createHashRouter([
   // activation route does — the person opening it is not signed in and never will be.
   { path: '/consent/:token', lazy: async () => ({ Component: (await import('./pages/ConsentForm')).ConsentForm }) },
   { path: '/activate', lazy: async () => ({ Component: (await import('./pages/Activate')).Activate }) },
+  // Public: whoever holds a printed certificate checks it, and they have no account here. Same reason as the
+  // activation route — the person opening it is not signed in and never will be.
+  { path: '/verify', lazy: async () => ({ Component: (await import('./pages/VerifyCertificate')).VerifyCertificate }) },
   // Design review surface: a development page, outside the session gate and outside the portals.
   // The design comparison surfaces are gone: the dashboard is the real /admin screen now, and a
   // second copy of a screen is how the two drift apart. The old links still land somewhere real.
@@ -81,6 +85,19 @@ export const router = createHashRouter([
         children: [
       { path: 'admin', lazy: async () => ({ Component: (await import('./pages/Dashboard')).Dashboard }) },
       { path: 'admin/organization', lazy: async () => ({ Component: (await import('./pages/Organization')).Organization }) },
+      {
+        // One menu entry, three screens: the register, issuing, and the designs. A layout route of its own, a sibling of
+        // the other areas — nested inside another area it would draw that area's tab bar above its own. The print
+        // routes are detail routes of a certificate or a batch.
+        element: <CertificatesArea />,
+        children: [
+          { path: 'admin/certificates', lazy: async () => ({ Component: (await import('./pages/Certificates')).Certificates }) },
+          { path: 'admin/certificates/new', lazy: async () => ({ Component: (await import('./pages/CertificateGenerate')).CertificateGenerate }) },
+          { path: 'admin/certificates/templates', lazy: async () => ({ Component: (await import('./pages/CertificateTemplates')).CertificateTemplates }) },
+          { path: 'admin/certificates/print/batch/:batchId', lazy: async () => ({ Component: (await import('./pages/CertificatePrint')).CertificatePrint }) },
+          { path: 'admin/certificates/print/certificate/:certificateId', lazy: async () => ({ Component: (await import('./pages/CertificatePrint')).CertificatePrint }) },
+        ],
+      },
       {
         // One menu entry, five screens: the tab bar is a layout route, so the paths below are untouched and every old
         // link still lands on the screen it named.

@@ -5459,6 +5459,183 @@ check('finance: a plan is one calendar month, whatever day was handed in',
   finMonth?.period_start === '2026-11-01' && finMonth?.period_end === '2026-11-30',
   JSON.stringify(finMonth));
 
+// ---------------------------------------------------------------- M21 certificates
+//
+// The module's own checks, and the four things it must not do: print a value it did not freeze, let a unit leader
+// read or issue for a unit they do not lead, verify a certificate with a guessed serial alone, or lose a revoked
+// certificate from the register. The fixtures live in the organisation the application actually resolves to
+// (`app.current_organization_id`), because the module's reads ask that function for the organisation.
+
+const certOrg = (await q(`select app.current_organization_id() as id`))[0].id;
+check('certificates: the organisation the module reads is the one the curriculum was loaded into', certOrg === orgAlpha,
+  String(certOrg));
+
+const certRefusal = async (user, sql, params = []) => {
+  try {
+    await asUser(user, async () => q(sql, params));
+    return null;
+  } catch (e) {
+    return { code: e.code, message: e.message, detail: e.detail };
+  }
+};
+
+// A unit and three members of its own, so a batch has somebody to issue to and the scope test has a unit the leader
+// does not lead.
+const certUnit = (await q(`insert into units (section_id,stage_id,code,name_ar,name_en) values ($1,$2,'CERT-U','فرقة الشهادات','Certificate unit') returning id`,
+  [secProg, stL2]))[0].id;
+const certMembers = [];
+for (const [i, name] of [['كريم', 'فؤاد'], ['منة', 'سامي'], ['يوسف', 'رشدي']].entries()) {
+  certMembers.push((await q(`insert into members (organization_id,scout_code,first_name_ar,last_name_ar,gender,birth_date,stage_id,unit_id,status,is_synthetic)
+    values ($1,$2,$3,$4,'male',$5::date,$6,$7,'active',true) returning id`,
+    [orgAlpha, `CERT-00${i + 1}`, name[0], name[1], `2014-01-0${i + 1}`, stL2, certUnit]))[0].id);
+}
+
+const certDefaults = (await q(`select app.certificate_default_fields() as f`))[0].f;
+const certTemplateId = (await q(`select public.certificate_template_save($1::jsonb) as id`, [JSON.stringify({
+  code: 'asos-standard', name_ar: 'شهادة المجموعة', orientation: 'landscape', border_style: 'double',
+  seal: true, logo: true, fields: certDefaults })]))[0].id;
+check('certificates: a design is created with the eleven placed fields it starts from',
+  Boolean(certTemplateId)
+    && (await q(`select count(*)::int n from certificate_template_fields where template_id = $1`, [certTemplateId]))[0].n === 11,
+  String(certTemplateId));
+
+const certSavedAgain = (await q(`select public.certificate_template_save($1::jsonb) as id`, [JSON.stringify({
+  id: certTemplateId, code: 'asos-standard', name_ar: 'شهادة المجموعة', fields: [
+    { field_key: 'member_name', x_pct: 20, y_pct: 40, width_pct: 60, font_size: 30 },
+    { field_key: 'serial', x_pct: 5, y_pct: 90, width_pct: 30, font_size: 9 }] })]))[0].id;
+check('certificates: saving a design replaces its layout instead of adding to it',
+  certSavedAgain === certTemplateId
+    && (await q(`select count(*)::int n from certificate_template_fields where template_id = $1`, [certTemplateId]))[0].n === 2);
+
+const certDupField = await certRefusal(admin, `select public.certificate_template_save($1::jsonb)`,
+  [JSON.stringify({ id: certTemplateId, code: 'asos-standard', name_ar: 'شهادة المجموعة', fields: [
+    { field_key: 'date', x_pct: 10, y_pct: 10, width_pct: 40 },
+    { field_key: 'date', x_pct: 10, y_pct: 20, width_pct: 40 }] })]);
+check('certificates: the same key placed twice is refused, because the printer would pick one of them',
+  certDupField?.code === '22023' && certDupField?.message === 'field_key_duplicated', JSON.stringify(certDupField));
+
+// Restore the full layout for the print checks below.
+await q(`select public.certificate_template_save($1::jsonb)`, [JSON.stringify({
+  id: certTemplateId, code: 'asos-standard', name_ar: 'شهادة المجموعة', fields: certDefaults })]);
+
+const certIssue = await asUser(admin, async () => (await q(
+  `select public.certificates_issue($1::uuid,'participation'::app.certificate_kind,$2,'2027-03-01'::date,$3::uuid[]) as r`,
+  [certTemplateId, 'شهادة مشاركة في معسكر', [certMembers[0]]]))[0].r);
+check('certificates: issuing one certificate answers with its batch, its count and its serial',
+  certIssue?.count === 1 && /^ASOS-2027-\d{6}$/.test(certIssue?.first_serial ?? ''),
+  JSON.stringify(certIssue));
+
+const certRow = (await q(`select * from certificates where id in (
+  select id from certificates where serial = $1)`, [certIssue.first_serial]))[0];
+check('certificates: the serial is unique, the code is ten characters, and the snapshot froze the member',
+  certRow?.serial === certIssue.first_serial
+    && /^[A-Z2-9]{10}$/.test(certRow?.verification_code ?? '')
+    && certRow?.snapshot?.member_name === 'كريم فؤاد'
+    && certRow?.snapshot?.subject_ar === 'شهادة مشاركة في معسكر',
+  JSON.stringify(certRow?.snapshot));
+
+// The snapshot, not the member row: a rename after the fact must not rewrite a certificate already on a wall.
+await q(`update members set first_name_ar = 'كريم-بعد-التعديل' where id = $1`, [certMembers[0]]);
+const certPrinted = await asUser(admin, async () => (await q(`select public.certificate_print(null, $1::uuid) as r`,
+  [certRow.id]))[0].r);
+check('certificates: printing reads the frozen snapshot, so a later rename never changes a printed certificate',
+  certPrinted?.certificates?.[0]?.snapshot?.member_name === 'كريم فؤاد'
+    && certPrinted?.template?.fields?.length === 11,
+  JSON.stringify(certPrinted?.certificates?.[0]?.snapshot?.member_name));
+await q(`update members set first_name_ar = 'كريم' where id = $1`, [certMembers[0]]);
+
+const certVerifyOk = (await q(`select public.verify_certificate($1, $2) as v`,
+  [certIssue.first_serial, certRow.verification_code]))[0].v;
+check('certificates: a verifier with the serial and the code is answered with the certificate, and nothing else',
+  certVerifyOk?.serial === certIssue.first_serial && certVerifyOk?.member_name === 'كريم فؤاد'
+    && certVerifyOk?.state === 'issued' && certVerifyOk?.member_id === undefined
+    && certVerifyOk?.scout_code === undefined,
+  JSON.stringify(certVerifyOk));
+check('certificates: a serial without its code, a wrong code, and an unknown serial all answer nothing',
+  (await q(`select public.verify_certificate($1, null) as v`, [certIssue.first_serial]))[0].v === null
+    && (await q(`select public.verify_certificate($1, 'ZZZZZZZZZZ') as v`, [certIssue.first_serial]))[0].v === null
+    && (await q(`select public.verify_certificate('ASOS-2027-999999', $1) as v`, [certRow.verification_code]))[0].v === null);
+
+const certDup = await certRefusal(admin,
+  `select public.certificates_issue($1::uuid,'participation'::app.certificate_kind,$2,'2027-03-01'::date,$3::uuid[])`,
+  [certTemplateId, 'شهادة مشاركة في معسكر', [certMembers[0]]]);
+check('certificates: the same certificate twice on the same day is refused, with the serial that already exists',
+  certDup?.code === '22023' && certDup?.message === 'certificate_duplicate' && JSON.parse(certDup.detail ?? '{}').serial === certIssue.first_serial,
+  JSON.stringify(certDup));
+
+const certBatch = await asUser(admin, async () => (await q(
+  `select public.certificates_issue($1::uuid,'participation'::app.certificate_kind,$2,'2027-03-01'::date,$3::uuid[]) as r`,
+  [certTemplateId, 'شهادة مشاركة في معسكر', [certMembers[1], certMembers[2]]]))[0].r);
+check('certificates: a batch issues one certificate per member, numbered in sequence',
+  certBatch?.count === 2
+    && Number(certBatch.last_serial.slice(-6)) === Number(certBatch.first_serial.slice(-6)) + 1,
+  JSON.stringify(certBatch));
+const certBatchPrint = await asUser(admin, async () => (await q(`select public.certificate_print($1::uuid, null) as r`,
+  [certBatch.batch_id]))[0].r);
+check('certificates: the batch prints as one document with one page per certificate',
+  certBatchPrint?.certificates?.length === 2, String(certBatchPrint?.certificates?.length));
+
+// Scope: a leader of unit A holds `progression.view` for unit A only. The register must show them nothing of this
+// unit, and issuing must be refused rather than silently narrowed.
+const certLeaderRows = await asUser(leaderA, async () => q(`select serial from public.certificates_list()`));
+check('certificates: a leader sees no certificate of a unit they do not lead', certLeaderRows.length === 0,
+  JSON.stringify(certLeaderRows));
+const certLeaderIssue = await certRefusal(leaderA,
+  `select public.certificates_issue($1::uuid,'participation'::app.certificate_kind,'x','2027-03-02'::date,$2::uuid[])`,
+  [certTemplateId, [certMembers[0]]]);
+check('certificates: a leader without `progression.manage` cannot issue, and is refused by the server',
+  certLeaderIssue?.code === '42501', JSON.stringify(certLeaderIssue));
+const certLeaderTemplate = await certRefusal(leaderA, `select public.certificate_template_save($1::jsonb)`,
+  [JSON.stringify({ code: 'leader-design', name_ar: 'تصميم', fields: certDefaults })]);
+check('certificates: and cannot save a design either', certLeaderTemplate?.code === '42501',
+  JSON.stringify(certLeaderTemplate));
+
+const certRevoke = await asUser(admin, async () => (await q(`select public.certificates_revoke($1::uuid, $2) as r`,
+  [certRow.id, 'خطأ في الاسم المطبوع']))[0].r);
+const certVerifyRevoked = (await q(`select public.verify_certificate($1, $2) as v`,
+  [certIssue.first_serial, certRow.verification_code]))[0].v;
+check('certificates: a revoked certificate keeps its row, and the verifier is told it was withdrawn',
+  certRevoke?.state === 'revoked' && certVerifyRevoked?.state === 'revoked'
+    && Boolean(certVerifyRevoked?.revoked_on),
+  JSON.stringify(certVerifyRevoked));
+const certRevokeAgain = await certRefusal(admin, `select public.certificates_revoke($1::uuid, 'مرة تانية')`, [certRow.id]);
+check('certificates: revoking twice is refused, not silently repeated',
+  certRevokeAgain?.code === '22023' && certRevokeAgain?.message === 'certificate_already_revoked',
+  JSON.stringify(certRevokeAgain));
+const certRevokeNoReason = await certRefusal(admin, `select public.certificates_revoke($1::uuid, '  ')`,
+  [certBatchPrint.certificates[0].id]);
+check('certificates: a withdrawal with no reason is refused', certRevokeNoReason?.code === '22023',
+  JSON.stringify(certRevokeNoReason));
+
+// The register keeps what a person has to be able to find, and no row is ever deleted.
+const certListSearch = await asUser(admin, async () => q(`select serial, state from public.certificates_list($1)`,
+  [certBatch.first_serial]));
+check('certificates: the register finds a certificate by its serial', certListSearch.length === 1,
+  JSON.stringify(certListSearch));
+let certDelete = null;
+try {
+  await asUser(leaderA, async () => q(`delete from certificates where id = $1`, [certRow.id]));
+} catch (e) {
+  certDelete = e.code;
+}
+check('certificates: no client role can delete a certificate row, and the revoked row is still there',
+  certDelete === '42501' && (await q(`select count(*)::int n from certificates where id = $1`, [certRow.id]))[0].n === 1,
+  String(certDelete));
+
+// The module's own door (0111), which is where this module's finer answers live: no key was added to
+// `app.my_capabilities()`, because six modules are being built in parallel and that door is rebuilt by each of them.
+const certCapsAdmin = await asUser(admin, async () => (await q(`select public.certificate_capabilities() as c`))[0].c);
+check('certificates: the administrator may view, print, issue, revoke and design',
+  certCapsAdmin.view && certCapsAdmin.print && certCapsAdmin.issue && certCapsAdmin.revoke && certCapsAdmin.design,
+  JSON.stringify(certCapsAdmin));
+const certCapsLeader = await asUser(leaderA, async () => (await q(`select public.certificate_capabilities() as c`))[0].c);
+check('certificates: a leader who reads the programme sees and prints, and is not offered issue, revoke or design',
+  certCapsLeader.view === true && certCapsLeader.print === true && certCapsLeader.issue === false
+    && certCapsLeader.revoke === false && certCapsLeader.design === false,
+  JSON.stringify(certCapsLeader));
+check('certificates: the module adds no key to the door the whole menu reads',
+  (await q(`select app.my_capabilities() as c`))[0].c.certificates === undefined);
+
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {
   console.log('\nFailures:');

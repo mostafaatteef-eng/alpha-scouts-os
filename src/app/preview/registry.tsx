@@ -89,4 +89,9 @@ export const PREVIEWS: PreviewEntry[] = [
   entry('library-lend', 'إعارة صنف', 'LibraryLoanPreview', () => import('../pages/LibraryLoanPreview').then((m) => ({ default: m.LibraryLoanPreview }))),
   entry('library-returns', 'إرجاع صنف', 'LibraryReturnsPreview', () => import('../pages/LibraryReturnsPreview').then((m) => ({ default: m.LibraryReturnsPreview }))),
   entry('library-overdue', 'المتأخرات', 'LibraryOverduePreview', () => import('../pages/LibraryOverduePreview').then((m) => ({ default: m.LibraryOverduePreview }))),
+  entry('certificates', 'سجل الشهادات', 'CertificatesPreview', () => import('../pages/CertificatesPreview').then((m) => ({ default: m.CertificatesPreview }))),
+  entry('certificate-templates', 'قوالب الشهادات', 'CertificateTemplatesPreview', () => import('../pages/CertificateTemplatesPreview').then((m) => ({ default: m.CertificateTemplatesPreview }))),
+  entry('certificate-generate', 'توليد شهادات', 'CertificateGeneratePreview', () => import('../pages/CertificateGeneratePreview').then((m) => ({ default: m.CertificateGeneratePreview }))),
+  entry('certificate-print', 'طباعة شهادة', 'CertificatePrintPreview', () => import('../pages/CertificatePrintPreview').then((m) => ({ default: m.CertificatePrintPreview }))),
+  entry('verify-certificate', 'التحقق من شهادة', 'VerifyCertificatePreview', () => import('../pages/VerifyCertificatePreview').then((m) => ({ default: m.VerifyCertificatePreview }))),
 ];

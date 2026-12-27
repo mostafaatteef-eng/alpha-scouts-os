@@ -1,0 +1,97 @@
+/* The certificate paper: a physical page, its frame, its seal, and the fields placed on it.
+   The page is measured in millimetres and every field sits at a percentage of it, so the screen and the printer draw
+   the same composition at two sizes. The screen scales the whole sheet; it never re-flows it. */
+
+.cs-viewport { width: 100%; }
+.cs-stage { position: relative; overflow: hidden; }
+
+.cs-sheet {
+  position: relative;
+  box-sizing: border-box;
+  overflow: hidden;
+  transform-origin: top left;
+  color: #12211f;
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-position: center;
+  /* A background tint and a coloured frame are the design, not decoration the printer may drop. */
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 8%), 0 8px 24px rgb(0 0 0 / 10%);
+}
+
+.cs-frame { position: absolute; inset: 7mm; pointer-events: none; }
+.cs-frame--single { border: 0.5mm solid var(--cs-border); }
+.cs-frame--double { border: 1.1mm double var(--cs-border); }
+.cs-frame--ornament {
+  border: 0.4mm solid var(--cs-border);
+  outline: 1mm solid var(--cs-accent);
+  outline-offset: 1.6mm;
+  border-radius: 1mm;
+}
+
+.cs-logo { position: absolute; inset-block-start: 5mm; inset-inline-end: 9mm; height: 13mm; width: auto; }
+
+.cs-seal {
+  position: absolute;
+  /* Bottom-start corner, clear of the serial line (89%) and the footer (93%): a seal printed over a serial number is
+     a seal that hides the one thing a verifier reads. */
+  inset-block-end: 30mm;
+  inset-inline-end: 12mm;
+  width: 23mm;
+  height: 23mm;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3mm;
+  border: 0.7mm solid var(--cs-accent);
+  border-radius: 50%;
+  color: var(--cs-accent);
+  font-size: 6.5pt;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  overflow-wrap: anywhere;
+  transform: rotate(-7deg);
+  opacity: 0.9;
+}
+
+.cs-field { position: absolute; line-height: 1.45; word-break: break-word; }
+.cs-field__pair { display: inline-flex; align-items: baseline; gap: 1.6mm; }
+.cs-field__label { opacity: 0.75; font-size: 0.85em; }
+.cs-field__value { font-variant-numeric: tabular-nums; letter-spacing: 0.04em; }
+
+.cs-stack { display: flex; flex-direction: column; }
+
+/* A withdrawn certificate still prints, because a register is also a record of what was withdrawn — but it prints
+   saying so, in the one place a reader looks first. */
+.cs-sheet[data-state="revoked"]::after {
+  content: attr(data-revoked-label);
+  position: absolute;
+  /* In the empty margin beside the centred lines, not across them: a stamp over the date hides the date. */
+  inset-block-start: 46%;
+  inset-inline-start: 20%;
+  transform: translate(-50%, -50%) rotate(-14deg);
+  font-size: 52pt;
+  font-weight: 700;
+  color: rgb(178 34 34 / 26%);
+  letter-spacing: 0.1em;
+  pointer-events: none;
+}
+
+@media print {
+  /* One sheet per page, no margin: the frame is the margin. */
+  @page { size: A4 landscape; margin: 0; }
+  @page portrait-page { size: A4 portrait; margin: 0; }
+
+  .cs-sheet--portrait { page: portrait-page; }
+  .cs-sheet {
+    transform: none !important;
+    box-shadow: none;
+    break-after: page;
+    page-break-after: always;
+  }
+  .cs-sheet:last-child { break-after: auto; page-break-after: auto; }
+  .cs-stage { width: auto !important; height: auto !important; overflow: visible; }
+  .cs-viewport { width: auto; }
+}

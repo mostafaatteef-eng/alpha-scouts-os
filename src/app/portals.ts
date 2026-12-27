@@ -1,7 +1,7 @@
 import {
   ArrowDownToLine, Award, CalendarCheck, CalendarDays, ClipboardList, FilePlus2, Images, KeyRound, LayoutDashboard, Network, Settings,
   BookOpen,
-  GitBranch, ListChecks, ShieldCheck, HandHeart, Megaphone, MessageSquare, Package, Receipt, SlidersHorizontal, TriangleAlert, Upload, User, UserCog, UserPlus, Users, Wallet, type LucideIcon,
+  FileBadge, GitBranch, ListChecks, ShieldCheck, HandHeart, Megaphone, MessageSquare, Package, Receipt, SlidersHorizontal, TriangleAlert, Upload, User, UserCog, UserPlus, Users, Wallet, type LucideIcon,
 } from 'lucide-react';
 
 import type { Capability } from '../core/capabilities';
@@ -60,6 +60,10 @@ export const PORTALS: Record<PortalId, Portal> = {
       { key: 'consents', path: '/admin/consents', labelKey: 'nav.consents', capability: 'consents', icon: ShieldCheck, screen: true, group: 'nav.group.people' },
       { key: 'activities', path: '/admin/activities', labelKey: 'nav.activities', capability: 'activities', icon: CalendarCheck, screen: true, group: 'nav.group.programme' },
       { key: 'media', path: '/admin/media', labelKey: 'nav.media', capability: 'media', icon: Images, screen: true, group: 'nav.group.programme' },
+      // The certificate area stands on the programme key (`progression`), which M05/M06 already answer: a certificate
+      // is the paper half of a rank or badge award. The module's own door answers the finer questions inside it
+      // (`app.certificate_capabilities`, 0111) — no key was added to the shell's answer for this module.
+      { key: 'certificates', path: '/admin/certificates', labelKey: 'nav.certificates', capability: 'progression', icon: FileBadge, screen: true, group: 'nav.group.programme' },
       { key: 'calendar', path: '/admin/calendar', labelKey: 'nav.calendar', capability: 'calendar', icon: CalendarDays, screen: true, group: 'nav.group.programme' },
       { key: 'announcements', path: '/admin/announcements', labelKey: 'nav.announcements', capability: 'announcements', icon: Megaphone, screen: true, group: 'nav.group.programme' },
       // A conversation is not oversight: it is the channel people use to reach each other, and it reads as a

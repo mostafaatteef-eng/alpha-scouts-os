@@ -200,6 +200,12 @@ export function PublicHome() {
         <img src={`${import.meta.env.BASE_URL}branding/logo-horizontal-teal.png`} alt="" aria-hidden="true" />
         <div className="ph-footer-info">
           <p>{t('public.footer')}</p>
+        {/* The public check had no way in from the page a verifier actually lands on: a screen reachable only by
+            typing its URL is a screen nobody uses. One link, in the footer, where a person holding a printed
+            certificate looks. */}
+        <p className="ph-foot__verify">
+          <Link to="/verify">{t('public.verifyCertificate')}</Link>
+        </p>
           <nav aria-label={arabic ? 'منصات التواصل الاجتماعي' : 'Social media'} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px', marginTop: '12px' }}>
             {[
               { name: 'Facebook', url: 'https://www.facebook.com/share/1E1qNKmiRJ/?mibextid=wwXIfr', path: 'M14 8h3V4h-3c-3 0-5 2-5 5v3H6v4h3v8h4v-8h3l1-4h-4V9c0-.7.3-1 1-1z' },

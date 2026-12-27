@@ -123,6 +123,10 @@
 .ph-foot { width: min(1240px, calc(100% - 64px)); min-height: 100px; margin-inline: auto; padding-block: 22px; border-top: 1px solid var(--ph-line); display: flex; align-items: center; justify-content: space-between; gap: 24px; }
 .ph-foot img { width: auto; max-width: 160px; height: 30px; object-fit: contain; }
 .ph-foot p { max-width: 520px; margin: 0; color: #89958e; font-size: 10px; line-height: 1.8; }
+.ph-foot__verify { margin: 0; }
+.ph-foot__verify a { color: var(--as-primary, #0f766e); font-weight: 600; text-decoration: none; }
+.ph-foot__verify a:hover { text-decoration: underline; }
+.ph-foot__verify a:focus-visible { outline: 2px solid var(--as-focus, #0f766e); outline-offset: 2px; border-radius: 4px; }
 .ph-foot a { display: inline-flex; align-items: center; gap: 8px; color: var(--ph-teal); font-size: 12px; font-weight: 700; white-space: nowrap; }
 
 @media (max-width: 900px) {

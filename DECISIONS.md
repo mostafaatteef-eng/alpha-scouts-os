@@ -693,3 +693,25 @@ one screen. The direction of the change was chosen to fall on the module that ha
 saved links and screens already measured.
 
 **Reversal cost.** Two paths and two menu entries; no schema, no permission and no screen logic changes.
+
+### ADR-043 — The certificate module stands on `progression` until the owner creates `certificates` (2026-12-27)
+
+**Decision.** M21 adds **no** capability key and **no** permission code. Its menu entry stands on `progression` — the
+area M05/M06 already answers — and its finer answers live in a module door of its own,
+`app.certificate_capabilities()` (0111), which returns `view`, `print`, `issue`, `revoke` and `design` using the same
+expressions the write functions ask (`progression.view` / `progression.manage`, scoped to the member's unit).
+
+**Requested for the combined migration** (recorded here, not created by this module): permission codes
+`certificates.view` · `certificates.create` · `certificates.update` · `certificates.export` · `certificates.archive`,
+and the capability key `certificates`. When they exist, the change is two lines — the expressions in 0111 and the
+`capability` of one menu entry — and no screen changes.
+
+**Why.** Six modules are being built in parallel, and each one touching `app.my_capabilities()` means six rebuilds of
+the single function whose breakage empties the whole menu; it has broken three times in one day. A module that needs
+finer answers than an existing area gives them in its own door (the pattern 0067 set for the store).
+
+**The menu entry is temporary.** It is drawn for anyone who may read the programme, which is wider than "may issue a
+certificate": the screens behind it ask `app.certificate_capabilities()` and hide what the account may not do, and every
+write re-checks on the server. When `certificates` exists, the entry moves to it.
+
+**Reversal cost.** One migration that creates the codes and grants them, plus the two lines above.
