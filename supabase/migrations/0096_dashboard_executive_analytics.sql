@@ -86,19 +86,6 @@ as $$
     from tasks
     where organization_id = p_organization
   ),
-  programme_totals as (
-    select
-      (select count(distinct h.member_id)::int
-         from member_rank_history h
-         join active_members am on am.member_id = h.member_id) as members_with_rank,
-      (select count(*)::int
-         from member_badges mb
-         join active_members am on am.member_id = mb.member_id
-        where mb.status = 'approved') as approved_badges,
-      (select count(*)::int
-         from member_journey_steps js
-         join active_members am on am.member_id = js.member_id) as journey_steps
-  )
   select jsonb_build_object(
     'memberTotal', coalesce((select sum(total) from member_groups), 0),
     'activeTotal', coalesce((select sum(active) from member_groups), 0),
@@ -149,14 +136,9 @@ as $$
       'open', (select open_count from task_totals),
       'overdue', (select overdue_count from task_totals),
       'totalVisible', (select total_count from task_totals)
-    ),
-    'programme', jsonb_build_object(
-      'membersWithRank', (select members_with_rank from programme_totals),
-      'approvedBadges', (select approved_badges from programme_totals),
-      'journeySteps', (select journey_steps from programme_totals)
     )
   )
-$$;
+$;
 
 revoke all on function public.dashboard_summary(uuid) from public, anon, service_role;
 grant execute on function public.dashboard_summary(uuid) to authenticated;
