@@ -119,7 +119,7 @@ jobs:
       - name: Deploy the membership sign-in function to staging
         run: npx --yes supabase@latest functions deploy membership-signin --project-ref "$SUPABASE_STAGING_PROJECT_REF"
 
-      - name: Run six-persona authentication and RLS tests
+      - name: Run seven-persona authentication and RLS tests
         run: npm run test:supabase:staging
 
       - name: Show final staging migration history
