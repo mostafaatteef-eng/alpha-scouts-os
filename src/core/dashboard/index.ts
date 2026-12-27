@@ -60,6 +60,8 @@ const summarySchema = z.object({
   s.stages.reduce((n, stage) => n + stage.count, 0) === s.activeTotal &&
   s.upcoming.length === Math.min(s.upcomingTotal, 5) &&
   s.activityTotals.registered >= s.upcoming.reduce((n, activity) => n + activity.registered, 0) &&
+  s.activityTotals.registeredWithCapacity <= s.activityTotals.registered &&
+  s.activityTotals.registeredWithCapacity >= s.upcoming.filter(activity => activity.capacity !== null).reduce((n, activity) => n + activity.registered, 0) &&
   s.activityTotals.capacityActivities <= s.upcomingTotal);
 
 export type DashboardSummary = z.infer<typeof summarySchema>;
