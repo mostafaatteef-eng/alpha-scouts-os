@@ -14,7 +14,7 @@ Project: alpha-scouts-os · Region: eu-central-1 · URL: https://stuqksfglmttcgi
 
 ## Current release status — 2026-12-27
 
-- The public GitHub Pages app is deployed; the last confirmed production smoke run is 52111616200 on commit 0ff356c9. The current main commit e0c53b8 has a newer deployment run in progress.
+- The public GitHub Pages app is deployed; the latest confirmed production smoke run is 52113898901 on main commit e0c53b8.
 - Production migration workflow is preview-first and restricted to main. A write run must include the successful preview-only run ID for the exact same commit.
 - PR #26 adds TOTP MFA for administrators and finance accounts and a server-side AAL2 gate in migration 0153. It is not merged or applied to production yet.
 - Do not treat the UI MFA gate as backend enforcement until migration 0153 is reviewed and applied.
