@@ -3524,6 +3524,62 @@ check('members: an override on a different unit shows nothing of the first',
   otherUnitRegistry.rows.includes('S-002') && !otherUnitRegistry.rows.includes('S-001'),
   JSON.stringify(otherUnitRegistry.rows));
 
+const overrideMemberA = await asUser(overrideA, async () => {
+  try { return (await q(`select app.member_for_edit($1) as body`, [mA]))[0]?.body?.scout_code ?? null; }
+  catch { return null; }
+});
+check('RPC: member_for_edit honors a direct members.view override on the member unit', overrideMemberA === 'S-001', String(overrideMemberA));
+const overrideMemberCrossUnit = await asUser(overrideA, async () => {
+  try { await q(`select app.member_for_edit($1)`, [mB]); return 'allowed'; }
+  catch { return 'denied'; }
+});
+check('RPC: member_for_edit rejects a member outside a direct view override scope', overrideMemberCrossUnit === 'denied', overrideMemberCrossUnit);
+
+const documentA = (await q(`
+  insert into member_document_links
+    (member_id,kind,description,external_url,document_date,created_by,updated_by)
+  values ($1,'birth_certificate','Fixture A','https://example.test/a','2025-09-01',$2,$2)
+  returning id
+`, [mA, admin]))[0].id;
+const documentB = (await q(`
+  insert into member_document_links
+    (member_id,kind,description,external_url,document_date,created_by,updated_by)
+  values ($1,'birth_certificate','Fixture B','https://example.test/b','2025-09-01',$2,$2)
+  returning id
+`, [mB, admin]))[0].id;
+const overrideDocumentScope = await asUser(overrideA, async () => ({
+  own: (await q(`select count(*)::int n from member_document_links where id=$1`, [documentA]))[0].n,
+  other: (await q(`select count(*)::int n from member_document_links where id=$1`, [documentB]))[0].n,
+}));
+check('documents: members.view override reads a link for its own unit', overrideDocumentScope.own === 1);
+check('documents: members.view override cannot read a link from another unit', overrideDocumentScope.other === 0);
+
+const docWriterA = await makeUser('document.writer.a@asos.test');
+await q(`insert into permission_overrides (user_id,permission_code,effect,scope_type,scope_id,reason)
+  values ($1,'members.update','allow','unit',$2,'document write test')`, [docWriterA, uA]);
+const documentWriteScoped = await asUser(docWriterA, async () => {
+  try {
+    await q(`
+      insert into member_document_links
+        (member_id,kind,description,external_url,document_date,created_by,updated_by)
+      values ($1,'certificate','Scoped writer','https://example.test/scoped','2025-09-01',$2,$2)
+    `, [mA, docWriterA]);
+    return 'allowed';
+  } catch { return 'denied'; }
+});
+check('documents: members.update override can add a link inside its unit', documentWriteScoped === 'allowed', documentWriteScoped);
+const documentWriteCrossUnit = await asUser(docWriterA, async () => {
+  try {
+    await q(`
+      insert into member_document_links
+        (member_id,kind,description,external_url,document_date,created_by,updated_by)
+      values ($1,'certificate','Cross-unit writer','https://example.test/cross','2025-09-01',$2,$2)
+    `, [mB, docWriterA]);
+    return 'allowed';
+  } catch { return 'denied'; }
+});
+check('documents: members.update override cannot add a link outside its unit', documentWriteCrossUnit === 'denied', documentWriteCrossUnit);
+
 const noGrantRegistry = await asUser(finance, async () => (await q(`select public.count_members($1) as n`, [org]))[0].n);
 check('members: an account with no grant and no appointment still reads nothing', noGrantRegistry === 0, `${noGrantRegistry} rows`);
 
