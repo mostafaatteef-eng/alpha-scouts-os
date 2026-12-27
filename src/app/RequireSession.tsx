@@ -52,7 +52,7 @@ export function RequireSession({ children }: { children: ReactNode }) {
       setGate('signed_out');
     };
 
-    const acceptSession = async (session: NonNullable<Awaited<ReturnType<typeof provider.getSession>>>, version: number) => {
+    const acceptSession = async (version: number) => {
       try {
         if (await provider.requiresMfa()) {
           const assurance = await provider.getMfaStatus();
@@ -76,13 +76,13 @@ export function RequireSession({ children }: { children: ReactNode }) {
       if (!alive) return;
       generation += 1;
       const version = generation;
-      if (session) void acceptSession(session, version);
+      if (session) void acceptSession(version);
       else signedOut();
     });
     const initialGeneration = generation;
     void provider.getSession().then((session) => {
       if (!alive || generation !== initialGeneration) return;
-      if (session) void acceptSession(session, initialGeneration);
+      if (session) void acceptSession(initialGeneration);
       else signedOut();
     }).catch(() => {
       if (alive && generation === initialGeneration) signedOut();
