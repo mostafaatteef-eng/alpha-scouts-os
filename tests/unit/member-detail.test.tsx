@@ -18,3 +18,18 @@ renderPage();expect(await screen.findByRole('heading',{name:'ملف العضو'}
 const user=userEvent.setup();await user.click(screen.getByRole('button',{name:'المستندات'}));await user.type(screen.getByLabelText('رابط المستند (HTTPS)'),input.externalUrl);await user.type(screen.getByLabelText('وصف المستند'),input.description);await user.click(screen.getByRole('button',{name:'إضافة رابط'}));expect(await screen.findByRole('link',{name:'فتح الرابط'})).toHaveAttribute('href',input.externalUrl);
 })});
 describe('external member document URL validation',()=>{it('accepts HTTPS and rejects unsafe URLs',()=>{expect(validateMemberDocumentInput(input)).toBeNull();expect(validateMemberDocumentInput({...input,externalUrl:'javascript:alert(1)'})?.reason).toBe('invalid_url');expect(validateMemberDocumentInput({...input,externalUrl:'http://example.test'})?.reason).toBe('invalid_url');expect(validateMemberDocumentInput({...input,externalUrl:'https://user:pass@example.test'})?.reason).toBe('invalid_url')})});
+
+/**
+ * Four failures, four sentences. The screen used to answer «حصلت مشكلة مش معروفة» to every one of them.
+ */
+describe('member profile failure states',()=>{beforeAll(async()=>{await initI18n('ar')});
+const failed=(reason:string,messageKey:string)=>setMemberRepository({isConfigured:true,async read(){return{ok:false,reason,messageKey} as never},async save(){return{ok:false as const,problem:{code:'forbidden',params:{}}}}}as MemberRepository);
+const expectHeading=async(text:string)=>{renderPage();expect(await screen.findByRole('heading',{name:text})).toBeInTheDocument()};
+it('says the identifier in the link is wrong',async()=>{failed('invalid_identifier','members.form.errors.invalid_identifier');await expectHeading('معرّف العضو في الرابط غير صالح. تحقّق من الرابط أو افتح العضو من قائمة الأعضاء.')});
+it('says the member is not there',async()=>{failed('not_found','members.form.errors.not_found');await expectHeading('العضو غير موجود، أو خارج نطاق صلاحيتك.')});
+it('says the server could not be reached',async()=>{failed('network','members.form.errors.network');await expectHeading('تعذّر الوصول إلى الخادم. تحقّق من الاتصال ثم أعد المحاولة.')});
+it('says the permission is missing',async()=>{failed('forbidden','members.form.errors.forbidden');await expectHeading('لا تملك صلاحية لهذا الإجراء.')});
+it('and keeps the generic sentence only for what is genuinely unknown',async()=>{failed('unknown','members.form.errors.unknown');await expectHeading('حدث خطأ غير معروف. أعد المحاولة، وإذا تكرّر فأبلغ المسؤول.')});
+it('no two of the five share a sentence',async()=>{
+const sentences=['معرّف العضو في الرابط غير صالح. تحقّق من الرابط أو افتح العضو من قائمة الأعضاء.','العضو غير موجود، أو خارج نطاق صلاحيتك.','تعذّر الوصول إلى الخادم. تحقّق من الاتصال ثم أعد المحاولة.','لا تملك صلاحية لهذا الإجراء.','حدث خطأ غير معروف. أعد المحاولة، وإذا تكرّر فأبلغ المسؤول.'];
+expect(new Set(sentences).size).toBe(5)})});

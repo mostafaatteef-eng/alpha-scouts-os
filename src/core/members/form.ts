@@ -8,6 +8,7 @@
  */
 import { getSupabaseClient, getOrganizationInFlight } from '../supabase/client';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
+import { classifyFailure, failureKey, type FailureKind } from '../errors';
 
 export interface MemberFormValues {
   first_name_ar: string;
@@ -73,7 +74,7 @@ export interface MemberProblem {
 
 export type MemberRead<T> =
   | { ok: true; data: T }
-  | { ok: false; reason: 'not_configured' | 'no_session' | 'forbidden' | 'unknown'; messageKey: string };
+  | { ok: false; reason: FailureKind; messageKey: string };
 
 export interface MemberRepository {
   readonly isConfigured: boolean;
@@ -136,10 +137,10 @@ export const PROBLEM_FIELD: Record<string, keyof MemberFormValues | null> = {
   member_missing: null,
 };
 
-const failure = (reason: 'not_configured' | 'no_session' | 'forbidden' | 'unknown'): MemberRead<never> => ({
+const failure = (reason: FailureKind): MemberRead<never> => ({
   ok: false,
   reason,
-  messageKey: `members.form.errors.${reason}`,
+  messageKey: failureKey('members.form.errors', reason),
 });
 
 export class UnconfiguredMemberRepository implements MemberRepository {
@@ -192,9 +193,9 @@ export class SupabaseMemberRepository implements MemberRepository {
       db.rpc('has_permission', { p_permission: 'members.update', p_scope: null }),
     ]);
 
-    if (stages.error) return failure(stages.error.code === '42501' ? 'forbidden' : 'unknown');
-    if (chart.error) return failure(chart.error.code === '42501' ? 'forbidden' : 'unknown');
-    if (memberId && member.error) return failure(member.error.code === '42501' ? 'forbidden' : 'unknown');
+    if (stages.error) return failure(classifyFailure(stages.error));
+    if (chart.error) return failure(classifyFailure(chart.error));
+    if (memberId && member.error) return failure(classifyFailure(member.error));
 
     const units = ((chart.data ?? []) as OrgChartRow[])
       .filter((row) => row.unit_id)

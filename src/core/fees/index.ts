@@ -8,6 +8,7 @@
  * Money crosses this boundary as an **integer number of piastres** (`amount_minor`), exactly as the database stores it.
  * Nothing here divides by 100: `formatMoneyMinor` does that once, for display.
  */
+import { classifyFailure, type FailureKind } from '../errors';
 import { getSupabaseClient, getOrganizationInFlight } from '../supabase/client';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 
@@ -78,7 +79,7 @@ export const NO_FEES_CAPABILITIES: FeesCapabilities = {
 /** A refusal as the database writes it: a code, and the values the sentence needs. */
 export interface FeesProblem { code: string; params: Record<string, string> }
 
-export type FeesFailure = 'not_configured' | 'no_session' | 'forbidden' | 'unknown';
+export type FeesFailure = FailureKind;
 export type FeesRead<T> = { ok: true; data: T } | { ok: false; reason: FeesFailure; messageKey: string };
 export type FeesWrite<T = void> = { ok: true; data: T } | { ok: false; problem: FeesProblem };
 
@@ -170,7 +171,7 @@ export class SupabaseFeesRepository implements FeesRepository {
     const { db, signedIn } = await this.client();
     if (!signedIn) return failure('no_session');
     const { data, error } = await db.rpc('fees_capabilities');
-    if (error) return failure(error.code === '42501' ? 'forbidden' : 'unknown');
+    if (error) return failure(classifyFailure(error));
     const body = (data ?? {}) as Record<string, unknown>;
     return {
       ok: true,
@@ -185,7 +186,7 @@ export class SupabaseFeesRepository implements FeesRepository {
     const { db, signedIn } = await this.client();
     if (!signedIn) return failure('no_session');
     const { data, error } = await db.rpc('fees_years');
-    if (error) return failure(error.code === '42501' ? 'forbidden' : 'unknown');
+    if (error) return failure(classifyFailure(error));
     return {
       ok: true,
       data: ((data ?? []) as Record<string, unknown>[]).map((row) => ({
@@ -201,7 +202,7 @@ export class SupabaseFeesRepository implements FeesRepository {
     const { db, signedIn } = await this.client();
     if (!signedIn) return failure('no_session');
     const { data, error } = await db.rpc('fees_plans', { p_year: yearId });
-    if (error) return failure(error.code === '42501' ? 'forbidden' : 'unknown');
+    if (error) return failure(classifyFailure(error));
     return {
       ok: true,
       data: ((data ?? []) as Record<string, unknown>[]).map((row) => ({
@@ -221,7 +222,7 @@ export class SupabaseFeesRepository implements FeesRepository {
     const { data, error } = await db.rpc('fees_members', {
       p_year: yearId, p_search: search.trim() === '' ? null : search.trim(), p_limit: 200,
     });
-    if (error) return failure(error.code === '42501' ? 'forbidden' : 'unknown');
+    if (error) return failure(classifyFailure(error));
     return {
       ok: true,
       data: ((data ?? []) as Record<string, unknown>[]).map((row) => ({
@@ -239,7 +240,7 @@ export class SupabaseFeesRepository implements FeesRepository {
     const { db, signedIn } = await this.client();
     if (!signedIn) return failure('no_session');
     const { data, error } = await db.rpc('fees_invoices', { p_year: yearId, p_state: state, p_limit: 200 });
-    if (error) return failure(error.code === '42501' ? 'forbidden' : 'unknown');
+    if (error) return failure(classifyFailure(error));
     return {
       ok: true,
       data: ((data ?? []) as Record<string, unknown>[]).map((row) => ({
@@ -256,7 +257,7 @@ export class SupabaseFeesRepository implements FeesRepository {
     const { db, signedIn } = await this.client();
     if (!signedIn) return failure('no_session');
     const { data, error } = await db.rpc('fees_invoice', { p_invoice: invoiceId });
-    if (error) return failure(error.code === '42501' ? 'forbidden' : 'unknown');
+    if (error) return failure(classifyFailure(error));
     const body = (data ?? {}) as Record<string, unknown>;
     const head = (body.invoice ?? {}) as Record<string, unknown>;
     const can = (body.can ?? {}) as Record<string, unknown>;
@@ -292,7 +293,7 @@ export class SupabaseFeesRepository implements FeesRepository {
     const { db, signedIn } = await this.client();
     if (!signedIn) return failure('no_session');
     const { data, error } = await db.rpc('fees_arrears', { p_year: yearId });
-    if (error) return failure(error.code === '42501' ? 'forbidden' : 'unknown');
+    if (error) return failure(classifyFailure(error));
     return {
       ok: true,
       data: ((data ?? []) as Record<string, unknown>[]).map((row) => ({
@@ -308,7 +309,7 @@ export class SupabaseFeesRepository implements FeesRepository {
     const { db, signedIn } = await this.client();
     if (!signedIn) return failure('no_session');
     const { data, error } = await db.rpc('fees_arrears_by_stage', { p_year: yearId });
-    if (error) return failure(error.code === '42501' ? 'forbidden' : 'unknown');
+    if (error) return failure(classifyFailure(error));
     return {
       ok: true,
       data: ((data ?? []) as Record<string, unknown>[]).map((row) => ({

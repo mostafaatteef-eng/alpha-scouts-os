@@ -8,6 +8,7 @@
  * The units a person sees are the units where they hold the permission, taken from their own scopes: the same answer
  * the server uses to decide whether a write is allowed, so the list and the buttons cannot disagree.
  */
+import { classifyFailure, type FailureKind } from '../errors';
 import { getSupabaseClient, getOrganizationInFlight } from '../supabase/client';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 
@@ -101,7 +102,7 @@ export interface ServiceProblem {
   params: Record<string, string>;
 }
 
-export type ServiceReadFailure = 'not_configured' | 'no_session' | 'forbidden' | 'unknown';
+export type ServiceReadFailure = FailureKind;
 
 export type ServiceRead<T> = { ok: true; data: T } | { ok: false; reason: ServiceReadFailure; messageKey: string };
 
@@ -201,7 +202,7 @@ export class SupabaseServiceRepository implements ServiceRepository {
     if (!signedIn) return failure('no_session');
 
     const { data, error } = await db.rpc('my_service_units');
-    if (error) return failure(error.code === '42501' ? 'forbidden' : 'unknown');
+    if (error) return failure(classifyFailure(error));
     return {
       ok: true,
       data: ((data ?? []) as { unit_id: string; unit_name_ar: string }[]).map((row) => ({
@@ -220,7 +221,7 @@ export class SupabaseServiceRepository implements ServiceRepository {
       .eq('unit_id', unitId)
       .eq('status', 'active')
       .order('first_name_ar');
-    if (error) return failure(error.code === '42501' ? 'forbidden' : 'unknown');
+    if (error) return failure(classifyFailure(error));
     return {
       ok: true,
       data: ((data ?? []) as { id: string; scout_code: string; first_name_ar: string; last_name_ar: string }[]).map((row) => ({
@@ -241,7 +242,7 @@ export class SupabaseServiceRepository implements ServiceRepository {
       .eq('organization_id', org.id)
       .order('starts_at', { ascending: false })
       .limit(50);
-    if (error) return failure(error.code === '42501' ? 'forbidden' : 'unknown');
+    if (error) return failure(classifyFailure(error));
     return {
       ok: true,
       data: ((data ?? []) as { id: string; title_ar: string }[]).map((row) => ({ id: row.id, titleAr: row.title_ar })),
@@ -258,7 +259,7 @@ export class SupabaseServiceRepository implements ServiceRepository {
       p_state: state,
       p_limit: 200,
     });
-    if (error) return failure(error.code === '42501' ? 'forbidden' : 'unknown');
+    if (error) return failure(classifyFailure(error));
     return {
       ok: true,
       data: ((data ?? []) as EntryRow[]).map((row) => ({
@@ -288,7 +289,7 @@ export class SupabaseServiceRepository implements ServiceRepository {
       p_from: range.from,
       p_to: range.to,
     });
-    if (error) return failure(error.code === '42501' ? 'forbidden' : 'unknown');
+    if (error) return failure(classifyFailure(error));
     return {
       ok: true,
       data: ((data ?? []) as {
@@ -314,7 +315,7 @@ export class SupabaseServiceRepository implements ServiceRepository {
       p_from: range.from,
       p_to: range.to,
     });
-    if (error) return failure(error.code === '42501' ? 'forbidden' : 'unknown');
+    if (error) return failure(classifyFailure(error));
     return {
       ok: true,
       data: ((data ?? []) as {

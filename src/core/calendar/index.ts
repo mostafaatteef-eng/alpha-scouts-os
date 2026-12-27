@@ -6,6 +6,7 @@
  * same conflict question and refuses with a code). A refusal arrives as `{code, params}` (0070) and the screen writes
  * the sentence.
  */
+import { classifyFailure, type FailureKind } from '../errors';
 import { getSupabaseClient, getOrganizationInFlight } from '../supabase/client';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 
@@ -107,7 +108,7 @@ export interface CalendarProblem {
   params: Record<string, string>;
 }
 
-export type CalendarReadFailure = 'not_configured' | 'no_session' | 'forbidden' | 'unknown';
+export type CalendarReadFailure = FailureKind;
 
 export type CalendarRead<T> = { ok: true; data: T } | { ok: false; reason: CalendarReadFailure; messageKey: string };
 
@@ -194,7 +195,7 @@ export class SupabaseCalendarRepository implements CalendarRepository {
     const { db, signedIn } = await this.client();
     if (!signedIn) return failure('no_session');
     const { data, error } = await db.rpc('calendar_settings');
-    if (error) return failure(error.code === '42501' ? 'forbidden' : 'unknown');
+    if (error) return failure(classifyFailure(error));
     const body = (data ?? {}) as Record<string, unknown>;
     return {
       ok: true,
@@ -210,7 +211,7 @@ export class SupabaseCalendarRepository implements CalendarRepository {
     const { db, signedIn } = await this.client();
     if (!signedIn) return failure('no_session');
     const { data, error } = await db.rpc('my_calendar_units');
-    if (error) return failure(error.code === '42501' ? 'forbidden' : 'unknown');
+    if (error) return failure(classifyFailure(error));
     return {
       ok: true,
       data: ((data ?? []) as { unit_id: string; unit_name_ar: string; scope: string }[]).map((row) => ({
@@ -239,7 +240,7 @@ export class SupabaseCalendarRepository implements CalendarRepository {
     const { db, signedIn } = await this.client();
     if (!signedIn) return failure('no_session');
     const { data, error } = await db.rpc('calendar_kind_list');
-    if (error) return failure(error.code === '42501' ? 'forbidden' : 'unknown');
+    if (error) return failure(classifyFailure(error));
     return {
       ok: true,
       data: ((data ?? []) as { code: string; name_ar: string; name_en: string | null; is_active: boolean }[]).map((row) => ({
@@ -260,7 +261,7 @@ export class SupabaseCalendarRepository implements CalendarRepository {
       p_unit: unitId,
       p_include_cancelled: includeCancelled,
     });
-    if (error) return failure(error.code === '42501' ? 'forbidden' : 'unknown');
+    if (error) return failure(classifyFailure(error));
     return {
       ok: true,
       data: ((data ?? []) as RangeRow[]).map((row) => ({
@@ -296,7 +297,7 @@ export class SupabaseCalendarRepository implements CalendarRepository {
       p_place: input.place.trim() === '' ? null : input.place.trim(),
       p_exclude: excludeId,
     });
-    if (error) return failure(error.code === '42501' ? 'forbidden' : 'unknown');
+    if (error) return failure(classifyFailure(error));
     return {
       ok: true,
       data: ((data ?? []) as {

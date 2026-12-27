@@ -13,6 +13,7 @@
  * The interface is split in two on purpose: everything except `verify` needs a session, and `verify` is the one call a
  * stranger with a printed certificate makes.
  */
+import { classifyFailure, type FailureKind } from '../errors';
 import { getSupabaseClient, getOrganizationInFlight } from '../supabase/client';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 import { formatDate } from '../format';
@@ -201,7 +202,7 @@ export interface Problem {
   params: Record<string, string>;
 }
 
-export type ReadFailure = 'not_configured' | 'no_session' | 'forbidden' | 'unknown';
+export type ReadFailure = FailureKind;
 
 export type Read<T> = { ok: true; data: T } | { ok: false; reason: ReadFailure; messageKey: string };
 export type Write = { ok: true } | { ok: false; problem: Problem };
@@ -370,7 +371,7 @@ export class SupabaseCertificateRepository implements CertificateRepository {
     const { db, signedIn } = await this.client();
     if (!signedIn) return failure('no_session');
     const { data, error } = await db.rpc('certificate_templates_list');
-    if (error) return failure(error.code === '42501' ? 'forbidden' : 'unknown');
+    if (error) return failure(classifyFailure(error));
     return { ok: true, data: ((data ?? []) as TemplateRow[]).map(toTemplate) };
   }
 
@@ -392,7 +393,7 @@ export class SupabaseCertificateRepository implements CertificateRepository {
       p_to: filter.to,
       p_limit: 300,
     });
-    if (error) return failure(error.code === '42501' ? 'forbidden' : 'unknown');
+    if (error) return failure(classifyFailure(error));
     return {
       ok: true,
       data: ((data ?? []) as Record<string, unknown>[]).map((row) => ({
@@ -458,7 +459,7 @@ export class SupabaseCertificateRepository implements CertificateRepository {
       p_batch: target.batchId ?? null,
       p_certificate: target.certificateId ?? null,
     });
-    if (error) return failure(error.code === '42501' ? 'forbidden' : 'unknown');
+    if (error) return failure(classifyFailure(error));
     const body = (data ?? {}) as { template: TemplateRow; certificates: Record<string, unknown>[] };
     return {
       ok: true,
@@ -503,7 +504,7 @@ export class SupabaseCertificateRepository implements CertificateRepository {
     const { db, signedIn } = await this.client();
     if (!signedIn) return failure('no_session');
     const { data, error } = await db.from('units').select('id, name_ar').order('name_ar');
-    if (error) return failure(error.code === '42501' ? 'forbidden' : 'unknown');
+    if (error) return failure(classifyFailure(error));
     return { ok: true, data: ((data ?? []) as { id: string; name_ar: string }[]).map((row) => ({ id: row.id, nameAr: row.name_ar })) };
   }
 
@@ -516,7 +517,7 @@ export class SupabaseCertificateRepository implements CertificateRepository {
       .eq('unit_id', unitId)
       .eq('status', 'active')
       .order('first_name_ar');
-    if (error) return failure(error.code === '42501' ? 'forbidden' : 'unknown');
+    if (error) return failure(classifyFailure(error));
     return {
       ok: true,
       data: ((data ?? []) as { id: string; scout_code: string; first_name_ar: string; last_name_ar: string; unit_id: string }[])
@@ -539,7 +540,7 @@ export class SupabaseCertificateRepository implements CertificateRepository {
       .eq('organization_id', org.id)
       .order('starts_at', { ascending: false })
       .limit(100);
-    if (error) return failure(error.code === '42501' ? 'forbidden' : 'unknown');
+    if (error) return failure(classifyFailure(error));
     return { ok: true, data: ((data ?? []) as { id: string; title_ar: string }[]).map((row) => ({ id: row.id, titleAr: row.title_ar })) };
   }
 
@@ -548,7 +549,7 @@ export class SupabaseCertificateRepository implements CertificateRepository {
     const { db, signedIn } = await this.client();
     if (!signedIn) return failure('no_session');
     const { data, error } = await db.rpc('certificate_default_fields');
-    if (error) return failure(error.code === '42501' ? 'forbidden' : 'unknown');
+    if (error) return failure(classifyFailure(error));
     return { ok: true, data: ((data ?? []) as FieldRow[]).map(toField) };
   }
 
@@ -576,7 +577,7 @@ export class SupabaseCertificateRepository implements CertificateRepository {
       .select('id, name_ar, programme_level, rank_order')
       .order('programme_level')
       .order('rank_order');
-    if (error) return failure(error.code === '42501' ? 'forbidden' : 'unknown');
+    if (error) return failure(classifyFailure(error));
     return {
       ok: true,
       data: ((data ?? []) as { id: string; name_ar: string; programme_level: number }[]).map((row) => ({
@@ -594,7 +595,7 @@ export class SupabaseCertificateRepository implements CertificateRepository {
       .eq('review_state', 'verified')
       .order('programme_level')
       .order('sort_order');
-    if (error) return failure(error.code === '42501' ? 'forbidden' : 'unknown');
+    if (error) return failure(classifyFailure(error));
     return {
       ok: true,
       data: ((data ?? []) as { id: string; name_ar: string | null; programme_level: number | null }[])

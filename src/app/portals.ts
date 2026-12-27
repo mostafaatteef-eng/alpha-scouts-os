@@ -34,6 +34,16 @@ export interface PortalNavItem {
   // A module may answer its own capability (`messaging.view` comes from the messaging module). The shell reads one
   // map and does not care which function produced a key.
   capability?: string;
+  /**
+   * How early this entry belongs in the phone's bar, if it belongs there at all. `1` is the first slot.
+   *
+   * The bar used to carry whichever three entries the list happened to start with, so an administrator's one-tap
+   * destinations were «لوحة المتابعة», «التقارير» and «الهيكل» — two screens read occasionally and one read at setup —
+   * while the registry they open every day sat behind «المزيد». The rank is per portal, because an administrator, a
+   * unit leader and a parent do not do the same three things. An entry with no rank follows the ranked ones in list
+   * order, which is what the sheet shows.
+   */
+  primary?: number;
 }
 
 export interface Portal {
@@ -52,12 +62,12 @@ export const PORTALS: Record<PortalId, Portal> = {
     // Ordered by the headings, not alphabetically: a grouped menu whose items jump between groups is worse than a
     // flat one, because the headings then lie about the shape of the list.
     nav: [
-      { key: 'dashboard', path: '/admin', labelKey: 'nav.dashboard', icon: LayoutDashboard, screen: true, group: 'nav.group.oversight' },
+      { key: 'dashboard', path: '/admin', labelKey: 'nav.dashboard', icon: LayoutDashboard, primary: 1, screen: true, group: 'nav.group.oversight' },
       // Reports carry no capability key on purpose: the truth is "any one of the five report areas", and the area
       // screen reads `report_filters` (0160) to draw only the tabs the person holds.
       { key: 'reports', path: '/admin/reports', labelKey: 'nav.reports', icon: FileBarChart, screen: true, group: 'nav.group.oversight' },
       { key: 'organization', path: '/admin/organization', labelKey: 'nav.organization', capability: 'organization', icon: Network, screen: true, group: 'nav.group.people' },
-      { key: 'members', path: '/admin/members', labelKey: 'nav.members', capability: 'members', icon: Users, screen: true, group: 'nav.group.people' },
+      { key: 'members', path: '/admin/members', labelKey: 'nav.members', capability: 'members', icon: Users, primary: 2, screen: true, group: 'nav.group.people' },
       // The consent register: a screen that shipped with no way in is a screen nobody has. The parent portal keeps its
       // own «الموافقات» entry on `/parent/consents` — a different route for a different person, untouched here.
       // M17. The entry stands on an area the account already holds — the registry the record belongs to — because
@@ -81,7 +91,7 @@ export const PORTALS: Record<PortalId, Portal> = {
       { key: 'announcements', path: '/admin/announcements', labelKey: 'nav.announcements', capability: 'announcements', icon: Megaphone, screen: true, group: 'nav.group.programme' },
       // A conversation is not oversight: it is the channel people use to reach each other, and it reads as a
       // heading of its own rather than as a second «المتابعة» further down the list.
-      { key: 'messages', path: '/admin/messages', labelKey: 'nav.messages', capability: 'messaging.view', icon: MessageSquare, screen: true, group: 'nav.group.communication' },
+      { key: 'messages', path: '/admin/messages', labelKey: 'nav.messages', capability: 'messaging.view', icon: MessageSquare, primary: 3, screen: true, group: 'nav.group.communication' },
       { key: 'inventory', path: '/admin/inventory', labelKey: 'nav.inventory', capability: 'inventory', icon: Package, screen: true, group: 'nav.group.stores' },
       // The library sits under the same area as the store, because the same person runs both, and the capability key
       // that opens it is the one the store already answers — no second key is added to `my_capabilities`.
@@ -102,9 +112,9 @@ export const PORTALS: Record<PortalId, Portal> = {
     labelKey: 'portal.leader',
     home: '/leader',
     nav: [
-      { key: 'centre', path: '/leader', labelKey: 'nav.centre', capability: 'attendance', icon: ClipboardList, screen: true },
-      { key: 'attendance', path: '/leader/attendance', labelKey: 'nav.attendance', capability: 'attendance', icon: ClipboardList, screen: true },
-      { key: 'service', path: '/leader/service', labelKey: 'nav.service', capability: 'service', icon: HandHeart, screen: true },
+      { key: 'centre', path: '/leader', labelKey: 'nav.centre', capability: 'attendance', icon: ClipboardList, primary: 1, screen: true },
+      { key: 'attendance', path: '/leader/attendance', labelKey: 'nav.attendance', capability: 'attendance', icon: ClipboardList, primary: 2, screen: true },
+      { key: 'service', path: '/leader/service', labelKey: 'nav.service', capability: 'service', icon: HandHeart, primary: 3, screen: true },
       { key: 'messages', path: '/leader/messages', labelKey: 'nav.messages', capability: 'messaging.view', icon: MessageSquare, screen: true },
       { key: 'calendar', path: '/leader/calendar', labelKey: 'nav.calendar', capability: 'calendar', icon: CalendarDays, screen: true },
       { key: 'members', path: '/leader/members', labelKey: 'nav.unitMembers', icon: Users, screen: false },
@@ -139,3 +149,32 @@ export const PORTALS: Record<PortalId, Portal> = {
     ],
   },
 };
+
+
+/**
+ * The bar and the sheet, decided once.
+ *
+ * Three areas plus «المزيد» is what fits a 320 screen as four equal columns; four plus the button fell off the edge
+ * when it was measured. So the bar carries three, chosen by `primary` and not by list order, and the sheet carries the
+ * rest in the order the list keeps (which is grouped, so the sheet reads as the product's shape rather than a pile).
+ *
+ * A portal with four destinations or fewer shows all of them and no sheet: a leader with four things to do does not
+ * need a second place to look for the fifth.
+ */
+export const BAR_LIMIT = 3;
+
+export interface BarSplit {
+  bar: PortalNavItem[];
+  overflow: PortalNavItem[];
+}
+
+export function splitBar(nav: PortalNavItem[], has: (capability?: string) => boolean, limit = BAR_LIMIT): BarSplit {
+  const visible = nav.filter((item) => item.screen && (!item.capability || has(item.capability)));
+  if (visible.length <= limit + 1) return { bar: visible, overflow: [] };
+  // A stable sort: equal ranks keep the list's own (grouped) order, so the bar is the same on every render.
+  const ranked = visible
+    .map((item, index) => ({ item, index }))
+    .sort((a, b) => (a.item.primary ?? 99) - (b.item.primary ?? 99) || a.index - b.index)
+    .map(({ item }) => item);
+  return { bar: ranked.slice(0, limit), overflow: ranked.slice(limit) };
+}

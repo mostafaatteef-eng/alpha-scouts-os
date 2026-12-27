@@ -6,7 +6,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
 import { applyDocumentLocale, type Locale } from './i18n';
-import { PORTALS, type PortalId } from './portals';
+import { PORTALS, splitBar, type PortalId } from './portals';
 import { useCapabilities } from './useCapabilities';
 import {
   applyTheme,
@@ -75,13 +75,10 @@ export function Layout() {
   const portal = PORTALS[portalForPath(location.pathname)];
   // One answer from the server decides what the menu offers (0075): a link the person cannot use is not rendered.
   const capabilities = useCapabilities();
-  const visible = portal.nav.filter((item) => item.screen && (!item.capability || capabilities[item.capability]));
-  // Three areas plus «المزيد» is what fits a 320 screen as four equal columns. Four plus the button was measured on the
-  // harness and the button itself fell off the edge — the same defect one item along. Five areas or fewer fit as they
-  // are, so a leader with four destinations never sees a sheet at all.
-  const BAR_LIMIT = 3;
-  const barItems = visible.length > BAR_LIMIT + 1 ? visible.slice(0, BAR_LIMIT) : visible;
-  const overflow = visible.length > BAR_LIMIT + 1 ? visible.slice(BAR_LIMIT) : [];
+  const hasCapability = (capability?: string) => Boolean(capability && capabilities[capability]);
+  const visible = portal.nav.filter((item) => item.screen && (!item.capability || hasCapability(item.capability)));
+  const { bar: barItems, overflow } = splitBar(portal.nav, hasCapability);
+
 
   // Layout review only, and never in a production build: `#/dev/organization?account=someone@example.com` puts a long
   // identity in the header so the bar can be judged at 320 and 390 without a backend. The session effect above is
