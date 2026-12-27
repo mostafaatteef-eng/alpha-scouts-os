@@ -17,6 +17,16 @@
 .rg-saved svg { color: var(--as-primary); }
 .rg-saved__count { padding: 1px 8px; border-radius: 999px; background: var(--as-surface); border: 1px solid var(--as-hairline); font-size: 12px; font-variant-numeric: tabular-nums; }
 
+.rg-pending {
+  display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 10px;
+  background: var(--as-warn-soft, #fdf1d8); border: 1px solid var(--as-hairline);
+}
+.rg-pending__head { display: flex; align-items: center; gap: 8px; }
+.rg-pending__title { font-size: 13px; font-weight: 600; color: var(--as-ink); }
+.rg-pending__count { font-size: 12px; font-variant-numeric: tabular-nums; padding: 1px 8px; border-radius: 999px; background: var(--as-surface); border: 1px solid var(--as-hairline); }
+.rg-pending__body { margin: 0; font-size: 12px; line-height: 1.6; color: var(--as-ink-2); }
+.rg-pending .as-btn { align-self: flex-start; }
+
 .rg-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-block-end: 10px; }
 .rg-bar__spacer { flex: 1 1 0; }
 .rg-count { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--as-ink-2); font-variant-numeric: tabular-nums; }

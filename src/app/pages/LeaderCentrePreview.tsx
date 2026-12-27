@@ -23,7 +23,7 @@ const fixture: AttendanceRepository = {
   async register() {
     return { ok: true as const, data: [] };
   },
-  async createMeeting() {
+  async recordBatch(){return{ok:false as const,problem:{code:'not_configured',params:{}}}}, async createMeeting() {
     return { ok: true as const, id: 'm-4' };
   },
   async record() {

@@ -77,6 +77,18 @@ export interface AttendanceRepository {
   register(meetingId: string): Promise<AttendanceResult<RegisterRow[]>>;
   createMeeting(unitId: string, input: { titleAr: string; startsAt: string; place: string | null }): Promise<AttendanceWrite>;
   record(meetingId: string, entries: { memberId: string; state: AttendanceState; reason: string | null }[]): Promise<AttendanceWrite>;
+  /**
+   * The same register, sent with the identity the device gave it and the time it was taken (0130).
+   *
+   * A retry that the server has already seen comes back `outcome: 'duplicate'` and `ok: true`: the register is stored,
+   * just not by this attempt. The queue treats both outcomes the same and only the log tells them apart.
+   */
+  recordBatch(
+    meetingId: string,
+    clientBatchId: string,
+    capturedAt: string,
+    entries: { memberId: string; state: AttendanceState; reason: string | null }[],
+  ): Promise<AttendanceWrite & { outcome?: 'applied' | 'duplicate' }>;
 }
 
 function failure<T>(reason: AttendanceFailure): AttendanceResult<T> {
@@ -102,6 +114,9 @@ export class UnconfiguredAttendanceRepository implements AttendanceRepository {
     return { ok: false, reason: 'error' as const, message: 'centre.errors.error' };
   }
   async record() {
+    return { ok: false, reason: 'error' as const, message: 'centre.errors.error' };
+  }
+  async recordBatch() {
     return { ok: false, reason: 'error' as const, message: 'centre.errors.error' };
   }
 }
@@ -214,6 +229,39 @@ export class SupabaseAttendanceRepository implements AttendanceRepository {
       p_meeting: meetingId,
       p_entries: entries.map((entry) => ({ member_id: entry.memberId, state: entry.state, reason: entry.reason })),
     });
+  }
+
+  /**
+   * A register with its own identity and its own time. The server answers `duplicate` when it has seen this batch
+   * before, which is a success with a different word on it.
+   */
+  async recordBatch(
+    meetingId: string,
+    clientBatchId: string,
+    capturedAt: string,
+    entries: { memberId: string; state: AttendanceState; reason: string | null }[],
+  ): Promise<AttendanceWrite & { outcome?: 'applied' | 'duplicate' }> {
+    const { db, signedIn } = await this.client();
+    if (!signedIn) return { ok: false, reason: 'forbidden', message: 'centre.states.noSession' };
+    const { data, error } = await db.rpc('record_attendance_batch', {
+      p_meeting: meetingId,
+      p_client_batch_id: clientBatchId,
+      p_captured_at: capturedAt,
+      p_entries: entries.map((entry) => ({ member_id: entry.memberId, state: entry.state, reason: entry.reason })),
+    });
+    if (error) {
+      if (error.code === '42501') return { ok: false, reason: 'forbidden', message: error.message };
+      if (error.code === '22023' || error.code === 'P0002') return { ok: false, reason: 'invalid', message: error.message };
+      if (!error.code) return { ok: false, reason: 'unknown', message: error.message };
+      return { ok: false, reason: 'error', message: error.message };
+    }
+    const body = (data ?? {}) as { written?: number; corrected?: number; outcome?: 'applied' | 'duplicate' };
+    return {
+      ok: true,
+      written: typeof body.written === 'number' ? body.written : undefined,
+      corrected: typeof body.corrected === 'number' ? body.corrected : undefined,
+      outcome: body.outcome === 'duplicate' ? 'duplicate' : 'applied',
+    };
   }
 }
 
