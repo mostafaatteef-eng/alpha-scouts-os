@@ -1,0 +1,18 @@
+-- 0172_staff_accounts_read_grant.sql
+--
+-- Same gap as 0158, one table later. `0010_grants.sql` granted on the tables that existed when it ran; every table
+-- created afterwards keeps its RLS policies and inherits no privilege, and a policy is not a privilege — the request
+-- is refused before any policy is consulted.
+--
+-- `staff_accounts` (0168) declares
+--   staff_accounts_read ... for select to authenticated using (user_id = app.current_user_id() or app.has_permission('roles'))
+-- and nothing ever granted select to `authenticated`. Every other part of the accounts feature goes through `app.*`
+-- security-definer routines; only the list screen reads the table straight from the client (src/core/accounts), so
+-- the gap surfaced in the local gate:
+--
+--   rls: every table the client reads directly grants select to the role its read policy names
+--     - staff_accounts -> authenticated
+--
+-- The grant restores what the policy already intended. RLS still decides which rows a caller may see: their own row,
+-- or every row when they hold `roles`.
+grant select on staff_accounts to authenticated;
