@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       confirm_production:
-        description: "Select yes only after reviewing the dry-run against the intended Supabase project."
+        description: "Use no for a preview-only run. Use yes only in a second run after reviewing the pending migration list and dry-run."
         type: choice
         required: true
         default: "no"
@@ -21,7 +21,6 @@ concurrency:
 
 jobs:
   migrate:
-    if: github.event.inputs.confirm_production == 'yes'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -51,11 +50,17 @@ jobs:
       - name: Show remote migration history
         run: supabase migration list --remote="$SUPABASE_DB_URL"
 
-      - name: Preview pending migrations
+      - name: Preview pending migrations (no changes)
         run: supabase db push --remote="$SUPABASE_DB_URL" --dry-run
 
       - name: Apply reviewed migrations
+        if: github.event.inputs.confirm_production == 'yes'
         run: supabase db push --remote="$SUPABASE_DB_URL" --yes
 
-      - name: Verify remote migration history
+      - name: Verify remote migration history after apply
+        if: github.event.inputs.confirm_production == 'yes'
         run: supabase migration list --remote="$SUPABASE_DB_URL"
+
+      - name: Preview complete — no database changes made
+        if: github.event.inputs.confirm_production != 'yes'
+        run: echo "Preview only. Review the pending migration list before running this workflow again with confirm_production=yes."
