@@ -252,3 +252,15 @@ for (const [name, hash] of SCREENS) {
     }
   });
 }
+
+
+test('the dashboard preview explains missing meetings and places Arabic stage labels on the right', async ({ page }) => {
+  await page.goto('/#/dev/preview/dashboard?empty=1');
+  await expect(page.getByRole('heading', { name: 'لوحة المتابعة' })).toBeVisible();
+  await expect(page.getByText(/لم يُعثر على اجتماعات سابقة مرتبطة بوحدات تضم أعضاء نشطين/)).toBeVisible();
+
+  await page.goto('/#/dev/preview/dashboard');
+  await expect(page.getByRole('heading', { name: 'لوحة المتابعة' })).toBeVisible();
+  await expect(page.locator('.dsh-chart--stages .recharts-yAxis.yAxis-right')).toBeVisible();
+  await expect(page.getByText(/سعة الوحدات، وليست سعة الأنشطة/)).toBeVisible();
+});
