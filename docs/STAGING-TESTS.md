@@ -4,18 +4,19 @@
 
 This workflow tests the deployed Supabase platform and GoTrue authentication with temporary synthetic accounts. It is separate from GitHub Pages production deployment and refuses the known production Supabase project ref.
 
-It creates six temporary identities:
+It creates seven temporary identities:
 
 | Identity | Scope | Expected access |
 |---|---|---|
-| Administrator | Organization | Both synthetic test members |
+| Administrator | Organization | All three synthetic test members |
 | Leader A | Unit A only | Member A only |
-| Leader B | Unit B only | Member B only |
+| Leader B | Unit A, second unit | Member B only |
+| Section leader A | Sector A | Members A and B, never member C in sector B |
 | Member | Own linked member row | Self only; member portal |
 | Guardian | Own linked child | Child A only |
 | Finance | Organization finance role | Finance permission, no member registry access |
 
-Two synthetic members are created through `app.members_save` in the two development-only units from `supabase/seed/dev-synthetic.sql`. All records carry a unique `ASOS_STAGING_*` marker and are deleted after the test. Auth identities are created with GoTrue's Admin API and removed in the cleanup block. Passwords and tokens are never printed.
+Three synthetic members are created through `app.members_save` in two development-only sectors: two units in sector A and one unit in sector B, from `supabase/seed/dev-synthetic.sql`. All records carry a unique `ASOS_STAGING_*` marker and are deleted after the test. Auth identities are created with GoTrue's Admin API and removed in the cleanup block. Passwords and tokens are never printed.
 
 The test also calls the deployed `membership-signin` Edge Function and verifies that:
 - a valid membership number and password produce a real Supabase session;
