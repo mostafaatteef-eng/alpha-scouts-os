@@ -3062,6 +3062,7 @@
         "issued": "Issued",
         "partly": "Partly paid",
         "paid": "Paid",
+        "settledByCredit": "Settled by credit",
         "void": "Void"
       }
     },
@@ -3126,6 +3127,7 @@
       "plan_required": "Choose a plan first.",
       "plan_other_year": "That plan belongs to another year.",
       "plan_inactive": "That plan is inactive and cannot take a new subscription.",
+    "plan_year_locked": "This plan has subscribers, so it cannot move to another year. Keep it in its year and create a new plan for the new one.",
       "discount_invalid": "That discount is not valid.",
       "discount_too_large": "The discount is larger than the plan's fee.",
       "discount_reason_required": "A discount needs a written reason.",

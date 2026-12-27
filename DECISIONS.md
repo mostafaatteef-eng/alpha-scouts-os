@@ -1,5 +1,23 @@
 # DECISIONS.md — ALPHA SCOUTS OS (ASOS)
 
+## 2026-12-27 — `paid` means "nothing left to ask for", and a credit note can get there without money (M13, 0120)
+
+**القرار: مفيش حالة `settled` جديدة، والتغيير عرض بس.** An invoice whose balance reaches zero through a credit note is
+`paid` in the database — the state answers "does anything remain to collect", and the answer is no. What changes is the
+**label**: the invoices screen reads «مسددة بإشعار» when nothing was paid and something was credited, instead of telling
+the officer that cash came in. A fourth state would have been a second fact to keep consistent across the balance, the
+arrears and the reversal path, for a difference that is a sentence. Reversal cost: none — the state is unchanged and the
+sentence is one locale key.
+
+## 2026-12-27 — recording and approving are separated in code, and not yet in the roles (M13, 0098)
+
+**الكود بيفرّق، والأدوار لسه لأ.** `finance.approve` gates a discount, a credit note and a payment reversal;
+`finance.create` / `.update` gate recording. Today the `admin` role holds both, so one person records and approves in the
+same minute and the separation is a rule with no second person behind it. That is deliberate and recorded rather than
+"fixed" by inventing a role: when a **finance officer without approve** is designed, the code is already the thing that
+enforces it, and nothing here needs to change. Building the role now would be designing a permission model the owner has
+not asked for (AGENTS.md §10: a role that fails the "does a leader need it" question goes to the owner, not to us).
+
 ## 2026-12-27 — the waiting room is data, and a shared concept is never a code convention (0095)
 
 **١. فرقة الاستقبال بيعرّفها المالك، والكود `INTAKE-<stage>` بقى default للتوافق مش قاعدة.** The owner names a stage's
