@@ -139,7 +139,7 @@ async function createSyntheticMember(adminUser, organizationId, unit, suffix, bi
   const phone = `+2015${randomBytes(5).toString('hex').replace(/[a-f]/g, '1').slice(0, 8)}`;
   const rows = await asUser(adminUser.id, async () => (
     await db.query(
-      `select * from app.members_save($1, $2::jsonb, null)`,
+      `select app.members_save($1, $2::jsonb, null) as result`,
       [organizationId, JSON.stringify({
         first_name_ar: 'عضو',
         father_name_ar: 'اختبار',
@@ -160,7 +160,7 @@ async function createSyntheticMember(adminUser, organizationId, unit, suffix, bi
     )
   )).rows;
 
-  const member = rows[0];
+  const member = rows[0]?.result;
   if (!member?.member_id || !member?.scout_code) {
     throw new Error(`members_save did not return the expected synthetic member for ${suffix}`);
   }
