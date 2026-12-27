@@ -18,9 +18,9 @@ and 97 checks against a tree holding 45 and 396).
 
 | Fact | Value | Where it comes from |
 |---|---|---|
-| Migrations | **60** (`0001` … `0060`; `0060` is the attendance rate) | `ls supabase/migrations` |
-| Database checks | **571 passed, 0 failed** | `node db/scripts/verify-schema.mjs` |
-| Unit tests (Vitest) | **231 passed, 0 failed**, 32 files | `npx vitest run` |
+| Migrations | **64** (`0001` … `0064`) | `ls supabase/migrations` |
+| Database checks | **677 passed, 0 failed** | `node db/scripts/verify-schema.mjs` |
+| Unit tests (Vitest) | **266 passed, 0 failed**, 35 files | `npx vitest run` |
 | Type check | **0 errors**, application and functions | `tsc -p tsconfig.json --noEmit`, `tsc -p tsconfig.functions.json` |
 | Production build | clean; bundle credential guard clean | `npm run verify` |
 | Screens that exist | **21** (below), 58 route entries | `src/app/pages/*.tsx`, `src/app/routes.tsx` |
@@ -28,7 +28,7 @@ and 97 checks against a tree holding 45 and 396).
 | End-to-end specs | **1** file, run in two projects (desktop 1440, mobile 390) | `e2e/app.spec.ts`, `playwright.config.ts` |
 | Commits | 73 | `git rev-list --count HEAD` |
 
-The last full gate in this repository: **green** — 571 DB checks, 231 unit tests, build, seed checks, the bundle
+The last full gate in this repository: **green** — 677 DB checks, 266 unit tests, build, seed checks, the bundle
 guard, and the browser suite (`npm run verify:full`: 32/32 Playwright tests on desktop 1440 and mobile 390), all
 passing in one run.
 
@@ -91,7 +91,7 @@ started**.
 | M12 | Internal Messaging | **not started** | — | — | — |
 | M13 | Fees & Subscriptions | **schema only** | `0006` | — | integer piastres (ADR-008) |
 | M14 | Finance & Expenses | **schema only** | `0006` | — | double-entry rules, approval |
-| M15 | Inventory & Uniform Store | **not started** | — | — | — |
+| M15 | Inventory & Uniform Store | **partial** — items, movements and low stock work | `0007`, `0063` | `Inventory`, `InventoryMove`, `InventoryLowStock` | stock counts by an external audit; labels and barcodes |
 | M16 | Equipment & Library Lending | **not started** | — | — | — |
 | M17 | Health & Safety Records | **not started** | — | — | field-level encryption |
 | M18 | Transport & Trip Logistics | **not started** | — | — | — |

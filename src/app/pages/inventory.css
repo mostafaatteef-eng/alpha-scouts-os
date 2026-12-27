@@ -1,0 +1,67 @@
+/* The store: items, one movement, and the shelf below its minimum. One stylesheet for the three screens, because they
+   are one module and a shared row must look the same in all of them. */
+.iv-page { display: flex; flex-direction: column; gap: 14px; }
+.iv-eyebrow { margin: 0 0 6px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: var(--as-ink-3); }
+.iv-title { margin: 0; font-size: 30px; line-height: 38px; font-weight: 600; color: var(--as-gold-ink); }
+[data-theme="dark"] .iv-title { color: var(--as-gold); }
+.iv-sub { margin: 6px 0 0; font-size: 13px; color: var(--as-ink-2); }
+.iv-hint { margin: 0; font-size: 12px; color: var(--as-ink-3); }
+.iv-link { display: inline-flex; align-items: center; gap: 5px; color: var(--as-primary); font-weight: 600; text-decoration: none; }
+.iv-link:hover { text-decoration: underline; }
+
+.iv-card { background: var(--as-surface); border: 1px solid var(--as-hairline); border-radius: 12px; padding: 14px 16px; box-shadow: var(--as-elev-1); }
+.iv-empty { margin: 0; padding: 16px 0; font-size: 13px; color: var(--as-ink-3); }
+.iv-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-block-end: 10px; }
+.iv-bar__spacer { flex: 1 1 0; }
+.iv-count { font-size: 12px; color: var(--as-ink-2); font-variant-numeric: tabular-nums; }
+.iv-count--strong { font-size: 13px; font-weight: 600; color: var(--as-ink); }
+
+.iv-problem { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--as-warn-soft, #fdf1d8); border: 1px solid var(--as-hairline); font-size: 13px; color: var(--as-ink); }
+.iv-saved { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--as-primary-soft); border: 1px solid var(--as-hairline); font-size: 13px; color: var(--as-ink); }
+.iv-saved svg { color: var(--as-primary); }
+
+/* The item list is a table on a desktop and a stack of cards on a phone: a six-column table at 390px is a horizontal
+   scroll, and a stock list nobody can read on a phone is a list nobody checks. */
+.iv-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.iv-table th { text-align: start; font-weight: 600; font-size: 12px; color: var(--as-ink-3); padding: 6px 8px; border-block-end: 1px solid var(--as-hairline); }
+.iv-table td { padding: 8px; border-block-end: 1px solid var(--as-surface-2); vertical-align: middle; }
+.iv-table tr[data-low="true"] td { background: var(--as-warn-soft, #fdf1d8); }
+.iv-code { font-variant-numeric: tabular-nums; color: var(--as-ink-2); }
+.iv-name { font-weight: 600; color: var(--as-ink); }
+.iv-num { font-variant-numeric: tabular-nums; text-align: end; white-space: nowrap; }
+.iv-row-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+
+@media (max-width: 720px) {
+  .iv-table thead { display: none; }
+  .iv-table, .iv-table tbody, .iv-table tr, .iv-table td { display: block; width: 100%; }
+  .iv-table tr { border: 1px solid var(--as-hairline); border-radius: 10px; padding: 8px 10px; margin-block-end: 8px; }
+  .iv-table td { border: 0; padding: 3px 0; display: flex; justify-content: space-between; gap: 10px; text-align: start; }
+  .iv-table td::before { content: attr(data-label); color: var(--as-ink-3); font-size: 12px; }
+  .iv-num { text-align: start; }
+  .iv-row-actions { justify-content: flex-start; }
+}
+
+.iv-form { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); align-items: start; }
+.iv-form__wide { grid-column: 1 / -1; }
+.iv-actions { display: flex; flex-wrap: wrap; gap: 8px; grid-column: 1 / -1; }
+.iv-field { display: flex; flex-direction: column; gap: 4px; }
+.iv-label { font-size: 12px; font-weight: 600; color: var(--as-ink-2); }
+
+.iv-seg { display: inline-flex; border: 1px solid var(--as-hairline); border-radius: 999px; overflow: hidden; }
+.iv-seg__btn { border: 0; background: transparent; padding: 6px 12px; font-size: 13px; color: var(--as-ink-2); cursor: pointer; min-height: 34px; }
+.iv-seg__btn[aria-pressed="true"] { background: var(--as-primary); color: var(--as-on-primary); font-weight: 600; }
+.iv-seg__btn[disabled] { opacity: 0.5; cursor: not-allowed; }
+
+.iv-ledger { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.iv-move { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 6px 10px; padding: 8px 10px; border: 1px solid var(--as-surface-2); border-radius: 10px; }
+.iv-move__delta { font-variant-numeric: tabular-nums; font-weight: 600; }
+.iv-move__delta[data-dir="in"] { color: var(--as-success, #1d7a46); }
+.iv-move__delta[data-dir="out"] { color: var(--as-danger, #b42318); }
+.iv-move__body { display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
+.iv-move__meta { font-size: 12px; color: var(--as-ink-3); }
+.iv-dest { display: flex; flex-direction: column; gap: 6px; }
+.iv-dest__list { list-style: none; margin: 0; padding: 0; max-height: 190px; overflow: auto; border: 1px solid var(--as-hairline); border-radius: 10px; }
+.iv-dest__row { display: flex; justify-content: space-between; gap: 8px; padding: 7px 10px; font-size: 13px; cursor: pointer; background: transparent; border: 0; width: 100%; text-align: start; }
+.iv-dest__row:hover { background: var(--as-surface-2); }
+.iv-dest__row[aria-selected="true"] { background: var(--as-primary-soft); font-weight: 600; }
+.iv-short { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--as-danger, #b42318); }

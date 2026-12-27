@@ -1,6 +1,6 @@
 import {
-  Award, CalendarCheck, ClipboardList, FilePlus2, Images, KeyRound, LayoutDashboard, Network, Settings,
-  GitBranch, ListChecks, ShieldCheck, SlidersHorizontal, Upload, User, UserCog, UserPlus, Users, Wallet, type LucideIcon,
+  ArrowDownToLine, Award, CalendarCheck, ClipboardList, FilePlus2, Images, KeyRound, LayoutDashboard, Network, Settings,
+  GitBranch, ListChecks, ShieldCheck, HandHeart, Megaphone, Package, SlidersHorizontal, TriangleAlert, Upload, User, UserCog, UserPlus, Users, Wallet, type LucideIcon,
 } from 'lucide-react';
 
 export type PortalId = 'admin' | 'leader' | 'member' | 'parent';
@@ -50,8 +50,12 @@ export const PORTALS: Record<PortalId, Portal> = {
       { key: 'appointments', path: '/admin/appointments', labelKey: 'nav.appointments', icon: UserCog, screen: true, group: 'nav.group.people' },
       { key: 'activation', path: '/admin/activation', labelKey: 'nav.activation', icon: KeyRound, screen: true, group: 'nav.group.people' },
       { key: 'activities', path: '/admin/activities', labelKey: 'nav.activities', icon: CalendarCheck, screen: true, group: 'nav.group.programme' },
+      { key: 'announcements', path: '/admin/announcements', labelKey: 'nav.announcements', icon: Megaphone, screen: true, group: 'nav.group.programme' },
       { key: 'media', path: '/admin/media', labelKey: 'nav.media', icon: Images, screen: true, group: 'nav.group.programme' },
       { key: 'activityFields', path: '/admin/activity-fields', labelKey: 'nav.activityFields', icon: ListChecks, screen: true, group: 'nav.group.programme' },
+      { key: 'inventory', path: '/admin/inventory', labelKey: 'nav.inventory', icon: Package, screen: true, group: 'nav.group.stores' },
+      { key: 'inventoryMove', path: '/admin/inventory/move', labelKey: 'nav.inventoryMove', icon: ArrowDownToLine, screen: true, group: 'nav.group.stores' },
+      { key: 'inventoryLow', path: '/admin/inventory/low', labelKey: 'nav.inventoryLow', icon: TriangleAlert, screen: true, group: 'nav.group.stores' },
       { key: 'configuration', path: '/admin/configuration', labelKey: 'nav.configuration', icon: SlidersHorizontal, screen: true, group: 'nav.group.governance' },
       { key: 'roles', path: '/admin/roles', labelKey: 'nav.roles', icon: ShieldCheck, screen: true, group: 'nav.group.governance' },
       { key: 'workflow', path: '/admin/workflow', labelKey: 'nav.workflow', icon: GitBranch, screen: true, group: 'nav.group.governance' },
@@ -67,6 +71,7 @@ export const PORTALS: Record<PortalId, Portal> = {
     nav: [
       { key: 'centre', path: '/leader', labelKey: 'nav.centre', icon: ClipboardList, screen: true },
       { key: 'attendance', path: '/leader/attendance', labelKey: 'nav.attendance', icon: ClipboardList, screen: true },
+      { key: 'service', path: '/leader/service', labelKey: 'nav.service', icon: HandHeart, screen: true },
       { key: 'members', path: '/leader/members', labelKey: 'nav.unitMembers', icon: Users, screen: false },
       { key: 'awards', path: '/leader/awards', labelKey: 'nav.progression', icon: Award, screen: false },
     ],

@@ -1,0 +1,106 @@
+/* Announcements: the list, the form and the archive dialog. One card per announcement, state on the card itself. */
+.an-page { display: flex; flex-direction: column; gap: 14px; max-width: 1040px; }
+.an-eyebrow { margin: 0 0 6px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: var(--as-ink-3); }
+.an-title { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 28px; line-height: 36px; font-weight: 600; color: var(--as-gold-ink); }
+[data-theme="dark"] .an-title { color: var(--as-gold); }
+.an-sub { margin: 6px 0 0; font-size: 13px; color: var(--as-ink-2); max-width: 70ch; }
+
+.an-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.an-count { margin: 0; font-size: 13px; color: var(--as-ink-2); font-variant-numeric: tabular-nums; }
+
+.an-notice { margin: 0; padding: 8px 10px; border-radius: 10px; background: var(--as-primary-soft); color: var(--as-ink); font-size: 13px; }
+.an-problem { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--as-warning-soft); border: 1px solid var(--as-hairline); color: var(--as-ink); font-size: 13px; font-weight: 600; }
+
+.an-card { background: var(--as-surface); border: 1px solid var(--as-hairline); border-radius: 12px; padding: 14px 16px; box-shadow: var(--as-elev-1); display: flex; flex-direction: column; gap: 12px; }
+.an-card__title { margin: 0; font-size: 14px; font-weight: 600; color: var(--as-ink); }
+.an-form__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+.an-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px 14px; }
+.an-field { display: flex; flex-direction: column; gap: 4px; }
+.an-field > span, .an-field__control > span { font-size: 12px; font-weight: 600; color: var(--as-ink-2); }
+.an-field__control { display: flex; flex-direction: column; gap: 4px; }
+.an-field__input {
+  min-height: 40px; padding: 8px 10px; border: 1px solid var(--as-hairline); border-radius: 10px;
+  background: var(--as-surface-2); color: var(--as-ink); font: inherit; font-size: 14px;
+}
+.an-field__input--area { min-height: 76px; }
+.an-field__input:focus-visible {
+  outline: 2px solid var(--as-primary); outline-offset: 1px;
+}
+.an-field--wide { grid-column: 1 / -1; }
+/* The required marker is drawn by the label itself, so the field's accessible name stays the label. */
+.an-field--required > span::after { content: ' *'; color: var(--as-warning); }
+
+/* A refusal keeps its line whether or not it is showing, so the form does not jump when one appears. */
+.an-field__problem { margin: 0; min-height: 16px; font-size: 11px; color: transparent; }
+.an-field__problem[role="alert"] { color: var(--as-warning); font-weight: 600; }
+
+.an-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.an-actions .as-btn { min-height: 40px; }
+.an-stamp { font-size: 12px; color: var(--as-ink-3); }
+
+.an-empty { margin: 0; padding: 20px; border: 1px dashed var(--as-hairline-strong); border-radius: 12px; text-align: center; color: var(--as-ink-2); font-size: 13px; }
+
+.an-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.an-item {
+  display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px;
+  background: var(--as-surface); border: 1px solid var(--as-hairline); border-radius: 12px;
+  padding: 12px 14px; box-shadow: var(--as-elev-1);
+  /* The state is carried by a line on the inline-start edge, so it reads at a glance and costs no extra row. */
+  border-inline-start: 4px solid var(--as-hairline-strong);
+}
+.an-item--live { border-inline-start-color: var(--as-primary); }
+.an-item--scheduled { border-inline-start-color: var(--as-gold); }
+.an-item--expired { border-inline-start-color: var(--as-warning); }
+.an-item--archived { border-inline-start-color: var(--as-line-strong); background: var(--as-surface-2); }
+.an-item--archived .an-item__title, .an-item--archived .an-item__body { color: var(--as-ink-3); }
+
+.an-item__main { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1 1 320px; }
+.an-item__head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.an-item__title { margin: 0; font-size: 15px; font-weight: 600; color: var(--as-ink); }
+.an-item__body { margin: 0; font-size: 13px; line-height: 21px; color: var(--as-ink-2); white-space: pre-wrap; }
+.an-item__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 2px 0 0; font-size: 11px; color: var(--as-ink-3); }
+.an-item__dot { opacity: 0.6; }
+.an-item__archive { margin: 2px 0 0; font-size: 11px; color: var(--as-warning); }
+.an-item__actions { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.an-chip {
+  display: inline-flex; align-items: center; gap: 6px; padding-inline: 8px; padding-block: 2px;
+  border-radius: var(--as-radius-pill); font-size: 11px; font-weight: 600;
+  background: var(--as-surface-3); color: var(--as-ink-2);
+}
+.an-chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: 0.8; }
+.an-chip--live { background: var(--as-primary-soft); color: var(--as-primary); }
+.an-chip--scheduled { background: var(--as-gold-soft); color: var(--as-gold-ink); }
+.an-chip--expired { background: var(--as-warning-soft); color: var(--as-warning); }
+.an-chip--archived { background: var(--as-surface-3); color: var(--as-ink-3); }
+
+.an-dialog { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px; background: var(--as-overlay); }
+.an-dialog__panel { width: min(480px, 100%); background: var(--as-surface); border: 1px solid var(--as-hairline); border-radius: 14px; padding: 18px; box-shadow: var(--as-elev-3); display: flex; flex-direction: column; gap: 12px; }
+.an-dialog__title { margin: 0; font-size: 16px; font-weight: 600; color: var(--as-ink); }
+.an-dialog__body { margin: 0; font-size: 13px; line-height: 21px; color: var(--as-ink-2); }
+
+.an-state { margin: 0; padding: 24px; text-align: center; color: var(--as-ink-2); font-size: 13px; }
+.an-state--card { display: flex; flex-direction: column; align-items: center; gap: 12px; background: var(--as-surface); border: 1px solid var(--as-hairline); border-radius: 12px; }
+
+@media (max-width: 700px) {
+  .an-title { font-size: 22px; line-height: 30px; }
+  .an-grid { grid-template-columns: 1fr; }
+  /* Stacked, the basis that was a minimum width becomes a minimum height, and every card grows to 320px of empty
+     space above its buttons. The main block takes the height it needs instead. */
+  .an-item { flex-direction: column; }
+  .an-item__main { flex: 0 1 auto; }
+  .an-item__actions { width: 100%; }
+  .an-item__actions .as-btn { flex: 1 1 auto; justify-content: center; }
+}
+
+/* No resize grip: it is a browser affordance drawn in a corner, and in a right-to-left layout it lands where a control
+   is expected. The boxes are the size the writing needs. */
+.an-field__input--area { resize: none; }
+
+/* The audience, as the list reads it: the kind's word in its own small tag, then the name it points at. */
+.an-item__audience { display: inline-flex; align-items: center; gap: 5px; }
+.an-item__kind {
+  padding-inline: 6px; padding-block: 1px; border-radius: var(--as-radius-pill);
+  background: var(--as-surface-3); color: var(--as-ink-2); font-size: 10px; font-weight: 600;
+}

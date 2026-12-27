@@ -1,0 +1,104 @@
+/* Service hours: recording what a member did, and deciding what was recorded. */
+.sv-page { display: flex; flex-direction: column; gap: 14px; }
+.sv-eyebrow { margin: 0 0 6px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: var(--as-ink-3); }
+.sv-title { margin: 0; font-size: 30px; line-height: 38px; font-weight: 600; color: var(--as-gold-ink); }
+[data-theme="dark"] .sv-title { color: var(--as-gold); }
+.sv-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 6px 0 0; font-size: 13px; color: var(--as-ink-2); }
+.sv-hint { margin: 0; font-size: 12px; color: var(--as-ink-3); }
+.sv-link { display: inline-flex; align-items: center; gap: 5px; color: var(--as-primary); font-weight: 600; text-decoration: none; }
+.sv-link:hover { text-decoration: underline; }
+
+.sv-card { background: var(--as-surface); border: 1px solid var(--as-hairline); border-radius: 12px; padding: 14px 16px; box-shadow: var(--as-elev-1); }
+.sv-card__head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-block-end: 10px; }
+.sv-card__title { margin: 0; font-size: 14px; font-weight: 600; color: var(--as-ink); margin-inline-end: auto; }
+
+.sv-problem { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--as-warn-soft, #fdf1d8); border: 1px solid var(--as-hairline); font-size: 13px; color: var(--as-ink); }
+.sv-notice { display: flex; align-items: center; gap: 6px; margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--as-primary-soft); border: 1px solid var(--as-hairline); font-size: 13px; color: var(--as-ink); }
+.sv-notice svg { color: var(--as-primary); }
+
+.sv-state { padding: 20px 0; margin: 0; font-size: 13px; color: var(--as-ink-3); }
+.sv-state--card { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; padding: 18px 16px; background: var(--as-surface); border: 1px solid var(--as-hairline); border-radius: 12px; }
+.sv-state--card h2 { margin: 0; font-size: 18px; }
+
+/* The form: the five things a record holds, in the order the server checks them. */
+.sv-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px 14px; }
+.sv-field { display: flex; flex-direction: column; gap: 4px; }
+.sv-field > span { font-size: 12px; font-weight: 600; color: var(--as-ink-2); }
+/* Direct children only. `DateField` draws five small boxes of its own inside this cell, and a descendant selector
+   gave each of them a 40px height and 10px of padding — which clipped «27» to «2» and pushed the day out of view. The
+   date control is styled by its own file; this rule is for the controls this screen owns. */
+.sv-field__input {
+  min-height: 40px; padding: 8px 10px; border: 1px solid var(--as-hairline); border-radius: 10px;
+  background: var(--as-surface-2); color: var(--as-ink); font: inherit; font-size: 14px;
+}
+.sv-field__input--area { min-height: 70px; resize: none; }
+.sv-field__input:focus-visible {
+  outline: 2px solid var(--as-primary); outline-offset: 1px;
+}
+.sv-field--wide { grid-column: 1 / -1; }
+.sv-field--inline { flex-direction: row; align-items: center; gap: 10px; font-size: 12px; color: var(--as-ink-2); }
+.sv-field--inline .sv-field__input { min-height: 36px; }
+
+.sv-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-block-start: 12px; }
+.sv-actions .as-btn { min-height: 40px; }
+.sv-stamp { font-size: 12px; color: var(--as-ink-3); }
+
+/* The list. */
+.sv-filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.sv-chip { padding: 4px 10px; border: 1px solid var(--as-hairline); border-radius: 999px; background: var(--as-surface-2); color: var(--as-ink-2); font: inherit; font-size: 12px; cursor: pointer; }
+.sv-chip[aria-pressed="true"] { background: var(--as-primary); border-color: var(--as-primary); color: #fff; font-weight: 600; }
+.sv-chip:focus-visible { outline: 2px solid var(--as-primary); outline-offset: 2px; }
+
+.sv-list { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.sv-row {
+  display: grid;
+  /* Fixed columns above the phone width, so the hours and the state stay beside the name instead of drifting to the
+     far edge of a wide screen; the name takes the room that is left. */
+  grid-template-columns: 110px minmax(160px, 1fr) 96px 130px 150px;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 9px 11px;
+  border: 1px solid var(--as-hairline);
+  border-inline-start: 3px solid transparent;
+  border-radius: 10px;
+  background: var(--as-surface);
+}
+.sv-row[data-state="recorded"] { border-inline-start-color: var(--as-gold-ink); }
+.sv-row[data-state="approved"] { border-inline-start-color: var(--as-primary); }
+.sv-row[data-state="rejected"] { border-inline-start-color: var(--as-warn-ink, #8a5a00); }
+.sv-row__when { font-size: 12px; color: var(--as-ink-2); font-variant-numeric: tabular-nums; }
+.sv-row__who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; min-width: 0; }
+.sv-row__name { font-size: 13px; font-weight: 600; color: var(--as-ink); }
+.sv-row__code { font-size: 11px; color: var(--as-ink-3); font-variant-numeric: tabular-nums; }
+.sv-row__hours { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--as-ink); font-variant-numeric: tabular-nums; }
+.sv-row__hours svg { color: var(--as-ink-3); }
+.sv-row__kind { font-size: 12px; color: var(--as-ink-2); }
+.sv-row__state { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.sv-row__activity { font-size: 11px; color: var(--as-ink-3); }
+.sv-row__reason, .sv-row__description { grid-column: 1 / -1; margin: 0; font-size: 12px; color: var(--as-ink-2); }
+.sv-row__reason { color: var(--as-warn-ink, #8a5a00); }
+.sv-row__actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.sv-row__actions .as-btn { min-height: 34px; }
+
+.sv-tag { padding: 1px 8px; border-radius: 999px; border: 1px solid var(--as-hairline); background: var(--as-surface-2); font-size: 11px; color: var(--as-ink-2); }
+.sv-tag--approved { background: var(--as-primary-soft); color: var(--as-primary); border-color: var(--as-primary-soft); }
+.sv-tag--rejected { background: var(--as-warn-soft, #fdf1d8); color: var(--as-warn-ink, #8a5a00); }
+
+.sv-reject { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.sv-reject__input {
+  min-height: 34px; min-width: 180px; padding: 5px 9px; border: 1px solid var(--as-hairline); border-radius: 8px;
+  background: var(--as-surface-2); color: var(--as-ink); font: inherit; font-size: 12px;
+}
+
+@media (max-width: 900px) {
+  .sv-row { grid-template-columns: 1fr auto; }
+  .sv-row__when { grid-column: 1 / -1; }
+  .sv-row__kind { grid-column: 1 / -1; }
+}
+
+@media (max-width: 700px) {
+  .sv-title { font-size: 24px; line-height: 30px; }
+  .sv-form { grid-template-columns: 1fr; }
+  .sv-actions .as-btn { flex: 1 1 auto; justify-content: center; }
+  .sv-reject__input { flex: 1 1 100%; }
+}

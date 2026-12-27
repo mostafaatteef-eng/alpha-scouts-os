@@ -1261,3 +1261,63 @@ bundle guard clean; whitespace clean (280 files); `npx playwright test` 32 passe
 
 Totals: **571 DB checks passed, 0 failed**; Vitest 231/231, 32 files; tsc 0 errors; build clean; seed checks pass;
 bundle guard clean; `check-docs` 68/68.
+
+---
+
+## 52. Announcements merged (0061), and attendance units by scope (0064) — 2026-12-27
+
+| Check | Result |
+|---|---|
+| Every announcement check in the M11 bundle passes in the merged tree | PASS (35 checks) |
+| The state is computed by the server, never by the screen comparing dates | PASS |
+| A guardian reads the announcements of their child's stage and unit | PASS |
+| `my_attendance_units`: an organisation-wide holder sees every active unit | PASS (16 of 16) |
+| A unit-scoped holder sees that unit only | PASS |
+| A section-scoped holder sees the units of that section | PASS (14 of 14) |
+| Somebody with no attendance permission gets an empty list, not an error | PASS |
+| The M11 stylesheet passes the page-scope test (no new bare-element selectors) | PASS |
+
+Totals: **613 DB checks passed, 0 failed**; Vitest 242/242, 33 files; tsc 0 errors; build clean; bundle guard clean;
+whitespace clean (291 files); `npx playwright test` 32 passed, 0 failed; `check-docs` 68/68.
+
+**Not merged, and why:** the M15 inventory bundle (0063) is refused at the harness — `app.inventory_move` requires
+`inventory.manage`, which the catalogue holds but no role is granted, so the fixture's administrator gets `42501` and the
+script stops. Sent back to the module's owner with the diagnosis.
+
+---
+
+## 53. Service hours merged (0062) — 2026-12-27
+
+| Check | Result |
+|---|---|
+| Every service-hours check in the M20 bundle passes in the merged tree | PASS (33 checks) |
+| The hours counter carries the six Arabic forms and the English ones | PASS |
+| The module's stylesheets pass the page-scope test after the merge | PASS (11 selectors moved to classes) |
+| The preview fixtures build their totals from the same rows the list shows | PASS |
+| The totals test no longer races the fetch | PASS (`findByText`) |
+
+Totals: **646 DB checks passed, 0 failed**; Vitest 258/258, 34 files; tsc 0 errors; build clean; bundle guard clean;
+whitespace clean (301 files); `npx playwright test` 32 passed, 0 failed; `check-docs` 68/68.
+
+**M15 (0063) is not in this tree.** Two blockers, reported to its owner: `app.inventory_move` refuses the fixture's
+administrator (`inventory.manage` is in the catalogue but granted to no role — fixed in the last bundle by adding
+`is_admin()`), and `app.inventory_reconcile` has no `execute` grant, so the harness's own check fails with
+`permission denied for function inventory_reconcile`.
+
+---
+
+## 54. Inventory merged (0063) — 2026-12-27
+
+| Check | Result |
+|---|---|
+| Every inventory check in the M15 bundle passes in the merged tree | PASS (31 checks) |
+| The opening balance is a movement, never a number on the item | PASS |
+| The derived cache equals the sum of the movements (`inventory_reconcile` returns nothing) | PASS |
+| An issue larger than the shelf is refused as `insufficient_stock` with both quantities | PASS |
+| The unit of measure is locked after the first movement | PASS |
+| A role without `inventory.view` is refused the store (42501) | PASS |
+| The three screens render at 1440 and 390 over the shared fixture | PASS (screenshots) |
+
+Totals: **677 DB checks passed, 0 failed**; Vitest 266/266, 35 files; tsc 0 errors (application and functions); build
+clean; bundle guard clean; seed checks pass; whitespace clean (312 files); `npx playwright test` 32 passed, 0 failed;
+`check-docs` 68/68.

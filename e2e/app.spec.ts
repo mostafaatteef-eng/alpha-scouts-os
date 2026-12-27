@@ -50,7 +50,13 @@ const REAL_PORTALS = [
   },
 ] as const;
 
-/** Portals whose screens do not exist yet: a landing page, no navigation links, and the honest notice. */
+/**
+ * Portals whose home is still a landing page, with the honest notice.
+ *
+ * A landing page may already offer a real screen beside it — the member and the parent portal carry the announcements
+ * feed — so the guard is not "this portal has no links". It is that no visible link opens another placeholder, which
+ * is what the loop below follows each one to check.
+ */
 const STUB_PORTALS = [
   ['/#/member', 'بوابة العضو'],
   ['/#/parent', 'بوابة الوالدين'],
@@ -70,11 +76,19 @@ for (const portal of REAL_PORTALS) {
 }
 
 for (const [route, heading] of STUB_PORTALS) {
-  test(`the ${route} portal renders its own heading without unfinished navigation links`, async ({ page }) => {
+  test(`the ${route} portal renders its own heading and every link opens a real screen`, async ({ page }) => {
     await page.goto(route);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
-    await expect(page.locator('nav a')).toHaveCount(0);
     await expect(page.getByText('لم يتم توصيل الخادم بعد')).toBeVisible();
+
+    // The navigation the viewport shows: the sidebar on a desktop, the bottom bar on a phone.
+    const hrefs = await page.locator('nav a:visible').evaluateAll((links) =>
+      links.map((link) => link.getAttribute('href')).filter((href): href is string => Boolean(href)),
+    );
+    for (const href of hrefs) {
+      await page.goto(href);
+      await expect(page.getByText('لم يتم توصيل الخادم بعد'), `${href} opened a placeholder`).toHaveCount(0);
+    }
   });
 }
 

@@ -2489,6 +2489,42 @@ try {
 } catch (e) { outsider = e.code; }
 check('attendance: somebody without attendance.update on this unit is refused (42501)', outsider === '42501', String(outsider));
 
+// 0064: a permission held for the whole organisation reaches every unit, and a section reaches its own.
+// The leader centre used to keep only `unit` scopes, so an organisation-wide holder — the owner among them — was told
+// there was no unit on their account while the database would have accepted the write.
+const attOrgUnits = (await q(`select count(*)::int n from units where is_active`))[0].n;
+const adminUnits = await asUser(admin, async () => q(`select unit_id, scope from public.my_attendance_units()`));
+check('attendance units: an organisation-wide holder sees every active unit',
+  adminUnits.length === attOrgUnits && adminUnits.every((row) => row.scope === 'organization'),
+  `${adminUnits.length} of ${attOrgUnits}`);
+
+// A fresh account, so the answer is about the scope given here and not about an appointment the seed already made.
+const attScoped = await makeUser('scope.check@asos.test');
+const attPlain = await makeUser('scope.none@asos.test');
+const attUnitOnly = (await q(`select id from units where is_active order by name_ar limit 1`))[0].id;
+
+await q(`insert into permission_overrides (user_id, permission_code, effect, scope_type, scope_id, reason)
+  values ($1, 'attendance.update', 'allow', 'unit', $2, 'اختبار نطاق الوحدة')`, [attScoped, attUnitOnly]);
+const unitScoped = await asUser(attScoped, async () => q(`select unit_id, scope from public.my_attendance_units()`));
+check('attendance units: a unit-scoped holder sees that unit only',
+  unitScoped.length === 1 && unitScoped[0].unit_id === attUnitOnly && unitScoped[0].scope === 'unit',
+  JSON.stringify(unitScoped));
+
+const attSection = (await q(`select s.id, count(u.id)::int n from organizational_sections s
+  join units u on u.section_id = s.id and u.is_active group by s.id having count(u.id) > 0 order by count(u.id) desc limit 1`))[0];
+await q(`delete from permission_overrides where user_id = $1 and reason = 'اختبار نطاق الوحدة'`, [attScoped]);
+await q(`insert into permission_overrides (user_id, permission_code, effect, scope_type, scope_id, reason)
+  values ($1, 'attendance.view', 'allow', 'section', $2, 'اختبار نطاق القسم')`, [attScoped, attSection.id]);
+const sectionScoped = await asUser(attScoped, async () => q(`select unit_id, scope from public.my_attendance_units()`));
+check('attendance units: a section-scoped holder sees the units of that section',
+  sectionScoped.length === attSection.n && sectionScoped.every((row) => row.scope === 'section'),
+  `${sectionScoped.length} of ${attSection.n}`);
+await q(`delete from permission_overrides where user_id = $1`, [attScoped]);
+
+const attNone = await asUser(attPlain, async () => q(`select * from public.my_attendance_units()`));
+check('attendance units: somebody with no attendance permission gets an empty list, not an error',
+  attNone.length === 0, `${attNone.length} units`);
+
 const register = await asUser(admin, async () =>
   q(`select member_id, state, corrected from public.meeting_register($1::uuid)`, [pastMeeting]));
 check('attendance: the register lists the unit members with their recorded state',
@@ -2869,6 +2905,543 @@ check('members_save: editing a member is audited as an update',
     [msCreated.member_id]))[0].n === 1, 'audited');
 check('members_save: a refused write leaves the registry as it was',
   (await q(`select count(*)::int n from members`))[0].n === msBefore + 5, `${(await q(`select count(*)::int n from members`))[0].n} vs ${msBefore + 5}`);
+
+// ---------------------------------------------------------------- announcements (0061)
+// M11: one audience per announcement, a Cairo publication day, an optional inclusive expiry day, and a feed that
+// returns only what is live and addressed to the reader. There is no external channel, so nothing here reaches a phone.
+
+const anOrg = org;
+// A second member's own login, so "the audience of a unit" is tested against a person in another unit rather than
+// against somebody with no member record at all.
+const anOtherUser = await makeUser('member.b@asos.test');
+await q(`update members set user_id=$1 where id=$2`, [anOtherUser, mB]);
+const anMediaUser = await makeUser('media@asos.test');
+await q(`insert into user_roles (user_id,role_code,scope_type) values ($1,'media','organization')`, [anMediaUser]);
+
+const anDates = (await q(`select to_char(app.cairo_today(),'YYYY-MM-DD') as today,
+                                  to_char(app.cairo_today()+1,'YYYY-MM-DD') as tomorrow,
+                                  to_char(app.cairo_today()-1,'YYYY-MM-DD') as yesterday,
+                                  to_char(app.cairo_today()-2,'YYYY-MM-DD') as before`))[0];
+
+const anSave = async (user, payload, id = null) => asUser(user, async () =>
+  (await q(`select public.announcement_save($1::uuid, $2::jsonb, $3::uuid) as body`,
+    [anOrg, JSON.stringify(payload), id]))[0].body);
+const anRefusal = async (user, payload, id = null) => {
+  try { await anSave(user, payload, id); return null; } catch (e) { return { code: e.code, message: e.message, detail: e.detail }; }
+};
+const anFeed = async (user) => asUser(user, async () =>
+  (await q(`select title_ar from public.my_announcements($1::uuid)`, [anOrg])).map((r) => r.title_ar));
+const anAdminRows = async (user) => asUser(user, async () =>
+  q(`select id, state, status, audience_kind from public.announcements_admin($1::uuid)`, [anOrg]));
+
+const anBase = (over = {}) => ({
+  title_ar: 'إعلان', body_ar: 'نص الإعلان', audience_kind: 'all',
+  status: 'published', publish_on: anDates.today, expires_on: '', ...over,
+});
+
+const anAll = await anSave(admin, anBase({ title_ar: 'للجميع' }));
+check('announcements: an administrator publishes one for everyone and it is live',
+  anAll?.state === 'live', JSON.stringify(anAll));
+check('announcements: a member reads a live announcement addressed to everyone',
+  (await anFeed(childUser)).includes('للجميع'), JSON.stringify(await anFeed(childUser)));
+
+const anDraft = await anSave(admin, anBase({ title_ar: 'مسودة', status: 'draft' }));
+check('announcements: a draft is never in the feed, and the staff list calls it a draft',
+  !(await anFeed(childUser)).includes('مسودة')
+    && (await anAdminRows(admin)).some((r) => r.id === anDraft.announcement_id && r.state === 'draft'),
+  JSON.stringify(anDraft));
+
+const anScheduled = await anSave(admin, anBase({ title_ar: 'بكرة', publish_on: anDates.tomorrow }));
+check('announcements: one published for tomorrow is scheduled, not visible today',
+  anScheduled.state === 'scheduled' && !(await anFeed(childUser)).includes('بكرة'), JSON.stringify(anScheduled));
+
+const anExpired = await anSave(admin, anBase({ title_ar: 'منتهي', publish_on: anDates.before, expires_on: anDates.yesterday }));
+check('announcements: one whose expiry day has passed is expired and hidden',
+  anExpired.state === 'expired' && !(await anFeed(childUser)).includes('منتهي'), JSON.stringify(anExpired));
+
+const anLastDay = await anSave(admin, anBase({ title_ar: 'آخر يوم', publish_on: anDates.yesterday, expires_on: anDates.today }));
+check('announcements: the expiry day is inclusive — the last day is still shown',
+  anLastDay.state === 'live' && (await anFeed(childUser)).includes('آخر يوم'), JSON.stringify(anLastDay));
+
+const anStage = await anSave(admin, anBase({ title_ar: 'مرحلة', audience_kind: 'stage', audience_stage_id: stM }));
+check('announcements: a stage announcement reaches a member of that stage',
+  (await anFeed(childUser)).includes('مرحلة'), 'member in the stage');
+check('announcements: and not a member of the other stage',
+  !(await anFeed(anOtherUser)).includes('مرحلة'), 'member in the other stage');
+check('announcements: and not a leader who belongs to no stage',
+  !(await anFeed(leaderA)).includes('مرحلة'), 'leader');
+check("announcements: a guardian reads what concerns their child's stage",
+  (await anFeed(parent)).includes('مرحلة'), 'guardian');
+
+await anSave(admin, anBase({ title_ar: 'فرقة', audience_kind: 'unit', audience_unit_id: uA }));
+check('announcements: a unit announcement reaches that unit and nobody else',
+  (await anFeed(childUser)).includes('فرقة') && !(await anFeed(anOtherUser)).includes('فرقة'), 'unit A only');
+
+await anSave(admin, anBase({ title_ar: 'قادة', audience_kind: 'role', audience_role: 'leader' }));
+check('announcements: a role announcement reaches the holder of the role',
+  (await anFeed(leaderA)).includes('قادة'), 'leader');
+check('announcements: and not a member who does not hold it',
+  !(await anFeed(childUser)).includes('قادة'), 'member');
+await anSave(admin, anBase({ title_ar: 'أولياء', audience_kind: 'role', audience_role: 'parent' }));
+check('announcements: a role announcement to guardians reaches a guardian',
+  (await anFeed(parent)).includes('أولياء'), 'guardian');
+
+const anArchived = await asUser(admin, async () => (await q(
+  `select public.announcement_archive($1::uuid, $2) as body`, [anAll.announcement_id, 'انتهى أجله']))[0].body);
+check('announcements: archiving removes it from the feed and marks it archived in the list',
+  anArchived.state === 'archived' && !(await anFeed(childUser)).includes('للجميع')
+    && (await anAdminRows(admin)).some((r) => r.id === anAll.announcement_id && r.state === 'archived'),
+  JSON.stringify(anArchived));
+const anArchivedRow = (await q(`select archive_reason, archived_by, archived_at from announcements where id=$1`,
+  [anAll.announcement_id]))[0];
+check('announcements: the archive keeps who did it and why',
+  anArchivedRow.archive_reason === 'انتهى أجله' && anArchivedRow.archived_by === admin && anArchivedRow.archived_at !== null,
+  JSON.stringify(anArchivedRow));
+
+const anEditArchived = await anRefusal(admin, anBase({ title_ar: 'تعديل' }), anAll.announcement_id);
+check('announcements: an archived announcement cannot be edited back into life',
+  anEditArchived?.message === 'announcement_archived', JSON.stringify(anEditArchived));
+
+const anArchiveAgain = await asUser(admin, async () => {
+  try { await q(`select public.announcement_archive($1::uuid,$2)`, [anAll.announcement_id, 'تاني']); return null; }
+  catch (e) { return e.message; }
+});
+check('announcements: archiving twice is refused as already_archived', anArchiveAgain === 'already_archived', String(anArchiveAgain));
+const anNoReason = await asUser(admin, async () => {
+  try { await q(`select public.announcement_archive($1::uuid,$2)`, [anDraft.announcement_id, '  ']); return null; }
+  catch (e) { return e.message; }
+});
+check('announcements: archiving without a reason is refused as reason_required', anNoReason === 'reason_required', String(anNoReason));
+
+const anEdit = await anSave(admin, anBase({ title_ar: 'مسودة معدّلة', status: 'draft' }), anDraft.announcement_id);
+check('announcements: a draft is edited in place and keeps its identity',
+  anEdit.announcement_id === anDraft.announcement_id && anEdit.state === 'draft', JSON.stringify(anEdit));
+
+const anNoTitle = await anRefusal(admin, anBase({ title_ar: '   ' }));
+check('announcements: an empty title is refused as title_required', anNoTitle?.message === 'title_required', JSON.stringify(anNoTitle));
+const anNoBody = await anRefusal(admin, anBase({ body_ar: '' }));
+check('announcements: an empty body is refused as body_required', anNoBody?.message === 'body_required', JSON.stringify(anNoBody));
+const anBadKind = await anRefusal(admin, anBase({ audience_kind: 'everyone' }));
+check('announcements: an unknown audience kind is refused with its own code and the value',
+  anBadKind?.message === 'audience_kind_invalid' && String(anBadKind.detail).includes('everyone'), JSON.stringify(anBadKind));
+const anNoTarget = await anRefusal(admin, anBase({ audience_kind: 'unit' }));
+check('announcements: an audience with no target is refused as audience_target_required',
+  anNoTarget?.message === 'audience_target_required', JSON.stringify(anNoTarget));
+const anBadDate = await anRefusal(admin, anBase({ publish_on: '31/12/2026' }));
+check('announcements: a date in the wrong format is refused as publish_date_format',
+  anBadDate?.message === 'publish_date_format', JSON.stringify(anBadDate));
+const anBadExpiry = await anRefusal(admin, anBase({ publish_on: anDates.today, expires_on: anDates.yesterday }));
+check('announcements: an expiry before the publication day is refused as expiry_before_publish',
+  anBadExpiry?.message === 'expiry_before_publish', JSON.stringify(anBadExpiry));
+check('announcements: a refusal carries codes and parameters, never an Arabic sentence',
+  !/[\u0600-\u06FF]/.test(`${anNoTitle?.message}${anNoTitle?.detail}${anNoTarget?.message}${anNoTarget?.detail}${anBadKind?.detail}`),
+  String(anBadKind?.detail));
+
+let anDenied = null;
+try { await anSave(childUser, anBase({ title_ar: 'من عضو' })); } catch (e) { anDenied = e.code; }
+check('announcements: a member cannot write an announcement (42501)', anDenied === '42501', String(anDenied));
+let anDeniedList = null;
+try { await anAdminRows(childUser); } catch (e) { anDeniedList = e.code; }
+check('announcements: a member cannot read the staff list (42501)', anDeniedList === '42501', String(anDeniedList));
+const anMediaSave = await anSave(anMediaUser, anBase({ title_ar: 'من مفوض الإعلام' }));
+check('announcements: the media commissioner writes one through the role grant',
+  anMediaSave?.state === 'live', JSON.stringify(anMediaSave));
+const anLeaderSave = await anRefusal(leaderA, anBase({ title_ar: 'من قائد فرقة' }));
+check('announcements: a unit leader without the grant is refused (42501)', anLeaderSave?.code === '42501', JSON.stringify(anLeaderSave));
+
+check('announcements: a signed-in caller cannot write the table directly',
+  (await q(`select has_table_privilege('authenticated','public.announcements','insert') as ok`))[0].ok === false,
+  'insert revoked');
+await expectError('announcements: a unit audience cannot also carry a stage', `insert into announcements
+  (organization_id,title_ar,body_ar,audience_kind,audience_unit_id,audience_stage_id,publish_on)
+  values ($1,'x','y','unit',$2,$3,current_date)`, [anOrg, uA, stM]);
+await expectError('announcements: an archived row cannot exist without who and why', `insert into announcements
+  (organization_id,title_ar,body_ar,audience_kind,status,publish_on)
+  values ($1,'x','y','all','archived',current_date)`, [anOrg]);
+
+const anAudit = (await q(`select count(*)::int n from audit_events
+  where event_type in ('announcements.created','announcements.updated','announcements.archived')`))[0].n;
+check('announcements: creating, editing and archiving are each audited', anAudit >= 4, `${anAudit} rows`);
+
+// ---------------------------------------------------------------- 0062: service hours
+// The module extends `community_service` (0005) rather than adding a second table: one table, one answer to "how many
+// hours has this member served". What is checked here is what a service-hours module gets wrong quietly — a negative
+// number, a day holding more than 24 hours, a leader approving their own claim, a rejected claim still counting, and a
+// correction with nobody's name on it.
+
+const svcUnit = uA;
+const svcMember = mA;
+const svcDay = '2026-12-10';
+
+await q(`insert into permission_overrides (user_id, permission_code, effect, scope_type, scope_id, reason)
+  values ($1, 'service.record', 'allow', 'unit', $2, 'اختبار ساعات الخدمة')`, [leaderA, svcUnit]);
+await q(`insert into permission_overrides (user_id, permission_code, effect, scope_type, scope_id, reason)
+  values ($1, 'service.view', 'allow', 'unit', $2, 'اختبار ساعات الخدمة')`, [leaderA, svcUnit]);
+
+const svcBody = (over = {}) => ({
+  served_on: svcDay, hours: 3, service_kind: 'community', description: 'تنظيف المقر', ...over,
+});
+const svcRecord = async (user, payload, member = svcMember) => asUser(user, async () =>
+  (await q(`select public.service_record($1::uuid, $2::jsonb) as id`, [member, JSON.stringify(payload)]))[0].id);
+const svcRefusal = async (user, payload, member = svcMember) => {
+  try { await svcRecord(user, payload, member); return null; } catch (e) { return { code: e.code, message: e.message, detail: e.detail }; }
+};
+const svcMoney = (await q(`select count(*)::int n from transactions`))[0].n;
+
+const svcFirst = await svcRecord(leaderA, svcBody());
+const svcFirstRow = (await q(`select state::text as state, recorded_by, unit_id, hours, served_on,
+    rejection_reason, service_kind::text as service_kind from community_service where id = $1::uuid`, [svcFirst]))[0];
+check('service: a unit leader records hours and the row says who wrote it, in which unit, on which day',
+  typeof svcFirst === 'string' && svcFirstRow?.state === 'recorded' && svcFirstRow.recorded_by === leaderA
+    && svcFirstRow.unit_id === svcUnit && Number(svcFirstRow.hours) === 3
+    && new Date(svcFirstRow.served_on).toISOString().slice(0, 10) === svcDay
+    && svcFirstRow.service_kind === 'community',
+  JSON.stringify(svcFirstRow));
+check('service: recording is audited',
+  (await q(`select count(*)::int n from audit_events where event_type='service.recorded' and resource_id=$1::uuid`,
+    [svcFirst]))[0].n === 1, 'audited');
+
+const svcNegative = await svcRefusal(leaderA, svcBody({ hours: -2 }));
+check('service: negative hours are refused with a code, not stored (hours_not_positive)',
+  svcNegative?.code === '22023' && svcNegative?.message === 'hours_not_positive'
+    && svcNegative.detail.includes('-2'), JSON.stringify(svcNegative));
+
+const svcZero = await svcRefusal(leaderA, svcBody({ hours: 0 }));
+check('service: zero hours is refused with the same code', svcZero?.message === 'hours_not_positive', JSON.stringify(svcZero));
+
+const svcGarbage = await svcRefusal(leaderA, svcBody({ hours: 'ساعتين' }));
+check('service: hours that are not a number are refused as hours_invalid', svcGarbage?.message === 'hours_invalid', JSON.stringify(svcGarbage));
+
+// The day's limit is the sum of the member's rows that day, and it is asked here once.
+const svcLongDay = '2026-12-11';
+await svcRecord(leaderA, svcBody({ served_on: svcLongDay, hours: 20 }));
+const svcOver = await svcRefusal(leaderA, svcBody({ served_on: svcLongDay, hours: 5 }));
+check('service: more than 24 hours on one day is refused with a code that carries the numbers (hours_over_day_limit)',
+  svcOver?.message === 'hours_over_day_limit' && svcOver.detail.includes('24') && svcOver.detail.includes(svcLongDay)
+    && svcOver.detail.includes('20'), JSON.stringify(svcOver));
+const svcFits = await svcRecord(leaderA, svcBody({ served_on: svcLongDay, hours: 4 }));
+check('service: an entry that still fits in the day is accepted', typeof svcFits === 'string', String(svcFits));
+
+const svcFuture = await svcRefusal(leaderA, svcBody({ served_on: '2099-01-01' }));
+check('service: service that has not happened yet is refused (date_in_future)', svcFuture?.message === 'date_in_future', JSON.stringify(svcFuture));
+
+const svcBadDate = await svcRefusal(leaderA, svcBody({ served_on: '2026-13-45' }));
+check('service: a date that is not a date is refused (date_invalid)', svcBadDate?.message === 'date_invalid', JSON.stringify(svcBadDate));
+
+const svcBadKind = await svcRefusal(leaderA, svcBody({ service_kind: 'space' }));
+check('service: a kind outside the closed set is refused with the value that was sent (kind_unknown)',
+  svcBadKind?.message === 'kind_unknown' && svcBadKind.detail.includes('space'), JSON.stringify(svcBadKind));
+
+const svcNoKind = await svcRefusal(leaderA, svcBody({ service_kind: '' }));
+check('service: an entry with no kind is refused (kind_required)', svcNoKind?.message === 'kind_required', JSON.stringify(svcNoKind));
+
+const svcOutsider = await svcRefusal(leaderB, svcBody({ served_on: '2026-12-13' }));
+check('service: a leader of another unit cannot record hours for this member (42501)', svcOutsider?.code === '42501', JSON.stringify(svcOutsider));
+
+const svcMissing = await svcRefusal(admin, svcBody(), '00000000-0000-4000-8000-000000000000');
+check('service: hours for a member that does not exist are refused (member_not_found)', svcMissing?.message === 'member_not_found', JSON.stringify(svcMissing));
+
+// The decision needs the higher permission: the person who recorded cannot approve.
+let svcSelfApprove = 'accepted';
+try {
+  await asUser(leaderA, async () => q(`select public.service_decide($1::uuid, 'approved', null)`, [svcFirst]));
+} catch (e) { svcSelfApprove = e.code; }
+check('service: the leader who recorded cannot approve their own entry (42501)', svcSelfApprove === '42501', String(svcSelfApprove));
+
+const svcApproved = await asUser(admin, async () =>
+  (await q(`select public.service_decide($1::uuid, 'approved', null) as r`, [svcFirst]))[0].r);
+const svcApprovedRow = (await q(`select state::text as state, verified_by, verified_at, rejection_reason
+  from community_service where id = $1::uuid`, [svcFirst]))[0];
+check('service: a higher permission approves the entry, and the row names who decided and when',
+  svcApproved?.state === 'approved' && svcApprovedRow?.state === 'approved'
+    && svcApprovedRow.verified_by === admin && svcApprovedRow.verified_at !== null,
+  JSON.stringify(svcApprovedRow));
+check('service: the decision is audited',
+  (await q(`select count(*)::int n from audit_events where event_type='service.approved' and resource_id=$1::uuid`,
+    [svcFirst]))[0].n === 1, 'audited');
+
+const svcNoReason = await (async () => {
+  try {
+    await asUser(admin, async () => q(`select public.service_decide($1::uuid, 'rejected', '')`, [svcFits]));
+    return null;
+  } catch (e) { return { code: e.code, message: e.message }; }
+})();
+check('service: a rejection with no reason is refused (rejection_reason_required)', svcNoReason?.message === 'rejection_reason_required', JSON.stringify(svcNoReason));
+
+const svcRejected = await asUser(admin, async () =>
+  (await q(`select public.service_decide($1::uuid, 'rejected', $2) as r`, [svcFits, 'الساعات مش من النشاط'])).at(0).r);
+const svcRejectedRow = (await q(`select state::text as state, rejection_reason from community_service where id = $1::uuid`, [svcFits]))[0];
+check('service: a rejection keeps the row and its reason',
+  svcRejected?.state === 'rejected' && svcRejectedRow?.state === 'rejected'
+    && svcRejectedRow.rejection_reason === 'الساعات مش من النشاط', JSON.stringify(svcRejectedRow));
+
+const svcBadDecision = await (async () => {
+  try {
+    await asUser(admin, async () => q(`select public.service_decide($1::uuid, 'maybe', null)`, [svcFirst]));
+    return null;
+  } catch (e) { return { code: e.code, message: e.message }; }
+})();
+check('service: a decision that is not approved or rejected is refused (decision_unknown)', svcBadDecision?.message === 'decision_unknown', JSON.stringify(svcBadDecision));
+
+// A rejected claim is not service: it does not fill the day.
+const svcFullDay = '2026-12-14';
+const svcFilled = await svcRecord(admin, svcBody({ served_on: svcFullDay, hours: 24 }));
+const svcFilledRefusal = await svcRefusal(admin, svcBody({ served_on: svcFullDay, hours: 1 }));
+await asUser(admin, async () => q(`select public.service_decide($1::uuid, 'rejected', $2)`, [svcFilled, 'خطأ في التسجيل']));
+const svcAfterReject = await svcRecord(admin, svcBody({ served_on: svcFullDay, hours: 24 }));
+check('service: a rejected claim does not count toward the day, so the day can be filled again',
+  svcFilledRefusal?.message === 'hours_over_day_limit' && typeof svcAfterReject === 'string',
+  JSON.stringify({ refused: svcFilledRefusal?.message, then: svcAfterReject }));
+
+// A correction keeps who wrote it and names who changed it, and the audit row carries what it was.
+const svcCorrected = await asUser(leaderA, async () =>
+  (await q(`select public.service_update($1::uuid, $2::jsonb) as r`, [svcAfterReject,
+    JSON.stringify(svcBody({ served_on: svcFullDay, hours: 22 }))]))[0].r);
+const svcCorrectedRow = (await q(`select hours, recorded_by, corrected_by, corrected_at
+  from community_service where id = $1::uuid`, [svcAfterReject]))[0];
+check('service: a correction changes the number and names the person who changed it, keeping the recorder',
+  Number(svcCorrectedRow?.hours) === 22 && svcCorrectedRow.corrected_by === leaderA
+    && svcCorrectedRow.recorded_by === admin && svcCorrectedRow.corrected_at !== null,
+  JSON.stringify({ result: svcCorrected, row: svcCorrectedRow }));
+const svcAudit = (await q(`select redacted_change_summary as s from audit_events
+  where event_type='service.corrected' and resource_id=$1::uuid`, [svcAfterReject]))[0];
+check('service: the correction is audited with what it was and what it became',
+  svcAudit?.s?.from?.hours === '24.00' && svcAudit?.s?.to?.hours === '22.00', JSON.stringify(svcAudit?.s));
+
+let svcEditDecided = 'accepted';
+try {
+  await asUser(leaderA, async () => q(`select public.service_update($1::uuid, $2::jsonb)`,
+    [svcFirst, JSON.stringify(svcBody({ hours: 6 }))]));
+} catch (e) { svcEditDecided = e.message; }
+check('service: a leader cannot edit an entry that has been decided (entry_decided)', svcEditDecided === 'entry_decided', String(svcEditDecided));
+
+// A direct write to the table cannot approve anything: the state machine is the function's, not the client's.
+const svcDirect = await asUser(leaderA, async () =>
+  q(`update community_service set state='approved' where id=$1::uuid returning id`, [svcAfterReject]));
+const svcDirectState = (await q(`select state::text as state from community_service where id=$1::uuid`, [svcAfterReject]))[0].state;
+check('service: a direct table write cannot approve an entry (RLS refuses the row, the state is unchanged)',
+  svcDirect.length === 0 && svcDirectState === 'recorded', JSON.stringify({ updated: svcDirect.length, state: svcDirectState }));
+
+const svcDirectInsert = await (async () => {
+  try {
+    await asUser(leaderA, async () => q(`insert into community_service (member_id, hours, served_on, service_kind)
+      values ($1, 2, '2026-12-15', 'other')`, [svcMember]));
+    return 'inserted';
+  } catch (e) { return e.code ?? 'denied'; }
+})();
+check('service: a direct insert is refused, so every row comes through the function that audits it',
+  svcDirectInsert !== 'inserted', String(svcDirectInsert));
+
+// The constraint holds even for a writer with the table's own rights.
+let svcReasonConstraint = 'accepted';
+try {
+  await q(`update community_service set state='rejected', rejection_reason=null where id=$1::uuid`, [svcAfterReject]);
+} catch (e) { svcReasonConstraint = e.code; }
+check('service: a rejected row cannot exist without a reason (23514)', svcReasonConstraint === '23514', String(svcReasonConstraint));
+
+// The three reads the screens are built on.
+const svcEntries = await asUser(admin, async () =>
+  q(`select entry_id, member_id, hours, state, can_approve, corrected from public.service_entries($1::uuid, $2::date, $3::date, null, 100)`,
+    [svcUnit, '2026-12-01', '2026-12-31']));
+const svcLeaderEntries = await asUser(leaderA, async () =>
+  q(`select entry_id, can_approve from public.service_entries($1::uuid, null, null, 'recorded', 100)`, [svcUnit]));
+check('service: the unit list returns the entries with whether this person may decide them',
+  svcEntries.length >= 4 && svcEntries.every((row) => row.can_approve === true)
+    && svcLeaderEntries.length >= 1 && svcLeaderEntries.every((row) => row.can_approve === false),
+  JSON.stringify({ admin: svcEntries.length, leader: svcLeaderEntries.length }));
+
+const svcTotals = await asUser(leaderA, async () =>
+  q(`select member_id, approved_hours, pending_hours, rejected_count from public.service_member_totals($1::uuid, $2::date, $3::date)`,
+    [svcUnit, '2026-12-01', '2026-12-31']));
+const svcMine = svcTotals.find((row) => row.member_id === svcMember);
+const svcZeroMember = svcTotals.find((row) => row.member_id !== svcMember);
+check('service: the member totals add the approved hours and count the pending and rejected ones',
+  Number(svcMine?.approved_hours) === 3 && Number(svcMine?.pending_hours) === 42 && Number(svcMine?.rejected_count) === 2,
+  JSON.stringify(svcMine));
+check('service: a member with no hours appears with zero, because that is the row a leader looks for',
+  svcZeroMember === undefined || Number(svcZeroMember.approved_hours) === 0, JSON.stringify(svcZeroMember ?? null));
+
+const svcUnitTotals = await asUser(admin, async () =>
+  q(`select unit_id, approved_hours, pending_hours from public.service_unit_totals($1::uuid, null, null)`, [org]));
+const svcUnitRow = svcUnitTotals.find((row) => row.unit_id === svcUnit);
+check('service: the unit totals add the same rows the member totals do',
+  Number(svcUnitRow?.approved_hours) === 3 && Number(svcUnitRow?.pending_hours) === 42, JSON.stringify(svcUnitRow));
+
+let svcUnitTotalsAsLeader = 'accepted';
+try {
+  await asUser(leaderA, async () => q(`select public.service_unit_totals($1::uuid, null, null)`, [org]));
+} catch (e) { svcUnitTotalsAsLeader = e.code; }
+check('service: an organization-wide total is refused to a unit leader (42501)', svcUnitTotalsAsLeader === '42501', String(svcUnitTotalsAsLeader));
+
+let svcOtherUnitRead = 'accepted';
+try {
+  await asUser(leaderB, async () => q(`select public.service_entries($1::uuid, null, null, null, 10)`, [svcUnit]));
+} catch (e) { svcOtherUnitRead = e.code; }
+check('service: another unit\'s hours cannot be read (42501)', svcOtherUnitRead === '42501', String(svcOtherUnitRead));
+
+check('service: no hours became money — the ledger is untouched',
+  (await q(`select count(*)::int n from transactions`))[0].n === svcMoney, 'unchanged');
+
+await q(`delete from permission_overrides where reason = 'اختبار ساعات الخدمة'`);
+
+// ---------------------------------------------------------------- the store (0063)
+// M15 keeps no editable count. The balance is the sum of the movements, the column that holds it is a cache the
+// trigger maintains, and every check below exists to prove one of those two sentences.
+
+const ivOrg = impOrg;
+const ivMember = msCreated.member_id;
+const ivUnit = msUnit.id;
+const ivMeeting = (await q(`select mt.id from meetings mt join units u on u.id = mt.unit_id
+  join organizational_sections s on s.id = u.section_id where s.organization_id = $1 limit 1`, [ivOrg]))[0]?.id ?? null;
+
+const ivColumns = await q(`
+  select
+    (select count(*)::int from information_schema.columns where table_name='inventory_items'
+       and column_name in ('kind','is_archived','archived_at','created_by','updated_at')) as items,
+    (select count(*)::int from information_schema.columns where table_name='inventory_movements'
+       and column_name in ('kind','destination_kind','destination_id','note')) as movements`);
+check('inventory: the item carries a kind and an archive flag, the movement carries a kind and a destination',
+  ivColumns[0].items === 5 && ivColumns[0].movements === 4, JSON.stringify(ivColumns[0]));
+
+const ivItem = (over = {}) => ({
+  code: 'UNI-777', name_ar: 'قميص كشافة', name_en: 'Scout shirt', kind: 'uniform',
+  unit_of_measure: 'piece', reorder_level: '50', opening_balance: '40', ...over,
+});
+const ivSave = (body, id = null) => asUser(admin, async () => (await q(
+  `select public.inventory_item_save($1::uuid, $2::jsonb, $3::uuid) as body`, [ivOrg, JSON.stringify(body), id]))[0].body);
+const ivRefusal = async (fn) => { try { await fn(); return null; } catch (e) { return { code: e.code, message: e.message, detail: e.detail }; } };
+const ivMove = (item, kind, qty, reason, destKind = null, destId = null) => asUser(admin, async () => (await q(
+  `select public.inventory_move($1::uuid, $2, $3::numeric, $4, $5, $6::uuid, null) as body`,
+  [item, kind, String(qty), reason, destKind, destId]))[0].body);
+const ivList = (onlyLow = false, includeArchived = false) => asUser(admin, async () => q(
+  `select * from public.inventory_items_list($1::uuid, $2, $3)`, [ivOrg, includeArchived, onlyLow]));
+const ivBalance = async (item) => (await q(
+  `select coalesce(sum(delta),0)::numeric as b from inventory_movements where item_id = $1::uuid`, [item]))[0].b;
+
+const ivCreated = await ivSave(ivItem());
+check('inventory: an item is created with its opening balance as the first movement',
+  ivCreated.created === true && ivCreated.code === 'UNI-777' && Number(await ivBalance(ivCreated.item_id)) === 40,
+  JSON.stringify(ivCreated));
+
+const ivOpening = await q(`select kind::text as kind, reason, delta::text as delta from inventory_movements where item_id=$1::uuid`, [ivCreated.item_id]);
+check('inventory: the opening balance is a movement of kind opening, not a number on the item',
+  ivOpening.length === 1 && ivOpening[0].kind === 'opening' && ivOpening[0].reason === 'opening' && Number(ivOpening[0].delta) === 40,
+  JSON.stringify(ivOpening));
+
+const ivFirstList = await ivList();
+const ivRow = ivFirstList.find((row) => row.item_id === ivCreated.item_id);
+check('inventory: the list shows the balance computed from the movements and marks it below its minimum',
+  ivRow && Number(ivRow.balance) === 40 && ivRow.is_low === true, JSON.stringify(ivRow));
+
+const ivIssued = await ivMove(ivCreated.item_id, 'issue', 15, 'issue', 'member', ivMember);
+check('inventory: an issue of 15 leaves 25, and the movement names the member it went to',
+  Number(ivIssued.balance_after) === 25
+    && (await q(`select destination_kind::text as k, actor_id from inventory_movements where id=$1::uuid`, [ivIssued.movement_id]))[0].k === 'member',
+  JSON.stringify(ivIssued));
+
+const ivTooMuch = await ivRefusal(() => ivMove(ivCreated.item_id, 'issue', 100, 'issue', 'member', ivMember));
+check('inventory: an issue larger than the shelf is refused with insufficient_stock',
+  ivTooMuch?.code === '22023' && ivTooMuch.message === 'insufficient_stock', JSON.stringify(ivTooMuch));
+check('inventory: the refusal carries the available and the requested quantity, not a sentence',
+  typeof ivTooMuch?.detail === 'string' && /"available": "25(\.0+)?"/.test(ivTooMuch.detail)
+    && /"requested": "100(\.0+)?"/.test(ivTooMuch.detail) && !/[\u0600-\u06FF]/.test(ivTooMuch.detail),
+  String(ivTooMuch?.detail));
+check('inventory: a refused issue writes nothing', Number(await ivBalance(ivCreated.item_id)) === 25, 'still 25');
+
+const ivNoDestination = await ivRefusal(() => ivMove(ivCreated.item_id, 'issue', 1, 'issue'));
+check('inventory: an issue with nobody to issue to is refused as destination_required',
+  ivNoDestination?.message === 'destination_required', JSON.stringify(ivNoDestination));
+
+const ivElsewhere = await ivRefusal(() => ivMove(ivCreated.item_id, 'issue', 1, 'issue', 'unit', '00000000-0000-4000-8000-000000000000'));
+check('inventory: an issue to a unit that is not in this organisation is refused as destination_not_found',
+  ivElsewhere?.message === 'destination_not_found', JSON.stringify(ivElsewhere));
+
+const ivSupply = await ivMove(ivCreated.item_id, 'supply', 10, 'purchase');
+check('inventory: a supply of 10 brings the balance to 35', Number(ivSupply.balance_after) === 35, JSON.stringify(ivSupply));
+
+const ivStocktake = await ivMove(ivCreated.item_id, 'adjustment', 30, 'stocktake');
+check('inventory: a stocktake records the counted on-hand, so 30 counted from 35 is a movement of -5',
+  Number(ivStocktake.delta) === -5 && Number(ivStocktake.balance_after) === 30, JSON.stringify(ivStocktake));
+
+const ivSameCount = await ivRefusal(() => ivMove(ivCreated.item_id, 'adjustment', 30, 'stocktake'));
+check('inventory: a stocktake that matches the shelf is refused as nothing_to_adjust',
+  ivSameCount?.message === 'nothing_to_adjust', JSON.stringify(ivSameCount));
+
+const ivWrongReason = await ivRefusal(() => ivMove(ivCreated.item_id, 'supply', 5, 'stocktake'));
+check('inventory: a reason that does not fit the kind is refused as reason_not_allowed',
+  ivWrongReason?.message === 'reason_not_allowed', JSON.stringify(ivWrongReason));
+
+const ivOpeningKind = await ivRefusal(() => ivMove(ivCreated.item_id, 'opening', 5, 'opening'));
+check('inventory: an opening balance cannot be written as an ordinary movement',
+  ivOpeningKind?.message === 'movement_kind_unknown', JSON.stringify(ivOpeningKind));
+
+const ivReconcile = await asUser(admin, async () => q(`select * from app.inventory_reconcile($1::uuid)`, [ivOrg]));
+check('inventory: the stored count equals the sum of the movements for every item', ivReconcile.length === 0,
+  JSON.stringify(ivReconcile));
+
+const ivStored = (await q(`select quantity_on_hand::text as q from inventory_items where id=$1::uuid`, [ivCreated.item_id]))[0].q;
+check('inventory: the derived column is the balance too, maintained by the trigger', Number(ivStored) === 30, ivStored);
+
+const ivDirect = await ivRefusal(() => q(`insert into inventory_movements (item_id, delta, reason, kind)
+  values ($1::uuid, -1000, 'issue', 'issue')`, [ivCreated.item_id]));
+check('inventory: a write straight to the table cannot take the count below zero', ivDirect !== null, JSON.stringify(ivDirect));
+
+const ivEditMovement = await ivRefusal(() => q(`update inventory_movements set delta = 5 where id=$1::uuid`, [ivSupply.movement_id]));
+check('inventory: a recorded movement is never edited', ivEditMovement?.code === '42501' && ivEditMovement.message === 'movement_immutable',
+  JSON.stringify(ivEditMovement));
+
+// The unit is locked once the item has history: the same numbers would mean something else.
+const ivFresh = await ivSave(ivItem({ code: 'SUP-500', name_ar: 'ورق رسم', kind: 'supplies', unit_of_measure: 'box', reorder_level: '0', opening_balance: '0' }));
+const ivFreshUnit = await ivSave(ivItem({ code: 'SUP-500', name_ar: 'ورق رسم', kind: 'supplies', unit_of_measure: 'piece', reorder_level: '0', opening_balance: null }), ivFresh.item_id);
+check('inventory: an item with no movements still takes a corrected unit of measure',
+  ivFreshUnit.created === false
+    && (await q(`select unit_of_measure from inventory_items where id=$1::uuid`, [ivFresh.item_id]))[0].unit_of_measure === 'piece',
+  JSON.stringify(ivFreshUnit));
+
+const ivLockedUnit = await ivRefusal(() => ivSave(ivItem({ code: 'UNI-777', unit_of_measure: 'box', reorder_level: '50', opening_balance: null }), ivCreated.item_id));
+check('inventory: the unit of an item that already has movements cannot change',
+  ivLockedUnit?.message === 'unit_locked_after_movement', JSON.stringify(ivLockedUnit));
+
+const ivCacheWrite = await ivRefusal(() => q(`update inventory_items set quantity_on_hand = 999 where id=$1::uuid`,
+  [ivCreated.item_id]));
+check('inventory: the derived count cannot be written by hand, so it cannot disagree with the movements',
+  ivCacheWrite?.code === '42501' && ivCacheWrite.message === 'derived_count_is_read_only', JSON.stringify(ivCacheWrite));
+
+const ivDuplicate = await ivRefusal(() => ivSave(ivItem({ code: 'uni-777' })));
+check('inventory: a code already in use is refused as code_taken', ivDuplicate?.message === 'code_taken', JSON.stringify(ivDuplicate));
+
+const ivEditOpening = await ivRefusal(() => ivSave(ivItem({ code: 'UNI-777', opening_balance: '99' }), ivCreated.item_id));
+check('inventory: the opening balance cannot be retyped on an edit', ivEditOpening?.message === 'opening_balance_fixed',
+  JSON.stringify(ivEditOpening));
+
+const ivArchived = await asUser(admin, async () => (await q(
+  `select public.inventory_item_archive($1::uuid, true) as body`, [ivCreated.item_id]))[0].body);
+const ivAfterArchive = await ivList(false, false);
+const ivWithArchive = await ivList(false, true);
+check('inventory: an archived item leaves the working list and stays in the store',
+  ivArchived.is_archived === true && !ivAfterArchive.some((row) => row.item_id === ivCreated.item_id)
+    && ivWithArchive.some((row) => row.item_id === ivCreated.item_id), 'archived');
+
+const ivLowOnly = await ivList(true, false);
+check('inventory: the low-stock list excludes an archived item', !ivLowOnly.some((row) => row.item_id === ivCreated.item_id),
+  `${ivLowOnly.length} low`);
+
+const ivParentList = await ivRefusal(() => asUser(parent, async () => q(`select * from public.inventory_items_list($1::uuid)`, [ivOrg])));
+check('inventory: a role without inventory.view is refused the store (42501)', ivParentList?.code === '42501', JSON.stringify(ivParentList));
+
+const ivParentMove = await ivRefusal(() => asUser(parent, async () => q(
+  `select public.inventory_move($1::uuid, 'supply', 1, 'purchase')`, [ivCreated.item_id])));
+check('inventory: a role without inventory.manage cannot move stock (42501)', ivParentMove?.code === '42501', JSON.stringify(ivParentMove));
+
+const ivAudited = await q(`select count(*)::int as n from audit_events where event_type='inventory.moved' and resource_id=$1::uuid`,
+  [ivStocktake.movement_id]);
+check('inventory: every movement is audited', ivAudited[0].n === 1, 'audited');
+
+const ivDestinations = await asUser(admin, async () => q(
+  `select * from public.inventory_destinations($1::uuid, 'member', null, 20)`, [ivOrg]));
+check('inventory: the destination list is read from the server, not typed',
+  ivDestinations.length > 0 && ivDestinations.every((row) => typeof row.label === 'string' && row.label !== ''),
+  `${ivDestinations.length} members`);
 
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {

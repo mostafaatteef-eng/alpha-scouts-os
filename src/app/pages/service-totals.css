@@ -1,0 +1,63 @@
+/* What the hours add up to: per member, per unit, in a period. */
+.st-page { display: flex; flex-direction: column; gap: 14px; }
+.st-eyebrow { margin: 0 0 6px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: var(--as-ink-3); }
+.st-title { margin: 0; font-size: 30px; line-height: 38px; font-weight: 600; color: var(--as-gold-ink); }
+[data-theme="dark"] .st-title { color: var(--as-gold); }
+.st-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 6px 0 0; font-size: 13px; color: var(--as-ink-2); }
+.st-hint { margin: 0; font-size: 12px; color: var(--as-ink-3); }
+.st-link { display: inline-flex; align-items: center; gap: 5px; color: var(--as-primary); font-weight: 600; text-decoration: none; }
+.st-link:hover { text-decoration: underline; }
+
+.st-card { background: var(--as-surface); border: 1px solid var(--as-hairline); border-radius: 12px; padding: 14px 16px; box-shadow: var(--as-elev-1); }
+.st-card__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin-block-end: 8px; }
+.st-card__title { margin: 0; font-size: 14px; font-weight: 600; color: var(--as-ink); }
+.st-count { font-size: 12px; color: var(--as-ink-3); font-variant-numeric: tabular-nums; }
+
+.st-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; }
+.st-field { display: flex; flex-direction: column; gap: 4px; min-width: 150px; }
+.st-field > span { font-size: 12px; font-weight: 600; color: var(--as-ink-2); }
+.st-field__input {
+  min-height: 40px; padding: 8px 10px; border: 1px solid var(--as-hairline); border-radius: 10px;
+  background: var(--as-surface-2); color: var(--as-ink); font: inherit; font-size: 14px;
+}
+
+.st-state { margin: 0; padding: 14px 0; font-size: 13px; color: var(--as-ink-3); }
+.st-state--card { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; padding: 18px 16px; background: var(--as-surface); border: 1px solid var(--as-hairline); border-radius: 12px; }
+.st-state--card h2 { margin: 0; font-size: 18px; }
+
+/* The tables scroll sideways on a phone instead of squeezing a column to nothing. */
+.st-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.st-table th, .st-table td { padding: 8px 10px; text-align: start; border-block-end: 1px solid var(--as-hairline); }
+.st-table thead th { font-size: 11px; font-weight: 600; color: var(--as-ink-3); text-transform: none; }
+.st-table tbody th { font-weight: 500; }
+.st-table tr[data-selected="true"] { background: var(--as-primary-soft); }
+.st-member-btn {
+  display: flex; flex-direction: column; gap: 1px; padding: 2px 4px; margin-inline-start: -4px;
+  border: 0; border-radius: 8px; background: transparent; font: inherit; text-align: start; cursor: pointer;
+}
+.st-member-btn:hover { background: var(--as-surface-2); }
+.st-member-btn:focus-visible { outline: 2px solid var(--as-primary); outline-offset: 1px; }
+.st-member-btn[aria-pressed="true"] .st-name { color: var(--as-primary); }
+.st-name { display: block; font-size: 13px; font-weight: 600; color: var(--as-ink); }
+.st-code { font-size: 11px; color: var(--as-ink-3); font-variant-numeric: tabular-nums; }
+.st-num { font-variant-numeric: tabular-nums; color: var(--as-ink); }
+.st-num--pending { color: var(--as-gold-ink); }
+
+.st-member .st-figures { display: flex; flex-wrap: wrap; gap: 10px 26px; margin-block-start: 4px; }
+.st-figure { display: flex; flex-direction: column; gap: 2px; }
+.st-figure__label { font-size: 11px; font-weight: 600; color: var(--as-ink-3); }
+.st-figure__value { display: inline-flex; align-items: center; gap: 5px; font-size: 22px; font-weight: 600; color: var(--as-ink); font-variant-numeric: tabular-nums; }
+.st-figure__value--pending { color: var(--as-gold-ink); }
+.st-figure__value svg { color: var(--as-primary); }
+
+@media (max-width: 700px) {
+  .st-title { font-size: 24px; line-height: 30px; }
+  .st-field { min-width: 0; flex: 1 1 140px; }
+  /* A table that scrolls sideways hides its last column, and the last column here is a number somebody is looking for.
+     Fixed layout with a wider name column keeps all four on the screen; the long headers wrap instead. */
+  .st-table { table-layout: fixed; width: 100%; }
+  .st-table th, .st-table td { padding: 6px 5px; }
+  .st-table thead th { font-size: 10px; line-height: 13px; }
+  .st-table th:first-child { width: 42%; }
+  .st-num { font-size: 12px; }
+}

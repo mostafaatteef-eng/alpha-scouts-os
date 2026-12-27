@@ -13,6 +13,8 @@ export type AttendanceState = 'present' | 'absent' | 'excused' | 'late';
 export const ATTENDANCE_STATES: AttendanceState[] = ['present', 'absent', 'excused', 'late'];
 
 export interface UnitRef {
+  /** Why the unit is in the list: `unit`, `section` or `organization`. */
+  scope?: string;
   id: string;
   nameAr: string;
 }
@@ -119,21 +121,18 @@ export class SupabaseAttendanceRepository implements AttendanceRepository {
     const { db, signedIn } = await this.client();
     if (!signedIn) return failure('no_session');
 
-    const { data: scopes, error } = await db.rpc('my_permission_scopes');
+    // The scope a permission is held at decides which units it reaches: one unit, a section's units, or all of them.
+    // The database answers that (0064), so the screen does not re-implement the rule and does not drop the scopes it
+    // does not know about.
+    const { data: units, error } = await db.rpc('my_attendance_units');
     if (error) return failure(error.code === '42501' ? 'forbidden' : 'error');
-
-    const ids = new Set<string>();
-    for (const row of (scopes ?? []) as { permission_code: string; scope_type: string; scope_id: string | null }[]) {
-      if (row.permission_code !== 'attendance.update' && row.permission_code !== 'attendance.view') continue;
-      if (row.scope_type === 'unit' && row.scope_id) ids.add(row.scope_id);
-    }
-    if (ids.size === 0) return { ok: true, data: [] };
-
-    const { data: units, error: unitsError } = await db.from('units').select('id, name_ar').in('id', [...ids]);
-    if (unitsError) return failure('error');
     return {
       ok: true,
-      data: ((units ?? []) as { id: string; name_ar: string }[]).map((unit) => ({ id: unit.id, nameAr: unit.name_ar })),
+      data: ((units ?? []) as { unit_id: string; unit_name_ar: string; scope: string }[]).map((unit) => ({
+        id: unit.unit_id,
+        nameAr: unit.unit_name_ar,
+        scope: unit.scope,
+      })),
     };
   }
 

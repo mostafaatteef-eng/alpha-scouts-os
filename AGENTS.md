@@ -156,6 +156,18 @@ The application contains no model calls, no generated text, no recommendations, 
   Every change — including a change to a message — is a new migration with the next number, and `create or replace` is
   how a function is corrected. (Written after 0055 was edited in place to change a refusal message; the applied file
   had to be restored byte for byte and the change moved into 0058. The hash of an applied migration is its identity.)
+- **A permission that nobody holds closes the screen to everybody.** `0012` builds the role templates from
+  `%.view` / `%.create` / `%.update` only, so **24 catalogue permissions have no holder at all** — every `*.archive`
+  except `organization.archive`, plus `activities.archive`, `audit.manage`, `inventory.archive`, `media.manage`,
+  `reports.manage`, `users.archive`, `settings.archive`, `safeguarding.archive`, `progression.archive`,
+  `meetings.archive`, `members.archive`, `health.archive`, `guardians.archive`, `finance.archive`,
+  `documents.archive`, `curriculum.archive`, `consent.archive`, `communication.archive`, `attendance.archive`,
+  `applications.archive`, and `media.archive`. They are reserved space for roles that have not been designed, **not a
+  defect to be fixed by granting them wholesale**: a blanket grant would widen the administrator's authority without the
+  owner deciding it. The rule is the pattern `0059` set — **`app.is_admin() or app.has_permission(...)`** — so a
+  function that asks for a `*.manage` / `*.archive` code without that guard is the defect, and it is fixed in its own
+  module. No function may be closed to everyone in production. (Written after M15's `inventory_move` shipped asking
+  `inventory.manage`, which no role holds: the button refused the owner.)
 - **One source per number and per sentence.** A number computed in two places will disagree, and a sentence written in
   two places will contradict itself: the same version printed twice in one list, a count where a version number was
   meant, a refusal built in SQL and again in the screen. The database stores facts and codes; the interface writes

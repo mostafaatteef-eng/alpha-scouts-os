@@ -1,5 +1,57 @@
 # CHANGELOG.md — ALPHA SCOUTS OS (ASOS)
 
+## 2026-12-27 — inventory and the uniform store (0063), merged
+
+- **M15 Inventory** merged from a patch bundle: items with a kind, a unit of measure and a minimum; movements of kind
+  supply, issue (to a member, a unit or a meeting) and stocktake; and a low-stock screen. **The balance is the sum of
+  the movements**, and `inventory_items.quantity_on_hand` is a cache written only by the movement trigger — a guard
+  refuses any other write to it, and `app.inventory_reconcile` proves the cache equals the sum.
+- **A movement is never edited or deleted**, an issue larger than the shelf is refused as `insufficient_stock` with the
+  available and requested quantities, and the unit of measure is locked after the first movement.
+- **Two blockers found and fixed by the module's owner before merge:** `inventory_move` asked for `inventory.manage`,
+  which no role holds, so the owner's own account could not move stock; and `inventory_reconcile` had no `execute`
+  grant, so its own check failed with `permission denied`. The first is the class recorded in `AGENTS.md` §10.
+- **Merge work done here:** routes, nav (a new `nav.group.stores` heading), preview registry and links applied to a moved
+  tree; locales merged rather than overwritten; the database block placed above the summary; `inventoryFixture`'s
+  `move` given an explicit `Promise<InventoryWrite>` return type (tsc failed without it); the three quantity sentences
+  changed from `{{count}}` to `{{quantity}}`, because a quantity with a unit of measure is not an Arabic count and the
+  plural rule does not apply to «40 قطعة»; and one test changed from `getByText` to `getAllByText` where the same number
+  appears in the notice and in the ledger.
+
+
+## 2026-12-27 — service hours (0062), merged
+
+- **M20 Service hours** merged from a patch bundle: a leader records hours against a member, edits a record, and a
+  reviewer approves or rejects with a reason; two totals screens read what the database computes (`service_member_totals`,
+  `service_unit_totals`). 33 database checks, 15 unit tests, two preview screens.
+- **The hours counter is a counter**: «ساعة واحدة / ساعتان / 3 ساعات / 6 ساعات / 11 ساعة / 100 ساعة», through
+  `service.hoursCount` with the six CLDR forms — the v1 bundle wrote `{{count}} ساعة` by hand and produced «6 ساعة».
+- **Merge work done here:** the two routes and the nav entry applied to a moved tree; the locale namespace merged rather
+  than overwritten; the database block placed above the summary; **11 bare-element selectors in the module's stylesheets
+  moved onto classes** (`.sv-field__input`, `.st-field__input`, `.sv-reject__input`) so the page-scope test keeps its
+  guarantee; the English `hoursCount` given the three forms the counter test requires in both locales; and one test
+  changed from `getByText` to `findByText` where it raced the fetch — it failed once here and passed in the module's own
+  tree, which is the definition of a flaky test rather than a passing one.
+
+
+## 2026-12-27 — announcements (0061), merged; and a permission held for the whole organisation opens the register (0064)
+
+- **M11 Announcements** arrived as a patch bundle from another agent and was merged here: one audience per announcement
+  (`all` / `stage` / `unit` / `role`), a Cairo publication day, an optional inclusive expiry, and a state computed in one
+  place (`app.announcement_state`) that both the staff list and the reader's feed ask. Four routes (management, and the
+  feed in the leader, member and parent portals), two preview screens, 35 database checks, 11 unit tests.
+  **Merge work done here:** the four route/nav/registry/link lines applied to a tree that had moved on since the patch's
+  base, the locale namespaces merged rather than overwritten, the database block inserted above the summary line, and
+  the patch's own stylesheet moved off bare-element selectors (`.an-field input` → `.an-field__input`) because the
+  scope test added yesterday rejects new ones.
+- **`app.my_attendance_units` (0064)**: the leader centre kept only `scope_type = 'unit'` from `my_permission_scopes`, so
+  a person holding `attendance.view`/`.update` for the whole organisation was told «مفيش وحدة مرتبطة بحسابك» while the
+  database would have accepted their write — the owner's own account among them. The function expands the scope a
+  person holds (unit, section or organisation) into the units it reaches, and the screen reads units from it.
+- **A person with no attendance permission gets an empty list, not an error**, and a section-scoped holder sees exactly
+  the units of that section — both asserted in the harness.
+
+
 ## 2026-12-27 — who corrected a register row, and the attendance rate (0060)
 
 - **`app.meeting_register` names the people**: `recorded_by_name`, `corrected_by_name` and `corrected_at`. The register
