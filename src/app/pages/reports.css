@@ -1,0 +1,125 @@
+/* Reports — one stylesheet for the five reports, the tab bar and the printed page.
+   The printed page is a separate document (`.rp-print`, portalled to the body), so the shell's bars can never appear
+   in a report a leader hands to the board. */
+
+.rp-area { display: flex; flex-direction: column; gap: 12px; }
+.rp-tabs { display: flex; gap: 4px; overflow-x: auto; padding-block-end: 2px; scrollbar-width: thin; }
+.rp-tab {
+  flex: 0 0 auto; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--as-hairline);
+  background: var(--as-surface); color: var(--as-ink-2); font-size: 13px; font-weight: 600; text-decoration: none;
+  white-space: nowrap;
+}
+.rp-tab:hover { background: var(--as-surface-2); }
+.rp-tab[aria-current="page"] { background: var(--as-primary-soft); border-color: var(--as-primary); color: var(--as-primary); }
+
+.rp-page { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.rp-eyebrow { margin: 0 0 4px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: var(--as-ink-3); }
+.rp-title { margin: 0; font-size: 26px; line-height: 34px; font-weight: 600; color: var(--as-gold-ink); }
+[data-theme="dark"] .rp-title { color: var(--as-gold); }
+.rp-sub { margin: 4px 0 0; font-size: 13px; color: var(--as-ink-2); }
+
+.rp-card {
+  background: var(--as-surface); border: 1px solid var(--as-hairline); border-radius: 12px; padding: 12px 14px;
+  box-shadow: var(--as-elev-1); min-width: 0;
+}
+.rp-card__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-block-end: 8px; }
+.rp-card__title { margin: 0; font-size: 14px; font-weight: 600; color: var(--as-ink); }
+.rp-card__meta { font-size: 12px; color: var(--as-ink-3); font-variant-numeric: tabular-nums; }
+
+.rp-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 12px; }
+.rp-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1 1 150px; max-width: 100%; }
+.rp-field--date { flex: 0 1 210px; }
+.rp-field__label { font-size: 12px; font-weight: 600; color: var(--as-ink-2); }
+.rp-select {
+  min-height: 40px; padding: 8px 10px; border: 1px solid var(--as-hairline); border-radius: 10px;
+  background: var(--as-surface-2); color: var(--as-ink); font: inherit; font-size: 14px; width: 100%; min-width: 0;
+}
+.rp-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.rp-actions--end { justify-content: flex-end; }
+
+.rp-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 10px; }
+.rp-figure { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 10px; background: var(--as-surface-2); min-width: 0; }
+.rp-figure__label { font-size: 11px; font-weight: 600; color: var(--as-ink-3); }
+.rp-figure__value { font-size: 18px; font-weight: 600; color: var(--as-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rp-figure__value--money { color: var(--as-gold-ink); }
+[data-theme="dark"] .rp-figure__value--money { color: var(--as-gold); }
+.rp-figure__value--unknown { color: var(--as-ink-3); font-size: 14px; font-weight: 500; }
+
+/* A wide table scrolls inside its card, and the card says so: the padding keeps the first and the last cell off the
+   card's edge, and the fade on the inner edge is the sign that there is more to the left. */
+.rp-scroll { overflow-x: auto; max-width: 100%; padding-inline: 8px; scroll-padding-inline: 8px; }
+.rp-scroll--more { background: linear-gradient(to left, transparent calc(100% - 22px), var(--as-surface-2)); }
+.rp-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.rp-table th, .rp-table td { padding: 7px 9px; text-align: start; border-block-end: 1px solid var(--as-hairline); }
+.rp-table thead th { font-size: 11px; font-weight: 600; color: var(--as-ink-3); white-space: nowrap; }
+.rp-table tbody th { font-weight: 500; }
+.rp-table td.rp-num, .rp-table th.rp-num { font-variant-numeric: tabular-nums; white-space: nowrap; text-align: end; }
+.rp-table td.rp-unknown { color: var(--as-ink-3); }
+/* A code is an identifier, not prose: it never wraps mid-number, and inside an Arabic row it keeps its own direction. */
+.rp-table td[dir="ltr"], .rp-print td[dir="ltr"] { white-space: nowrap; }
+.rp-code-cell { unicode-bidi: isolate; font-variant-numeric: tabular-nums; letter-spacing: 0.01em; }
+/* A date is laid out as its own paragraph: the base direction comes from the month name, so the day stays on the right
+   and the year on the left instead of the two numbers being read as one Latin run. */
+.rp-date-cell { unicode-bidi: plaintext; }
+.rp-value { display: inline-block; }
+.rp-table tfoot th, .rp-table tfoot td { font-weight: 600; border-block-start: 2px solid var(--as-hairline); border-block-end: 0; }
+.rp-name { display: block; font-weight: 600; color: var(--as-ink); }
+.rp-code { font-size: 11px; color: var(--as-ink-3); font-variant-numeric: tabular-nums; }
+
+.rp-state { margin: 0; padding: 14px 0; font-size: 13px; color: var(--as-ink-3); }
+.rp-state--card { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; padding: 16px; }
+.rp-state--card h2 { margin: 0; font-size: 17px; }
+.rp-hint { margin: 0; font-size: 12px; color: var(--as-ink-3); }
+
+/* ---------------------------------------------------------------- the printed page */
+.rp-print { display: none; }
+
+@media print {
+  /* Only the report document prints: the application shell, its bars and its buttons stay out of the paper. */
+  body > *:not(.rp-print) { display: none !important; }
+  .rp-print { display: block !important; }
+  @page { size: A4 landscape; margin: 10mm; }
+  html, body { background: #fff !important; }
+  .rp-print { color: #111; background: #fff; font-size: 10pt; }
+  .rp-print h1 { font-size: 16pt; margin: 0 0 2mm; }
+  .rp-print .rp-print__sub { font-size: 9pt; color: #444; margin: 0 0 3mm; }
+  .rp-print table { width: 100%; border-collapse: collapse; margin-block-end: 4mm; }
+  .rp-print th, .rp-print td { border: 1px solid #999; padding: 1.2mm 1.6mm; text-align: start; font-size: 9pt; }
+  .rp-print thead th { background: #eee; font-weight: 700; }
+  .rp-print .rp-num { text-align: end; font-variant-numeric: tabular-nums; }
+  .rp-print h2 { font-size: 11pt; margin: 3mm 0 1.5mm; }
+  .rp-print tfoot th, .rp-print tfoot td { font-weight: 700; background: #f5f5f5; }
+  .rp-print .rp-print__foot { font-size: 8pt; color: #555; margin-block-start: 2mm; }
+  /* A row is never split across two pages: a member's numbers belong together. */
+  .rp-print tr { break-inside: avoid; }
+  .rp-print thead { display: table-header-group; }
+}
+
+/* ---------------------------------------------------------------- a phone narrower than a table
+   Ten columns do not fit 320px, and a sideways drag is where a code gets read wrong. Under 360 the row becomes a card:
+   every value carries its own label, and nothing is cut, scrolled or abbreviated. */
+@media (max-width: 360px) {
+  .rp-scroll { overflow-x: visible; padding-inline: 0; background: none; }
+  .rp-table, .rp-table tbody, .rp-table thead { display: block; }
+  .rp-table thead { display: none; }
+  .rp-table tbody tr {
+    /* The row is one two-column grid: every label in the first column, every value in the second, so a stage name and
+       an amount end on the same line instead of each cell finding its own edge. */
+    display: grid; grid-template-columns: auto minmax(0, 1fr);
+    border: 1px solid var(--as-hairline); border-radius: 10px; padding: 8px 10px; margin-block-end: 8px;
+    background: var(--as-surface-2); column-gap: 10px; row-gap: 2px; align-items: baseline;
+  }
+  .rp-table tbody tr:last-child { margin-block-end: 0; }
+  .rp-table tbody th {
+    display: block; grid-column: 1 / -1; border: 0; padding: 0 0 6px; font-size: 14px;
+  }
+  .rp-table tbody td { display: contents; }
+  .rp-table tbody td::before {
+    content: attr(data-label); grid-column: 1;
+    font-size: 11px; font-weight: 600; color: var(--as-ink-3);
+  }
+  .rp-table tbody td .rp-value {
+    grid-column: 2; text-align: end; min-width: 0; overflow-wrap: anywhere;
+  }
+  .rp-table tbody td.rp-num .rp-value { font-variant-numeric: tabular-nums; }
+}

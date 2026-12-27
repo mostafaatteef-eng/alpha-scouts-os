@@ -14,6 +14,7 @@ import { FinanceArea } from './pages/FinanceArea';
 import { ExpensesArea } from './pages/ExpensesArea';
 import { ActivitiesArea } from './pages/ActivitiesArea';
 import { PortalGuard } from './PortalGuard';
+import { ReportsArea } from './pages/ReportsArea';
 import { CertificatesArea } from './pages/CertificatesArea';
 import { HealthArea } from './pages/HealthArea';
 import { TransportArea } from './pages/TransportArea';
@@ -204,6 +205,19 @@ export const router = createHashRouter([
           { path: 'admin/transport/routes', lazy: async () => ({ Component: (await import('./pages/TransportRoutes')).TransportRoutes }) },
         ],
       },
+      {
+        // One menu entry, five reports: the tab bar is a layout route, so every report has its own path a link can name.
+        // The bar is drawn from the server's answer about which areas this account holds (`report_filters`, 0160), so a
+        // tab and the screen behind it cannot disagree.
+        element: <ReportsArea />,
+        children: [
+          { path: 'admin/reports', lazy: async () => ({ Component: (await import('./pages/Reports')).ReportsAttendance }) },
+          { path: 'admin/reports/fees', lazy: async () => ({ Component: (await import('./pages/Reports')).ReportsFees }) },
+          { path: 'admin/reports/progression', lazy: async () => ({ Component: (await import('./pages/Reports')).ReportsProgression }) },
+          { path: 'admin/reports/activities', lazy: async () => ({ Component: (await import('./pages/Reports')).ReportsActivities }) },
+          { path: 'admin/reports/library', lazy: async () => ({ Component: (await import('./pages/Reports')).ReportsLibrary }) },
+        ],
+      },
       { path: 'admin/permissions', lazy: async () => ({ Component: (await import('./pages/Permissions')).Permissions }) },
       { path: 'admin/settings', element: <PortalHome portal="admin" /> },
       { path: 'leader', lazy: async () => ({ Component: (await import('./pages/LeaderCentre')).LeaderCentre }) },
@@ -255,6 +269,7 @@ export const router = createHashRouter([
       ...(import.meta.env.DEV ? [{ path: 'dev/register-offline', lazy: async () => ({ Component: (await import('./pages/MeetingRegisterOfflinePreview')).MeetingRegisterOfflinePreview }) }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/roles', lazy: async () => ({ Component: (await import('./pages/RolesPreview')).RolesPreview }) }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/permissions', lazy: async () => ({ Component: (await import('./pages/PermissionsPreview')).PermissionsPreview }) }] : []),
+      ...(import.meta.env.DEV ? [{ path: 'dev/reports', lazy: async () => ({ Component: (await import('./pages/ReportsPreview')).ReportsPreview }) }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/signed-in', lazy: async () => ({ Component: (await import('./pages/DashboardPreview')).DashboardPreview }) }] : []),
       { path: '*', element: <NotFound /> },
     ],

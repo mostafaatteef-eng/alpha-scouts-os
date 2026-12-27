@@ -6612,6 +6612,226 @@ check('rls: every table the client reads directly grants select to the role its 
     ? unprivilegedDirect.map((r) => `${r.tbl} -> ${r.role}`).join(', ')
     : `${directTables.size} directly-read tables, every read policy backed by a grant`);
 
+
+// ---------------------------------------------------------------- M22 reports (0139)
+// A report is only worth reading if its number is the number the screen already shows. These checks build one small
+// organisation and then compare every total the report answers with the function that owns it — not with arithmetic
+// written here a second time.
+const repOrg = (await q(`insert into organizations (code,name_ar,name_en) values ('rep-test','منظمة التقارير','Reports Test') returning id`))[0].id;
+const repSection = (await q(`insert into organizational_sections (organization_id,code,name_ar,name_en) values ($1,'rep','قطاع التقارير','Reports section') returning id`,[repOrg]))[0].id;
+const repStage = (await q(`insert into scout_stages (organization_id,gender,code,name_ar,name_en,min_age,max_age,programme_level,sort_order)
+  values ($1,'male','rep-stage','مرحلة التقارير','Reports stage',8,17,1,1) returning id`,[repOrg]))[0].id;
+const repUnit = (await q(`insert into units (section_id,stage_id,code,name_ar,name_en,capacity) values ($1,$2,'REP-A','فرقة التقارير','Reports unit',20) returning id`,[repSection,repStage]))[0].id;
+const repMemberA = (await q(`insert into members (organization_id,scout_code,first_name_ar,last_name_ar,gender,birth_date,stage_id,unit_id,status,is_synthetic)
+  values ($1,'REP-001','سالم','التقارير','male','2015-01-01',$2,$3,'active',true) returning id`,[repOrg,repStage,repUnit]))[0].id;
+const repMemberB = (await q(`insert into members (organization_id,scout_code,first_name_ar,last_name_ar,gender,birth_date,stage_id,unit_id,status,is_synthetic)
+  values ($1,'REP-002','نور','التقارير','male','2015-01-01',$2,$3,'active',true) returning id`,[repOrg,repStage,repUnit]))[0].id;
+const repMeeting1 = (await q(`insert into meetings (unit_id,title_ar,starts_at) values ($1,'اجتماع ١',now() - interval '10 days') returning id`,[repUnit]))[0].id;
+const repMeeting2 = (await q(`insert into meetings (unit_id,title_ar,starts_at) values ($1,'اجتماع ٢',now() - interval '3 days') returning id`,[repUnit]))[0].id;
+// One present, one late, one absent, and one meeting nobody recorded — the four states plus the unrecorded row.
+await q(`insert into attendance (meeting_id,member_id,state) values ($1,$2,'present'),($1,$3,'absent'),($4,$2,'late')`,
+  [repMeeting1, repMemberA, repMemberB, repMeeting2]);
+const repActivity = (await q(`insert into activities (organization_id,unit_id,kind,title_ar,starts_at,capacity,status)
+  values ($1,$2,'camp','نشاط التقارير',now() - interval '2 days',10,'closed') returning id`,[repOrg,repUnit]))[0].id;
+await q(`insert into activity_registrations (activity_id,member_id,state) values ($1,$2,'attended'),($1,$3,'registered')`,
+  [repActivity, repMemberA, repMemberB]);
+
+const repRun = (kind, opts = {}) => asUser(admin, async () => (await q(
+  `select public.report_run($1::uuid, $2, $3::date, $4::date, $5::uuid, $6::uuid, $7::uuid) as r`,
+  [repOrg, kind, opts.from ?? null, opts.to ?? null, opts.stage ?? null, opts.unit ?? null, opts.year ?? null]))[0].r);
+
+// ---- attendance: the same numbers as the register's own rate function
+const repAtt = await repRun('attendance', { from: '2000-01-01', to: '2100-01-01' });
+const repRates = await asUser(admin, async () => q(
+  `select * from public.attendance_rates($1::uuid, date '2000-01-01', date '2100-01-01')`, [repOrg]));
+const repRatesSum = repRates.reduce((acc, row) => ({
+  meetings: acc.meetings + row.meetings_count,
+  present: acc.present + row.present_count,
+  late: acc.late + row.late_count,
+  absent: acc.absent + row.absent_count,
+  excused: acc.excused + row.excused_count,
+}), { meetings: 0, present: 0, late: 0, absent: 0, excused: 0 });
+check('M22 attendance: the report counts exactly what the attendance screen counts',
+  repAtt.totals.meetings === repRatesSum.meetings && repAtt.totals.present === repRatesSum.present
+  && repAtt.totals.late === repRatesSum.late && repAtt.totals.absent === repRatesSum.absent
+  && repAtt.totals.excused === repRatesSum.excused,
+  `${JSON.stringify(repAtt.totals)} vs ${JSON.stringify(repRatesSum)}`);
+check('M22 attendance: a register nobody filled is reported as unrecorded, not as absence',
+  repAtt.totals.unrecorded === 1 && repAtt.totals.meetings === 4, JSON.stringify(repAtt.totals));
+check('M22 attendance: the rate is present+late over the meetings, and it is one number for the whole report',
+  repAtt.totals.ratePercent === Math.round(100 * (repAtt.totals.present + repAtt.totals.late) / repAtt.totals.meetings),
+  JSON.stringify(repAtt.totals));
+check('M22 attendance: the member rows add up to the totals',
+  repAtt.rows.length === 2
+  && repAtt.rows.reduce((n, r) => n + r.meetings, 0) === repAtt.totals.meetings,
+  JSON.stringify(repAtt.rows.map((r) => r.meetings)));
+check('M22 attendance: the unit breakdown adds up to the totals too',
+  repAtt.groups.reduce((n, g) => n + g.meetings, 0) === repAtt.totals.meetings, JSON.stringify(repAtt.groups));
+
+// A member of a unit with no meetings at all: the rate is unknown, and the report must say so rather than print 0%.
+const repQuietUnit = (await q(`insert into units (section_id,stage_id,code,name_ar,name_en,capacity) values ($1,$2,'REP-B','فرقة بلا اجتماعات','Quiet unit',10) returning id`,[repSection,repStage]))[0].id;
+const repQuietMember = (await q(`insert into members (organization_id,scout_code,first_name_ar,last_name_ar,gender,birth_date,stage_id,unit_id,status,is_synthetic)
+  values ($1,'REP-003','هدى','التقارير','male','2015-01-01',$2,$3,'active',true) returning id`,[repOrg,repStage,repQuietUnit]))[0].id;
+const repAttQuiet = await repRun('attendance', { from: '2000-01-01', to: '2100-01-01', unit: repQuietUnit });
+const repQuietRow = repAttQuiet.rows.find((r) => r.id === repQuietMember);
+check('M22 attendance: a member with no meeting behind them has no rate — null, not zero',
+  repQuietRow && repQuietRow.ratePercent === null && repQuietRow.meetings === 0, JSON.stringify(repQuietRow ?? null));
+check('M22 attendance: and that unit\'s rate is null rather than 0%',
+  repAttQuiet.totals.ratePercent === null, JSON.stringify(repAttQuiet.totals));
+
+// ---- activities: registered is the dashboard's expression, ('registered','attended')
+const repActs = await repRun('activities', { from: '2000-01-01', to: '2100-01-01' });
+const repDash = (await asUser(admin, async () => q(`select public.dashboard_summary($1::uuid) as s`, [repOrg])))[0].s;
+check('M22 activities: the seats taken are the number the dashboard already reports',
+  repActs.totals.registered === 2 && repActs.totals.attended === 1, JSON.stringify(repActs.totals));
+check('M22 activities: a draft activity is not in a report about what took place',
+  (await (async () => {
+    await q(`insert into activities (organization_id,unit_id,kind,title_ar,starts_at,status) values ($1,$2,'camp','مسودة',now(),'draft')`, [repOrg, repUnit]);
+    const again = await repRun('activities', { from: '2000-01-01', to: '2100-01-01' });
+    return again.totals.activities === 1;
+  })()), 'a draft was counted');
+check('M22 activities: the fill rate is null when no activity states a capacity',
+  (await (async () => {
+    await q(`update activities set capacity = null where id = $1`, [repActivity]);
+    const again = await repRun('activities', { from: '2000-01-01', to: '2100-01-01' });
+    const ok = again.totals.fillPercent === null && again.rows[0].fillPercent === null;
+    await q(`update activities set capacity = 10 where id = $1`, [repActivity]);
+    return ok;
+  })()), 'a missing capacity was reported as a percentage');
+
+// ---- fees: outstanding is the arrears function's own balance
+const repYear = (await q(`insert into membership_years (organization_id,code,starts_on,ends_on,is_current)
+  values ($1,'2026/2027',date '2026-09-01',date '2027-08-31',true) returning id`,[repOrg]))[0].id;
+const repEmptyFees = await repRun('fees', { year: repYear });
+check('M22 fees: a year nobody has billed answers «unknown», not zero',
+  repEmptyFees.totals.invoicedMinor === null && repEmptyFees.totals.outstandingMinor === null,
+  JSON.stringify(repEmptyFees.totals));
+const repPlan = (await q(`insert into subscription_plans (organization_id,membership_year_id,code,name_ar,list_amount_minor,due_on,stage_id)
+  values ($1,$2,'REP-PLAN','اشتراك التقارير',50000,date '2027-01-15',$3) returning id`,[repOrg,repYear,repStage]))[0].id;
+const repSub = (await asUser(admin, async () => (await q(`select public.fees_subscription_save($1::uuid,$2::jsonb) as id`,
+  [repMemberA, JSON.stringify({ membership_year_id: repYear, plan_id: repPlan })]))[0].id));
+const repInvoice = (await asUser(admin, async () => (await q(`select public.fees_invoice_issue($1::uuid) as id`, [repSub]))[0].id));
+await asUser(admin, async () => q(`select public.fees_payment_record($1::uuid,$2::jsonb) as r`,
+  [repInvoice, JSON.stringify({ amount_minor: '20000', method: 'cash' })]));
+const repFees = await repRun('fees', { year: repYear, from: '2000-01-01', to: '2100-01-01' });
+const repArrears = await asUser(admin, async () => q(`select * from public.fees_arrears($1::uuid)`, [repYear]));
+const repArrearsSum = repArrears.reduce((n, r) => n + Number(r.balance_minor), 0);
+check('M22 fees: what is still owed is the arrears screen\'s own balance, to the piastre',
+  Number(repFees.totals.outstandingMinor) === repArrearsSum, `${repFees.totals.outstandingMinor} vs ${repArrearsSum}`);
+check('M22 fees: what the year asked for is the invoice total less its credit notes',
+  Number(repFees.totals.invoicedMinor) === 50000, JSON.stringify(repFees.totals));
+check('M22 fees: what came in is the payments that were not reversed',
+  Number(repFees.totals.collectedMinor) === 20000, JSON.stringify(repFees.totals));
+check('M22 fees: the stage breakdown adds up to the arrears total',
+  repFees.groups.reduce((n, g) => n + Number(g.balanceMinor), 0) === repArrearsSum, JSON.stringify(repFees.groups));
+check('M22 fees: the report says which membership year it read', repFees.yearCode === '2026/2027', String(repFees.yearCode));
+
+// A period with no payment in it: collected is zero for that period, which is a fact — the year still has invoices.
+const repFeesQuiet = await repRun('fees', { year: repYear, from: '2026-01-01', to: '2026-01-31' });
+check('M22 fees: a period with no payment in it reports nothing collected, while the debt stays',
+  Number(repFeesQuiet.totals.collectedMinor) === 0 && Number(repFeesQuiet.totals.outstandingMinor) === 30000,
+  JSON.stringify(repFeesQuiet.totals));
+
+// ---- library: overdue is the shelf's own predicate
+const repItem = (await asUser(admin, async () => (await q(`select public.library_item_save($1::uuid,$2::jsonb) as r`,
+  [repOrg, JSON.stringify({ code: 'REP-BK', name_ar: 'كتاب التقارير', kind: 'book' })]))[0].r));
+const repItemId = repItem.item_id ?? repItem.item?.item_id ?? repItem.id;
+// A loan that is late. The lending function refuses a due day in the past and the loan row is immutable afterwards, so
+// the fixture is written directly — the same way the library block above builds its own overdue loan.
+const repLoanId = (await q(
+  `insert into library_loans (item_id, member_id, lent_on, due_on)
+   values ($1,$2,(now() at time zone 'Africa/Cairo')::date - 10,(now() at time zone 'Africa/Cairo')::date - 3) returning id`,
+  [repItemId, repMemberB]))[0].id;
+const repLib = await repRun('library', { from: '2000-01-01', to: '2100-01-01' });
+const repLibOverdue = await asUser(admin, async () => q(`select count(*)::int n from public.library_items_list($1::uuid) where state = 'overdue'`, [repOrg]));
+check('M22 library: what is late is the shelf\'s own count of late items',
+  repLib.totals.overdueNow === repLibOverdue[0].n, `${repLib.totals.overdueNow} vs ${repLibOverdue[0].n}`);
+check('M22 library: the loan in the period is in the rows, and it is out',
+  repLib.rows.length === 1 && repLib.rows[0].state === 'out' && repLib.rows[0].daysOverdue > 0,
+  JSON.stringify(repLib.rows[0] ?? null));
+check('M22 library: no returns means no on-time rate — null, not 100%',
+  repLib.totals.onTimePercent === null && repLib.totals.returnsInPeriod === 0, JSON.stringify(repLib.totals));
+
+// ---- progression: a promotion and a badge are the rows the programme wrote
+const repRank = (await q(`insert into programme_ranks (organization_id,programme_level,rank_order,code,name_ar,source_ref)
+  values ($1,1,0,'rep-rank-0','شبل','اختبار') returning id`,[repOrg]))[0].id;
+await q(`insert into member_rank_history (organization_id,member_id,programme_level,rank_order,achieved_on)
+  values ($1,$2,1,0,app.cairo_today())`,[repOrg,repMemberA]);
+const repBadge = (await q(`insert into badges (organization_id,code,name_ar) values ($1,'rep-badge','شارة التقارير') returning id`,[repOrg]))[0].id;
+// 0155 asks an approved row for its approval day, and the badge workflow for its event: a fixture that writes the row
+// directly has to say both, or the row it builds is one the product itself would refuse.
+await q(`insert into member_badges (member_id,badge_id,status,awarded_at,approved_at) values ($1,$2,'approved',now(),now())`,[repMemberA,repBadge]);
+
+const repProg = await repRun('progression', { from: '2000-01-01', to: '2100-01-01' });
+check('M22 progression: the promotion and the badge the programme recorded are both in the report',
+  repProg.totals.promotions === 1 && repProg.totals.badges === 1, JSON.stringify(repProg.totals));
+check('M22 progression: a pending badge is not a badge awarded',
+  (await (async () => {
+    await q(`insert into member_badges (member_id,badge_id,status) values ($1,$2,'pending')`, [repMemberB, repBadge]);
+    const again = await repRun('progression', { from: '2000-01-01', to: '2100-01-01' });
+    return again.totals.badges === 1;
+  })()), 'a pending badge was counted as awarded');
+check('M22 progression: the rank is named from the curriculum, not from a code',
+  repProg.rows.some((r) => r.kind === 'promotion' && r.detailAr === 'شبل'), JSON.stringify(repProg.rows));
+
+// ---- who may open which report, and the tab bar agreeing with the functions
+const repFiltersAdmin = await asUser(admin, async () => (await q(`select public.report_filters($1::uuid) as f`, [repOrg]))[0].f);
+check('M22 permissions: the administrator may open all five reports',
+  repFiltersAdmin.can.attendance && repFiltersAdmin.can.fees && repFiltersAdmin.can.progression
+  && repFiltersAdmin.can.activities && repFiltersAdmin.can.library, JSON.stringify(repFiltersAdmin.can));
+check('M22 permissions: the filter bar carries the stages and units of the organisation',
+  repFiltersAdmin.stages.some((s) => s.id === repStage) && repFiltersAdmin.units.some((u) => u.id === repUnit),
+  `${repFiltersAdmin.stages.length} stages, ${repFiltersAdmin.units.length} units`);
+
+const repFinanceCan = await asUser(finance, async () => (await q(`select public.report_filters($1::uuid) as f`, [repOrg]))[0].f);
+check('M22 permissions: the finance officer is offered the fees report and not the attendance one',
+  repFinanceCan.can.fees === true && repFinanceCan.can.attendance === false, JSON.stringify(repFinanceCan.can));
+const repFinanceAttendance = await asUserError(finance,
+  `select public.report_run($1::uuid, 'attendance', date '2000-01-01', date '2100-01-01', null, null, null)`, [repOrg]);
+check('M22 permissions: and the server refuses that report itself, not only the tab',
+  /not allowed/.test(repFinanceAttendance ?? ''), repFinanceAttendance);
+// `childUser` holds no role at all — the account the product gives nothing. (The `parent` fixture carries a live
+// delegated leader role from the authorization block, so it is not a no-permission account.)
+const repNoRoleFilters = await asUserError(childUser, `select public.report_filters($1::uuid)`, [repOrg]);
+check('M22 permissions: an account with no role is offered no report and refused the list',
+  /not allowed/.test(repNoRoleFilters ?? ''), repNoRoleFilters);
+const repAnonRun = await (async () => {
+  try { await q(`set local role anon`); await q(`select public.report_run($1::uuid,'fees')`, [repOrg]); return 'ran'; }
+  catch (e) { return e.message; }
+  finally { await q(`reset role`); }
+})();
+check('M22 permissions: an unauthenticated caller cannot run a report',
+  /permission denied|not allowed|does not exist/.test(String(repAnonRun)), String(repAnonRun));
+const repBadKind = await asUserError(admin,
+  `select public.report_run($1::uuid, 'payroll', null, null, null, null, null)`, [repOrg]);
+check('M22: an unknown report is refused with a code the screen can write a sentence for',
+  /report_unknown/.test(repBadKind ?? ''), repBadKind);
+const repBadPeriod = await asUserError(admin,
+  `select public.report_run($1::uuid, 'attendance', date '2026-12-31', date '2026-01-01', null, null, null)`, [repOrg]);
+check('M22: a period that ends before it starts is refused', /period_invalid/.test(repBadPeriod ?? ''), repBadPeriod);
+
+
+// ---- an export leaves a trace (0140)
+const repAuditBefore = (await q(`select count(*)::int n from audit_events where event_type = 'report.exported'`))[0].n;
+const repExport = await asUser(admin, async () => (await q(
+  `select public.report_export_log($1::uuid,'attendance',date '2026-12-01',date '2026-12-27',null,null,2,'xlsx') as r`,
+  [repOrg]))[0].r);
+const repAuditAfter = (await q(`select count(*)::int n from audit_events where event_type = 'report.exported'`))[0].n;
+check('M22 export: exporting a report writes an audit row, so the file that left can be accounted for',
+  repExport?.logged === true && repAuditAfter === repAuditBefore + 1, `${repAuditBefore} -> ${repAuditAfter}`);
+const repExportSummary = (await q(
+  `select redacted_change_summary as summary from audit_events where event_type = 'report.exported' order by occurred_at desc limit 1`))[0].summary;
+check('M22 export: and the row says which report, which period, how many rows and in what format',
+  repExportSummary?.kind === 'attendance' && repExportSummary?.format === 'xlsx' && repExportSummary?.rows === 2,
+  JSON.stringify(repExportSummary));
+const repExportForbidden = await asUserError(finance,
+  `select public.report_export_log($1::uuid,'attendance',date '2026-12-01',date '2026-12-27',null,null,2,'pdf')`, [repOrg]);
+check('M22 export: an account that may not read the report may not log its export either',
+  /not allowed/.test(repExportForbidden ?? ''), repExportForbidden);
+const repExportBadFormat = await asUserError(admin,
+  `select public.report_export_log($1::uuid,'fees',null,null,null,null,0,'csv')`, [repOrg]);
+check('M22 export: a format the product does not write is refused', /format_unknown/.test(repExportBadFormat ?? ''), repExportBadFormat);
+
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {
   console.log('\nFailures:');

@@ -56,7 +56,8 @@
     "childAttendance": "Children's attendance",
     "expenses": "Finance and expenses",
     "certificates": "Certificates",
-    "badges": "Badges and awards"
+    "badges": "Badges and awards",
+    "reports": "Reports"
   },
   "page": {
     "title": "Dashboard",
@@ -4803,5 +4804,187 @@
       "badge_not_yours_to_withdraw": "You cannot withdraw a claim another hand recorded.",
       "unit_not_found": "That unit does not exist."
     }
+  },
+  "reports": {
+    "eyebrow": "Oversight and reports",
+    "tabs": {
+      "label": "Reports",
+      "attendance": "Attendance",
+      "fees": "Fees and arrears",
+      "progression": "Progression",
+      "activities": "Activities",
+      "library": "Library"
+    },
+    "kinds": {
+      "attendance": {
+        "title": "Attendance report",
+        "sub": "Every member's attendance over the chosen period, by unit and stage.",
+        "periodNote": "The period bounds the meeting's start; a meeting that has not started is not counted.",
+        "byUnit": "Attendance by unit",
+        "byMember": "Attendance by member"
+      },
+      "fees": {
+        "title": "Fees and arrears report",
+        "sub": "What the membership year asked for, what came in, and what each member still owes.",
+        "periodNote": "The period bounds the day a payment was received; the arrears are the year's balance as of today.",
+        "byStage": "Arrears by stage",
+        "byMember": "Arrears by member",
+        "daysLateRule": "Days late = today minus the oldest due day still unpaid. There is no hidden grace period: one due date gives one number of days for every member."
+      },
+      "progression": {
+        "title": "Progression report",
+        "sub": "Promotions and badges awarded in the chosen period.",
+        "periodNote": "The period bounds the day a promotion or a badge was awarded.",
+        "byStage": "Promotions by stage",
+        "events": "Promotions and badges"
+      },
+      "activities": {
+        "title": "Activities report",
+        "sub": "Activities that took place, who registered, and who attended.",
+        "periodNote": "The period bounds the activity's start; drafts and cancelled activities are not shown.",
+        "byUnit": "Activities by unit",
+        "list": "Activities"
+      },
+      "library": {
+        "title": "Library report",
+        "sub": "Loans and overdue items over the chosen period.",
+        "periodNote": "The period bounds the day of the loan; what is late now is counted as of today.",
+        "byKind": "Library by kind",
+        "loans": "Loans"
+      }
+    },
+    "filters": {
+      "label": "Report scope",
+      "from": "From",
+      "to": "To",
+      "stage": "Stage",
+      "unit": "Unit",
+      "year": "Membership year",
+      "allStages": "All stages",
+      "allUnits": "All units",
+      "noYear": "No year recorded",
+      "currentYear": "current"
+    },
+    "actions": {
+      "refresh": "Refresh",
+      "excel": "Export Excel",
+      "print": "Print / Save PDF"
+    },
+    "states": {
+      "loading": "Loading…",
+      "retry": "Try again",
+      "noReports": "No reports are available to your permissions",
+      "noReportsHint": "Each report opens with its own area's permission: attendance, fees, progression, activities and library. If you need one of them, ask the system administrator for the permission.",
+      "forbidden": "This report is not available to your permissions",
+      "forbiddenHint": "The link you opened needs its area's permission. Go back to the reports you can open.",
+      "empty": "No rows in the chosen period",
+      "emptyGroups": "No breakdown in the chosen period",
+      "noSession": "You need to sign in",
+      "notConfigured": "The database connection is not configured",
+      "unknown": "Something went wrong while reading the report"
+    },
+    "totals": {
+      "label": "Totals",
+      "row": "Total",
+      "members": "Members",
+      "meetings": "Meetings",
+      "present": "Present",
+      "late": "Late",
+      "absent": "Absent",
+      "excused": "Excused",
+      "unrecorded": "Unrecorded",
+      "rate": "Attendance rate",
+      "invoiced": "Invoiced",
+      "collected": "Collected",
+      "outstanding": "Outstanding",
+      "membersOwing": "Members owing",
+      "overdueMembers": "Overdue members",
+      "collectionRate": "Collection rate",
+      "promotions": "Promotions",
+      "badges": "Badges",
+      "membersPromoted": "Members promoted",
+      "activities": "Activities",
+      "registered": "Registered",
+      "attended": "Attended",
+      "waitlisted": "Waitlisted",
+      "capacity": "Capacity",
+      "fill": "Fill rate",
+      "attendancePercent": "Attendance rate",
+      "items": "Items",
+      "onLoan": "On loan",
+      "overdueNow": "Overdue now",
+      "loansInPeriod": "Loans in period",
+      "returnsInPeriod": "Returns in period",
+      "onTime": "Returned on time"
+    },
+    "columns": {
+      "member": "Member",
+      "code": "Code",
+      "stage": "Stage",
+      "unit": "Unit",
+      "members": "Members",
+      "meetings": "Meetings",
+      "present": "Present",
+      "late": "Late",
+      "absent": "Absent",
+      "excused": "Excused",
+      "unrecorded": "Unrecorded",
+      "rate": "Rate",
+      "membersOwing": "Members owing",
+      "due": "Due",
+      "paid": "Paid",
+      "balance": "Balance",
+      "overdueMembers": "Overdue",
+      "oldestDue": "Oldest due",
+      "daysLate": "Days late",
+      "promotions": "Promotions",
+      "badges": "Badges",
+      "date": "Date",
+      "eventKind": "Kind",
+      "detail": "Detail",
+      "activities": "Activities",
+      "registered": "Registered",
+      "attended": "Attended",
+      "capacity": "Capacity",
+      "activity": "Activity",
+      "startsAt": "Starts",
+      "fill": "Fill",
+      "waitlisted": "Waitlisted",
+      "kind": "Kind",
+      "items": "Items",
+      "onLoan": "On loan",
+      "overdue": "Overdue",
+      "loansInPeriod": "Loans in period",
+      "itemCode": "Item code",
+      "item": "Item",
+      "lentOn": "Lent on",
+      "dueOn": "Due on",
+      "returnedOn": "Returned on",
+      "daysOverdue": "Days late",
+      "state": "State"
+    },
+    "loanState": {
+      "out": "On loan",
+      "lateReturn": "Returned late",
+      "onTime": "Returned on time"
+    },
+    "eventKind": {
+      "promotion": "Promotion",
+      "badge": "Badge"
+    },
+    "unknown": "Not known",
+    "percent": "{{value}}%",
+    "periodRange": "{{from}} to {{to}}",
+    "yearLabel": "year {{code}}",
+    "producedAt": "Produced {{time}}",
+    "rowsCount": "{{n}} rows",
+    "printFoot": "Alpha Scouts — a report printed from the system. Every number is computed from the same data the original screens read.",
+    "days_zero": "{{count}} days",
+    "days_one": "{{count}} day",
+    "days_two": "{{count}} days",
+    "days_few": "{{count}} days",
+    "days_many": "{{count}} days",
+    "days_other": "{{count}} days",
+    "days": "{{count}} days"
   }
 }
