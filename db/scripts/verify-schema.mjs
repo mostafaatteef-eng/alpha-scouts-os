@@ -3443,6 +3443,189 @@ check('inventory: the destination list is read from the server, not typed',
   ivDestinations.length > 0 && ivDestinations.every((row) => typeof row.label === 'string' && row.label !== ''),
   `${ivDestinations.length} members`);
 
+
+// ---------------------------------------------------------------- the member's own portal (0065)
+// A unit of its own, with a member of its own: the badge rules are about exact counts, and the shared fixtures
+// already hold meetings and service hours that would make "5 meetings" mean nothing.
+const uC = (await q(`insert into units (section_id,stage_id,code,name_ar,name_en) values ($1,$2,'C','فرقة ج','Unit C') returning id`, [sec, stM]))[0].id;
+const memberUserB = await makeUser('child.b@asos.test');
+await q(`update members set user_id=$1 where id=$2`, [memberUserB, mB]);
+const scoutC = await makeUser('scout.c@asos.test');
+const mC = (await q(`insert into members (organization_id,scout_code,user_id,first_name_ar,last_name_ar,gender,birth_date,stage_id,unit_id,status,is_synthetic,joined_on)
+  values ($1,'S-003',$2,'يوسف','سامي','male','2015-02-01',$3,$4,'active',true,'2026-11-01') returning id`,
+  [org, scoutC, stM, uC]))[0].id;
+await q(`insert into user_roles (user_id,role_code,scope_type,scope_id) values ($1,'member','unit',$2) on conflict do nothing`, [childUser, uA]);
+await q(`insert into user_roles (user_id,role_code,scope_type,scope_id) values ($1,'member','unit',$2) on conflict do nothing`, [memberUserB, uB]);
+await q(`insert into user_roles (user_id,role_code,scope_type,scope_id) values ($1,'member','unit',$2) on conflict do nothing`, [scoutC, uC]);
+
+const portalOf = (user) => asUser(user, async () => (await q(`select public.my_portal() as p`))[0].p);
+check('portal: a scout account is sent to the member portal', (await portalOf(scoutC)) === 'member');
+check('portal: an administrator keeps the administrative area', (await portalOf(admin)) === 'admin');
+check('portal: a guardian keeps the administrative area (no guardian portal yet)', (await portalOf(parent)) === 'admin');
+
+const homeOf = (user, limit = 12) => asUser(user, async () => (await q(`select public.my_member_home($1::int) as h`, [limit]))[0].h);
+const badgesOf = (user) => asUser(user, async () => (await q(`select public.my_badges() as b`))[0].b);
+const badgeOf = (list, code) => (list ?? []).find((b) => b.code === code);
+
+const homeC = await homeOf(scoutC);
+check('portal: the page returns the caller\'s own row', homeC?.member?.scoutCode === 'S-003', homeC?.member?.scoutCode);
+check('portal: it carries the unit, the stage and the section',
+  homeC?.member?.unitCode === 'C' && homeC?.member?.stageCode === 'cub' && Boolean(homeC?.member?.sectionNameAr),
+  JSON.stringify({ unit: homeC?.member?.unitCode, stage: homeC?.member?.stageCode }));
+
+const homeA = await homeOf(childUser);
+const homeB = await homeOf(memberUserB);
+check('portal: member A gets member A', homeA?.member?.scoutCode === 'S-001', homeA?.member?.scoutCode);
+check('portal: member B gets member B', homeB?.member?.scoutCode === 'S-002', homeB?.member?.scoutCode);
+check('portal: member A\'s page never contains member B or C',
+  !JSON.stringify(homeA).includes('S-002') && !JSON.stringify(homeA).includes('S-003'));
+check('portal: member B\'s page never contains member A or C',
+  !JSON.stringify(homeB).includes('S-001') && !JSON.stringify(homeB).includes('S-003'));
+check('portal: the guardian on member A\'s file is their own guardian',
+  (homeA?.member?.guardians ?? []).length === 1 && homeA.member.guardians[0].relation === 'father');
+check('portal: member C has no guardian and the page says so with an empty list',
+  (homeC?.member?.guardians ?? []).length === 0);
+
+const noMemberArgument = await q(`select bool_and(pg_get_function_arguments(p.oid) !~ 'uuid') as clean
+  from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+ where n.nspname = 'app'
+   and p.proname in ('my_portal','my_member_home','my_activities','my_badges','my_attendance_totals','my_service_totals')`);
+check('portal: no portal function takes a member id, so it cannot be asked about someone else',
+  noMemberArgument[0].clean === true, String(noMemberArgument[0].clean));
+
+const adminHome = await ivRefusal(() => asUser(admin, async () => q(`select public.my_member_home()`)));
+check('portal: an account with no scout row is refused the member page (42501)', adminHome?.code === '42501', JSON.stringify(adminHome));
+const anonHome = await ivRefusal(async () => { await db.exec(`reset role`); await db.exec(`set role anon`);
+  try { return await q(`select public.my_member_home()`); } finally { await db.exec(`reset role`); } });
+check('portal: a visitor with no session is refused the member page', anonHome !== null, JSON.stringify(anonHome));
+
+// The badges are derived: change the record, the badge changes, with no grant and no table anywhere.
+for (const day of ['2026-11-05', '2026-11-12', '2026-11-19', '2026-11-26', '2026-12-03']) {
+  const mt = (await q(`insert into meetings (unit_id,title_ar,starts_at) values ($1,'اجتماع',$2) returning id`,
+    [uC, `${day}T16:00:00Z`]))[0].id;
+  await q(`insert into attendance (meeting_id,member_id,state) values ($1,$2,'present')`, [mt, mC]);
+}
+const badgeAttendance = badgeOf(await badgesOf(scoutC), 'regular_attendance');
+check('portal: regular attendance is earned at 90% over 5 meetings', badgeAttendance?.earned === true,
+  JSON.stringify(badgeAttendance?.measures));
+
+await q(`update attendance set state='absent' where member_id=$1 and meeting_id=(
+  select mt.id from meetings mt where mt.unit_id=$2 order by mt.starts_at limit 1)`, [mC, uC]);
+const badgeBroken = badgeOf(await badgesOf(scoutC), 'regular_attendance');
+check('portal: the badge follows the data — one correction removes it', badgeBroken?.earned === false,
+  JSON.stringify(badgeBroken?.measures));
+await q(`update attendance set state='present' where member_id=$1 and state='absent'`, [mC]);
+
+await q(`insert into community_service (member_id,hours,supervisor,state,served_on,service_kind)
+  values ($1,60,'مشرف','approved','2026-11-01','community')`, [mC]);
+const badges60 = await badgesOf(scoutC);
+check('portal: 60 approved hours earn the fifty badge', badgeOf(badges60, 'hours_50')?.earned === true);
+check('portal: and not the hundred badge', badgeOf(badges60, 'hours_100')?.earned === false);
+await q(`insert into community_service (member_id,hours,supervisor,state,served_on,service_kind)
+  values ($1,45,'مشرف','approved','2026-11-08','environment')`, [mC]);
+check('portal: 105 approved hours earn the hundred badge', badgeOf(await badgesOf(scoutC), 'hours_100')?.earned === true);
+await q(`insert into community_service (member_id,hours,supervisor,state,served_on,service_kind)
+  values ($1,10,'مشرف','recorded','2026-11-15','community')`, [mC]);
+const homeHours = await homeOf(scoutC);
+check('portal: pending hours are counted apart, never added in',
+  Number(homeHours.service.approvedHours) === 105 && Number(homeHours.service.pendingHours) === 10,
+  JSON.stringify({ approved: homeHours.service.approvedHours, pending: homeHours.service.pendingHours }));
+
+const memberServiceRows = await asUser(scoutC, async () => (await q(`select count(*)::int n from community_service`))[0].n);
+check('portal: a member reads only their own service rows', memberServiceRows === 3, `${memberServiceRows} rows`);
+const memberBServiceRows = await asUser(memberUserB, async () => (await q(`select count(*)::int n from community_service`))[0].n);
+check('portal: member B reads none of another member\'s service rows', memberBServiceRows === 0, `${memberBServiceRows} rows`);
+
+const madeActivity = async (unit, status, day, title) => (await q(
+  `insert into activities (organization_id,unit_id,kind,title_ar,starts_at,status)
+   values ($1,$2,'camp',$3,$4,$5) returning id`, [org, unit, title, `${day}T09:00:00Z`, status]))[0].id;
+const actIds = [];
+for (const day of ['2026-12-02', '2026-12-07', '2026-12-12']) {
+  const id = await madeActivity(uC, 'open', day, 'نشاط');
+  await q(`insert into activity_registrations (activity_id,member_id,state) values ($1,$2,'registered')`, [id, mC]);
+  actIds.push(id);
+}
+const draftActivity = await madeActivity(uC, 'draft', '2026-12-03', 'مسودة');
+const otherUnitActivity = await madeActivity(uB, 'open', '2026-12-04', 'نشاط فرقة ب');
+
+const myActs = await asUser(scoutC, async () => (await q(`select public.my_activities() as a`))[0].a);
+const ownActs = myActs.filter((a) => actIds.includes(a.id));
+check('portal: the member\'s activity list carries their own registration state',
+  ownActs.length === 3 && ownActs.every((a) => a.registration_state === 'registered'),
+  `${myActs.length} activities, ${ownActs.length} own`);
+check('portal: a draft activity is not on the member\'s list', !myActs.some((a) => a.id === draftActivity));
+check('portal: another unit\'s activity is not on the member\'s list', !myActs.some((a) => a.id === otherUnitActivity));
+check('portal: 3 activities earn the active-member badge', badgeOf(await badgesOf(scoutC), 'active_member')?.earned === true);
+check('portal: member B\'s list is empty of member C\'s activities',
+  !JSON.stringify(await asUser(memberUserB, async () => (await q(`select public.my_activities() as a`))[0].a)).includes(actIds[0]));
+
+const homeFinal = await homeOf(scoutC);
+const rateFromServer = await asUser(admin, async () => (await q(
+  `select rate_percent, meetings_count from public.attendance_rates($1) where member_id = $2`, [org, mC]))[0]);
+check('portal: the rate on the member\'s page is the rate the leader\'s screen computes',
+  rateFromServer.rate_percent === homeFinal.attendance.ratePercent && rateFromServer.meetings_count === homeFinal.attendance.meetings,
+  JSON.stringify({ page: homeFinal.attendance.ratePercent, server: rateFromServer.rate_percent }));
+check('portal: the page and the badges read the same attendance',
+  homeFinal.attendance.meetings === 5 && badgeOf(homeFinal.badges, 'regular_attendance')?.measures[0].have === 5,
+  `${homeFinal.attendance.meetings} meetings`);
+
+// ---------------------------------------------------------------- a scope above a unit reaches the unit (0066)
+const scopeUnits = (user, perms) => asUser(user, async () =>
+  (await q(`select unit_code, scope from app.my_permitted_units($1::text[]) order by unit_code`, [perms])));
+
+const orgScopeUnits = await scopeUnits(admin, ['attendance.view', 'attendance.update']);
+check('scope: an organisation-wide permission reaches every unit', orgScopeUnits.length >= 3 && orgScopeUnits.every((row) => row.scope === 'organization'),
+  JSON.stringify(orgScopeUnits.map((row) => row.scope)));
+
+await q(`insert into user_roles (user_id,role_code,scope_type,scope_id) values ($1,'leader','section',$2) on conflict do nothing`, [leaderB, sec]);
+const sectionUnits = await scopeUnits(leaderB, ['attendance.view', 'attendance.update']);
+check('scope: a section-scoped permission reaches the section\'s units',
+  sectionUnits.some((row) => row.unit_code === 'A' && row.scope === 'section')
+  && sectionUnits.some((row) => row.unit_code === 'B' && row.scope === 'section'),
+  JSON.stringify(sectionUnits.filter((row) => row.scope === 'section').map((row) => row.unit_code)));
+
+const unitScopeUnits = await scopeUnits(leaderA, ['attendance.view', 'attendance.update']);
+check('scope: a unit-scoped permission reaches that unit only', unitScopeUnits.length === 1 && unitScopeUnits[0].scope === 'unit',
+  JSON.stringify(unitScopeUnits));
+
+const serviceUnitsOfAdmin = await asUser(admin, async () => (await q(`select * from public.my_service_units()`)).length);
+check('scope: the service screen reads its units from the expansion, not from the raw scopes', serviceUnitsOfAdmin >= 3, `${serviceUnitsOfAdmin} units`);
+
+const strangerUnits = await asUser(parent, async () => (await q(`select * from public.my_service_units()`)).length);
+check('scope: an account with no service permission gets no units', strangerUnits === 0, `${strangerUnits} units`);
+
+// ---------------------------------------------------------------- the registry reads by role permission (0066)
+const registryOf = (user) => asUser(user, async () => ({
+  rows: (await q(`select scout_code from public.search_members($1) order by 1`, [org])).map((row) => row.scout_code),
+  total: (await q(`select public.count_members($1) as n`, [org]))[0].n,
+}));
+
+const leaderRegistry = await registryOf(leaderA);
+check('members: a role-held members.view at a unit scope opens that unit',
+  leaderRegistry.rows.includes('S-001') && !leaderRegistry.rows.includes('S-002'),
+  JSON.stringify(leaderRegistry.rows));
+check('members: the page and its total come from the same visibility',
+  leaderRegistry.total === leaderRegistry.rows.length, `${leaderRegistry.total} vs ${leaderRegistry.rows.length}`);
+
+const sectionRegistry = await registryOf(leaderB);
+check('members: a section-scoped members.view opens the section\'s units',
+  sectionRegistry.rows.includes('S-001') && sectionRegistry.rows.includes('S-002'),
+  JSON.stringify(sectionRegistry.rows));
+
+// The parent in these fixtures holds an organisation-wide `members.view` **by delegation**. Lending authority must
+// not hand someone a roster of other people's children, so the registry stays closed to it.
+const delegatedRegistry = await registryOf(parent);
+check('members: a delegated members.view does not open the registry',
+  eq(delegatedRegistry.rows, ['S-001']), JSON.stringify(delegatedRegistry.rows));
+
+// The scout's account carries a unit-scoped `member` row, and `app.can_access_unit` reads **any** unit-scoped role as
+// access to that unit — the appointment-based rule the owner has been told about. Taken away, the registry shows the
+// scout their own record and nothing else, which is the rule this check is about.
+await q(`delete from user_roles where user_id=$1 and role_code='member'`, [childUser]);
+const memberRegistry = await registryOf(childUser);
+check('members: a scout with no administrative role reads their own record and nobody else',
+  eq(memberRegistry.rows, ['S-001']), JSON.stringify(memberRegistry.rows));
+
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {
   console.log('\nFailures:');

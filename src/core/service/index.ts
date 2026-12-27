@@ -127,7 +127,6 @@ const failure = <T>(reason: ServiceReadFailure): ServiceRead<T> => ({
 });
 
 /** The permissions that put a unit on this screen. `service.view` reads, `service.record` writes. */
-const UNIT_PERMISSIONS = ['service.view', 'service.record'];
 
 export class UnconfiguredServiceRepository implements ServiceRepository {
   readonly isConfigured = false;
@@ -190,26 +189,25 @@ export class SupabaseServiceRepository implements ServiceRepository {
     return { db, org, signedIn: true };
   }
 
-  /** The units where this person may read or record, named. */
+  /**
+   * The units where this person may read or record, named.
+   *
+   * The server expands the scope the permission is held at into the units it reaches (`app.my_service_units`, 0066),
+   * the same way the register does (0064). Reading the scopes here and keeping only `scope_type = 'unit'` is what
+   * showed «مفيش وحدة مرتبطة بحسابك» to an account holding `service.view` for the whole organisation.
+   */
   async units(): Promise<ServiceRead<ServiceUnit[]>> {
     const { db, signedIn } = await this.client();
     if (!signedIn) return failure('no_session');
 
-    const { data: scopes, error } = await db.rpc('my_permission_scopes');
+    const { data, error } = await db.rpc('my_service_units');
     if (error) return failure(error.code === '42501' ? 'forbidden' : 'unknown');
-
-    const ids = new Set<string>();
-    for (const row of (scopes ?? []) as { permission_code: string; scope_type: string; scope_id: string | null }[]) {
-      if (!UNIT_PERMISSIONS.includes(row.permission_code)) continue;
-      if (row.scope_type === 'unit' && row.scope_id) ids.add(row.scope_id);
-    }
-    if (ids.size === 0) return { ok: true, data: [] };
-
-    const { data: units, error: unitsError } = await db.from('units').select('id, name_ar').in('id', [...ids]).order('name_ar');
-    if (unitsError) return failure(unitsError.code === '42501' ? 'forbidden' : 'unknown');
     return {
       ok: true,
-      data: ((units ?? []) as { id: string; name_ar: string }[]).map((unit) => ({ id: unit.id, nameAr: unit.name_ar })),
+      data: ((data ?? []) as { unit_id: string; unit_name_ar: string }[]).map((row) => ({
+        id: row.unit_id,
+        nameAr: row.unit_name_ar,
+      })),
     };
   }
 

@@ -1,5 +1,55 @@
 # CHANGELOG.md — ALPHA SCOUTS OS (ASOS)
 
+## 2026-12-27 — the scout's portal (0065) and one scope expansion (0066)
+
+- **The scout's own portal.** `/member` is a real screen: the member's own record, their attendance, their approved
+  service hours, their unit's live announcements, their unit's activities and four badges. `/member/profile` is the
+  full file and `/member/activities` the activities with every badge. All three read one server function,
+  `app.my_member_home`, so the header's numbers and the sections' numbers are the same numbers.
+- **No member id anywhere.** None of the portal functions takes a member parameter, so a screen cannot be pointed at
+  another scout: `my_portal`, `my_member_home`, `my_activities`, `my_badges`, `my_attendance_totals`,
+  `my_service_totals` — the harness asserts that none of them has a `uuid` argument. The isolation checks prove
+  member A, B and C each read only their own row, and member A's page never contains member B's code.
+- **The badges are derived, never granted.** `badges` and `member_badges` have existed since 0005 and nothing has ever
+  written to them; the four rules read attendance, approved service hours and activity registrations and insert
+  nothing. The harness proves the derivation by changing the data: one corrected attendance row takes the attendance
+  badge away, and adding 45 approved hours earns the hundred-hour badge.
+- **Every counter on the portal goes through the plural function**: «حضرت 5 من 5 اجتماعات» (few), «10 ساعات مستنية
+  الاعتماد», «ساعة واحدة / ساعتان / 8 ساعات / 45 ساعة». The first draft wrote «5 اجتماع» and «8 ساعة» by hand, which is
+  the same defect the service module shipped once; the six CLDR forms are in the locales and the i18n counter test fails
+  any new counter that lacks them.
+- **A scout's account gets its role at activation**, at the member's unit scope (the `activation-activate` function),
+  and signing in sends them to `/member` (`app.my_portal`); a guard moves a scout away from `/admin` and `/leader`.
+- **0066: a permission held above a unit reaches the unit.** `app.my_permitted_units(p_permissions, p_sources)` is one
+  generic expansion; `my_attendance_units` (0064) and the new `my_service_units` are both calls to it. The service
+  hours screen read the raw scopes and kept only `scope_type = 'unit'`, so an organisation-wide or section-wide holder
+  saw «مفيش وحدة مرتبطة بحسابك» — the same defect 0064 fixed for the register.
+- **0066: the registry reads by permission — from a role.** `app.search_members` and `app.count_members` ask
+  `can_access_member` (what row level security already said) **or** `members.view` held by a role on a scope covering
+  the member's unit. A **delegation does not open the registry**: this system holds children's records, and authority
+  lent for a temporary job must not hand someone a roster of other people's children. The source filter is where that
+  sentence lives, and the harness checks it — the guardian in the fixtures holds a delegated organisation-wide
+  `members.view` and still sees only their own child.
+- `app.can_access_unit` is untouched: it is the row level security every screen reads from, and changing what it means
+  is the owner's decision, not a migration's.
+
+## 2026-12-27 — the members screens are one entry with tabs
+
+- **Five menu entries became one.** The registry, the new member, the import, the appointments and the activation codes
+  were five peers in the menu, which reads as five different subjects. They are one subject: the members. The menu now
+  carries `الأعضاء` once, and the five screens sit behind a tab bar (`MembersTabs`) drawn by a pathless layout route
+  (`MembersArea`).
+- **Every old path still works** — `/admin/members`, `/admin/members/new`, `/admin/members/import`, `/admin/appointments`,
+  `/admin/activation`. The tab bar moves between screens; it is not a new router. A bookmark, a link in a message and the
+  back button all land where they did.
+- **The edit screen belongs to the registry tab:** `/admin/members/:id/edit` is the list with one row opened, so the tab
+  bar shows «سجل الأعضاء» while editing.
+- **No new permission and no migration.** The screens' own gates are unchanged.
+- The bar scrolls sideways on a phone instead of wrapping into two rows that push the content down; at 390 it fits in one
+  row with all five labels.
+- One unit test asserts the five hrefs, the navigation's accessible name and `aria-current` on the active tab. A
+  development harness (`members-tabs`) draws the bar over the registry fixture for the two screenshots.
+
 ## 2026-12-27 — inventory and the uniform store (0063), merged
 
 - **M15 Inventory** merged from a patch bundle: items with a kind, a unit of measure and a minimum; movements of kind

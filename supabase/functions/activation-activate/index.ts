@@ -87,7 +87,7 @@ Deno.serve(async (req: Request) => {
   const tBeforeMember = performance.now();
   const { data: member } = await admin
     .from('members')
-    .select('id, scout_code, first_name_ar, last_name_ar, first_name_en, last_name_en, status')
+    .select('id, scout_code, first_name_ar, last_name_ar, first_name_en, last_name_en, status, unit_id')
     .ilike('scout_code', number)
     .maybeSingle();
   const tAfterMember = performance.now();
@@ -163,6 +163,19 @@ Deno.serve(async (req: Request) => {
     .update({ user_id: created.user.id, ...(member.status === 'applicant' ? { status: 'active' } : {}) })
     .eq('id', member.id);
   if (linkError) return json({ ok: false, error: 'invalid' }, 400);
+
+  // The account's role, at the scope the member actually belongs to. A scout is not an administrator with fewer
+  // buttons: without this row the account has no role at all, and the portal it belongs in would be decided by a
+  // guess rather than by data. The unit scope is the narrow one, so the same row is what `app.can_access_unit`
+  // reads when the member's own unit is asked about. A member with no unit yet gets the organisation scope, which
+  // is the only scope the constraint allows without an id.
+  const { error: roleError } = await admin.from('user_roles').insert({
+    user_id: created.user.id,
+    role_code: 'member',
+    scope_type: member.unit_id ? 'unit' : 'organization',
+    scope_id: member.unit_id ?? null,
+  });
+  if (roleError) return json({ ok: false, error: 'invalid' }, 400);
 
   return json({ ok: true });
 });

@@ -1,0 +1,231 @@
+import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { ArrowLeft, CalendarCheck, HandHeart, Megaphone, UserRound } from 'lucide-react';
+import { formatDate, formatNumber } from '../../core/format';
+import { usePortal } from './member/usePortal';
+import { BadgeCard, EmptyLine, SectionCard, StatCard, StatePill } from './member/Pieces';
+import './member-portal.css';
+
+/**
+ * The scout's own page.
+ *
+ * It answers four questions in the order a scout asks them: who am I here, am I attending, how many hours do I have,
+ * and what am I close to earning. Every number comes from one server read (`my_member_home`, 0065) and every rule is
+ * the database's — this screen decides nothing about who may see what, because it can only be given the caller's own
+ * row in the first place.
+ */
+export function MemberHome() {
+  const { t, i18n } = useTranslation();
+  const arabic = i18n.language !== 'en';
+  const { state, reload } = usePortal();
+
+  if (state.kind === 'loading') return <p className="mp-state">{t('memberPortal.states.loading')}</p>;
+  if (state.kind === 'failed') {
+    return (
+      <div className="mp-state mp-state--card">
+        <h1>{t(state.messageKey)}</h1>
+        <p className="mp-state__note">{t('memberPortal.states.explain')}</p>
+        <button type="button" className="as-btn as-btn--primary" onClick={reload}>
+          {t('memberPortal.states.retry')}
+        </button>
+      </div>
+    );
+  }
+
+  const { member, attendance, service, announcements, activities, badges } = state.portal;
+  const name = arabic ? `${member.firstNameAr} ${member.lastNameAr}` : `${member.firstNameEn ?? member.firstNameAr} ${member.lastNameEn ?? member.lastNameAr}`;
+  const stage = arabic ? member.stageNameAr : (member.stageNameEn ?? member.stageNameAr);
+  const unit = arabic ? member.unitNameAr : (member.unitNameEn ?? member.unitNameAr);
+  const earned = badges.filter((badge) => badge.earned);
+  const nextBadge = badges.find((badge) => !badge.earned);
+  const upcoming = activities.filter((activity) => new Date(activity.startsAt).getTime() >= Date.now());
+
+  const attendanceTone = attendance.ratePercent === null ? undefined : attendance.ratePercent >= 90 ? 'good' : 'warn';
+
+  return (
+    <div className="mp-page">
+      <header className="mp-head">
+        <div className="mp-head__identity">
+          <span className="mp-avatar" aria-hidden="true">{member.firstNameAr.slice(0, 1)}</span>
+          <div>
+            <p className="mp-eyebrow">{t('memberPortal.home.eyebrow')}</p>
+            <h1 className="mp-title">{name}</h1>
+            <div className="mp-chips">
+              <span className="mp-chip" dir="ltr">{member.scoutCode}</span>
+              <span className="mp-chip">{stage}</span>
+              <span className="mp-chip">{unit}</span>
+            </div>
+          </div>
+        </div>
+        <Link className="as-btn mp-head__link" to="/member/profile">
+          <UserRound size={15} aria-hidden="true" /> {t('memberPortal.home.openFile')}
+        </Link>
+      </header>
+
+      <div className="mp-stats">
+        <StatCard
+          label={t('memberPortal.home.stats.attendance')}
+          value={attendance.ratePercent === null ? '—' : `${formatNumber(attendance.ratePercent)}٪`}
+          hint={
+            attendance.ratePercent === null
+              ? t('memberPortal.home.stats.noMeetings')
+              : t('memberPortal.home.stats.attendanceHint', {
+                  count: attendance.meetings,
+                  present: formatNumber(attendance.present + attendance.late),
+                })
+          }
+          tone={attendanceTone}
+        />
+        <StatCard
+          label={t('memberPortal.home.stats.hours')}
+          value={formatNumber(service.approvedHours)}
+          hint={
+            service.pendingHours > 0
+              ? t('memberPortal.home.stats.hoursPending', { count: service.pendingHours })
+              : t('memberPortal.home.stats.hoursHint')
+          }
+        />
+        <StatCard
+          label={t('memberPortal.home.stats.badges')}
+          value={`${formatNumber(earned.length)} / ${formatNumber(badges.length)}`}
+          hint={nextBadge ? t('memberPortal.home.stats.nextBadge', { name: t(`memberPortal.badges.items.${nextBadge.code}.name`) }) : t('memberPortal.home.stats.allBadges')}
+        />
+      </div>
+
+      <SectionCard title={t('memberPortal.badges.title')} subtitle={t('memberPortal.badges.subtitle')}>
+        <div className="mp-badges">
+          {badges.map((badge) => (
+            <BadgeCard key={badge.code} badge={badge} />
+          ))}
+        </div>
+      </SectionCard>
+
+      <div className="mp-grid">
+        <SectionCard
+          title={t('memberPortal.sections.attendance')}
+          subtitle={t('memberPortal.sections.attendanceSub')}
+          action={
+            <span className="mp-section__icon" aria-hidden="true">
+              <CalendarCheck size={16} />
+            </span>
+          }
+        >
+          {attendance.recent.length === 0 ? (
+            <EmptyLine>{t('memberPortal.sections.attendanceEmpty')}</EmptyLine>
+          ) : (
+            <ul className="mp-list">
+              {attendance.recent.map((meeting) => (
+                <li key={meeting.id} className="mp-row">
+                  <div>
+                    <p className="mp-row__title">{arabic ? meeting.titleAr : (meeting.titleEn ?? meeting.titleAr)}</p>
+                    <p className="mp-row__meta">{formatDate(meeting.startsAt, arabic ? 'ar' : 'en')}</p>
+                  </div>
+                  {meeting.state ? (
+                    <StatePill
+                      kind={
+                        meeting.state === 'present' ? 'good' : meeting.state === 'late' ? 'warn' : meeting.state === 'excused' ? 'muted' : 'bad'
+                      }
+                      label={t(`memberPortal.attendance.${meeting.state}`)}
+                    />
+                  ) : (
+                    <StatePill kind="muted" label={t('memberPortal.attendance.unrecorded')} />
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </SectionCard>
+
+        <div className="mp-stack">
+          <SectionCard
+            title={t('memberPortal.sections.hours')}
+            subtitle={t('memberPortal.sections.hoursSub')}
+            action={
+              <span className="mp-section__icon" aria-hidden="true">
+                <HandHeart size={16} />
+              </span>
+            }
+          >
+            {service.recent.length === 0 ? (
+              <EmptyLine>{t('memberPortal.sections.hoursEmpty')}</EmptyLine>
+            ) : (
+              <ul className="mp-list">
+                {service.recent.slice(0, 5).map((entry) => (
+                  <li key={entry.id} className="mp-row">
+                    <div>
+                      <p className="mp-row__title">{t('memberPortal.sections.hoursEntry', { count: entry.hours })}</p>
+                      <p className="mp-row__meta">{formatDate(entry.servedOn, arabic ? 'ar' : 'en')}</p>
+                    </div>
+                    <StatePill
+                      kind={entry.state === 'approved' ? 'good' : entry.state === 'recorded' ? 'warn' : 'bad'}
+                      label={t(`memberPortal.service.${entry.state}`)}
+                    />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </SectionCard>
+
+          <SectionCard
+            title={t('memberPortal.sections.announcements')}
+            subtitle={t('memberPortal.sections.announcementsSub')}
+            action={
+              <Link className="mp-section__link" to="/member/announcements">
+                {t('memberPortal.sections.all')} <ArrowLeft size={14} aria-hidden="true" />
+              </Link>
+            }
+          >
+            {announcements.length === 0 ? (
+              <EmptyLine>{t('memberPortal.sections.announcementsEmpty')}</EmptyLine>
+            ) : (
+              <ul className="mp-list">
+                {announcements.map((item) => (
+                  <li key={item.id} className="mp-note">
+                    <p className="mp-row__title">
+                      <Megaphone size={13} aria-hidden="true" /> {arabic ? item.titleAr : (item.titleEn ?? item.titleAr)}
+                    </p>
+                    <p className="mp-note__body">{arabic ? item.bodyAr : (item.bodyEn ?? item.bodyAr)}</p>
+                    <p className="mp-row__meta">{formatDate(item.publishOn, arabic ? 'ar' : 'en')}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </SectionCard>
+
+          <SectionCard
+            title={t('memberPortal.sections.activities')}
+            subtitle={t('memberPortal.sections.activitiesSub')}
+            action={
+              <Link className="mp-section__link" to="/member/activities">
+                {t('memberPortal.sections.all')} <ArrowLeft size={14} aria-hidden="true" />
+              </Link>
+            }
+          >
+            {upcoming.length === 0 ? (
+              <EmptyLine>{t('memberPortal.sections.activitiesEmpty')}</EmptyLine>
+            ) : (
+              <ul className="mp-list">
+                {upcoming.slice(0, 4).map((activity) => (
+                  <li key={activity.id} className="mp-row">
+                    <div>
+                      <p className="mp-row__title">{arabic ? activity.titleAr : (activity.titleEn ?? activity.titleAr)}</p>
+                      <p className="mp-row__meta">{formatDate(activity.startsAt, arabic ? 'ar' : 'en')}</p>
+                    </div>
+                    {activity.registrationState ? (
+                      <StatePill
+                        kind={activity.registrationState === 'attended' ? 'good' : activity.registrationState === 'registered' ? 'warn' : 'muted'}
+                        label={t(`memberPortal.registration.${activity.registrationState}`)}
+                      />
+                    ) : (
+                      <StatePill kind="muted" label={t('memberPortal.registration.none')} />
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </SectionCard>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import { getAuthProvider } from '../../core/auth';
 import { appBaseUrl, hasReturnRoute, rememberReturnRoute, takeReturnRoute, toRouterPath } from '../../core/auth/urls';
+import { resolveHomePath } from '../../core/member/portal';
 import type { AuthFailureReason } from '../../core/auth/provider';
 
 const schema = z.object({
@@ -52,7 +53,11 @@ export function Login() {
       }
       const from = (location.state as { from?: string } | null)?.from;
       const remembered = takeReturnRoute();
-      navigate(remembered ?? (from ? toRouterPath(`#${from}`) : null) ?? '/admin', { replace: true });
+      // Where this account belongs is the server's answer (`app.my_portal`, 0065), not the browser's guess: a scout
+      // lands on their own portal, everyone else keeps the administrative area. A route they were sent here to reach
+      // still wins, so a deep link is not lost by signing in.
+      const home = await resolveHomePath();
+      navigate(remembered ?? (from ? toRouterPath(`#${from}`) : null) ?? home, { replace: true });
     } catch {
       setFailure('provider_error');
     } finally {

@@ -345,7 +345,15 @@
       "noCreatePermission": "You do not have permission to add a member. Ask an administrator.",
       "noUpdatePermission": "You do not have permission to edit a member. Ask an administrator."
     },
-    "newMember": "New member"
+    "newMember": "New member",
+    "tabs": {
+      "label": "Members sections",
+      "list": "Members",
+      "new": "New member",
+      "import": "Import",
+      "appointments": "Appointments",
+      "activation": "Activation codes"
+    }
   },
   "applications": {
     "title": "Applications",
@@ -1963,5 +1971,165 @@
       "kit": "Kit"
     },
     "unknownActor": "Unknown user"
+  },
+  "memberPortal": {
+    "states": {
+      "loading": "Loading your page…",
+      "not_configured": "This build is not connected to the database.",
+      "no_session": "Sign in first.",
+      "forbidden": "This account is not linked to a member, so there is no personal page to show.",
+      "error": "Something went wrong while reading your data.",
+      "explain": "This page shows your own record only — no other member appears on it.",
+      "retry": "Try again"
+    },
+    "home": {
+      "eyebrow": "My page",
+      "openFile": "My file",
+      "stats": {
+        "attendance": "Attendance rate",
+        "attendanceHint": "Attended {{present}} of {{count}} meetings",
+        "noMeetings": "No meetings recorded yet",
+        "hours": "Approved service hours",
+        "hoursHint": "Approved hours are the ones a leader accepted",
+        "hoursPending": "{{count}} hours waiting for approval",
+        "badges": "Badges",
+        "nextBadge": "Next: {{name}}",
+        "allBadges": "Every badge earned",
+        "attendanceHint_zero": "No meetings attended yet",
+        "attendanceHint_one": "Attended {{present}} of 1 meeting",
+        "attendanceHint_two": "Attended {{present}} of 2 meetings",
+        "attendanceHint_few": "Attended {{present}} of {{count}} meetings",
+        "attendanceHint_many": "Attended {{present}} of {{count}} meetings",
+        "attendanceHint_other": "Attended {{present}} of {{count}} meetings",
+        "hoursPending_zero": "No hours waiting for approval",
+        "hoursPending_one": "1 hour waiting for approval",
+        "hoursPending_two": "2 hours waiting for approval",
+        "hoursPending_few": "{{count}} hours waiting for approval",
+        "hoursPending_many": "{{count}} hours waiting for approval",
+        "hoursPending_other": "{{count}} hours waiting for approval"
+      }
+    },
+    "badges": {
+      "title": "My badges",
+      "subtitle": "Badges are computed from your attendance, hours and activities — nobody awards them.",
+      "earned": "Earned",
+      "remaining": "Not yet",
+      "measure": "{{unit}}: {{have}} of {{need}}",
+      "percentMeasure": "Rate: {{have}}% of {{need}}%",
+      "unit": {
+        "meetings": "Meetings",
+        "hours": "Hours",
+        "percent": "Attendance",
+        "activities": "Activities"
+      },
+      "items": {
+        "regular_attendance": {
+          "name": "Regular attendance",
+          "rule": "90% over at least 5 meetings"
+        },
+        "hours_100": {
+          "name": "One hundred hours",
+          "rule": "100 approved service hours"
+        },
+        "hours_50": {
+          "name": "Fifty hours",
+          "rule": "50 approved service hours"
+        },
+        "active_member": {
+          "name": "Active member",
+          "rule": "3 activities you are registered in that have started"
+        }
+      }
+    },
+    "sections": {
+      "attendance": "My attendance",
+      "attendanceSub": "My unit's meetings since I joined",
+      "attendanceEmpty": "No meetings recorded for your unit yet.",
+      "hours": "Service hours",
+      "hoursSub": "The most recent entries",
+      "hoursEmpty": "No hours recorded yet.",
+      "announcements": "Announcements",
+      "announcementsSub": "Live and addressed to you",
+      "announcementsEmpty": "No announcements are live right now.",
+      "activities": "My unit's activities",
+      "activitiesSub": "Coming up and just past",
+      "activitiesEmpty": "No activities for your unit right now.",
+      "all": "All",
+      "hoursEntry": "{{count}} hours",
+      "hoursEntry_zero": "{{count}} hours",
+      "hoursEntry_one": "1 hour",
+      "hoursEntry_two": "2 hours",
+      "hoursEntry_few": "{{count}} hours",
+      "hoursEntry_many": "{{count}} hours",
+      "hoursEntry_other": "{{count}} hours"
+    },
+    "attendance": {
+      "present": "Present",
+      "late": "Late",
+      "absent": "Absent",
+      "excused": "Excused",
+      "unrecorded": "Not recorded"
+    },
+    "service": {
+      "recorded": "Awaiting approval",
+      "approved": "Approved",
+      "rejected": "Rejected"
+    },
+    "registration": {
+      "registered": "Registered",
+      "attended": "Attended",
+      "waitlisted": "Waitlisted",
+      "cancelled": "Cancelled",
+      "no_show": "No show",
+      "none": "Not registered"
+    },
+    "status": {
+      "active": "Active",
+      "applicant": "Applicant",
+      "suspended": "Suspended",
+      "alumni": "Alumni",
+      "withdrawn": "Withdrawn"
+    },
+    "profile": {
+      "eyebrow": "My file",
+      "title": "Member file",
+      "subtitle": "Your record as the leadership holds it. If something is wrong, tell your unit leader.",
+      "back": "Back to my page",
+      "code": "Membership number",
+      "nameAr": "Name in Arabic",
+      "nameEn": "Name in English",
+      "stage": "Stage",
+      "unit": "Unit",
+      "section": "Section",
+      "status": "Status",
+      "birthDate": "Date of birth",
+      "joinedOn": "Joined on",
+      "school": "School",
+      "guardians": "Guardian",
+      "guardiansSub": "Recorded on your file",
+      "guardiansEmpty": "No guardian is recorded on your file.",
+      "primary": "Primary",
+      "relation": {
+        "father": "Father",
+        "mother": "Mother",
+        "guardian": "Guardian",
+        "brother": "Brother",
+        "sister": "Sister",
+        "uncle": "Uncle",
+        "other": "Relative"
+      }
+    },
+    "activities": {
+      "eyebrow": "My activities",
+      "title": "Activities",
+      "subtitle": "Your unit's activities and the organisation-wide ones, with your state on each.",
+      "back": "Back to my page",
+      "upcoming": "Coming up",
+      "upcomingSub": "Activities that have not started yet",
+      "upcomingEmpty": "No activities coming up right now.",
+      "past": "Past",
+      "pastSub": "Activities that have started",
+      "pastEmpty": "No past activities."
+    }
   }
 }

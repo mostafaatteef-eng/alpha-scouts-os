@@ -1,8 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { render, screen } from '@testing-library/react';
-import { RouterProvider, createMemoryRouter } from 'react-router-dom';
+import { render, screen, within } from '@testing-library/react';
+import { MemoryRouter, RouterProvider, createMemoryRouter } from 'react-router-dom';
 import { initI18n } from '../../src/app/i18n';
 import { Layout } from '../../src/app/Layout';
+import { MembersTabs } from '../../src/app/pages/MembersTabs';
 import { PortalHome } from '../../src/app/pages/PortalHome';
 import { NotFound } from '../../src/app/pages/NotFound';
 import type { PortalId } from '../../src/app/portals';
@@ -48,7 +49,8 @@ describe('application shell and portal routes', () => {
   it('lists exactly the admin screens that exist, and nothing else', () => {
     renderAt('/admin', 'admin');
     const labels = screen.getAllByRole('link').map((link) => link.textContent?.trim());
-    for (const built of ['الهيكل التنظيمي', 'الأعضاء', 'أكواد التفعيل', 'الأنشطة', 'طلبات الانضمام']) {
+    // One entry per subject now: the members screens are tabs behind «الأعضاء», so their labels are not menu links.
+    for (const built of ['الهيكل التنظيمي', 'الأعضاء', 'الأنشطة', 'طلبات الانضمام']) {
       expect(labels).toContain(built);
     }
     // A path with no screen behind it is not a link in the menu.
@@ -81,7 +83,7 @@ describe('application shell and portal routes', () => {
     renderAt('/admin', 'admin');
     // The sidebar and the mobile bar are both in the DOM and CSS shows one of them. Every screen that
     // exists must appear in both, otherwise a phone user loses a destination a desktop user has.
-    for (const label of ['لوحة المتابعة', 'الهيكل التنظيمي', 'طلبات الانضمام', 'الأعضاء', 'أكواد التفعيل', 'الأنشطة']) {
+    for (const label of ['لوحة المتابعة', 'الهيكل التنظيمي', 'طلبات الانضمام', 'الأعضاء', 'الأنشطة']) {
       expect(screen.getAllByRole('link', { name: label }).length).toBeGreaterThanOrEqual(2);
     }
   });
@@ -90,6 +92,30 @@ describe('application shell and portal routes', () => {
     renderAt('/admin', 'admin');
     expect(screen.queryByRole('searchbox')).toBeNull();
     expect(screen.queryByRole('button', { name: 'الإدارة والتنفيذيون' })).toBeNull();
+  });
+
+  it('draws one tab bar for the members screens, pointing at the paths that already existed', () => {
+    // The consolidation is a tab bar over the existing routes, not a re-route: the five hrefs below are the paths the
+    // product had before it, so a bookmarked link, a message and the back button all still land where they did.
+    const view = render(
+      <MemoryRouter initialEntries={['/admin/members/import']}>
+        <MembersTabs />
+      </MemoryRouter>,
+    );
+    const bar = screen.getByRole('navigation', { name: 'أقسام الأعضاء' });
+    expect(bar).toBeInTheDocument();
+    const hrefs = within(bar).getAllByRole('link').map((link) => link.getAttribute('href'));
+    expect(hrefs).toEqual([
+      '/admin/members',
+      '/admin/members/new',
+      '/admin/members/import',
+      '/admin/appointments',
+      '/admin/activation',
+    ]);
+    // The tab for the screen that is open says so, and only that one.
+    expect(within(bar).getByRole('link', { name: 'استيراد' })).toHaveAttribute('aria-current', 'page');
+    expect(within(bar).getByRole('link', { name: 'الأعضاء' })).not.toHaveAttribute('aria-current');
+    view.unmount();
   });
 
   it('renders a not-found page for an unknown route', () => {

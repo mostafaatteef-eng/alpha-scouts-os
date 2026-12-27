@@ -18,17 +18,17 @@ and 97 checks against a tree holding 45 and 396).
 
 | Fact | Value | Where it comes from |
 |---|---|---|
-| Migrations | **64** (`0001` … `0064`) | `ls supabase/migrations` |
-| Database checks | **677 passed, 0 failed** | `node db/scripts/verify-schema.mjs` |
-| Unit tests (Vitest) | **266 passed, 0 failed**, 35 files | `npx vitest run` |
+| Migrations | **66** (`0001` … `0066`) | `ls supabase/migrations` |
+| Database checks | **718 passed, 0 failed** | `node db/scripts/verify-schema.mjs` |
+| Unit tests (Vitest) | **277 passed, 0 failed**, 36 files | `npx vitest run` |
 | Type check | **0 errors**, application and functions | `tsc -p tsconfig.json --noEmit`, `tsc -p tsconfig.functions.json` |
 | Production build | clean; bundle credential guard clean | `npm run verify` |
-| Screens that exist | **21** (below), 58 route entries | `src/app/pages/*.tsx`, `src/app/routes.tsx` |
+| Screens that exist | **23** (below), 69 `path:` entries | `grep -c 'path:' src/app/routes.tsx` |
 | Edge functions | **4** (`membership-signin`, `activation-generate`, `activation-activate`, `_shared`) | `supabase/functions/` |
 | End-to-end specs | **1** file, run in two projects (desktop 1440, mobile 390) | `e2e/app.spec.ts`, `playwright.config.ts` |
 | Commits | 73 | `git rev-list --count HEAD` |
 
-The last full gate in this repository: **green** — 677 DB checks, 266 unit tests, build, seed checks, the bundle
+The last full gate in this repository: **green** — 718 DB checks, 277 unit tests, build, seed checks, the bundle
 guard, and the browser suite (`npm run verify:full`: 32/32 Playwright tests on desktop 1440 and mobile 390), all
 passing in one run.
 
@@ -37,6 +37,10 @@ passing in one run.
 ## 2. The screens that exist
 
 A screen is listed here because a route renders it, not because it was planned.
+
+The five members screens (`/admin/members`, `/admin/members/new`, `/admin/members/import`, `/admin/appointments`,
+`/admin/activation`) are one menu entry with a tab bar above them (`MembersTabs`, drawn by the pathless `MembersArea`
+layout route). The paths are unchanged.
 
 | Route | Screen | What it does | Gate |
 |---|---|---|---|
@@ -59,7 +63,10 @@ A screen is listed here because a route renders it, not because it was planned.
 | `/admin/configuration` | `Configuration` | the activity types as published configuration: propose, publish, roll back | session + `configuration.propose` / `.publish` |
 | `/leader` | `LeaderCentre` | the leader's meetings for their unit, and creating one | session + `attendance.update` on the unit |
 | `/leader/attendance` | `MeetingRegister` | the register of one meeting: a state per member, a reason when absent, one save that reports what the server wrote | session + `attendance.update` on the unit; reading needs `attendance.view` |
-| `/member`, `/parent` | `PortalHome` | portal landing for the three other roles | session |
+| `/member` | `MemberHome` | the scout's own page: their record, attendance, hours, badges, announcements, activities — one server read, own row only | session |
+| `/member/profile` | `MemberProfile` | the scout's own file, read-only | session |
+| `/member/activities` | `MemberActivities` | the unit's activities with the scout's own registration state, and every badge | session |
+| `/parent` | `PortalHome` | portal landing for the guardian role | session |
 | `*` | `NotFound` | — | — |
 
 Development harnesses (`/dev/*`, development builds only, never in a production bundle): activities,

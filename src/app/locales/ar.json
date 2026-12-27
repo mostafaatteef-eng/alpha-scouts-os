@@ -345,7 +345,15 @@
       "noCreatePermission": "مالكش صلاحية تضيف عضو. اطلب من مدير النظام.",
       "noUpdatePermission": "مالكش صلاحية تعدّل عضو. اطلب من مدير النظام."
     },
-    "newMember": "عضو جديد"
+    "newMember": "عضو جديد",
+    "tabs": {
+      "label": "أقسام الأعضاء",
+      "list": "الأعضاء",
+      "new": "عضو جديد",
+      "import": "استيراد",
+      "appointments": "التعيينات",
+      "activation": "أكواد التفعيل"
+    }
   },
   "applications": {
     "title": "طلبات الانضمام",
@@ -2011,5 +2019,165 @@
       "kit": "شنطة"
     },
     "unknownActor": "مستخدم غير معروف"
+  },
+  "memberPortal": {
+    "states": {
+      "loading": "بنجهّز صفحتك…",
+      "not_configured": "الصفحة مش متوصّلة بقاعدة البيانات في النسخة دي.",
+      "no_session": "محتاج تسجّل الدخول الأول.",
+      "forbidden": "الحساب ده مش مربوط بعضو، فمفيش صفحة شخصية يعرضها.",
+      "error": "حصلت مشكلة وأنا بقرأ بياناتك.",
+      "explain": "الصفحة دي بتعرض بياناتك انت بس — مفيش أي عضو تاني بيظهر فيها.",
+      "retry": "جرّب تاني"
+    },
+    "home": {
+      "eyebrow": "صفحتي",
+      "openFile": "ملفي",
+      "stats": {
+        "attendance": "نسبة الحضور",
+        "attendanceHint": "حضرت {{present}} من {{count}} اجتماع",
+        "noMeetings": "مفيش اجتماعات مسجّلة لسه",
+        "hours": "ساعات التطوع المعتمدة",
+        "hoursHint": "الساعات المعتمدة هي اللي اعتمدها القائد",
+        "hoursPending": "{{count}} ساعة مستنية الاعتماد",
+        "badges": "الشارات",
+        "nextBadge": "اللي بعدها: {{name}}",
+        "allBadges": "كسبت كل الشارات",
+        "attendanceHint_zero": "لسه محضرتش ولا اجتماع",
+        "attendanceHint_one": "حضرت {{present}} من اجتماع واحد",
+        "attendanceHint_two": "حضرت {{present}} من اجتماعين",
+        "attendanceHint_few": "حضرت {{present}} من {{count}} اجتماعات",
+        "attendanceHint_many": "حضرت {{present}} من {{count}} اجتماع",
+        "attendanceHint_other": "حضرت {{present}} من {{count}} اجتماع",
+        "hoursPending_zero": "مفيش ساعات مستنية الاعتماد",
+        "hoursPending_one": "ساعة واحدة مستنية الاعتماد",
+        "hoursPending_two": "ساعتان مستنيتان الاعتماد",
+        "hoursPending_few": "{{count}} ساعات مستنية الاعتماد",
+        "hoursPending_many": "{{count}} ساعة مستنية الاعتماد",
+        "hoursPending_other": "{{count}} ساعة مستنية الاعتماد"
+      }
+    },
+    "badges": {
+      "title": "شاراتي",
+      "subtitle": "الشارات بتتحسب من حضورك وساعاتك وأنشطتك — مش حد بيمنحها لك.",
+      "earned": "كسبتها",
+      "remaining": "لسه",
+      "measure": "{{unit}}: {{have}} من {{need}}",
+      "percentMeasure": "النسبة: {{have}}٪ من {{need}}٪",
+      "unit": {
+        "meetings": "الاجتماعات",
+        "hours": "الساعات",
+        "percent": "الحضور",
+        "activities": "الأنشطة"
+      },
+      "items": {
+        "regular_attendance": {
+          "name": "حضور منتظم",
+          "rule": "90٪ حضور على 5 اجتماعات على الأقل"
+        },
+        "hours_100": {
+          "name": "مئة ساعة",
+          "rule": "100 ساعة تطوع معتمدة"
+        },
+        "hours_50": {
+          "name": "خمسين ساعة",
+          "rule": "50 ساعة تطوع معتمدة"
+        },
+        "active_member": {
+          "name": "عضو نشط",
+          "rule": "3 أنشطة مسجّل فيها وبدأت"
+        }
+      }
+    },
+    "sections": {
+      "attendance": "حضوري",
+      "attendanceSub": "اجتماعات فرقتي من يوم ما انضميت",
+      "attendanceEmpty": "مفيش اجتماعات مسجّلة لفرقتك لسه.",
+      "hours": "ساعات التطوع",
+      "hoursSub": "آخر ما اتسجّل لك",
+      "hoursEmpty": "مفيش ساعات مسجّلة لسه.",
+      "announcements": "إعلانات",
+      "announcementsSub": "اللي نازل لدلوقتي وموجّه لك",
+      "announcementsEmpty": "مفيش إعلانات نازلة دلوقتي.",
+      "activities": "أنشطة فرقتي",
+      "activitiesSub": "الجاي واللي فات",
+      "activitiesEmpty": "مفيش أنشطة نازلة لفرقتك دلوقتي.",
+      "all": "الكل",
+      "hoursEntry": "{{count}} ساعة",
+      "hoursEntry_zero": "{{count}} ساعة",
+      "hoursEntry_one": "ساعة واحدة",
+      "hoursEntry_two": "ساعتان",
+      "hoursEntry_few": "{{count}} ساعات",
+      "hoursEntry_many": "{{count}} ساعة",
+      "hoursEntry_other": "{{count}} ساعة"
+    },
+    "attendance": {
+      "present": "حاضر",
+      "late": "متأخر",
+      "absent": "غايب",
+      "excused": "بعذر",
+      "unrecorded": "مش مسجّل"
+    },
+    "service": {
+      "recorded": "مستنية الاعتماد",
+      "approved": "معتمدة",
+      "rejected": "مرفوضة"
+    },
+    "registration": {
+      "registered": "مسجّل",
+      "attended": "حضر",
+      "waitlisted": "قائمة انتظار",
+      "cancelled": "ملغي",
+      "no_show": "ماحضرش",
+      "none": "مش مسجّل"
+    },
+    "status": {
+      "active": "نشط",
+      "applicant": "طالب انضمام",
+      "suspended": "موقوف",
+      "alumni": "خريج",
+      "withdrawn": "منسحب"
+    },
+    "profile": {
+      "eyebrow": "ملفي",
+      "title": "ملف العضو",
+      "subtitle": "بياناتك زي ما هي مسجّلة عند القيادة. لو فيها حاجة غلط، كلّم قائد فرقتك.",
+      "back": "رجوع لصفحتي",
+      "code": "رقم العضوية",
+      "nameAr": "الاسم بالعربي",
+      "nameEn": "الاسم بالإنجليزي",
+      "stage": "المرحلة",
+      "unit": "الفرقة",
+      "section": "القطاع",
+      "status": "الحالة",
+      "birthDate": "تاريخ الميلاد",
+      "joinedOn": "تاريخ الانضمام",
+      "school": "المدرسة",
+      "guardians": "ولي الأمر",
+      "guardiansSub": "المسجّل على ملفك",
+      "guardiansEmpty": "مفيش ولي أمر مسجّل على ملفك.",
+      "primary": "أساسي",
+      "relation": {
+        "father": "الأب",
+        "mother": "الأم",
+        "guardian": "ولي أمر",
+        "brother": "الأخ",
+        "sister": "الأخت",
+        "uncle": "العم/الخال",
+        "other": "قريب"
+      }
+    },
+    "activities": {
+      "eyebrow": "أنشطتي",
+      "title": "الأنشطة",
+      "subtitle": "أنشطة فرقتك والأنشطة العامة، وحالتك في كل واحدة.",
+      "back": "رجوع لصفحتي",
+      "upcoming": "الجاي",
+      "upcomingSub": "الأنشطة اللي لسه جاية",
+      "upcomingEmpty": "مفيش أنشطة جاية دلوقتي.",
+      "past": "اللي فات",
+      "pastSub": "الأنشطة اللي بدأت",
+      "pastEmpty": "مفيش أنشطة فاتت."
+    }
   }
 }

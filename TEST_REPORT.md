@@ -1318,6 +1318,18 @@ administrator (`inventory.manage` is in the catalogue but granted to no role —
 | A role without `inventory.view` is refused the store (42501) | PASS |
 | The three screens render at 1440 and 390 over the shared fixture | PASS (screenshots) |
 
-Totals: **677 DB checks passed, 0 failed**; Vitest 266/266, 35 files; tsc 0 errors (application and functions); build
-clean; bundle guard clean; seed checks pass; whitespace clean (312 files); `npx playwright test` 32 passed, 0 failed;
+| The five members screens answer on their old paths, and one tab bar moves between them | PASS (`tests/unit/app.test.tsx`) |
+| The active tab carries `aria-current="page"`; the tab bar has an accessible name | PASS |
+
+| A scout's page returns only the caller's row; member A, B and C never see each other | PASS (0065 harness) |
+| No portal function takes a member id, so it cannot be asked about someone else | PASS (no `uuid` argument) |
+| The badges are derived: one corrected attendance row removes the badge, 45 approved hours earn the hundred | PASS |
+| Pending service hours are counted apart from approved ones | PASS |
+| A draft activity and another unit's activity never reach the member's list | PASS |
+| A permission held for the whole organisation, a section or one unit expands to those units (0066) | PASS (5 checks) |
+| A role-held `members.view` opens the registry for its scope; a **delegated** one does not | PASS |
+| The member portal's three screens and their empty, refused and unknown-rate states | PASS (10 unit tests) |
+
+Totals: **718 DB checks passed, 0 failed**; Vitest 277/277, 36 files; tsc 0 errors (application and functions); build
+clean; bundle guard clean; seed checks pass; whitespace clean (331 files); `npx playwright test` 32 passed, 0 failed;
 `check-docs` 68/68.

@@ -1,4 +1,4 @@
-import { createHashRouter, Navigate, Outlet, useLocation } from 'react-router-dom';
+import { createHashRouter, Navigate, useLocation } from 'react-router-dom';
 import { Layout } from './Layout';
 import { PortalHome } from './pages/PortalHome';
 import { NotFound } from './pages/NotFound';
@@ -6,6 +6,8 @@ import { lazy, Suspense } from 'react';
 import { AuthReturn } from './AuthReturn';
 import { isProviderReturn } from '../core/auth/urls';
 import { RequireSession } from './RequireSession';
+import { MembersArea } from './pages/MembersArea';
+import { PortalGuard } from './PortalGuard';
 
 /**
  * Hash routing keeps the static build deployable on any host without rewrite
@@ -60,14 +62,21 @@ export const router = createHashRouter([
       {
         element: (
           <RequireSession>
-            <Outlet />
+            <PortalGuard />
           </RequireSession>
         ),
         children: [
       { path: 'admin', lazy: async () => ({ Component: (await import('./pages/Dashboard')).Dashboard }) },
       { path: 'admin/organization', lazy: async () => ({ Component: (await import('./pages/Organization')).Organization }) },
-      { path: 'admin/members', lazy: async () => ({ Component: (await import('./pages/Members')).Members }) },
-      { path: 'admin/members/import', lazy: async () => ({ Component: (await import('./pages/MemberImport')).MemberImport }) },
+      {
+        // One menu entry, five screens: the tab bar is a layout route, so the paths below are untouched and every old
+        // link still lands on the screen it named.
+        element: <MembersArea />,
+        children: [
+          { path: 'admin/members', lazy: async () => ({ Component: (await import('./pages/Members')).Members }) },
+          { path: 'admin/members/import', lazy: async () => ({ Component: (await import('./pages/MemberImport')).MemberImport }) },
+                        ],
+      },
       { path: 'admin/announcements', lazy: async () => ({ Component: (await import('./pages/Announcements')).Announcements }) },
       { path: 'leader/announcements', lazy: async () => ({ Component: (await import('./pages/AnnouncementFeed')).AnnouncementFeed }) },
       { path: 'member/announcements', lazy: async () => ({ Component: (await import('./pages/AnnouncementFeed')).AnnouncementFeed }) },
@@ -96,9 +105,11 @@ export const router = createHashRouter([
       { path: 'leader/attendance', lazy: async () => ({ Component: (await import('./pages/MeetingRegister')).MeetingRegister }) },
       { path: 'leader/members', element: <PortalHome portal="leader" /> },
       { path: 'leader/awards', element: <PortalHome portal="leader" /> },
-      { path: 'member', element: <PortalHome portal="member" /> },
-      { path: 'member/activities', element: <PortalHome portal="member" /> },
-      { path: 'member/profile', element: <PortalHome portal="member" /> },
+      // The scout's own portal: three screens over one server read (0065). There is no member id in the path or in
+      // the call, so these screens cannot be pointed at somebody else.
+      { path: 'member', lazy: async () => ({ Component: (await import('./pages/MemberHome')).MemberHome }) },
+      { path: 'member/activities', lazy: async () => ({ Component: (await import('./pages/MemberActivities')).MemberActivities }) },
+      { path: 'member/profile', lazy: async () => ({ Component: (await import('./pages/MemberProfile')).MemberProfile }) },
       { path: 'parent', element: <PortalHome portal="parent" /> },
       { path: 'parent/consents', element: <PortalHome portal="parent" /> },
       { path: 'parent/fees', element: <PortalHome portal="parent" /> },

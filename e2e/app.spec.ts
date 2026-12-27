@@ -42,6 +42,13 @@ test('an empty sign-in attempt is refused by validation, not by the network', as
  */
 const REAL_PORTALS = [
   {
+    // The scout's own portal is a real screen now (0065): in a build with no backend it reports that, which is a
+    // state of the screen rather than a landing page standing in for one.
+    route: '/#/member',
+    heading: 'الصفحة مش متوصّلة بقاعدة البيانات في النسخة دي.',
+    state: 'الصفحة دي بتعرض بياناتك انت بس — مفيش أي عضو تاني بيظهر فيها.',
+  },
+  {
     route: '/#/leader',
     heading: 'مركز القائد',
     // This suite runs on a build with no backend, so the centre reports exactly that. A configured build shows the
@@ -58,7 +65,6 @@ const REAL_PORTALS = [
  * is what the loop below follows each one to check.
  */
 const STUB_PORTALS = [
-  ['/#/member', 'بوابة العضو'],
   ['/#/parent', 'بوابة الوالدين'],
 ] as const;
 
