@@ -782,7 +782,7 @@ rejection triggers it, so an ordinary runtime error in the application never cau
 
 ## CI run 52008240702 — 2026-12-26
 
-Commit `0431c34daf2ca2a1ddd9d8fd41f47ab05967acb1`. [Actions evidence](https://github.com/mostafaatteef-eng/alpha-scouts-os/actions/runs/52008240702): Verify passed; 16 Vitest files passed; schema verification 417/417; seed checks passed; isolated Playwright 32/32 in 12.0 seconds; Pages build and deployment succeeded. These are actual CI results for that commit, not tests run on the strategy documentation. Live authentication, production role isolation, backup restoration, performance measurements and full BUG-001–074 verification are not established by this run.
+Commit `0431c34daf2ca2a1ddd9d8fd41f47ab05967acb1`. Actions evidence for that run: Verify passed; 16 Vitest files passed; schema verification 417/417; seed checks passed; isolated Playwright 32/32 in 12.0 seconds; Pages build and deployment succeeded. These are actual CI results for that commit, not tests run on the strategy documentation. Live authentication, production role isolation, backup restoration, performance measurements and full BUG-001–074 verification are not established by this run.
 
 ---
 
@@ -1163,3 +1163,38 @@ CSV import never loads; whitespace check clean (268 files); `npx playwright test
 
 **Not done in this slice:** no "who corrected a row" (needs a migration number, B-31), the `activities.update` Arabic
 tooltip, and editing one member from the screen (the next module). The import creates no structure by design.
+
+---
+
+## 47. A refusal is a code, not a sentence — 2026-12-27
+
+| Check | Result |
+|---|---|
+| A refused row answers `{code, params}` and nothing else | PASS (`unit_not_in_section`, `{unit: NOPE-9, section: s1}`) |
+| Every code the validator returns is ASCII snake_case (11 codes collected from one wrong file) | PASS |
+| Nothing but the person's own values is written in Arabic by the server | PASS |
+| A sentence exists for every code in `PROBLEM_CODES`, in both locales | PASS (unit) |
+| No Arabic sentence carries a Latin letter of ours | PASS (unit) |
+| The screen writes the sentence from the code: «كود الفرقة «B-9» مش موجود في القسم «north-1»» | PASS (unit) |
+| A permission code shows its Arabic sentence: `activities.update` → «تعديل الأنشطة» | PASS (unit) |
+| A code the catalogue does not hold says so rather than guessing | PASS (unit) |
+| `check-docs` | PASS, 68 of 68 |
+
+Totals: **544 DB checks passed, 0 failed**; Vitest 222/222, 28 files; tsc 0 errors; build clean; seed checks pass;
+bundle guard clean (spreadsheet parser still 53,894 bytes in its own chunk); whitespace clean (268 files);
+`npx playwright test` 32 passed, 0 failed.
+
+---
+
+## 48. The applied migration, and the split (0058) — 2026-12-27
+
+| Check | Result |
+|---|---|
+| `0055_member_import.sql` is byte-identical to the applied file | PASS — sha256 `bddcfa85…a500ff95` |
+| `0058` re-creates the validator and the three functions that call it | PASS |
+| The database (built from the tree) ends with the code-shaped refusals | PASS |
+| Every import check still passes against the split | PASS (11 of 11) |
+| Full schema harness after the split | PASS, **547 checks, 0 failed** |
+
+Vitest 222/222 (28 files); tsc 0 errors; build clean; seed checks pass; bundle guard clean; whitespace clean;
+`npx playwright test` 32 passed, 0 failed.

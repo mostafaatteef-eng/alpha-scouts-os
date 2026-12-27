@@ -193,10 +193,42 @@ export async function readFile(file: File): Promise<FileRead> {
 
 export type ImportMode = 'active' | 'applicant';
 
+/** A refusal is a code and its parameters. The sentence is written by the interface, never by the database. */
+export interface ImportProblem {
+  code: string;
+  params?: Record<string, string | null>;
+}
+
 export interface RowProblem {
   row: number;
-  problems: string[];
+  problems: ImportProblem[];
 }
+
+/** Every code `app.members_import_validate` can return. A code with no sentence in the locales is a screen defect. */
+export const PROBLEM_CODES = [
+  'first_name_required',
+  'last_name_required',
+  'gender_invalid',
+  'birth_date_required',
+  'birth_date_format',
+  'birth_date_invalid',
+  'joined_on_format',
+  'status_unknown',
+  'stage_not_found',
+  'section_not_found',
+  'unit_not_in_section',
+  'stage_not_unit_stage',
+  'gender_not_stage',
+  'gender_not_unit',
+  'scout_code_format',
+  'scout_code_taken',
+  'guardian_name_required',
+  'guardian_phone_required',
+  'guardian_relation_required',
+  'guardian_phone_invalid',
+  'duplicate_in_file',
+  'member_exists',
+] as const;
 
 export interface ImportPreview {
   rows: number;

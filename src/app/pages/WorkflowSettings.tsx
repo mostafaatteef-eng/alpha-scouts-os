@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { permissionLabelAr } from '../../core/permissions/labels';
 import { AlertTriangle, Check, Plus, Send, Trash2 } from 'lucide-react';
 import {
   STATUSES,
@@ -167,7 +168,7 @@ export function WorkflowSettings() {
         <div className="wf-card__head">
           <h2 className="wf-card__title">{t('workflow.edgesLabel')}</h2>
           <span className="wf-card__meta" dir="auto">
-            {live ? t('versions.revision', { revision: formatNumber(live.revision) }) : t('workflow.noPublished')}
+            {live ? t('workflow.edgesVersion', { revision: formatNumber(live.revision) }) : t('workflow.noPublished')}
           </span>
           <button type="button" className="as-btn as-btn--sm" onClick={addEdge}>
             <Plus size={14} /> {t('workflow.addEdge')}
@@ -208,7 +209,16 @@ export function WorkflowSettings() {
                 </label>
                 <label className="wf-input">
                   <span>{t('workflow.columns.permission')}</span>
-                  <input dir="ltr" value={edge.permission} placeholder="activities.create" onChange={(e) => setEdge(index, { permission: e.target.value })} />
+                  <input
+                    dir="ltr"
+                    value={edge.permission}
+                    placeholder="activities.create"
+                    title={permissionLabelAr(edge.permission) ?? t('workflow.permissionUnknown')}
+                    onChange={(e) => setEdge(index, { permission: e.target.value })}
+                  />
+                  <span className={`wf-perm${permissionLabelAr(edge.permission) ? '' : ' wf-perm--unknown'}`}>
+                    {permissionLabelAr(edge.permission) ?? t('workflow.permissionUnknown')}
+                  </span>
                 </label>
                 <label className="wf-input">
                   <span>{t('workflow.columns.label')}</span>
@@ -262,8 +272,12 @@ export function WorkflowSettings() {
                       dir="ltr"
                       value={edge.permission}
                       placeholder="activities.create"
+                      title={permissionLabelAr(edge.permission) ?? t('workflow.permissionUnknown')}
                       onChange={(e) => setEdge(index, { permission: e.target.value })}
                     />
+                    <span className={`wf-perm${permissionLabelAr(edge.permission) ? '' : ' wf-perm--unknown'}`}>
+                      {permissionLabelAr(edge.permission) ?? t('workflow.permissionUnknown')}
+                    </span>
                   </td>
                   <td>
                     <input value={edge.labelAr ?? ''} onChange={(e) => setEdge(index, { labelAr: e.target.value || null })} />

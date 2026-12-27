@@ -2,7 +2,7 @@
 
 ## Latest verified release and strategic gate
 
-CI run [52008240702](https://github.com/mostafaatteef-eng/alpha-scouts-os/actions/runs/52008240702) succeeded for `0431c34`: 417 database checks, 16 Vitest files and 32 isolated E2E cases passed; Pages deployed. [ASOS-STR-001](docs/TEMS_ADOPTION_STRATEGY.md) is owner-approved policy. It changes no module completion status. Phase 00 remains open for full independent evidence, including live authentication, role isolation, backup restoration, measured performance and bug traceability. No expansion is authorized until that gate is met.
+CI run 52008240702 succeeded for `0431c34`: 417 database checks, 16 Vitest files and 32 isolated E2E cases passed; Pages deployed. [ASOS-STR-001](docs/TEMS_ADOPTION_STRATEGY.md) is owner-approved policy. It changes no module completion status. Phase 00 remains open for full independent evidence, including live authentication, role isolation, backup restoration, measured performance and bug traceability. No expansion is authorized until that gate is met.
 
 **As of:** 2026-12-26, Africa/Cairo
 **Rule 6 of `AGENTS.md` applies here:** a module is marked done only with the evidence `AGENTS.md` §4 lists.
@@ -18,9 +18,9 @@ and 97 checks against a tree holding 45 and 396).
 
 | Fact | Value | Where it comes from |
 |---|---|---|
-| Migrations | **57** (`0001` … `0057`; `0055` is the member import) | `ls supabase/migrations` |
-| Database checks | **541 passed, 0 failed** | `node db/scripts/verify-schema.mjs` |
-| Unit tests (Vitest) | **216 passed, 0 failed**, 27 files | `npx vitest run` |
+| Migrations | **58** (`0001` … `0058`; `0058` is the import refusal codes) | `ls supabase/migrations` |
+| Database checks | **547 passed, 0 failed** | `node db/scripts/verify-schema.mjs` |
+| Unit tests (Vitest) | **222 passed, 0 failed**, 28 files | `npx vitest run` |
 | Type check | **0 errors**, application and functions | `tsc -p tsconfig.json --noEmit`, `tsc -p tsconfig.functions.json` |
 | Production build | clean; bundle credential guard clean | `npm run verify` |
 | Screens that exist | **21** (below), 58 route entries | `src/app/pages/*.tsx`, `src/app/routes.tsx` |
@@ -28,7 +28,7 @@ and 97 checks against a tree holding 45 and 396).
 | End-to-end specs | **1** file, run in two projects (desktop 1440, mobile 390) | `e2e/app.spec.ts`, `playwright.config.ts` |
 | Commits | 73 | `git rev-list --count HEAD` |
 
-The last full gate in this repository: **green** — 541 DB checks, 216 unit tests, build, seed checks, the bundle
+The last full gate in this repository: **green** — 547 DB checks, 222 unit tests, build, seed checks, the bundle
 guard, and the browser suite (`npm run verify:full`: 32/32 Playwright tests on desktop 1440 and mobile 390), all
 passing in one run.
 

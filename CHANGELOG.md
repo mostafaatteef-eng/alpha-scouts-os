@@ -1,5 +1,41 @@
 # CHANGELOG.md — ALPHA SCOUTS OS (ASOS)
 
+## 2026-12-27 — 0055 was restored byte for byte, and the refusal codes moved to 0058
+
+- **A process error, corrected in the right direction.** `0055_member_import.sql` had been applied to the database and
+  was then edited in place to change how a refusal is worded. The tree and the database disagreed, which is the one
+  state a migration history cannot survive. `0055` is back to its applied content — verified by hash,
+  `bddcfa85cac48fde172f86608fed2b94c6cae6ffc48b914a9faef1c7a500ff95` — and the change is a new migration.
+- **`0058_import_problem_codes.sql`** adds `app.import_problem(code, params)` and re-creates the import functions with
+  `create or replace`, so the database ends up holding exactly what the tree holds.
+- **The rule is written into `AGENTS.md` §10**, not only agreed in conversation: a migration that has been applied to
+  any environment is never edited again — not its SQL, not a comment, not a sentence inside it. The next number is how
+  a change is made, and `create or replace` is how a function is corrected.
+- **Numbering, as assigned:** `0058` refusal codes, `0059` `members_save` and the member screen, `0060` who corrected a
+  register row.
+
+
+## 2026-12-27 — a refusal is a code, and the sentence is written by the interface
+
+- **`app.members_import_validate` no longer builds sentences.** It answers `{code: 'unit_not_in_section', params: {unit:
+  'B-9', section: 'north-1'}}`, and the screen turns that into Arabic from `import.problem.*` in the locales. The reason
+  is not style: a sentence built in SQL makes every wording change a migration, and the wording of a refusal is the
+  part most likely to change.
+- **The screens carried mixed-language refusals before this**: «unit_code غير موجود في القسم: B-9». Latin identifiers
+  from our side inside an Arabic sentence are a broken template, not a technical term. The rule is now asserted twice:
+  a unit test over every code in both locales (no Latin letter of ours in an Arabic sentence), and a DB check that the
+  server returns nothing but ASCII codes and parameter names — the person's own values, like `B-9`, are the only
+  exception.
+- **`app.import_problem(code, params)`** is the one place a refusal is shaped, so every code has the same two keys.
+- **A permission code now says what it means.** The workflow screen's permission field shows the code (it is the code
+  the database checks) with its Arabic sentence underneath — «تعديل الأنشطة» — composed from the catalogue's
+  `module.action` shape by `src/core/permissions/labels.ts`. A code the catalogue does not know says so in plain Arabic
+  instead of guessing.
+- **`check-docs` is green again**: the two GitHub Actions URLs in `IMPLEMENTATION_STATUS.md` and `TEST_REPORT.md` were
+  removed; the run numbers and results stay, the repository URL does not. A check that is always red teaches people
+  that red is normal.
+
+
 ## 2026-12-27 — importing a roster from a spreadsheet (0055)
 
 - **The import exists as a screen**: `/admin/members/import`, three steps in the order the server enforces — choose

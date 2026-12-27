@@ -9,6 +9,7 @@ import {
   type ImportBatch,
   type ImportMode,
   type ImportPreview,
+  type ImportProblem,
   type ImportResult,
   type ImportRow,
   type ParsedFile,
@@ -54,6 +55,15 @@ export function MemberImport() {
   useEffect(() => {
     void readBatches();
   }, [readBatches]);
+
+  /** The database answers with a code and its parameters; the Arabic sentence is written here. */
+  const problemText = (problem: ImportProblem) => {
+    const params: Record<string, string> = {};
+    for (const [key, value] of Object.entries(problem.params ?? {})) {
+      params[key] = value ?? t('import.emptyCode');
+    }
+    return t(`import.problem.${problem.code}`, params);
+  };
 
   const choose = async (chosen: File | null) => {
     setFileName(chosen?.name ?? null);
@@ -201,7 +211,7 @@ export function MemberImport() {
               {preview.errors.slice(0, 50).map((row) => (
                 <li key={row.row}>
                   <span className="mi-problems__row">{t('import.rowNumber', { row: formatNumber(row.row) })}</span>
-                  <span>{row.problems.join(' · ')}</span>
+                  <span>{row.problems.map(problemText).join(' · ')}</span>
                 </li>
               ))}
             </ul>

@@ -70,3 +70,8 @@
   .wf-table-wrap { display: none; }
   .wf-cards { display: flex; }
 }
+
+/* The permission code is a code; the line under it says what it means in Arabic, and says so plainly when the
+   catalogue does not know it — a code nobody can read is a code nobody should save by accident. */
+.wf-perm { display: block; margin-top: 2px; font-size: 11px; color: var(--as-ink-3); }
+.wf-perm--unknown { color: var(--as-warn-ink, #8a5a00); font-weight: 600; }

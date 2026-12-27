@@ -1838,6 +1838,21 @@ check('configuration: a rollback stores the reason exactly as typed, with no gen
 check('configuration: a rollback records the version it was restored from',
   rollbackRow.restored_from_version_id === draft, `${rollbackRow.restored_from_version_id} vs ${draft}`);
 
+// One number, one source. A list of versions that shows the same revision twice is a list nobody can trust, and the
+// place to stop it is the database: the constraint, and the read that fills the list.
+const cfgRevDuplicates = (await q(
+  `select definition_id, revision, count(*)::int n from configuration_versions
+    group by definition_id, revision having count(*) > 1`)).length;
+check('configuration: no two versions of one definition share a revision number', cfgRevDuplicates === 0,
+  `${cfgRevDuplicates} duplicated revisions`);
+let cfgRevRefused = null;
+try {
+  await q(`insert into configuration_versions (definition_id, revision, payload, change_reason)
+    select definition_id, revision, payload, 'نسخة مكررة' from configuration_versions where id = $1`, [draft]);
+} catch (e) { cfgRevRefused = e.code; }
+check('configuration: the database refuses a second version with the same number (23505)', cfgRevRefused === '23505',
+  String(cfgRevRefused));
+
 // Rows written before 0045 still carry the old prefix. The backfill reads the origin out of that text once, and
 // it is idempotent: a second run changes nothing.
 const legacyRevision = (await q(
@@ -2612,6 +2627,37 @@ const impBad = await asUser(admin, async () => (await q(
   `select public.members_import_preview($1::uuid, $2::jsonb) as body`, [impOrg, JSON.stringify([impRow({ unit_code: 'NOPE-9' })])]))[0].body);
 check('import: a unit code that does not exist is refused with the code named',
   impBad.invalid === 1 && JSON.stringify(impBad.errors).includes('NOPE-9'), JSON.stringify(impBad.errors));
+
+// A refusal is a code and its parameters. The sentence belongs to the interface, so that changing the wording is a
+// front-end change and never a migration. Two checks: the shape, and that no Arabic sentence came back from the server.
+const impBadProblem = impBad.errors[0]?.problems?.[0] ?? {};
+check('import: a refusal is a code and its parameters, not a sentence',
+  impBadProblem.code === 'unit_not_in_section' && impBadProblem.params?.unit === 'NOPE-9'
+    && Object.keys(impBadProblem).sort().join(',') === 'code,params',
+  JSON.stringify(impBadProblem));
+
+// Every code the validator can return, collected from one file that is wrong in every way. The codes are ASCII and
+// the parameters carry the person's own values; no Arabic sentence is built in the database.
+const impCodesBody = await asUser(admin, async () => (await q(
+  `select public.members_import_preview($1::uuid, $2::jsonb) as body`, [impOrg, JSON.stringify([
+    impRow({ first_name_ar: '', last_name_ar: '', gender: 'x', birth_date: '2015/04/01' }),
+    impRow({ stage_code: 'nope', section_code: 'nope', unit_code: 'nope' }),
+    impRow({ scout_code: '!!', guardian_name: '', guardian_phone: '01001234567' }),
+    impRow({ first_name_ar: 'مكرر' }), impRow({ first_name_ar: 'مكرر' }),
+  ])]))[0].body);
+const impProblems = (impCodesBody.errors ?? []).flatMap((row) => row.problems ?? []);
+const impProblemCodes = impProblems.map((problem) => problem.code);
+check('import: every refusal code is ASCII snake_case',
+  impProblemCodes.length >= 8 && impProblemCodes.every((code) => /^[a-z][a-z0-9_]*$/.test(code)),
+  impProblemCodes.join(','));
+// The Arabic that may come back is the person's own values inside `params` (a name, a code they typed). Everything
+// else — the codes, the parameter names — is ours, and ours is ASCII: a sentence in the database is what makes a
+// wording change a migration.
+check('import: nothing but the person\'s own values is written in Arabic by the server',
+  impProblems.every((problem) => Object.keys(problem).sort().join(',') === 'code,params'
+    && /^[a-z][a-z0-9_]*$/.test(problem.code)
+    && Object.keys(problem.params ?? {}).every((key) => /^[a-z][a-z0-9_]*$/.test(key))),
+  JSON.stringify(impProblems).slice(0, 200));
 
 const impNoPhone = await asUser(admin, async () => (await q(
   `select public.members_import_preview($1::uuid, $2::jsonb) as body`,

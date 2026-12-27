@@ -150,6 +150,16 @@ The application contains no model calls, no generated text, no recommendations, 
 ## 10. Change discipline
 
 - Small, reviewable commits with a message that names the module and the intent.
+- **A migration that has been applied to any environment is never edited again.** Not its SQL, not a comment, not a
+  sentence inside it. The tree must match the database character for character, or `db push` and the migration history
+  are a lie: the database holds one file, the repository holds another, and every later reader trusts the wrong one.
+  Every change — including a change to a message — is a new migration with the next number, and `create or replace` is
+  how a function is corrected. (Written after 0055 was edited in place to change a refusal message; the applied file
+  had to be restored byte for byte and the change moved into 0058. The hash of an applied migration is its identity.)
+- **One source per number and per sentence.** A number computed in two places will disagree, and a sentence written in
+  two places will contradict itself: the same version printed twice in one list, a count where a version number was
+  meant, a refusal built in SQL and again in the screen. The database stores facts and codes; the interface writes
+  words. Where a value is shown in two places, both read the one source.
 - Every migration is additive-first; destructive changes require a backup and an explicit note in `CHANGELOG.md`.
 - Nothing is pushed to a remote until the owner authorizes the repository and the access route (`BLOCKERS.md` B-01).
 - No dependency is added without a reason recorded in `DECISIONS.md` when it is not obvious.

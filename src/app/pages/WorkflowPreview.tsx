@@ -13,10 +13,12 @@ const workflow: Workflow = {
   autoClose: { enabled: true, daysAfterEnd: 2 },
 };
 
+// One revision, one version: the database holds `unique (definition_id, revision)`, so a fixture that showed the same
+// number twice would be showing a state the product cannot reach.
 const versions: WorkflowVersion[] = [
-  { id: 'w-2', revision: 2, status: 'published', changeReason: 'منع الاعتماد الذاتي', createdAt: '2026-12-27T00:10:00Z', isActive: true, workflow },
-  { id: 'w-2b', revision: 2, status: 'superseded', changeReason: 'قبل منع الاعتماد الذاتي', createdAt: '2026-12-26T21:00:00Z', isActive: false, workflow },
-  { id: 'w-1', revision: 1, status: 'published', changeReason: 'أول وركفلو', createdAt: '2026-12-26T20:00:00Z', isActive: false, workflow },
+  { id: 'w-3', revision: 3, status: 'published', changeReason: 'منع الاعتماد الذاتي', createdAt: '2026-12-27T00:10:00Z', isActive: true, workflow },
+  { id: 'w-2', revision: 2, status: 'superseded', changeReason: 'قبل منع الاعتماد الذاتي', createdAt: '2026-12-26T21:00:00Z', isActive: false, workflow },
+  { id: 'w-1', revision: 1, status: 'superseded', changeReason: 'أول وركفلو', createdAt: '2026-12-26T20:00:00Z', isActive: false, workflow },
 ];
 
 const fixture: WorkflowRepository = {

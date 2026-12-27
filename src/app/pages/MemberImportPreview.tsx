@@ -12,8 +12,14 @@ const fixture: ImportRepository = {
         valid: rows.length - 2,
         invalid: 2,
         errors: [
-          { row: 4, problems: ['unit_code غير موجود في القسم: B-9'] },
-          { row: 7, problems: ['stage_code غير موجود: ashbal2', 'جنس العضو مش جنس المرحلة'] },
+          { row: 4, problems: [{ code: 'unit_not_in_section', params: { unit: 'B-9', section: 'north-1' } }] },
+          {
+            row: 7,
+            problems: [
+              { code: 'stage_not_found', params: { stage: 'ashbal2' } },
+              { code: 'gender_not_stage', params: { stage: 'ashbal' } },
+            ],
+          },
         ],
         clean: [],
         statusCounts: { active: rows.length - 2, applicant: 0, suspended: 0, alumni: 0, withdrawn: 0 },

@@ -4,7 +4,16 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { initI18n } from '../../src/app/i18n';
 import { MemberImport } from '../../src/app/pages/MemberImport';
-import { applyMode, parseCsv, setImportRepository, toRows, type ImportRepository } from '../../src/core/import';
+import {
+  PROBLEM_CODES,
+  applyMode,
+  parseCsv,
+  setImportRepository,
+  toRows,
+  type ImportRepository,
+} from '../../src/core/import';
+import ar from '../../src/app/locales/ar.json';
+import en from '../../src/app/locales/en.json';
 
 /**
  * Reading the sheet, and the order the screen enforces: read, look, then write.
@@ -60,8 +69,8 @@ const preview = {
   valid: 22,
   invalid: 2,
   errors: [
-    { row: 4, problems: ['unit_code غير موجود في القسم: B-9'] },
-    { row: 7, problems: ['stage_code غير موجود: ashbal2'] },
+    { row: 4, problems: [{ code: 'unit_not_in_section', params: { unit: 'B-9', section: 'north-1' } }] },
+    { row: 7, problems: [{ code: 'stage_not_found', params: { stage: 'ashbal2' } }] },
   ],
   clean: [],
   statusCounts: { active: 22, applicant: 0, suspended: 0, alumni: 0, withdrawn: 0 },
@@ -114,6 +123,8 @@ describe('the import screen', () => {
     await chooseFile();
     expect(await screen.findByText('صفين هيترفضوا')).toBeInTheDocument();
     expect(screen.getByText('صف 4')).toBeInTheDocument();
+    // the refusal is written by the interface: a sentence with the code the database returned inside it
+    expect(screen.getByText(/كود الفرقة «B-9» مش موجود في القسم «north-1»/)).toBeInTheDocument();
     const save = screen.getByRole('button', { name: 'استورد' });
     expect(save).toBeDisabled();
     expect(commit).not.toHaveBeenCalled();
@@ -164,5 +175,34 @@ describe('the import screen', () => {
     await userEvent.upload(input, new File(['first_name_ar\nأحمد\n'], 'thin.csv', { type: 'text/csv' }));
     expect(await screen.findByText(/الملف ناقصه أعمدة إجبارية/)).toBeInTheDocument();
     expect(previewFn).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * The refusals are sentences written here, not in the database: `app.members_import_validate` answers with a code and
+ * its parameters, and the screen turns that into Arabic. The test that keeps it that way: no sentence carries a Latin
+ * letter of ours — only the values the person typed in their own sheet (`B-9`, `ashbal2`).
+ */
+describe('the refusal sentences', () => {
+  const strip = (sentence: string) => sentence.replace(/\{\{\w+\}\}/g, '');
+
+  it('has a sentence for every code the server can return', () => {
+    for (const code of PROBLEM_CODES) {
+      expect(ar.import.problem[code as keyof typeof ar.import.problem], `ar: ${code}`).toBeTruthy();
+      expect(en.import.problem[code as keyof typeof en.import.problem], `en: ${code}`).toBeTruthy();
+    }
+  });
+
+  it('writes no Latin word of ours into an Arabic sentence', () => {
+    for (const code of PROBLEM_CODES) {
+      const sentence = strip(ar.import.problem[code as keyof typeof ar.import.problem]);
+      expect(sentence, code).not.toMatch(/[A-Za-z]/);
+    }
+  });
+
+  it('names the code the person wrote, unchanged, inside the sentence', () => {
+    const sentence = ar.import.problem.unit_not_in_section;
+    expect(sentence).toContain('{{unit}}');
+    expect(sentence).toContain('{{section}}');
   });
 });
