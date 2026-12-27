@@ -5921,6 +5921,159 @@ check('health: the flag agrees with the record that exists',
   && hMembers.find((row) => row.scout_code === 'S-002')?.has_record === false,
   JSON.stringify(hMembers.map((row) => [row.scout_code, row.has_record])));
 
+// ---------------------------------------------------------------- M18: transport and trips
+// The module moves children, so the checks below are about the three facts a leader relies on: one person holds one
+// seat, capacity is the vehicle's and is "not known" when there is no vehicle, and a trip that left is not closed over
+// somebody who has no return time.
+
+const trTables = await q(`select c.relname, c.relrowsecurity from pg_class c join pg_namespace n on n.oid=c.relnamespace
+  where n.nspname='public' and c.relkind='r' and c.relname like 'transport_%' order by 1`);
+check('transport: the six tables exist', trTables.length === 6, trTables.map((r) => r.relname).join(','));
+check('transport: every one of them has row level security on', trTables.every((r) => r.relrowsecurity === true),
+  JSON.stringify(trTables.filter((r) => !r.relrowsecurity).map((r) => r.relname)));
+
+const trCapsAdmin = await asRpc(admin, `select public.transport_capabilities() as c`).then((r) => r[0].c);
+check('transport: the administrator may read and plan', trCapsAdmin.view === true && trCapsAdmin.manage === true
+  && trCapsAdmin.board === true, JSON.stringify(trCapsAdmin));
+const trCapsChild = await asRpc(childUser, `select public.transport_capabilities() as c`).then((r) => r[0].c);
+check('transport: a scout holds no area at all', trCapsChild.view === false && trCapsChild.manage === false,
+  JSON.stringify(trCapsChild));
+
+const trVehicle = await asRpc(admin, `select public.transport_vehicle_save($1, $2::jsonb) as r`,
+  [org, JSON.stringify({ code: 'BUS-1', plate: 'ABC 123', kind: 'bus', seats: 2 })]);
+const trVehicleId = trVehicle[0].r.vehicle_id;
+check('transport: a vehicle is saved with its seats', Boolean(trVehicleId) && trVehicle[0].r.created === true,
+  JSON.stringify(trVehicle[0].r));
+
+const trBadCode = await asUserExpectError(admin, 'transport: a code that is not a code is refused',
+  `select public.transport_vehicle_save($1, $2::jsonb)`, [org, JSON.stringify({ code: 'a b', plate: 'X', seats: 4 })]);
+check('transport: and the refusal names the code', /code_format/.test(trBadCode), trBadCode.slice(0, 40));
+
+const trPlateTaken = await asUserExpectError(admin, 'transport: the same plate cannot be two vehicles',
+  `select public.transport_vehicle_save($1, $2::jsonb)`, [org, JSON.stringify({ code: 'BUS-2', plate: 'abc 123', seats: 4 })]);
+check('transport: and it says which plate', /plate_taken/.test(trPlateTaken), trPlateTaken.slice(0, 40));
+
+const trSeatsZero = await asUserExpectError(admin, 'transport: a vehicle with no seat is refused',
+  `select public.transport_vehicle_save($1, $2::jsonb)`, [org, JSON.stringify({ code: 'BUS-3', plate: 'ZZ 9', seats: 0 })]);
+check('transport: and it says the range', /seats_range/.test(trSeatsZero), trSeatsZero.slice(0, 40));
+
+const trDriver = await asRpc(admin, `select public.transport_driver_save($1, $2::jsonb) as r`,
+  [org, JSON.stringify({ full_name_ar: 'سائق الاختبار', phone: '0100', licence_no: 'L-1', licence_expires_on: '2020-01-01' })]);
+const trDriverId = trDriver[0].r.driver_id;
+const trDriverRow = (await asRpc(admin, `select * from public.transport_drivers_list($1, false)`, [org]))[0];
+check('transport: a driver whose licence has expired is reported as expired',
+  trDriverRow?.driver_id === trDriverId && trDriverRow?.licence_expired === true, JSON.stringify(trDriverRow));
+
+const trRoute = await asRpc(admin, `select public.transport_route_save($1, $2::jsonb) as r`,
+  [org, JSON.stringify({ code: 'R-1', name_ar: 'خط المعادي', stops: [
+    { position: 2, name_ar: 'المحطة الثانية', pickup_at: '07:30' },
+    { position: 1, name_ar: 'المحطة الأولى', pickup_at: '07:00' }] })]);
+const trRouteId = trRoute[0].r.route_id;
+check('transport: a route is saved with its stops', trRoute[0].r.stop_count === 2, JSON.stringify(trRoute[0].r));
+
+const trRouteRow = (await asRpc(admin, `select * from public.transport_routes_list($1, false)`, [org]))
+  .find((r) => r.route_id === trRouteId);
+check('transport: the stops come back in order, with their times',
+  eq(trRouteRow?.stops.map((s) => s.position), [1, 2]) && trRouteRow?.stops[0].pickup_at === '07:00',
+  JSON.stringify(trRouteRow?.stops));
+
+const trDeparts = new Date(Date.now() + 3 * 864e5).toISOString();
+const trTrip = await asRpc(admin, `select public.transport_trip_save($1, $2::jsonb) as r`,
+  [org, JSON.stringify({ title_ar: 'رحلة الاختبار', departs_at: trDeparts, vehicle_id: trVehicleId,
+    driver_id: trDriverId, route_id: trRouteId, activity_id: m09Activity })]);
+const trTripId = trTrip[0].r.trip_id;
+check('transport: a trip is planned against a vehicle, a driver, a route and an activity',
+  Boolean(trTripId) && trTrip[0].r.state === 'planned', JSON.stringify(trTrip[0].r));
+
+const trBadWindow = await asUserExpectError(admin, 'transport: a return before the departure is refused',
+  `select public.transport_trip_save($1, $2::jsonb)`, [org, JSON.stringify({ title_ar: 'x',
+    departs_at: trDeparts, returns_at: new Date(Date.now()).toISOString() })]);
+check('transport: and it says the window is invalid', /trip_window_invalid/.test(trBadWindow), trBadWindow.slice(0, 40));
+
+const trStopA = trRouteRow.stops[0].stop_id;
+const trAdd = await asRpc(admin, `select public.transport_participant_add($1, $2, $3, 1) as r`, [trTripId, mA, trStopA]);
+const trPartId = trAdd[0].r.participant_id;
+check('transport: a member is put on the trip with a stop and a seat',
+  Boolean(trPartId) && trAdd[0].r.seats_free === 1, JSON.stringify(trAdd[0].r));
+
+const trTwice = await asUserExpectError(admin, 'transport: the same member cannot be added twice',
+  `select public.transport_participant_add($1, $2)`, [trTripId, mA]);
+check('transport: and it says who', /member_already_on_trip/.test(trTwice), trTwice.slice(0, 40));
+
+const trSeatTaken = await asUserExpectError(admin, 'transport: two people cannot hold the same seat',
+  `select public.transport_participant_add($1, $2, null, 1)`, [trTripId, mB]);
+check('transport: and it names the seat', /seat_taken/.test(trSeatTaken), trSeatTaken.slice(0, 40));
+
+const trSecond = await asRpc(admin, `select public.transport_participant_add($1, $2, null, 2) as r`, [trTripId, mB]);
+check('transport: the second seat is taken', trSecond[0].r.seats_free === 0, JSON.stringify(trSecond[0].r));
+
+const trFull = await asUserExpectError(admin, 'transport: a full vehicle refuses the next person',
+  `select public.transport_participant_add($1, $2)`, [trTripId, (await q(`insert into members (organization_id,scout_code,first_name_ar,last_name_ar,gender,birth_date,stage_id,unit_id,status,is_synthetic)
+    values ($1,'S-018','ثالث','عضو','male','2015-02-02',$2,$3,'active',true) returning id`, [org, stM, uA]))[0].id]);
+check('transport: and the refusal carries the seats and the taken count',
+  /trip_full/.test(trFull), trFull.slice(0, 60));
+
+const trBoard = await asRpc(admin, `select public.transport_participant_check($1, 'board') as r`, [trPartId]);
+check('transport: boarding is recorded with a time', trBoard[0].r.action === 'board', JSON.stringify(trBoard[0].r));
+const trBoardRow = (await asRpc(admin, `select public.transport_trip_detail($1) as d`, [trTripId]))[0].d;
+check('transport: the boarding time is on the participant row',
+  trBoardRow.participants.find((p) => p.participant_id === trPartId)?.boarded_at !== null,
+  JSON.stringify(trBoardRow.participants.map((p) => [p.state, p.boarded_at])));
+
+const trDeparted = await asRpc(admin, `select public.transport_trip_state($1, 'departed') as r`, [trTripId]);
+check('transport: the trip departs', trDeparted[0].r.state === 'departed', JSON.stringify(trDeparted[0].r));
+const trReturnedEarly = await asUserExpectError(admin, 'transport: returning is refused while a rider has no return time',
+  `select public.transport_trip_state($1, 'returned')`, [trTripId]);
+check('transport: and the refusal counts the open returns', /trip_has_open_returns/.test(trReturnedEarly),
+  trReturnedEarly.slice(0, 60));
+
+await asRpc(admin, `select public.transport_participant_check($1, 'return')`, [trPartId]);
+const trReturned = await asRpc(admin, `select public.transport_trip_state($1, 'returned') as r`, [trTripId]);
+check('transport: once everybody is back, the trip is closed', trReturned[0].r.state === 'returned',
+  JSON.stringify(trReturned[0].r));
+
+const trRemoveBoarded = await asUserExpectError(admin, 'transport: a rider who travelled is not deleted off the trip',
+  `select public.transport_participant_remove($1)`, [trPartId]);
+check('transport: and it says what state they are in', /cannot_remove_boarded/.test(trRemoveBoarded),
+  trRemoveBoarded.slice(0, 60));
+
+const trStopInUse = await asUserExpectError(admin, 'transport: a stop with riders on it is not removed by a route save',
+  `select public.transport_route_save($1, $2::jsonb, $3)`, [org, JSON.stringify({ code: 'R-1', name_ar: 'خط المعادي',
+    stops: [{ stop_id: trRouteRow.stops[1].stop_id, position: 1, name_ar: 'المحطة الثانية', pickup_at: '07:30' }] }),
+    trRouteId]);
+check('transport: and it says how many riders', /stop_in_use/.test(trStopInUse), trStopInUse.slice(0, 60));
+
+const trOpenTrip = await asRpc(admin, `select public.transport_trip_save($1, $2::jsonb) as r`,
+  [org, JSON.stringify({ title_ar: 'رحلة مفتوحة', departs_at: trDeparts, vehicle_id: trVehicleId })]);
+const trArchiveVehicle = await asUserExpectError(admin, 'transport: a vehicle on an open trip cannot be retired',
+  `select public.transport_vehicle_archive($1, true)`, [trVehicleId]);
+check('transport: and the refusal names the vehicle and how many trips', /vehicle_on_open_trip/.test(trArchiveVehicle),
+  trArchiveVehicle.slice(0, 60));
+await asRpc(admin, `select public.transport_trip_state($1, 'cancelled')`, [trOpenTrip[0].r.trip_id]);
+const trArchived = await asRpc(admin, `select public.transport_vehicle_archive($1, true) as r`, [trVehicleId]);
+check('transport: with no open trip, the vehicle is retired', trArchived[0].r.is_active === false,
+  JSON.stringify(trArchived[0].r));
+
+// The leader's path: the programme's own verbs open transport, so a leader holding `activities.update` plans a trip.
+const trLeaderTrip = await asRpc(leaderA, `select public.transport_trip_save($1, $2::jsonb) as r`,
+  [org, JSON.stringify({ title_ar: 'رحلة القائد', departs_at: trDeparts })]);
+check('transport: a leader with the programme verb plans a trip', Boolean(trLeaderTrip[0].r.trip_id),
+  JSON.stringify(trLeaderTrip[0].r));
+
+const trNoVehicle = (await asRpc(leaderA, `select * from public.transport_trips_list($1, 'planned')`, [org]))
+  .find((t) => t.trip_id === trLeaderTrip[0].r.trip_id);
+check('transport: a trip with no vehicle has no known capacity, not a zero',
+  trNoVehicle?.vehicle_seats === null && trNoVehicle?.seats_left === null, JSON.stringify(trNoVehicle && {
+    seats: trNoVehicle.vehicle_seats, left: trNoVehicle.seats_left }));
+
+const trChildWrite = await asUserExpectError(childUser, 'transport: a scout cannot plan a trip',
+  `select public.transport_trip_save($1, $2::jsonb)`, [org, JSON.stringify({ title_ar: 'x', departs_at: trDeparts })]);
+check('transport: and the refusal is the permission gate', /not allowed to manage transport/.test(trChildWrite),
+  trChildWrite.slice(0, 60));
+
+const trAudit = await q(`select count(*)::int n from audit_events where event_type like 'transport.%'`);
+check('transport: every write is audited', trAudit[0].n >= 6, `${trAudit[0].n} events`);
+
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {
   console.log('\nFailures:');

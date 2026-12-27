@@ -68,7 +68,7 @@ and 97 checks against a tree holding 45 and 396).
 
 | Fact | Value | Where it comes from |
 |---|---|---|
-| Migrations | **127** (`0001` … `0100`, `0104`–`0115`, `0120`–`0124`, `0130`–`0135`, `0151`–`0154`; 0048, 0072, 0073, `0101`–`0103`, `0116`–`0119`, `0125`–`0129` and `0136`–`0150` free) | `ls supabase/migrations` |
+| Migrations | **130** (`0001` … `0100`, `0104`–`0118`, `0120`–`0124`, `0130`–`0135`, `0151`–`0154`; 0048, 0072, 0073, `0101`–`0103`, `0119`, `0125`–`0129` and `0136`–`0150` free) | `ls supabase/migrations` |
 | Migrations | **104** (`0001` … `0086`, `0090` … `0099`, `0100` … `0103` for M14, `0120`; 0072/0073 reserved for M16, 0087–0089 free) | `ls supabase/migrations` |
 | Database checks | **958 passed, 0 failed** | `node db/scripts/verify-schema.mjs` |
 | Unit tests (Vitest) | **381 passed, 0 failed**, 50 files | `npx vitest run` |
@@ -165,7 +165,7 @@ started**.
 | M15 | Inventory & Uniform Store | **partial** — items, movements, low stock and the store's capabilities work | `0007`, `0063`, `0067` | `Inventory`, `InventoryMove`, `InventoryLowStock` | stock counts by an external audit; labels and barcodes |
 | M16 | Equipment & Library Lending | **partial** — items, loans, returns, the derived overdue list and the shelf's own capabilities work; the database gate is green (0112–0114, 37 checks) | `0112`, `0113`, `0114` | `Library`, `LibraryLoan`, `LibraryReturns`, `LibraryOverdue` | live verification of the four screens; damage/loss charges (they post to M13's ledger, which does not exist yet); the unit and browser gates were not run in the module's own sandbox |
 | M17 | Health & Safety Records | **partial** — the record (blood type and the split emergency contact, ciphertext), the read that is audited, the incident register, the coverage alert and the member's record screen all work; the `health` capability key is owed to the combined migration (DECISIONS ADR-043) | `0083`, `0104`–`0107` | `HealthIncidents`, `HealthCoverage`, `MemberHealth` | live verification with a real session; the `health.create` grant to the unit leader (owner's decision) |
-| M18 | Transport & Trip Logistics | **not started** | — | — | — |
+| M18 | Transport & Trip Logistics | **partial** — vehicles, drivers, routes with stops, trips and participants work end to end in the database and on four screens; pickup authorisation with a guardian consent is not built | `0116`, `0117`, `0118` | `Trips`, `TripParticipants`, `Vehicles`, `TransportRoutes` | pickup authorisation (needs M09 consent), printable manifest |
 | M19 | Documents & Files | **partial** — public-page media only | `0036` | `Media` | member documents and storage (B-04) |
 | M20 | Volunteer & Service Hours | **built** — entries, approval above the recorder, and totals per member, unit and period | `0062` | `ServiceHours`, `ServiceTotals` | — |
 | M21 | Certificates & Printing | **not started** | — | — | — (Arabic PDF) |

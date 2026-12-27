@@ -16,6 +16,7 @@ import { ActivitiesArea } from './pages/ActivitiesArea';
 import { PortalGuard } from './PortalGuard';
 import { CertificatesArea } from './pages/CertificatesArea';
 import { HealthArea } from './pages/HealthArea';
+import { TransportArea } from './pages/TransportArea';
 
 /**
  * Hash routing keeps the static build deployable on any host without rewrite
@@ -191,6 +192,17 @@ export const router = createHashRouter([
           { path: 'admin/health/member/:memberId', lazy: async () => ({ Component: (await import('./pages/MemberHealth')).MemberHealth }) },
         ],
       },
+      {
+        // One menu entry, three screens (and a trip's manifest under the first): the tab bar is a layout route, so
+        // every path below is the path it is.
+        element: <TransportArea />,
+        children: [
+          { path: 'admin/transport', lazy: async () => ({ Component: (await import('./pages/Trips')).Trips }) },
+          { path: 'admin/transport/trips/:tripId', lazy: async () => ({ Component: (await import('./pages/TripParticipants')).TripParticipants }) },
+          { path: 'admin/transport/vehicles', lazy: async () => ({ Component: (await import('./pages/Vehicles')).Vehicles }) },
+          { path: 'admin/transport/routes', lazy: async () => ({ Component: (await import('./pages/TransportRoutes')).TransportRoutes }) },
+        ],
+      },
       { path: 'admin/permissions', element: <PortalHome portal="admin" /> },
       { path: 'admin/settings', element: <PortalHome portal="admin" /> },
       { path: 'leader', lazy: async () => ({ Component: (await import('./pages/LeaderCentre')).LeaderCentre }) },
@@ -215,6 +227,10 @@ export const router = createHashRouter([
       ...(import.meta.env.DEV ? [{ path: 'dev/shell', lazy: async () => ({ Component: (await import('./pages/ActivitiesPreview')).ActivitiesPreview }) }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/activity-form', lazy: async () => ({ Component: (await import('./pages/ActivityFormPreview')).ActivityFormPreview }) }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/inventory', lazy: async () => ({ Component: (await import('./pages/InventoryPreview')).InventoryPreview }) }] : []),
+      ...(import.meta.env.DEV ? [{ path: 'dev/trips', lazy: async () => ({ Component: (await import('./pages/TripsPreview')).TripsPreview }) }] : []),
+      ...(import.meta.env.DEV ? [{ path: 'dev/trip-participants', lazy: async () => ({ Component: (await import('./pages/TripParticipantsPreview')).TripParticipantsPreview }) }] : []),
+      ...(import.meta.env.DEV ? [{ path: 'dev/vehicles', lazy: async () => ({ Component: (await import('./pages/VehiclesPreview')).VehiclesPreview }) }] : []),
+      ...(import.meta.env.DEV ? [{ path: 'dev/transport-routes', lazy: async () => ({ Component: (await import('./pages/TransportRoutesPreview')).TransportRoutesPreview }) }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/library', lazy: async () => ({ Component: (await import('./pages/LibraryPreview')).LibraryPreview }) }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/announcements', lazy: async () => ({ Component: (await import('./pages/AnnouncementsPreview')).AnnouncementsPreview }) }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/dashboard', lazy: async () => ({ Component: (await import('./pages/DashboardPreview')).DashboardPreview }) }] : []),

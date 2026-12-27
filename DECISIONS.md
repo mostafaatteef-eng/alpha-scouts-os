@@ -761,3 +761,24 @@ arithmetic (a row whose fields are all empty is not data), and the absence of an
 **Reversal cost.** (1) one migration at merge. (2) one line in each of three gate functions. (4) one migration that
 re-joins the two fields — the values are there to re-join. (5) a migration adding a delete path, which is a policy
 decision, not a schema one.
+
+## ADR M18-02 — trips ship without a recorded pickup authorisation
+
+**Decision (2026-12-27, the owner's decision relayed to M18).** M18 publishes trips without a guardian pickup
+authorisation record. A trip carries its participants, their stop, their seat, and their boarding and return times;
+there is no "the child was handed over" record.
+
+**Why.** The authorisation needs the approved guardian-consent text from M09. Without it, any boolean named "consent" is
+a **fake consent** — and a fake consent is worse than a missing field, because the system then tells every later reader
+that a guardian agreed when they never did. The product does not ship controls that assert something nobody confirmed.
+
+**Rejected alternative.** A "student received" checkbox on the manifest, signed off by a leader. It records the leader's
+act while wearing the guardian's name, which is exactly the confusion this ADR exists to prevent.
+
+**When to revisit.** When the pickup consent text is approved. The ground is already there: `guardian_consents` (0091)
+holds a guardian's answer pinned to a text version, and `app.consent_satisfies` (0092) is the one function that decides
+whether a consent covers the wording in force — so the work is one nullable `pickup_consent_id` on
+`transport_participants`, one gate in `app.transport_participant_add`, and one column on the manifest.
+
+**Consequence accepted.** The system records participants, times, vehicles and capacity; it keeps no hand-over record.
+A dispute about who collected a child is answered by the paper process the organisation uses today, not by this system.
