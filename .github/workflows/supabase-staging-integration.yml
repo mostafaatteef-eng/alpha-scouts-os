@@ -149,7 +149,7 @@ jobs:
           if ! jq -e '
             [.jobs[].steps[]?] as $steps
             | any($steps[]; .name == "Preview-only run — no database changes made" and .conclusion == "success")
-              and any($steps[]; .name == "Apply reviewed migrations" and .conclusion == "skipped")
+              and any($steps[]; .name == "Apply reviewed migrations to the isolated staging database" and .conclusion == "skipped")
           ' <<<"$jobs_json" >/dev/null; then
             echo "::error::The supplied run was not a completed preview-only run."
             exit 1
