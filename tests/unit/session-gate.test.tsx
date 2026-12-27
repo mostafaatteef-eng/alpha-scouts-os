@@ -17,6 +17,12 @@ function provider(overrides: Partial<AuthProvider>): AuthProvider {
     signInWithMembershipNumber: async () => ({ ok: false, reason: 'invalid_credentials', messageKey: 'auth.errors.generic' }),
     signOut: async () => {},
     getSession: async () => null,
+    requiresMfa: async () => false,
+    getMfaStatus: async () => ({ currentLevel: 'aal1', nextLevel: 'aal1', factors: [] }),
+    enrollMfa: async () => ({ id: 'factor-1', qrCode: 'data:image/svg+xml,qr', secret: 'SECRET', uri: 'otpauth://totp/test' }),
+    challengeMfa: async () => 'challenge-1',
+    verifyMfa: async () => ({ ok: false, reason: 'provider_error', messageKey: 'mfa.errors.invalidCode' }),
+    removeMfaFactor: async () => {},
     onSessionChange: () => () => {},
     ...overrides,
   };
@@ -82,6 +88,24 @@ describe('session gate', () => {
     current = session;
     fire?.(session);
     expect(await screen.findByText('سجل الأعضاء')).toBeInTheDocument();
+  });
+
+  it('routes an administrator with an AAL1 session to the MFA step before opening the protected page', async () => {
+    setAuthProvider(provider({
+      getSession: async () => session,
+      requiresMfa: async () => true,
+      getMfaStatus: async () => ({ currentLevel: 'aal1', nextLevel: 'aal2', factors: [] }),
+    }));
+    render(
+      <MemoryRouter initialEntries={['/admin/finance']}>
+        <Routes>
+          <Route path="/admin/finance" element={<RequireSession><p>المالية المحمية</p></RequireSession>} />
+          <Route path="/mfa" element={<p>خطوة تأكيد الهوية</p>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText('خطوة تأكيد الهوية')).toBeInTheDocument();
+    expect(screen.queryByText('المالية المحمية')).toBeNull();
   });
 
   it('opens immediately when a session is already present', async () => {
