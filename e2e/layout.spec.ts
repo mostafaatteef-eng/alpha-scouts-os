@@ -69,13 +69,26 @@ const geometry = (page: Page) =>
           const rect = el.getBoundingClientRect();
           if (rect.width === 0) return false;
           if (rect.right <= box.right + 1 && rect.left >= box.left - 1) return false;
-          for (let parent = el.parentElement; parent && parent !== card; parent = parent.parentElement) {
+          // A card that scrolls on purpose is a boundary too: what it holds is reachable by scrolling it, and the
+          // separate check below makes that scroll an explicit fact instead of a silent pass.
+          for (let parent = el.parentElement; parent; parent = parent.parentElement) {
             const overflowX = getComputedStyle(parent).overflowX;
             if (overflowX === 'auto' || overflowX === 'scroll') return false;
+            if (parent === card) break;
           }
           return true;
         }).map((el) => `${card.className.split(' ')[0]} > ${el.className || el.tagName}: "${(el.textContent ?? '').trim().slice(0, 20)}"`);
       }).slice(0, 6),
+      // A card whose content is wider than the card hides something behind a scroll. That is allowed for a data
+      // table, but never silently: the test below scrolls it and proves the last column can be brought into view.
+      scrollingCards: [...document.querySelectorAll('[class*="card"]')]
+        .filter((card) => card.scrollWidth > card.clientWidth + 1)
+        .map((card) => ({
+          card: (card.className || '').split(' ')[0],
+          scrollWidth: card.scrollWidth,
+          clientWidth: card.clientWidth,
+          overflowX: getComputedStyle(card).overflowX,
+        })),
       clippedValues: [...document.querySelectorAll('[class*="card"] *')]
         .filter((el) => {
           const node = el as HTMLElement;
@@ -119,6 +132,25 @@ for (const [name, hash] of SCREENS) {
     expect(g.clippedLabels, 'no label is cut inside its own box').toEqual([]);
     expect(g.clippedValues, 'no value is cut inside its card').toEqual([]);
     expect(g.escapingFromCard, 'nothing is drawn outside the card that holds it').toEqual([]);
+
+    // Content wider than its card is only honest if the card says so and the last column can be reached.
+    for (const card of g.scrollingCards) {
+      expect(card.overflowX, `${card.card} scrolls instead of clipping`).toMatch(/auto|scroll/);
+      const reached = await page.evaluate((className) => {
+        const el = [...document.querySelectorAll('[class*="card"]')].find((c) => (c.className || '').split(' ')[0] === className);
+        if (!el) return null;
+        const cells = [...el.querySelectorAll('thead th')].filter((th) => getComputedStyle(th).display !== 'none');
+        const last = cells[cells.length - 1];
+        if (!last) return null;
+        last.scrollIntoView({ inline: 'center', block: 'nearest' });
+        const rect = last.getBoundingClientRect();
+        const box = el.getBoundingClientRect();
+        return { right: Math.round(rect.right), boxRight: Math.round(box.right), left: Math.round(rect.left), boxLeft: Math.round(box.left) };
+      }, card.card);
+      expect(reached, `${card.card} holds a reachable last column`).not.toBeNull();
+      expect(reached.left, `${card.card}: the last column starts inside the card`).toBeGreaterThanOrEqual(reached.boxLeft - 1);
+      expect(reached.right, `${card.card}: the last column ends inside the card`).toBeLessThanOrEqual(reached.boxRight + 1);
+    }
 
     // If the bar does not fit, it scrolls — and the last destination can be brought fully into view, which is what
     // "scrolls instead of cutting" means when it is measured.
