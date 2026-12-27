@@ -248,3 +248,14 @@ test('public social media links open the official destinations in a new tab', as
     await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
   }
 });
+
+test('member detail route opens from the registry and renders the digital profile', async ({ page }) => {
+  await page.goto('/#/admin/members');
+  const firstMember = page.locator('.mb-person__link').first();
+  await expect(firstMember).toBeVisible();
+  await firstMember.click();
+  await expect(page).toHaveURL(/#\/admin\/members\/[0-9a-f-]+$/i);
+  await expect(page.getByRole('heading', { name: 'ملف العضو' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'المستندات' })).toBeVisible();
+});
+
