@@ -4745,6 +4745,45 @@ check('designation: and the code-named unit is the waiting room again',
   diBack.find((r) => r.unit_id === dIntake)?.is_intake === true,
   JSON.stringify(diBack.find((r) => r.unit_id === dIntake) ?? null));
 
+// ---------------------------------------------------------------- executive dashboard analytics (0096)
+const dashStartedA = (await q(`insert into meetings (unit_id,title_ar,starts_at) values ($1,'Dashboard meeting A',now() - interval '2 days') returning id`,[uA]))[0].id;
+const dashStartedA2 = (await q(`insert into meetings (unit_id,title_ar,starts_at) values ($1,'Dashboard meeting A2',now() - interval '1 day') returning id`,[uA]))[0].id;
+const dashStartedB = (await q(`insert into meetings (unit_id,title_ar,starts_at) values ($1,'Dashboard meeting B',now() - interval '1 day') returning id`,[uB]))[0].id;
+await q(`insert into attendance (meeting_id,member_id,state) values
+  ($1,$2,'present'),($3,$2,'present'),($4,$5,'absent')`,[dashStartedA,mA,dashStartedA2,dashStartedB,mB]);
+const dashUpcoming = (await q(`insert into activities (organization_id,unit_id,kind,title_ar,starts_at,capacity,status)
+  values ($1,$2,'camp','Dashboard upcoming',now() + interval '7 days',20,'open') returning id`,[org,uA]))[0].id;
+await q(`insert into activity_registrations (activity_id,member_id,state) values
+  ($1,$2,'registered'),($1,$3,'registered')`,[dashUpcoming,mA,mB]);
+await q(`insert into tasks (organization_id,title_ar,status,due_on) values
+  ($1,'Dashboard overdue','todo',app.cairo_today() - 1),
+  ($1,'Dashboard done','done',app.cairo_today() - 1)`,[org]);
+const dashSummary = (await asUser(admin, async () =>
+  q(`select public.dashboard_summary($1::uuid) as summary`,[org])))[0].summary;
+check('dashboard analytics: existing summary retains accurate member and activity counts',
+  dashSummary.memberTotal === 2 && dashSummary.activeTotal === 2
+    && dashSummary.upcoming.some(a => a.activityId === dashUpcoming)
+    && dashSummary.activityTotals.registered >= 2 && dashSummary.activityTotals.capacity >= 20,
+  JSON.stringify({members:dashSummary.memberTotal,upcoming:dashSummary.upcomingTotal,activityTotals:dashSummary.activityTotals}));
+check('dashboard analytics: attendance counts only started meetings and keeps unrecorded rows in denominator',
+  dashSummary.attendance.meetingsCount === 3 && dashSummary.attendance.eligibleCount === 3
+    && dashSummary.attendance.attendedCount === 2 && dashSummary.attendance.absentCount === 1
+    && dashSummary.attendance.unrecordedCount === 0 && dashSummary.attendance.ratePercent === 67,
+  JSON.stringify(dashSummary.attendance));
+check('dashboard analytics: attendance time series is aggregated by week, stage and unit without member identity',
+  dashSummary.attendance.weekly.length >= 2
+    && dashSummary.attendance.weekly.every(row => row.unitId && row.stageId && row.eligibleCount > 0)
+    && ! /member_id|scout_code|full_name|birth_date|guardian/i.test(JSON.stringify(dashSummary.attendance)),
+  JSON.stringify(dashSummary.attendance.weekly));
+check('dashboard analytics: task totals respect visible task rows and distinguish overdue from done',
+  dashSummary.tasks.open === 1 && dashSummary.tasks.overdue === 1 && dashSummary.tasks.totalVisible === 2,
+  JSON.stringify(dashSummary.tasks));
+check('dashboard analytics: programme summary is present and numeric',
+  Number.isInteger(dashSummary.programme.membersWithRank)
+    && Number.isInteger(dashSummary.programme.approvedBadges)
+    && Number.isInteger(dashSummary.programme.journeySteps),
+  JSON.stringify(dashSummary.programme));
+
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {
   console.log('\nFailures:');
