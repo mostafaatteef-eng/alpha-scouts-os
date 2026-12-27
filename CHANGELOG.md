@@ -1,5 +1,12 @@
 # CHANGELOG.md — ALPHA SCOUTS OS (ASOS)
 
+## 2026-12-27 — member digital profile and external document links (0121–0122, in review)
+
+- Added a member profile view from the members registry, showing personal, guardian and organisational placement details.
+- Reconciled documents with owner decision B-04: HTTPS links, description and date only; no uploads or object storage. Migration 0122 removes the temporary storage bucket and upload-only metadata introduced in 0121, then creates scoped, audited external-link records.
+- Added a development preview, Arabic/English labels, URL validation and schema assertions. Completion remains pending CI and target-database verification.
+
+
 ## 2026-12-27 — executive dashboard analytics (0100, in review)
 
 - Extended the existing `public.dashboard_summary(uuid)` contract with privacy-preserving attendance aggregates for the latest 12 Cairo weeks, grouped by stage and unit; upcoming registration/capacity totals; and task counts visible to the current account.
