@@ -77,7 +77,7 @@ export function MemberDetail({ previewMemberId }: { previewMemberId?: string } =
   useEffect(() => { void load(); void loadDocuments(); }, [load, loadDocuments]);
 
   const fullName = state.kind === 'ready'
-    ? [state.member.first_name_ar, state.member.last_name_ar].filter(Boolean).join(' ')
+    ? [state.member.first_name_ar, state.member.father_name_ar, state.member.grandfather_name_ar, state.member.last_name_ar].filter(Boolean).join(' ')
     : '';
   const initials = fullName.trim().slice(0, 1);
 
