@@ -87,3 +87,39 @@ begin
     $policy$;
   end if;
 end $$;
+
+
+-- Generic membership-file views must never widen the existing health/safeguarding boundary.
+-- The restrictive policies are ANDed with the permissive policies from 0009.
+drop policy if exists documents_member_sensitive_read on public.documents;
+create policy documents_member_sensitive_read on public.documents
+  as restrictive for select to authenticated
+  using (
+    owner_type <> 'member'
+    or kind not in ('medical', 'health', 'health_record', 'safeguarding', 'safeguarding_incident', 'incident')
+    or app.can_read_sensitive(owner_id)
+  );
+
+do $$
+begin
+  if exists (select 1 from information_schema.tables where table_schema = 'storage' and table_name = 'objects') then
+    execute 'drop policy if exists member_documents_private_sensitive_read on storage.objects';
+    execute $policy$
+      create policy member_documents_private_sensitive_read on storage.objects
+      as restrictive for select to authenticated
+      using (
+        bucket_id <> 'member-documents-private'
+        or exists (
+          select 1
+          from public.documents d
+          where d.owner_type = 'member'
+            and d.storage_path = name
+            and (
+              d.kind not in ('medical', 'health', 'health_record', 'safeguarding', 'safeguarding_incident', 'incident')
+              or app.can_read_sensitive(d.owner_id)
+            )
+        )
+      )
+    $policy$;
+  end if;
+end $$;
