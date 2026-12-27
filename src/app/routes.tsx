@@ -127,21 +127,21 @@ export const router = createHashRouter([
         ],
       },
       {
+        // One menu entry, four screens: the shelf, lending, the returns desk and what is late. A layout route of its
+        // own, a sibling of the other areas — nested inside another area it would draw that area's tab bar above its own.
+        element: <LibraryArea />,
+        children: [
+          { path: 'admin/library', lazy: async () => ({ Component: (await import('./pages/Library')).Library }) },
+          { path: 'admin/library/lend', lazy: async () => ({ Component: (await import('./pages/LibraryLoan')).LibraryLoan }) },
+          { path: 'admin/library/returns', lazy: async () => ({ Component: (await import('./pages/LibraryReturns')).LibraryReturns }) },
+          { path: 'admin/library/overdue', lazy: async () => ({ Component: (await import('./pages/LibraryOverdue')).LibraryOverdue }) },
+        ],
+      },
+      {
         // One menu entry, five screens: the plans, the members' subscriptions, the invoices, recording a payment, and
         // the arrears. The tab bar is a layout route, so each path below is a path the menu or the bar can name.
         element: <FinanceArea />,
         children: [
-          {
-            // One menu entry, four screens: the shelf, lending, the returns desk and what is late. The tab bar is a layout
-            // route, so each path is the path it names and a link to any of them lands where it says.
-            element: <LibraryArea />,
-            children: [
-              { path: 'admin/library', lazy: async () => ({ Component: (await import('./pages/Library')).Library }) },
-              { path: 'admin/library/lend', lazy: async () => ({ Component: (await import('./pages/LibraryLoan')).LibraryLoan }) },
-              { path: 'admin/library/returns', lazy: async () => ({ Component: (await import('./pages/LibraryReturns')).LibraryReturns }) },
-              { path: 'admin/library/overdue', lazy: async () => ({ Component: (await import('./pages/LibraryOverdue')).LibraryOverdue }) },
-            ],
-          },
           { path: 'admin/finance', lazy: async () => ({ Component: (await import('./pages/FeesPlans')).FeesPlans }) },
           { path: 'admin/finance/subscriptions', lazy: async () => ({ Component: (await import('./pages/FeesSubscriptions')).FeesSubscriptions }) },
           { path: 'admin/finance/invoices', lazy: async () => ({ Component: (await import('./pages/FeesInvoices')).FeesInvoices }) },
