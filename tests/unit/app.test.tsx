@@ -54,11 +54,12 @@ describe('application shell and portal routes', () => {
     renderAt('/admin', 'admin');
     const labels = screen.getAllByRole('link').map((link) => link.textContent?.trim());
     // One entry per subject now: the members screens are tabs behind «الأعضاء», so their labels are not menu links.
-    for (const built of ['الهيكل التنظيمي', 'الأعضاء', 'الأنشطة', 'المالية']) {
+    for (const built of ['الهيكل التنظيمي', 'الأعضاء', 'الأنشطة', 'المالية', 'الصلاحيات']) {
       expect(labels).toContain(built);
     }
-    // A path with no screen behind it is not a link in the menu.
-    for (const missing of ['الصلاحيات', 'الإعدادات']) {
+    // A path with no screen behind it is not a link in the menu. «الصلاحيات» moved to the list above when M23 built
+    // `/admin/permissions` (0142): the entry had `screen: false` precisely until the screen existed.
+    for (const missing of ['الإعدادات']) {
       expect(labels).not.toContain(missing);
     }
   });

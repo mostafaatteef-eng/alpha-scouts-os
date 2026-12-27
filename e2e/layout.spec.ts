@@ -17,6 +17,7 @@ const SCREENS = [
   ['library', '#/dev/library'],
   ['announcements', '#/dev/announcements'],
   ['dashboard', '#/dev/dashboard'],
+  ['permissions', '#/dev/permissions'],
 ] as const;
 
 async function open(page: Page, hash: string) {

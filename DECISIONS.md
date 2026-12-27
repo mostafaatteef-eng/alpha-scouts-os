@@ -916,3 +916,105 @@ could set `status = 'approved'` and skip both the evidence and the approval.
 **Decision:** the write policy is the administrator's alone (0127), the same choice 0080a made for
 `member_rank_history`. Leaders write through the functions, which are `security definer` and audited.
 **Cost of reversing:** one policy; the functions are unaffected.
+## 2026-12-27 — a withdrawal is a `deny` row, and it is enforced by the function every decision already asks (M23, 0142)
+
+**القرار: السحب مش حذف — هو صف `deny`.** Withdrawing a permission from a person writes `permission_overrides` with
+`effect = 'deny'` rather than deleting a grant or dismantling the role they hold. Three reasons: a role is a job, and
+losing one permission is not losing the job; `app.has_permission` already ranks a deny above every grant (0011), so the
+withdrawal wins without a new rule; and the row keeps the reason and the name of who withdrew it, which is what a review
+reads six months later. Removing the explicit decision is a separate, audited act (`clear_permission_override`).
+
+**Enforcement, and why nothing new was built for it.** `app.has_permission` reads the tables on every call, so a change
+is live on the next request without any cache to invalidate. `db/scripts/verify-access.mjs` proves it with the same
+session and the same token: a gated server function answers `42501` on the call after the withdrawal, and a row-level
+policy stops returning the row. The client-side permission cache (`src/core/permissions`) is not part of the proof and
+was not changed: it decides what is *offered*, never what is *allowed*.
+
+**Self-granting is refused by the database, not hidden by the screen.** A person may not grant, withdraw, assign or
+remove their own access (`assert_may_edit_access`). The screen also hides the controls, but the refusal is the guarantee:
+self-escalation is the one change an audit trail cannot distinguish from a legitimate one.
+
+**The lock.** A change that would leave nobody holding `users.manage` or `roles.manage` is refused (`42501`) with the
+missing codes named, the same shape as 0049's guard for roles.
+
+**Cost of reversing:** one `delete from permission_overrides` per withdrawn row, or the screen's own "remove" action.
+
+## 2026-12-27 — the screen is guarded by codes that already existed, and the module adds none (M23, 0142)
+
+**القرار: مفيش مفتاح جديد.** `users.view`, `users.manage`, `roles.view` and `audit.view` are in the catalogue from 0012
+and mapped to no role; `admin` receives `users.view`, `users.manage` and `audit.view` as an explicit grant, exactly the
+way 0049 granted `roles.view`/`roles.manage` — a role template that silently carries the ability to rewrite authority is
+how an organisation loses control of it. The menu entry reads the existing `roles` capability rather than a new one, so
+`app.my_capabilities()`, `CAPABILITY_KEYS` and `verify-schema.mjs`'s key comparison are untouched.
+
+**Scope is `organization` / `section` / `unit`.** `app.scope_type` has exactly those three values (0001); «مرحلة» is a
+`section` and «وحدة» is a `unit`. A stage-scoped grant (`scout_stages`) would be a fourth enum value and a change to
+`has_permission`, which is another module's decision, so it is not assumed here.
+
+## 2026-12-27 — a session is a row, and revocation is a null identity (M23, 0143)
+
+**القرار: الجلسة بتتسجل، والإلغاء بيخلي `current_user_id()` ترجع `null`.** Sign-in went through GoTrue and left no row,
+so "who is signed in now" had no answer. `membership-signin` now records the session (service-role only) and
+`app.current_user_id()` returns null for a session whose row says `revoked_at is not null`. Every policy, helper,
+capability key and screen gate starts with that function, so an ended session is refused on its next request — not at
+its next sign-in. That is the only way to make "immediately" true: GoTrue revoking a refresh token leaves the access
+token working for up to an hour.
+
+**An unknown session is not a revoked one.** Tokens issued before this migration have no row, and a build with no
+session writer must not lock everybody out; only an explicit `revoked_at` refuses. The guard is a probe of a partial
+index over revoked rows, so the cost on every query is one lookup in a table with almost nothing in it.
+
+**Nobody ends the session they are using** (`22023`, "sign out instead"). A control that signs the administrator out
+mid-task is a trap.
+
+**Cost of reversing:** drop the `session_ref`/`revoked_*` columns and restore `current_user_id()` to its 0001 body.
+
+## 2026-12-27 — TOTP in the database, and a second factor that is asked for only once it is confirmed (M23, 0144)
+
+**القرار: TOTP جوه قاعدة البيانات.** RFC 6238 over `pgcrypto`'s HMAC-SHA1, verified inside the same transaction as the
+sign-in that asks for it. A browser-side check would be a suggestion — anybody can post the token endpoint directly —
+and the sign-in function is the only caller that can ask (`mfa_required_for`, `mfa_verify_for` are service-role only).
+The secret is stored with `app.enc_key()` (0083): one key in this database, not two, because a second key is a second
+thing to lose. A database with no key refuses enrolment rather than storing a secret in the clear.
+
+**An unconfirmed factor is not required.** Half an enrolment must never lock anybody out; the requirement starts at
+confirmation. Requiring a second factor from *every* account is an owner decision and is not assumed here — it is one
+line in `app.mfa_required_for`, and it belongs in this file before it belongs in a migration.
+
+**A code is accepted once for signing in, and the drift window is ±30 seconds.** The replay guard is not applied when
+removing the factor: the person is already inside the session, and blocking a removal for thirty seconds after a
+sign-in only hurts the legitimate case.
+
+**Cost of reversing:** drop the four functions and the `mfa_factors` columns; no other module reads them.
+
+## 2026-12-27 — the module carries its own copy, so no shared locale file is edited (M23)
+
+**القرار: نصوص الشاشة في `src/core/access/copy.ts` مش في `ar.json`.** Sixteen modules are in flight against one
+`ar.json`; a new top-level namespace per module is a merge conflict in a file every branch touches, and a raw key on
+screen is what happens when the patch lands in the wrong order. The module's dictionary is two typed objects (Arabic
+and English) and the screens read it directly. `tests/unit/locale-keys.test.ts` is unaffected: it checks literals whose
+first segment is a top-level key in `ar.json`, and these are not.
+
+## ADR M23-6 — one identity system: Supabase Auth owns MFA and sessions (2026-12-27)
+
+**Context.** The M23 delivery brought three migrations. `0142` is the permission-administration API and is the
+module's value. `0143` created a local session table with its own revocation, and `0144` implemented TOTP in SQL over
+`pgcrypto`, with `mfa_required_for` and `mfa_verify_for` for the sign-in function. Both were written before `0153`
+existed.
+
+**What is true in the tree.** `0153` enforces a Supabase Auth AAL2 session for administrators and finance roles, and it
+is applied and verified on production: an `aal1` session of the administrator is granted 0 of its 94 permissions and
+`app.is_admin()` answers false, while `aal2` grants 94 of 94. The factor lives in `auth.mfa_factors` and the session
+in `auth.sessions`. Supabase Auth is therefore already the thing that decides who is signed in and at what assurance
+level.
+
+**Decision.** `0143` and `0144` are not applied and not carried in the tree. A second TOTP verifier and a second
+session table would mean two secrets that must agree and two places a revocation must reach, and the product would
+have to pick one at every gate. Sessions are listed and revoked through `auth.sessions` with the service role; a
+second authenticator is enrolled with `auth.mfa.enroll`, which is what lets a person add their own device without the
+setup key ever passing through a conversation. `0159` (the delivery's `0142`) reads its two live-session counts from
+`auth.sessions` for the same reason.
+
+**Consequence accepted.** Session management is a thin client over Supabase Auth rather than a table of our own, so a
+session row's extra metadata is whatever Supabase records. The module's own proof of immediate effect is made on
+permissions, not on sessions: a withdrawn permission stops the next request on the same token, with no re-sign-in.

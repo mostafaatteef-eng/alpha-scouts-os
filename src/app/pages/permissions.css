@@ -1,0 +1,172 @@
+/* Permissions: who holds what, on which scope, and who is signed in now.
+ *
+ * The rule the layout is built around: a card is a boundary. Every row wraps rather than pushes its neighbours out, and
+ * every long value — a permission code, an otpauth URI, a user agent — breaks inside its own box instead of widening
+ * the card. At 320 the person list and the detail sit one under the other; nothing is hidden behind a horizontal
+ * scroll, because a column nobody can see is a column that does not exist.
+ */
+
+.pm-page { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.pm-head { display: flex; flex-direction: column; min-width: 0; }
+.pm-eyebrow { margin: 0 0 6px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: var(--as-ink-3); }
+.pm-title { margin: 0; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pm-title__main { font-size: 34px; line-height: 40px; font-weight: 600; color: var(--as-gold-ink); overflow-wrap: anywhere; }
+[data-theme="dark"] .pm-title__main { color: var(--as-gold); }
+.pm-title__sub { font-size: 15px; line-height: 22px; font-weight: 500; color: var(--as-ink-2); max-width: 70ch; }
+
+.pm-state { padding: 24px; }
+.pm-state--card { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; background: var(--as-surface); border: 1px solid var(--as-hairline); border-radius: 12px; }
+
+.pm-problem,
+.pm-notice {
+  display: flex; align-items: flex-start; gap: 6px; margin: 0; padding: 10px 12px;
+  border-radius: 10px; border: 1px solid var(--as-hairline); font-size: 13px; color: var(--as-ink);
+  overflow-wrap: anywhere;
+}
+.pm-problem { background: var(--as-warn-soft, #fdf1d8); }
+.pm-notice { background: var(--as-primary-soft); }
+
+/* the tabs */
+.pm-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.pm-tab {
+  min-height: 34px; padding: 0 14px; border: 1px solid var(--as-hairline); border-radius: 999px;
+  background: var(--as-surface); color: var(--as-ink-2); font-family: inherit; font-size: 13px; cursor: pointer;
+}
+.pm-tab.is-active { background: var(--as-primary); border-color: var(--as-primary); color: var(--as-on-primary); font-weight: 600; }
+
+/* the shell of a panel */
+.pm-card {
+  background: var(--as-surface); border: 1px solid var(--as-hairline); border-radius: 12px;
+  padding: 14px 16px; box-shadow: var(--as-elev-1); min-width: 0;
+}
+.pm-body { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 14px; align-items: start; min-width: 0; }
+.pm-detail { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.pm-empty-card { display: grid; place-items: center; min-height: 180px; color: var(--as-ink-3); font-size: 14px; text-align: center; }
+.pm-muted { margin: 0; font-size: 13px; color: var(--as-ink-3); overflow-wrap: anywhere; }
+.pm-hint { font-size: 12px; line-height: 17px; }
+.pm-note { margin: 8px 0 0; font-size: 12px; color: var(--as-warn-ink, #8a5a00); overflow-wrap: anywhere; }
+.pm-section-title { margin: 0 0 8px; display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--as-ink); }
+
+/* the people list */
+.pm-list { padding: 0; overflow: hidden; }
+.pm-list__head { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-block-end: 1px solid var(--as-hairline); background: var(--as-surface-2); }
+.pm-count { font-size: 12px; color: var(--as-ink-3); font-variant-numeric: tabular-nums; }
+.pm-list__items { list-style: none; margin: 0; padding: 0; max-height: 62vh; overflow-y: auto; }
+.pm-person {
+  display: flex; flex-direction: column; gap: 3px; width: 100%; padding: 10px 12px; border: 0;
+  border-block-end: 1px solid var(--as-hairline); background: transparent; text-align: start; cursor: pointer;
+  min-width: 0;
+}
+.pm-person:hover { background: var(--as-surface-2); }
+.pm-person.is-active { background: var(--as-primary-soft); }
+.pm-person__name { font-size: 14px; font-weight: 600; color: var(--as-ink); overflow-wrap: anywhere; }
+.pm-person__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 11px; color: var(--as-ink-3); font-variant-numeric: tabular-nums; }
+.pm-person__live { color: var(--as-primary); font-weight: 600; }
+.pm-dot { opacity: 0.6; }
+.pm-empty { padding: 14px 12px; font-size: 13px; color: var(--as-ink-3); }
+
+/* the summary */
+.pm-summary__head { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: flex-start; justify-content: space-between; }
+.pm-summary__name { margin: 0; font-size: 17px; font-weight: 600; color: var(--as-ink); overflow-wrap: anywhere; }
+.pm-summary__meta { margin: 2px 0 0; font-size: 12px; color: var(--as-ink-3); }
+.pm-summary__metrics { display: flex; flex-wrap: wrap; gap: 18px; }
+.pm-metric { display: flex; flex-direction: column; gap: 1px; }
+.pm-metric__value { font-size: 20px; line-height: 24px; font-weight: 600; color: var(--as-ink); font-variant-numeric: tabular-nums; }
+.pm-metric__label { font-size: 11px; color: var(--as-ink-3); }
+
+/* rows: one line each on a wide screen, wrapped cards on a narrow one */
+.pm-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.pm-row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 9px 0;
+  border-block-end: 1px solid var(--as-hairline); min-width: 0;
+}
+.pm-row:last-child { border-block-end: 0; }
+.pm-row__main { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 160px; }
+.pm-row__title { font-size: 13px; font-weight: 600; color: var(--as-ink); overflow-wrap: anywhere; }
+.pm-row__code { font-size: 11px; color: var(--as-ink-3); overflow-wrap: anywhere; }
+.pm-row__reason { font-size: 11px; color: var(--as-ink-3); overflow-wrap: anywhere; }
+.pm-row__scope { font-size: 12px; color: var(--as-ink-2); min-width: 0; overflow-wrap: anywhere; }
+.pm-row__date { font-size: 11px; color: var(--as-ink-3); font-variant-numeric: tabular-nums; }
+.pm-row__device { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--as-ink-3); min-width: 0; }
+.pm-row__agent { overflow-wrap: anywhere; }
+.pm-row--session { align-items: flex-start; }
+
+/* badges */
+.pm-badge {
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px;
+  border: 1px solid var(--as-hairline); background: var(--as-surface-2); font-size: 11px; color: var(--as-ink-2);
+  white-space: nowrap;
+}
+.pm-badge--allow { background: var(--as-primary-soft); color: var(--as-primary); border-color: transparent; }
+.pm-badge--deny { background: var(--as-danger-soft, #fde8e8); color: var(--as-danger); border-color: transparent; }
+.pm-badge--warn { background: var(--as-warn-soft, #fdf1d8); color: var(--as-warn-ink, #8a5a00); border-color: transparent; }
+.pm-badge--current { background: var(--as-primary-soft); color: var(--as-primary); border-color: transparent; }
+
+/* fields and forms */
+/* `min(240px, 100%)` rather than `240px`: at 320 the card's inner width is under 240, and a fixed minimum makes the
+ * form wider than the card that holds it — which is exactly what the layout measurement caught at phone-320. */
+.pm-forms { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 14px; min-width: 0; }
+.pm-form { display: flex; flex-direction: column; gap: 9px; min-width: 0; max-width: 100%; }
+.pm-field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--as-ink-3); min-width: 0; }
+.pm-input {
+  width: 100%; padding: 8px 10px; border: 1px solid var(--as-hairline); border-radius: 8px;
+  background: var(--as-surface); color: var(--as-ink); font-family: inherit; font-size: 13px; font-weight: 400;
+  min-width: 0;
+}
+.pm-input--code { max-width: 140px; letter-spacing: 0.18em; font-variant-numeric: tabular-nums; }
+.pm-segment { display: inline-flex; border: 1px solid var(--as-hairline); border-radius: 999px; overflow: hidden; width: fit-content; max-width: 100%; }
+.pm-segment__item { padding: 6px 16px; border: 0; background: var(--as-surface); color: var(--as-ink-2); font-family: inherit; font-size: 12px; cursor: pointer; }
+.pm-segment__item.is-active { background: var(--as-primary); color: var(--as-on-primary); font-weight: 600; }
+.pm-segment__item.is-active.is-deny { background: var(--as-danger); color: #fff; }
+.pm-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.pm-danger { color: var(--as-danger); }
+.pm-check { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--as-ink-2); }
+.pm-check__box { width: 16px; height: 16px; accent-color: var(--as-primary); }
+
+/* the pending decision: a reason, then the act */
+.pm-pending { display: flex; flex-direction: column; gap: 9px; margin-block-start: 10px; padding: 12px; border: 1px solid var(--as-warn-ink, #8a5a00); border-radius: 10px; background: var(--as-warn-soft, #fdf1d8); }
+
+/* effective permissions */
+.pm-module { margin-block-start: 10px; min-width: 0; }
+.pm-module__name { margin: 0 0 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; color: var(--as-ink-3); }
+.pm-perms { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.pm-perm { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 12px; min-width: 0; }
+.pm-perm__code { color: var(--as-ink); font-weight: 500; overflow-wrap: anywhere; }
+.pm-perm__scope { color: var(--as-ink-3); overflow-wrap: anywhere; }
+.pm-perm__source { margin-inline-start: auto; font-size: 11px; color: var(--as-ink-3); overflow-wrap: anywhere; }
+
+/* the trail */
+.pm-audit { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.pm-audit__row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 12px; min-width: 0; }
+.pm-audit__event { color: var(--as-ink); font-weight: 500; overflow-wrap: anywhere; }
+.pm-audit__time { color: var(--as-ink-3); font-variant-numeric: tabular-nums; }
+.pm-audit__actor { color: var(--as-ink-2); overflow-wrap: anywhere; }
+.pm-audit__reason { flex: 1 1 100%; color: var(--as-ink-3); overflow-wrap: anywhere; }
+
+/* sessions */
+.pm-sessions__head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px; }
+
+/* the second factor */
+.pm-security { display: flex; flex-direction: column; gap: 10px; }
+.pm-mfa { display: flex; flex-direction: column; gap: 10px; }
+.pm-secret {
+  display: block; padding: 8px 10px; border-radius: 8px; background: var(--as-surface-2);
+  border: 1px solid var(--as-hairline); font-size: 13px; letter-spacing: 0.12em; color: var(--as-ink);
+  overflow-wrap: anywhere; word-break: break-all; max-width: 100%;
+}
+.pm-secret--uri { letter-spacing: 0; font-size: 11px; }
+
+@media (max-width: 1000px) {
+  .pm-title__main { font-size: 26px; line-height: 32px; }
+  .pm-body { grid-template-columns: minmax(0, 1fr); }
+  .pm-list__items { max-height: 280px; }
+  .pm-summary__head { flex-direction: column; }
+}
+
+@media (max-width: 420px) {
+  .pm-card { padding: 12px; }
+  .pm-row__scope,
+  .pm-row__date { flex: 1 1 100%; }
+  .pm-actions { justify-content: stretch; }
+  .pm-actions .as-btn { flex: 1 1 auto; }
+}

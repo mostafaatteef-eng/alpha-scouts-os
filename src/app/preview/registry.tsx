@@ -54,6 +54,7 @@ export const PREVIEWS: PreviewEntry[] = [
   entry('activity-fields', 'حقول النشاط', 'ActivityFieldsPreview', () => import('../pages/ActivityFieldsPreview').then((m) => ({ default: m.ActivityFieldsPreview }))),
   entry('workflow', 'مسار النشاط', 'WorkflowPreview', () => import('../pages/WorkflowPreview').then((m) => ({ default: m.WorkflowPreview }))),
   entry('roles', 'الأدوار', 'RolesPreview', () => import('../pages/RolesPreview').then((m) => ({ default: m.RolesPreview }))),
+  entry('permissions', 'الصلاحيات والجلسات', 'PermissionsPreview', () => import('../pages/PermissionsPreview').then((m) => ({ default: m.PermissionsPreview }))),
   entry('centre', 'مركز القائد', 'LeaderCentrePreview', () => import('../pages/LeaderCentrePreview').then((m) => ({ default: m.LeaderCentrePreview }))),
   entry('import', 'استيراد أعضاء', 'MemberImportPreview', () => import('../pages/MemberImportPreview').then((m) => ({ default: m.MemberImportPreview }))),
   entry('register', 'كشف الحضور', 'MeetingRegisterPreview', () => import('../pages/MeetingRegisterPreview').then((m) => ({ default: m.MeetingRegisterPreview }))),

@@ -85,7 +85,7 @@ export const PORTALS: Record<PortalId, Portal> = {
       { key: 'library', path: '/admin/library', labelKey: 'nav.library', capability: 'inventory', icon: BookOpen, screen: true, group: 'nav.group.stores' },
       { key: 'configuration', path: '/admin/configuration', labelKey: 'nav.configuration', capability: 'configuration', icon: SlidersHorizontal, screen: true, group: 'nav.group.governance' },
       { key: 'roles', path: '/admin/roles', labelKey: 'nav.roles', capability: 'roles', icon: ShieldCheck, screen: true, group: 'nav.group.governance' },
-      { key: 'permissions', path: '/admin/permissions', labelKey: 'nav.permissions', icon: ShieldCheck, screen: false, group: 'nav.group.governance' },
+      { key: 'permissions', path: '/admin/permissions', labelKey: 'nav.permissions', capability: 'roles', icon: ShieldCheck, screen: true, group: 'nav.group.governance' },
       // The money area: five screens behind one entry (0099 owns the `finance` key, M14 reads the same one).
       { key: 'settings', path: '/admin/settings', labelKey: 'nav.settings', icon: Settings, screen: false, group: 'nav.group.governance' },
       { key: 'finance', path: '/admin/finance', labelKey: 'nav.finance', capability: 'finance', icon: Wallet, screen: true, group: 'nav.group.money' },

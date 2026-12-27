@@ -1180,7 +1180,12 @@ const publicFns = await q(`select p.proname,
 // These three are called by an edge function holding the service role, never by a browser: activation
 // consumes a code and the sign-in path resolves a membership number. They are the deliberate exceptions,
 // and the check below proves each one is service-role only rather than forgotten.
-const SERVICE_ONLY = ['consume_activation_code', 'record_login_attempt', 'resolve_membership_login'];
+const SERVICE_ONLY = [
+  'consume_activation_code', 'record_login_attempt', 'resolve_membership_login',
+  // M23's `register_session`, `mfa_required_for` and `mfa_verify_for` were listed here by its delivery. They come
+  // with 0143/0144, which are not applied (ADR M23-6): Supabase Auth owns sessions and the second factor, so those
+  // functions do not exist and must not be listed as if they did.
+];
 const missingExecute = publicFns.filter((f) => !f.ok && !SERVICE_ONLY.includes(f.proname)).map((f) => f.proname);
 check('grants: every public function is executable by the signed-in role, except the documented service-only three',
   missingExecute.length === 0, JSON.stringify(missingExecute));

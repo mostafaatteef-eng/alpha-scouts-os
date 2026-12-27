@@ -260,3 +260,22 @@ way to store files, which is exactly what the architecture avoids.
 **What it needs, when it is picked up:** a decision on the bucket (one for activity files, or the existing media bucket
 with a prefix), the same private-by-default rule, and a picker in the form that calls the existing publish function
 rather than a new one.
+
+## Open security item — `app.has_permission_for` answers about anybody (M23, deferred 2026-12-27)
+
+**What is wrong:** `app.has_permission_for(p_user_id uuid, p_permission text, p_scope uuid)` (0049) takes a person as
+an argument and is granted to `authenticated` with no guard. Any signed-in account can therefore ask whether any other
+account holds a given permission, on a given scope. It is the same shape of hole as `app.effective_permissions` had
+(closed in `0151`), one step narrower: one answer per call instead of the whole list.
+
+**Why it was not closed with 0151:** two shipped screens use it legitimately — `app.explain_permission` (the roles
+simulator) and anything that asks "why is this refused" for somebody else — and a leader checking a deputy's access is
+a real use, not an abuse. Narrowing it to `is_admin()` / `audit.view` would break the roles screen for a role manager
+who is not an administrator, so the guard has to be designed against who actually calls it, not guessed.
+
+**Decided by:** the owner's routing agent, 2026-12-27 13:51 (+0200) — *«سيبها دلوقتي، ومسجّلة زي ما عملت… لما M23 تدخل
+وتشتغل على داتا حقيقية نعرف مين بيناديها فعلًا، وساعتها نضيّقها بقاعدة حقيقية مش بتخمين.»*
+
+**What it needs when it is picked up:** a log or a read of the call sites on a live database, then one of: a guard on
+the function (admin / `audit.view` / self), or a narrow wrapper per screen with its own guard, keeping the general one
+revoked. Reversal cost: one `create or replace` and its grants — no data.
