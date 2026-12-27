@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { clearChunkRecovery } from '../chunkRecovery';
+import './route-error.css';
 
 /**
  * The screen a route shows when it cannot be drawn at all — in practice, a chunk that a deploy removed while
@@ -17,12 +18,14 @@ export function RouteError() {
     window.location.reload();
   };
   return (
-    <div className="as-state" role="alert">
-      <div className="as-state__title">{t('shell.staleTitle')}</div>
-      <p className="as-state__body">{t('shell.staleBody')}</p>
-      <button className="as-btn as-btn--primary" type="button" onClick={reload}>
-        {t('shell.staleAction')}
-      </button>
+    <div className="re-page">
+      <div className="re-card as-state" role="alert">
+        <div className="as-state__title">{t('shell.staleTitle')}</div>
+        <p className="as-state__body">{t('shell.staleBody')}</p>
+        <button className="as-btn as-btn--primary" type="button" onClick={reload}>
+          {t('shell.staleAction')}
+        </button>
+      </div>
     </div>
   );
 }

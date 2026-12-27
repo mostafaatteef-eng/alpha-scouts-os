@@ -1,0 +1,16 @@
+.re-page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: var(--as-6);
+  background: var(--as-paper);
+  color: var(--as-ink);
+}
+
+.re-card {
+  width: min(100%, 46rem);
+  background: var(--as-surface);
+  border: 1px solid var(--as-line);
+  border-radius: var(--as-radius-lg);
+  box-shadow: var(--as-shadow-1);
+}
