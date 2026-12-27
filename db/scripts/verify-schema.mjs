@@ -4746,40 +4746,48 @@ check('designation: and the code-named unit is the waiting room again',
   JSON.stringify(diBack.find((r) => r.unit_id === dIntake) ?? null));
 
 // ---------------------------------------------------------------- executive dashboard analytics (0096)
-const dashStartedA = (await q(`insert into meetings (unit_id,title_ar,starts_at) values ($1,'Dashboard meeting A',now() - interval '2 days') returning id`,[uA]))[0].id;
-const dashStartedA2 = (await q(`insert into meetings (unit_id,title_ar,starts_at) values ($1,'Dashboard meeting A2',now() - interval '1 day') returning id`,[uA]))[0].id;
-const dashStartedB = (await q(`insert into meetings (unit_id,title_ar,starts_at) values ($1,'Dashboard meeting B',now() - interval '1 day') returning id`,[uB]))[0].id;
-await q(`insert into attendance (meeting_id,member_id,state) values
-  ($1,$2,'present'),($3,$2,'present'),($4,$5,'absent')`,[dashStartedA,mA,dashStartedA2,dashStartedB,mB]);
+const dashOrg = (await q(`insert into organizations (code,name_ar,name_en) values ('dash-test','لوحة الاختبار','Dashboard Test') returning id`))[0].id;
+const dashSection = (await q(`insert into organizational_sections (organization_id,code,name_ar,name_en) values ($1,'dash','قطاع الاختبار','Test section') returning id`,[dashOrg]))[0].id;
+const dashStage = (await q(`insert into scout_stages (organization_id,gender,code,name_ar,name_en,min_age,max_age) values ($1,'male','dash-stage','مرحلة الاختبار','Test stage',8,17) returning id`,[dashOrg]))[0].id;
+const dashUnitA = (await q(`insert into units (section_id,stage_id,code,name_ar,name_en,capacity) values ($1,$2,'DASH-A','فرقة الاختبار أ','Test unit A',10) returning id`,[dashSection,dashStage]))[0].id;
+const dashUnitB = (await q(`insert into units (section_id,stage_id,code,name_ar,name_en,capacity) values ($1,$2,'DASH-B','فرقة الاختبار ب','Test unit B',10) returning id`,[dashSection,dashStage]))[0].id;
+const dashMemberA = (await q(`insert into members (organization_id,scout_code,first_name_ar,last_name_ar,gender,birth_date,stage_id,unit_id,status,is_synthetic)
+  values ($1,'DASH-001','عضو','اختبار أ','male','2015-01-01',$2,$3,'active',true) returning id`,[dashOrg,dashStage,dashUnitA]))[0].id;
+const dashMemberB = (await q(`insert into members (organization_id,scout_code,first_name_ar,last_name_ar,gender,birth_date,stage_id,unit_id,status,is_synthetic)
+  values ($1,'DASH-002','عضو','اختبار ب','male','2015-01-01',$2,$3,'active',true) returning id`,[dashOrg,dashStage,dashUnitB]))[0].id;
+const dashMeetingA = (await q(`insert into meetings (unit_id,title_ar,starts_at) values ($1,'اجتماع اختبار أ',now() - interval '2 days') returning id`,[dashUnitA]))[0].id;
+await q(`insert into meetings (unit_id,title_ar,starts_at) values ($1,'اجتماع غير مسجل',now() - interval '1 day')`,[dashUnitA]);
+const dashMeetingB = (await q(`insert into meetings (unit_id,title_ar,starts_at) values ($1,'اجتماع اختبار ب',now() - interval '1 day') returning id`,[dashUnitB]))[0].id;
+await q(`insert into attendance (meeting_id,member_id,state) values ($1,$2,'present'),($3,$4,'absent')`,[dashMeetingA,dashMemberA,dashMeetingB,dashMemberB]);
 const dashUpcoming = (await q(`insert into activities (organization_id,unit_id,kind,title_ar,starts_at,capacity,status)
-  values ($1,$2,'camp','Dashboard upcoming',now() + interval '7 days',20,'open') returning id`,[org,uA]))[0].id;
-await q(`insert into activity_registrations (activity_id,member_id,state) values
-  ($1,$2,'registered'),($1,$3,'registered')`,[dashUpcoming,mA,mB]);
+  values ($1,$2,'camp','نشاط لوحة الاختبار',now() + interval '7 days',20,'open') returning id`,[dashOrg,dashUnitA]))[0].id;
+await q(`insert into activity_registrations (activity_id,member_id,state) values ($1,$2,'registered'),($1,$3,'registered')`,[dashUpcoming,dashMemberA,dashMemberB]);
 await q(`insert into tasks (organization_id,title_ar,status,due_on) values
-  ($1,'Dashboard overdue','todo',app.cairo_today() - 1),
-  ($1,'Dashboard done','done',app.cairo_today() - 1)`,[org]);
-const dashSummary = (await asUser(admin, async () =>
-  q(`select public.dashboard_summary($1::uuid) as summary`,[org])))[0].summary;
-check('dashboard analytics: existing summary retains accurate member and activity counts',
+  ($1,'مهمة متأخرة للاختبار','todo',app.cairo_today() - 1),
+  ($1,'مهمة مكتملة للاختبار','done',app.cairo_today() - 1)`,[dashOrg]);
+await q(`insert into member_rank_history (organization_id,member_id,programme_level,rank_order)
+  values ($1,$2,1,0)`,[dashOrg,dashMemberA]);
+const dashSummary = (await asUser(admin, async () => q(`select public.dashboard_summary($1::uuid) as summary`,[dashOrg])))[0].summary;
+check('dashboard analytics: member and activity totals remain organisation-scoped',
   dashSummary.memberTotal === 2 && dashSummary.activeTotal === 2
-    && dashSummary.upcoming.some(a => a.activityId === dashUpcoming)
-    && dashSummary.activityTotals.registered >= 2 && dashSummary.activityTotals.capacity >= 20,
+    && dashSummary.upcomingTotal === 1 && dashSummary.upcoming.some(a => a.activityId === dashUpcoming)
+    && dashSummary.activityTotals.registered === 2 && dashSummary.activityTotals.capacity === 20,
   JSON.stringify({members:dashSummary.memberTotal,upcoming:dashSummary.upcomingTotal,activityTotals:dashSummary.activityTotals}));
-check('dashboard analytics: attendance counts only started meetings and keeps unrecorded rows in denominator',
+check('dashboard analytics: started-meeting attendance includes missing registers in denominator',
   dashSummary.attendance.meetingsCount === 3 && dashSummary.attendance.eligibleCount === 3
-    && dashSummary.attendance.attendedCount === 2 && dashSummary.attendance.absentCount === 1
-    && dashSummary.attendance.unrecordedCount === 0 && dashSummary.attendance.ratePercent === 67,
+    && dashSummary.attendance.attendedCount === 1 && dashSummary.attendance.absentCount === 1
+    && dashSummary.attendance.unrecordedCount === 1 && dashSummary.attendance.ratePercent === 33,
   JSON.stringify(dashSummary.attendance));
-check('dashboard analytics: attendance time series is aggregated by week, stage and unit without member identity',
-  dashSummary.attendance.weekly.length >= 2
+check('dashboard analytics: weekly attendance is grouped by stage and unit without member identity',
+  dashSummary.attendance.weekly.length === 2
     && dashSummary.attendance.weekly.every(row => row.unitId && row.stageId && row.eligibleCount > 0)
     && ! /member_id|scout_code|full_name|birth_date|guardian/i.test(JSON.stringify(dashSummary.attendance)),
   JSON.stringify(dashSummary.attendance.weekly));
-check('dashboard analytics: task totals respect visible task rows and distinguish overdue from done',
+check('dashboard analytics: overdue task count excludes completed tasks',
   dashSummary.tasks.open === 1 && dashSummary.tasks.overdue === 1 && dashSummary.tasks.totalVisible === 2,
   JSON.stringify(dashSummary.tasks));
-check('dashboard analytics: programme summary is present and numeric',
-  Number.isInteger(dashSummary.programme.membersWithRank)
+check('dashboard analytics: official progression indicators use rank history, not academic grades',
+  dashSummary.programme.membersWithRank === 1
     && Number.isInteger(dashSummary.programme.approvedBadges)
     && Number.isInteger(dashSummary.programme.journeySteps),
   JSON.stringify(dashSummary.programme));
