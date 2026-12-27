@@ -60,7 +60,7 @@ begin
       for select to authenticated
       using (
         bucket_id = 'member-documents-private'
-        and app.can_access_member(((storage.foldername(name))[1])::uuid)
+        and app.can_access_member(split_part(name, '/', 1)::uuid)
       )
     $policy$;
 
@@ -71,7 +71,7 @@ begin
       with check (
         bucket_id = 'member-documents-private'
         and app.has_permission('members.update', null)
-        and app.can_access_member(((storage.foldername(name))[1])::uuid)
+        and app.can_access_member(split_part(name, '/', 1)::uuid)
       )
     $policy$;
 
@@ -82,7 +82,7 @@ begin
       using (
         bucket_id = 'member-documents-private'
         and app.has_permission('members.update', null)
-        and app.can_access_member(((storage.foldername(name))[1])::uuid)
+        and app.can_access_member(split_part(name, '/', 1)::uuid)
       )
     $policy$;
   end if;
