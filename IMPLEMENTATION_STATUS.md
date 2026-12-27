@@ -35,7 +35,7 @@ and 97 checks against a tree holding 45 and 396).
 |---|---|---|
 | Migrations | **95** (`0001` … `0086`, then `0090` … `0095`; 0072/0073 reserved for M16, 0087–0089 free) | `ls supabase/migrations` |
 | Database checks | **958 passed, 0 failed** | `node db/scripts/verify-schema.mjs` |
-| Unit tests (Vitest) | **370 passed, 0 failed**, 48 files | `npx vitest run` |
+| Unit tests (Vitest) | **375 passed, 0 failed**, 49 files | `npx vitest run` |
 | Type check | **0 errors**, application and functions | `tsc -p tsconfig.json --noEmit`, `tsc -p tsconfig.functions.json` |
 | Production build | clean; bundle credential guard clean | `npm run verify` |
 | Screens that exist | **26** (below), 74 `path:` entries | `grep -c "path: '" src/app/routes.tsx` |
@@ -44,7 +44,7 @@ and 97 checks against a tree holding 45 and 396).
 | Commits | 73 | `git rev-list --count HEAD` |
 
 The last full gate in this repository (2026-12-27, the tree carrying `0094` + `0095`): **green** — 958 DB checks,
-370 unit tests in 48 files, `tsc` 0 errors, build clean, bundle guard clean, whitespace clean (415 files).
+375 unit tests in 49 files, `tsc` 0 errors, build clean, bundle guard clean, whitespace clean (416 files).
 
 The unit distribution screen (0094) also brings the **unit filter to the members list**: the backend already accepted
 `p_unit` through `app.members_search`, and the screen never offered it. The filter is the screen's addition; the query
