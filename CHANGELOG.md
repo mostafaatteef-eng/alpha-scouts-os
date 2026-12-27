@@ -1,4 +1,4 @@
-## 2026-12-27 — privileged TOTP MFA and AAL2 authorization (PR #26, under CI review)
+## 2026-12-27 — privileged TOTP MFA and AAL2 authorization (PR #27, under CI review)
 
 - Added migration 0153 to require a Supabase Auth AAL2 session for administrator and active finance-authorised accounts. The central app.is_admin and app.has_permission functions enforce the gate server-side while preserving appointment-derived permissions.
 - Added a protected /mfa route for TOTP enrollment, QR/manual setup, challenge and verification. The route gate checks the server's MFA requirement and returns the person to the intended destination after verification.
