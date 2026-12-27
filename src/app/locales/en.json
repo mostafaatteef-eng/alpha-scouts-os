@@ -768,7 +768,7 @@
     "refresh": "Refresh data",
     "exportCsv": "Export CSV",
     "filters": {
-      "title": "Analytics filters",
+      "title": "Attendance analysis filters",
       "stage": "Scout stage",
       "unit": "Unit",
       "period": "Period",
