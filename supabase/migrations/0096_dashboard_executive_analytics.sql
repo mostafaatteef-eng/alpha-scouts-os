@@ -138,7 +138,7 @@ as $$
       'totalVisible', (select total_count from task_totals)
     )
   )
-$;
+$$;
 
 revoke all on function public.dashboard_summary(uuid) from public, anon, service_role;
 grant execute on function public.dashboard_summary(uuid) to authenticated;
