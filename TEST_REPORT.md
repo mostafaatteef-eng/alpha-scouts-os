@@ -1,8 +1,21 @@
 # TEST_REPORT.md — ALPHA SCOUTS OS (ASOS)
 
-## 2026-12-27 — M19 member profile / external document links (0121–0122)
+## 2026-12-27 — M19 member profile / external document links (0121–0123)
 
-**Result: PENDING.** The upload-based draft was superseded by owner decision B-04. The revised implementation uses HTTPS-only external links, member-scoped RLS, redacted audit events, a development preview and schema assertions. No passing result is claimed until the combined CI run completes. The target Supabase migration has not been applied or verified in this session.
+**Result: CI AND PAGES DEPLOYMENT SUCCESS; LIVE DATABASE ACTIVATION PENDING.** The upload-based draft was superseded by owner decision B-04. The revised implementation uses HTTPS-only external links, member-scoped RLS, redacted audit events, a development preview, schema assertions and a member-scope guard on the SECURITY DEFINER profile RPC.
+
+| Check | Result |
+|---|---:|
+| TypeScript and application build | Passed |
+| Vitest | 410 passed, 54 files |
+| Database schema/security checks | 1,057 passed, 0 failed |
+| Seed verification | Passed |
+| Application E2E | 40 passed |
+| Responsive/layout E2E | 66 passed |
+| Bundle secret scan | Passed |
+| GitHub Pages deployment | Succeeded |
+
+**Not performed:** migrations 0121–0123 were not applied to the live Supabase project, and live authenticated role-scope tests were not run. CI uses the repository's isolated PGlite database. Apply the migrations in order and verify the live Supabase policies before enabling document-link operations for members.
 
 
 ## 2026-12-27 — Executive Dashboard Analytics on current main (PR #7, CI run 52095102912)

@@ -1,8 +1,8 @@
 # IMPLEMENTATION_STATUS.md — ALPHA SCOUTS OS (ASOS)
 
-## M19 — member profile and external document links (0121–0122)
+## M19 — member profile and external document links (0121–0123)
 
-**Status: in progress; not production-verified.** The member registry links to a profile with member, guardian and placement details. Documents follow owner decision B-04: HTTPS URL, description and document date only; no upload bucket or file bytes. Migration 0122 removes the temporary upload workflow, creates the scoped link table, and audits link changes. A development preview and schema assertions are included. Remaining gates: CI, target-database migration application, authenticated scope tests, and visual review at 390/1440.
+**Status: application deployed; target database activation pending.** The member registry opens a profile with personal, guardian and placement details. Document records follow owner decision B-04: HTTPS URL, description and document date only; no upload bucket or file bytes. Migration 0122 replaces the temporary upload workflow with scoped, audited link records. Migration 0123 adds a member-scope guard to the SECURITY DEFINER profile RPC. CI passed: 410 unit tests, 1,057 database checks, 40 application E2E tests and 66 layout E2E tests; production build and GitHub Pages deployment succeeded. The migrations have not been applied to the live Supabase project in this session. Apply 0121–0123 in order before relying on document-link reads/writes; verify role scope on the live project and review at 390/1440.
 
 
 ## Executive dashboard analytics — integration verification (0100)
@@ -42,7 +42,7 @@ and 97 checks against a tree holding 45 and 396).
 
 | Fact | Value | Where it comes from |
 |---|---|---|
-| Migrations | **106** (`0001` … `0086`, `0090` … `0101`, `0112`–`0114`, `0120`; 0072/0073 and `0102`–`0111` free) | `ls supabase/migrations` |
+| Migrations | **109** (`0001` … `0086`, `0090` … `0101`, `0112`–`0114`, `0120`; 0072/0073 and `0102`–`0111` free) | `ls supabase/migrations` |
 | Database checks | **958 passed, 0 failed** | `node db/scripts/verify-schema.mjs` |
 | Unit tests (Vitest) | **381 passed, 0 failed**, 50 files | `npx vitest run` |
 | Type check | **0 errors**, application and functions | `tsc -p tsconfig.json --noEmit`, `tsc -p tsconfig.functions.json` |
