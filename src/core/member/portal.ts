@@ -13,6 +13,12 @@ import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 
 export type MemberPortalFailure = 'not_configured' | 'no_session' | 'forbidden' | 'error';
 
+/**
+ * The portal the server says this account belongs in. `null` is a real answer: the account holds no authority of
+ * any kind, so it has no portal (0163). It is not the same as an error, and it must not fall back to `admin`.
+ */
+export type PortalAnswer = 'member' | 'admin' | null;
+
 export type MemberPortalRead<T> =
   | { ok: true; data: T }
   | { ok: false; reason: MemberPortalFailure; messageKey: string };
@@ -154,7 +160,7 @@ export interface MemberPortalRepository {
   /** Everything the member's own page draws, in one read. */
   load(limit?: number): Promise<MemberPortalRead<MemberPortal>>;
   /** Which area this account belongs in: the server's answer, never a guess from the browser. */
-  portal(): Promise<MemberPortalRead<'member' | 'admin'>>;
+  portal(): Promise<MemberPortalRead<PortalAnswer>>;
 }
 
 type Row = Record<string, unknown>;
@@ -292,7 +298,7 @@ export class UnconfiguredMemberPortalRepository implements MemberPortalRepositor
   async load(): Promise<MemberPortalRead<MemberPortal>> {
     return failure('not_configured');
   }
-  async portal(): Promise<MemberPortalRead<'member' | 'admin'>> {
+  async portal(): Promise<MemberPortalRead<PortalAnswer>> {
     return failure('not_configured');
   }
 }
@@ -311,14 +317,14 @@ export class SupabaseMemberPortalRepository implements MemberPortalRepository {
     return { ok: true, data: toPortal(data) };
   }
 
-  async portal(): Promise<MemberPortalRead<'member' | 'admin'>> {
+  async portal(): Promise<MemberPortalRead<PortalAnswer>> {
     const db = getSupabaseClient(this.env);
     const { data: session } = await db.auth.getSession();
     if (!session.session) return failure('no_session');
 
     const { data, error } = await db.rpc('my_portal');
     if (error) return failure(error.code === '42501' ? 'forbidden' : 'error');
-    return { ok: true, data: data === 'member' ? 'member' : 'admin' };
+    return { ok: true, data: data === 'member' ? 'member' : data === 'admin' ? 'admin' : null };
   }
 }
 
@@ -345,5 +351,9 @@ export function setMemberPortalRepository(repository: MemberPortalRepository | n
  */
 export async function resolveHomePath(): Promise<string> {
   const result = await getMemberPortalRepository().portal();
-  return result.ok && result.data === 'member' ? '/member' : '/admin';
+  if (!result.ok) return '/admin';
+  if (result.data === 'member') return '/member';
+  if (result.data === 'admin') return '/admin';
+  // The server answered that this account holds no authority at all: it has no home to send it to.
+  return '/no-access';
 }

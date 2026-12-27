@@ -3371,6 +3371,10 @@ const portalOf = (user) => asUser(user, async () => (await q(`select public.my_p
 check('portal: a scout account is sent to the member portal', (await portalOf(scoutC)) === 'member');
 check('portal: an administrator keeps the administrative area', (await portalOf(admin)) === 'admin');
 check('portal: a guardian keeps the administrative area (no guardian portal yet)', (await portalOf(parent)) === 'admin');
+// 0163: the portal was defaulting to 'admin' for any signed-in account with no rows at all, so a stranger's account
+// was routed into the administrative shell. The default is gone; an account that holds nothing has no portal.
+const stranger = '11111111-2222-4333-8444-555555555555';
+check('portal: an account with no role, appointment, delegation, override or guardian link has no portal', (await portalOf(stranger)) === null);
 
 const homeOf = (user, limit = 12) => asUser(user, async () => (await q(`select public.my_member_home($1::int) as h`, [limit]))[0].h);
 const badgesOf = (user) => asUser(user, async () => (await q(`select public.my_badges() as b`))[0].b);

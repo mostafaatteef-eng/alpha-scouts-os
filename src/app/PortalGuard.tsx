@@ -26,6 +26,11 @@ export function PortalGuard() {
         if (result.data === 'member' && (location.pathname.startsWith('/admin') || location.pathname.startsWith('/leader'))) {
           setHome('/member');
         }
+        // An account the server says holds nothing is not left in the administrative shell: the menu would be empty
+        // and every screen would refuse, which reads as a broken product. It leaves the way a missing route does.
+        if (result.data === null && (location.pathname.startsWith('/admin') || location.pathname.startsWith('/leader'))) {
+          setHome('/no-access');
+        }
       });
     return () => {
       alive = false;
