@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ShieldCheck } from 'lucide-react';
 import { getAuthProvider } from '../../core/auth';
-import type { MfaEnrollment, MfaFactorSummary, MfaStatus } from '../../core/auth/provider';
+import type { MfaEnrollment, MfaStatus } from '../../core/auth/provider';
 import { takeReturnRoute } from '../../core/auth/urls';
 import './mfa.css';
 
