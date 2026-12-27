@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { initI18n } from '../../src/app/i18n';
@@ -258,5 +258,84 @@ describe('the unit form asks the catalogue, not the units', () => {
     await userEvent.click(await screen.findByRole('button', { name: /قسم جديد/ }));
     expect(screen.getByLabelText('الكود')).toBeInTheDocument();
     expect(screen.getByLabelText('الاسم بالعربي')).toBeInTheDocument();
+  });
+});
+
+describe('creating a unit from the form', () => {
+  beforeAll(async () => {
+    await initI18n('ar');
+  });
+
+  it('creates the unit and redraws the tree from the server, without a manual reload', async () => {
+    let chartCalls = 0;
+    const withUnit: ChartResult = {
+      ok: true,
+      chart: {
+        organization: { id: 'org', nameAr: 'مجموعات ألفا', nameEn: 'Alpha Scouts' },
+        sections: [
+          {
+            sectionId: 'sec-boys',
+            code: 'boys',
+            nameAr: 'بنين',
+            nameEn: 'boys',
+            active: true,
+            units: [
+              {
+                unitId: 'u-1',
+                code: 'B-1',
+                nameAr: 'فرقة النور',
+                nameEn: 'Nour',
+                stageId: 'st-ashbal',
+                stageNameAr: 'الأشبال',
+                stageNameEn: 'Scouts',
+                gender: null,
+                capacity: 20,
+                active: true,
+                synthetic: false,
+                parentUnitId: null,
+                activeMembers: 0,
+                subunits: 0,
+                capacityLeft: 20,
+                leaderAr: null,
+                leaderEn: null,
+              },
+            ],
+          },
+        ],
+      },
+      capabilities: {
+        canCreate: true, canArchive: true, canAssign: true, canUpdate: true,
+        archive: () => true, assign: () => true, update: () => true,
+      },
+    };
+
+    setOrgRepository({
+      isConfigured: true,
+      load: async () => ({ ok: false, reason: 'not_configured', messageKey: 'org.states.notConfigured' }),
+      // The first read is the empty structure; every read after the create returns the unit.
+      chart: async () => {
+        chartCalls += 1;
+        return chartCalls === 1 ? SECTIONS_ONLY : withUnit;
+      },
+      stages: async () => ({ ok: true, stages: STAGES }),
+      createSection: async () => ({ ok: true }),
+      createUnit: async () => ({ ok: true }),
+      archiveUnit: async () => ({ ok: true }),
+      restoreUnit: async () => ({ ok: true }),
+      moveUnit: async () => ({ ok: true }),
+      archiveSection: async () => ({ ok: true }),
+    });
+
+    renderPage();
+    await userEvent.click(await screen.findByRole('button', { name: /فرقة جديدة/ }));
+    await userEvent.selectOptions(screen.getByLabelText('القسم'), 'sec-boys');
+    await userEvent.selectOptions(screen.getByLabelText('المرحلة'), 'st-ashbal');
+    await userEvent.type(screen.getByLabelText('الكود'), 'B-1');
+    await userEvent.type(screen.getByLabelText('الاسم بالعربي'), 'فرقة النور');
+    await userEvent.click(screen.getByRole('button', { name: 'حفظ' }));
+
+    // The tree is read again after the write, and the unit the server now reports is on the screen.
+    await waitFor(() => expect(chartCalls).toBe(2));
+    expect(await screen.findByText('فرقة النور')).toBeInTheDocument();
   });
 });

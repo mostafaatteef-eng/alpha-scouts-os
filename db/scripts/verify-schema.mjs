@@ -2547,6 +2547,42 @@ for (const table of REFERENCE_TABLES) {
   check(`reference: a unit leader reads every row of ${table}`, seenByLeader === total, `${seenByLeader} of ${total}`);
 }
 
+// ---------------------------------------------------------------- a section with no units is a section (0056)
+// The read functions joined `units` with an inner join, so the first thing an administrator creates returned nothing:
+// the tree did not show it and the unit form's section list stayed empty, which is why the structure could not begin.
+
+const secEmpty = await asUser(admin, async () => (await q(
+  `select public.create_section($1::uuid, $2, $3, $4) as id`, [org, 'empty-' + Math.random().toString(36).slice(2, 7), 'قسم فاضي', 'Empty section']))[0].id);
+
+const secChartRows = await asUser(admin, async () => q(`select section_id, unit_id, stage_id from public.org_chart($1::uuid)`, [org]));
+const secEmptyInChart = secChartRows.filter((row) => row.section_id === secEmpty);
+check('org_chart: a section with no units is returned, with its unit columns empty',
+  secEmptyInChart.length === 1 && secEmptyInChart[0].unit_id === null, `${secEmptyInChart.length} rows`);
+
+const secTreeRows = await asUser(admin, async () => q(`select section_id, unit_id from public.org_tree($1::uuid)`, [org]));
+const secEmptyInTree = secTreeRows.filter((row) => row.section_id === secEmpty);
+check('org_tree: a section with no units is returned too',
+  secEmptyInTree.length === 1 && secEmptyInTree[0].unit_id === null, `${secEmptyInTree.length} rows`);
+
+// The whole point of the fix: the unit can now be created inside the section that could not be seen before.
+const secStage = await q(`select id from scout_stages where organization_id=$1 order by sort_order limit 1`, [org]);
+const secNewUnit = await asUser(admin, async () => (await q(
+  `select public.create_unit($1::uuid, $2::uuid, $3, $4, $5, 20) as id`, [secEmpty, secStage[0].id, 'U-NEW', 'فرقة جديدة', 'New unit']))[0].id);
+check('org_chart: a unit created inside that section is returned with its stage',
+  (await asUser(admin, async () => q(`select unit_id, stage_id from public.org_chart($1::uuid) where unit_id=$2::uuid`, [org, secNewUnit]))).length === 1,
+  String(secNewUnit));
+
+// ---------------------------------------------------------------- the family rule
+// Any read function that returns nothing while the table it reads has rows is the same defect. Checked for the two
+// functions that draw the structure, with the section count as the witness.
+const secSectionsInDb = (await q(`select count(*)::int n from organizational_sections where organization_id=$1`, [org]))[0].n;
+const secSectionsInChart = new Set(secChartRows.map((row) => row.section_id)).size;
+check('org_chart: every section in the database appears in the chart', secSectionsInChart === secSectionsInDb,
+  `${secSectionsInChart} of ${secSectionsInDb}`);
+const secSectionsInTree = new Set(secTreeRows.map((row) => row.section_id)).size;
+check('org_tree: every section in the database appears in the tree', secSectionsInTree === secSectionsInDb,
+  `${secSectionsInTree} of ${secSectionsInDb}`);
+
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {
   console.log('\nFailures:');

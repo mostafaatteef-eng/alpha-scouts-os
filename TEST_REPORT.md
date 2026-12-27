@@ -1113,3 +1113,24 @@ Totals: **520 DB checks passed, 0 failed**; Vitest 204/204, 26 files; tsc 0 erro
 
 **Coverage of the preview registry:** the seventeen entries cover every routed screen that needs data to be judged.
 The two portal landings (`/member`, `/parent`) draw no data of their own, so they have no fixture.
+
+---
+
+## 45. A section with no units is a section (0056) — 2026-12-27
+
+| Check | Result |
+|---|---|
+| `org_chart` returns a section with no units, with its unit columns empty | PASS |
+| `org_tree` returns it too | PASS |
+| A unit created inside that section is returned with its stage | PASS |
+| Every section in the database appears in the chart (5 of 5) | PASS |
+| Every section in the database appears in the tree (5 of 5) | PASS |
+| The unit form creates the unit and the tree is read again after the write, with the new unit on the screen | PASS |
+
+Totals: **526 DB checks passed, 0 failed**; Vitest 205/205, 26 files; tsc 0 errors; build clean; bundle guard clean;
+whitespace check clean (262 files); `npx playwright test` 32 passed, 0 failed.
+
+**The family, for the record:** `has_permission` missing from the exposed schema; the stage list built from existing
+units; the tree built from existing units. Three defects in one day with one shape — a read that answers only for
+things that already exist. The harness now asks the question directly: for each reference table, every row must be
+readable; for the structure, every section in the database must appear.

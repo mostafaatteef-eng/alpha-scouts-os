@@ -1,5 +1,21 @@
 # CHANGELOG.md — ALPHA SCOUTS OS (ASOS)
 
+## 2026-12-27 — a section with no units is a section (0056)
+
+- **`app.org_chart` and `app.org_tree` joined `units` and `scout_stages` with an inner join**, so a section with no
+  units returned no rows at all: it did not appear in the tree, and it did not appear in the section list of the unit
+  form, because both are drawn from the same call. The first thing an administrator does — create a section — produced
+  a screen that looked as if nothing had happened, and the unit form could never be submitted. Both functions now use
+  left joins, and the unit columns are nullable because a section without units has no unit to describe.
+- **The rule this family taught, written down:** a read that only returns things that already have children cannot show
+  the first one. It is now asked of every read function, and the harness checks it as a rule: every section in the
+  database must appear in the chart and in the tree.
+- **A unit is created from the form and the tree redraws itself**, with no manual reload — asserted end to end in a
+  unit test that counts the reads: the empty structure first, the unit after the write.
+- **The import (0055) does not create structure.** It resolves a section, a stage and a unit by their codes and refuses
+  a row whose structure does not exist, naming the codes in the dry-run. A typo in a unit code must not silently create
+  a unit; the structure is a deliberate act by an administrator.
+
 ## 2026-12-27 — the structure can be started from the interface (0057), and a preview route to see it
 
 - **`app.create_section` (0057)**: `create_unit` and `archive_section` existed and nothing created a section, while the
