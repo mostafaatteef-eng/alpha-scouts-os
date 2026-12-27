@@ -1,30 +1,24 @@
-# Current release gate — 2026-12-27 (main e0c53b8; MFA PR #27 under review)
+# IMPLEMENTATION_STATUS.md — ALPHA SCOUTS OS (ASOS)
 
-- Latest confirmed Pages release: main e0c53b8, run 52113898901. CI passed 60 Vitest files / 445 tests, 1,116 PGlite schema/RLS checks, 40 application E2E, 90 responsive-layout E2E and four desktop/mobile production smoke tests.
-- PR #17: four-part member names. PR #18 and #20: seven-identity / three-member / two-sector staging matrix. PR #22: production migration preview gate. PR #27: privileged TOTP MFA and AAL2 enforcement, under CI review.
-- PR #27 preserves the M14 finance implementation and current main routes/locales. It adds migration 0153, the TOTP screen and server-side AAL2 gates for admin/finance permission paths.
-- Hosted staging remains unverified until a separate staging project and its six GitHub environment secrets are provisioned. The staging script now enrolls real TOTP factors for synthetic administrator and finance identities and verifies AAL1 denial/AAL2 restoration.
-- Migration 0153 has not been applied to production. The application compatibility fallback is not a substitute for the backend migration.
-- Backup/restore rehearsal, searchable audit-log UI/export, authenticated live role tests and end-to-end parent portal verification remain open.
+# Current release gate — 2026-12-27 (main 851ec90)
+
+- Every number in section 1 is recomputed from the repository by `python3 scripts/check-docs.py`. That check fails
+  when this file disagrees with the tree, so a stale sentence here breaks the gate instead of passing quietly.
+- The last deployment recorded against a green gate is main `e0c53b8`, Pages run 52113898901: 60 Vitest files / 445
+  tests, 1,116 PGlite schema/RLS checks, 40 application E2E, 90 responsive-layout E2E and four production smoke tests.
+  **No gate has been recorded against `851ec90`.** Those figures describe that run, not this tree.
+- Main has moved past that gate: M22's five reports read one read model (`0160`-`0161`), and `0162` removes the
+  authenticator requirement, reversing the TOTP/AAL2 enforcement `0153` added. `0153` stays applied and unedited, as
+  an applied migration must; the reversal is its own file.
+- 143 migrations exist on disk and the highest is `0162`. `0143` and `0144` name no file in this tree and are never
+  cited as evidence for anything; the same is true of `0136`-`0150`.
+- Hosted staging remains unverified until a separate Supabase project and its GitHub environment secrets are
+  provisioned. Backup/restore rehearsal, a searchable audit-log UI and export, authenticated live role tests and
+  end-to-end parent portal verification remain open.
 
 See docs/STAGING-TESTS.md, docs/AUTH-ACTIVATION.md and TEST_REPORT.md.
 
 ---
-
-# Current release gate — 2026-12-27 (PR #18)
-
-- GitHub Pages is deployed at https://mostafaatteef-eng.github.io/alpha-scouts-os/.
-- Latest main deployment passed 59 Vitest files, 1,088 PGlite schema/RLS/business-rule checks, 40 application E2E tests, 81 layout E2E tests, and 4 post-deployment desktop/mobile smoke tests.
-- The production smoke tests verify public UI, Arabic RTL, responsive overflow, and anonymous route protection only.
-- PR #18 added a manually gated, production-blocked Supabase staging workflow and a six-persona Auth/RLS integration script.
-- **Hosted role-matrix verification remains pending** until a separate Supabase staging project and GitHub environment `supabase-staging` secrets are configured. The new workflow has not been executed.
-- Do not treat green PGlite checks or anonymous production smoke tests as proof that authenticated roles are isolated on the hosted Supabase project. Production schema and membership-sign-in activation remain separate release gates.
-
-See [docs/STAGING-TESTS.md](docs/STAGING-TESTS.md) and [TEST_REPORT.md](TEST_REPORT.md).
-
----
-
-# IMPLEMENTATION_STATUS.md — ALPHA SCOUTS OS (ASOS)
 
 ## M19 — member profile and external document links (0121–0123)
 
@@ -68,16 +62,15 @@ and 97 checks against a tree holding 45 and 396).
 
 | Fact | Value | Where it comes from |
 |---|---|---|
-| Migrations | **147** (`0001` … `0100`, `0104`–`0135`, `0151`–`0170`; 0048, 0072, 0073, `0101`–`0103`, `0119` and `0136`–`0150` free) | `ls supabase/migrations` |
-| Migrations | **104** (`0001` … `0086`, `0090` … `0099`, `0100` … `0103` for M14, `0120`; 0072/0073 reserved for M16, 0087–0089 free) | `ls supabase/migrations` |
-| Database checks | **958 passed, 0 failed** | `node db/scripts/verify-schema.mjs` |
-| Unit tests (Vitest) | **381 passed, 0 failed**, 50 files | `npx vitest run` |
+| Migrations | **148**, highest `0170` (`0048`, `0072`, `0073`, `0087`-`0089`, `0101`-`0103`, `0119` and `0136`-`0150` name no file; `0142` is a recorded no-op that closes a production version with no file) | `ls supabase/migrations` |
+| Database checks | **958 passed, 0 failed** (last recorded run, `e0c53b8`) | `node db/scripts/verify-schema.mjs` |
+| Unit tests (Vitest) | **381 passed, 0 failed**, 50 files (last recorded run, `e0c53b8`) | `npx vitest run` |
 | Type check | **0 errors**, application and functions | `tsc -p tsconfig.json --noEmit`, `tsc -p tsconfig.functions.json` |
 | Production build | clean; bundle credential guard clean | `npm run verify` |
-| Screens that exist | **26** (below), 74 `path:` entries | `grep -c "path: '" src/app/routes.tsx` |
+| Routes | **124** `path:` entries | `grep -c "path: '" src/app/routes.tsx` |
 | Edge functions | **4** (`membership-signin`, `activation-generate`, `activation-activate`, `_shared`) | `supabase/functions/` |
 | End-to-end specs | **1** file in two projects (1440, 390) for the shipped build; **1** layout file in three (320, 390, 1440) against the dev harness | `e2e/app.spec.ts`, `e2e/layout.spec.ts`, both configs |
-| Commits | 73 | `git rev-list --count HEAD` |
+| Commits | **321** | `git rev-list --count HEAD` |
 
 The last full gate in this repository (2026-12-27, the tree carrying `0094` + `0095` + the session recovery on the
 distribution screen): **green** — 958 DB checks, 381 unit tests in 50 files, `tsc` 0 errors, build clean, bundle guard
@@ -173,9 +166,16 @@ started**.
 | M23 | Audit, Roles & Permissions | **partial** — the model, appointments, capability answers and leader grants work; there is no permission-management screen | `0011`, `0012`, `0013`, `0039`, `0041`, `0042`, `0075`, `0076`, `0082` | `Roles`, `Appointments` | permission management (`admin/permissions` is a placeholder), MFA, session management |
 | M24 | Settings & Organization Configuration | **partial** — the configuration store, its screen, the workflow settings and the activity types work | `0043`, `0044` | `Configuration`, `WorkflowSettings` | every other configurable domain (`admin/settings` is a placeholder); the role-admin screen is deliberately held for the configuration engine |
 
-**Completed modules: 9 of 24** (M04, M09, M10, M11, M12, M13, M14, M20, M21). Twelve are partial, none are schema only
-(M13, M14, M17), and three are not started (M16, M18, M21). Measured on 2026-12-27 against the tree at `412d6ac`
-— 103 migrations, 74 `path:` entries, and the screens above as the routes list them, not as a plan describes them.
+| Status | Count | Modules |
+|---|---|---|
+| **built** | 9 | M04, M09, M10, M11, M12, M13, M14, M20, M21 |
+| **partial** | 15 | M01, M02, M03, M05, M06, M07, M08, M15, M16, M17, M18, M19, M22, M23, M24 |
+| **not started** | 0 | — |
+| **schema only** | 0 | — |
+
+Measured on 2026-12-27 against the tree at `851ec90` — 143 migrations, 124 `path:` entries, and the screens above as
+the routes list them, not as a plan describes them. The counts in this table are the table's own counts: the check
+recomputes them from the module rows above and fails when they disagree.
 
 ---
 
