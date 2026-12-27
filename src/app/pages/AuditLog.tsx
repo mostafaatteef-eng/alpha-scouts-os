@@ -76,7 +76,7 @@ export function AuditLog() {
     if (!result.ok) {
       setEvents([]);
       setTotal(0);
-      setErrorKey(result.reason === 'forbidden' ? 'audit.noAccess' : 'audit.errors.load');
+      setErrorKey(result.reason === 'forbidden' ? 'audit.noAccess' : result.reason === 'invalid_actor' ? 'audit.errors.invalidActor' : 'audit.errors.load');
     } else {
       setEvents(result.value.events);
       setTotal(result.value.total);
@@ -108,7 +108,7 @@ export function AuditLog() {
     setNotice(null);
     const result = await repository.export(filters);
     if (!result.ok) {
-      setNotice(result.reason === 'export_denied' ? t('audit.errors.export') : t('audit.errors.export'));
+      setNotice(result.reason === 'invalid_actor' ? t('audit.errors.invalidActor') : t('audit.errors.export'));
     } else if (!result.value.length) {
       setNotice(t('audit.empty'));
     } else {
@@ -191,7 +191,7 @@ export function AuditLog() {
         </label>
         <div className="audit-filter__actions">
           <button type="submit" className="audit-search-button"><Search size={15} />{t('audit.search')}</button>
-          <button type="button" className="audit-reset-button" onClick={resetFilters}>{t('common.reset')}</button>
+          <button type="button" className="audit-reset-button" onClick={resetFilters}>{t('audit.reset')}</button>
         </div>
       </form>
 
