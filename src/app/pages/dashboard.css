@@ -259,3 +259,5 @@
 @media (max-width: 420px) {
   .dsh-breakdown__legend { grid-template-columns: minmax(0, 1fr); }
 }
+
+.dsh-pending { margin: 0 0 16px; padding: 12px 14px; border: 1px solid var(--as-hairline); border-radius: 12px; background: var(--as-canvas-2); color: var(--as-ink-2); font-size: 13px; line-height: 1.7; }
