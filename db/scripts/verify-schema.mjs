@@ -110,6 +110,20 @@ const noPolicy = await q(`
   order by 1`);
 check('every table has at least one policy', noPolicy.length === 0, noPolicy.map((r) => r.relname).join(', '));
 
+const memberDocumentTable = await q(`select count(*)::int n from information_schema.tables where table_schema='public' and table_name='member_document_links'`);
+check('M19: external member document links table exists', memberDocumentTable[0].n === 1);
+const memberDocumentRls = await q(`select relrowsecurity from pg_class where oid='public.member_document_links'::regclass`);
+check('M19: external member document links enforce RLS', memberDocumentRls[0]?.relrowsecurity === true);
+const memberDocumentPolicies = await q(`select policyname from pg_policies where schemaname='public' and tablename='member_document_links'`);
+check('M19: member document links have scoped read, create and update policies',
+  ['member_document_links_read','member_document_links_insert','member_document_links_update'].every((name) => memberDocumentPolicies.some((p) => p.policyname === name)));
+const memberDocumentAudit = await q(`select count(*)::int n from pg_trigger where tgrelid='public.member_document_links'::regclass and not tgisinternal and tgname='member_document_links_audit'`);
+check('M19: external document link changes are audited', memberDocumentAudit[0].n === 1);
+const noMemberUploadBucket = await q(`select count(*)::int n from storage.buckets where id='member-documents-private'`);
+check('M19: no member upload bucket remains (owner decision B-04)', noMemberUploadBucket[0].n === 0);
+const noTemporaryDocumentColumns = await q(`select count(*)::int n from information_schema.columns where table_schema='public' and table_name='documents' and column_name in ('review_status','reviewed_by','reviewed_at','review_note','version','supersedes_id')`);
+check('M19: temporary upload-only metadata is removed', noTemporaryDocumentColumns[0].n === 0);
+
 const fkCount = await q(`
   select count(*)::int as n from pg_constraint c join pg_namespace n on n.oid=c.connamespace
   where c.contype='f' and n.nspname='public'`);
