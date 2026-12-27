@@ -9,6 +9,7 @@ import { isProviderReturn } from '../core/auth/urls';
 import { RequireSession } from './RequireSession';
 import { MembersArea } from './pages/MembersArea';
 import { InventoryArea } from './pages/InventoryArea';
+import { FinanceArea } from './pages/FinanceArea';
 import { ActivitiesArea } from './pages/ActivitiesArea';
 import { PortalGuard } from './PortalGuard';
 
@@ -124,7 +125,18 @@ export const router = createHashRouter([
           { path: 'admin/inventory/low', lazy: async () => ({ Component: (await import('./pages/InventoryLowStock')).InventoryLowStock }) },
         ],
       },
-      { path: 'admin/finance', element: <PortalHome portal="admin" /> },
+      {
+        // One menu entry, five screens: the plans, the members' subscriptions, the invoices, recording a payment, and
+        // the arrears. The tab bar is a layout route, so each path below is a path the menu or the bar can name.
+        element: <FinanceArea />,
+        children: [
+          { path: 'admin/finance', lazy: async () => ({ Component: (await import('./pages/FeesPlans')).FeesPlans }) },
+          { path: 'admin/finance/subscriptions', lazy: async () => ({ Component: (await import('./pages/FeesSubscriptions')).FeesSubscriptions }) },
+          { path: 'admin/finance/invoices', lazy: async () => ({ Component: (await import('./pages/FeesInvoices')).FeesInvoices }) },
+          { path: 'admin/finance/payment', lazy: async () => ({ Component: (await import('./pages/FeesPayment')).FeesPayment }) },
+          { path: 'admin/finance/arrears', lazy: async () => ({ Component: (await import('./pages/FeesArrears')).FeesArrears }) },
+        ],
+      },
       { path: 'admin/permissions', element: <PortalHome portal="admin" /> },
       { path: 'admin/settings', element: <PortalHome portal="admin" /> },
       { path: 'leader', lazy: async () => ({ Component: (await import('./pages/LeaderCentre')).LeaderCentre }) },

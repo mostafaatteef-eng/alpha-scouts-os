@@ -40,6 +40,11 @@ const PATH_TO_PREVIEW: Record<string, string> = {
   '/admin/activity-fields': 'activity-fields',
   '/admin/workflow': 'workflow',
   '/admin/roles': 'roles',
+  '/admin/finance': 'fees-plans',
+  '/admin/finance/subscriptions': 'fees-subscriptions',
+  '/admin/finance/invoices': 'fees-invoices',
+  '/admin/finance/payment': 'fees-payment',
+  '/admin/finance/arrears': 'fees-arrears',
 };
 
 export function previewHref(href: string): string | null {

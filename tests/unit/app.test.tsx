@@ -54,11 +54,11 @@ describe('application shell and portal routes', () => {
     renderAt('/admin', 'admin');
     const labels = screen.getAllByRole('link').map((link) => link.textContent?.trim());
     // One entry per subject now: the members screens are tabs behind «الأعضاء», so their labels are not menu links.
-    for (const built of ['الهيكل التنظيمي', 'الأعضاء', 'الأنشطة']) {
+    for (const built of ['الهيكل التنظيمي', 'الأعضاء', 'الأنشطة', 'المالية']) {
       expect(labels).toContain(built);
     }
     // A path with no screen behind it is not a link in the menu.
-    for (const missing of ['المالية', 'الصلاحيات', 'الإعدادات']) {
+    for (const missing of ['الصلاحيات', 'الإعدادات']) {
       expect(labels).not.toContain(missing);
     }
   });

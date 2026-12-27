@@ -509,7 +509,9 @@ check('leader grants: the capabilities answer carries no dead key', !capabilityK
 // messaging keys — nothing dropped, nothing added twice.
 const preservedKeys = (await q(`select app.my_capabilities_door_0085() as c`))[0].c;
 const expectedKeys = [...new Set([...Object.keys(preservedKeys).filter((key) => key !== 'applications'),
-  'progression', 'consents', 'messaging.view', 'messaging.send', 'messaging.broadcast', 'messaging.read'])].sort();
+  'progression', 'consents', 'messaging.view', 'messaging.send', 'messaging.broadcast', 'messaging.read',
+  // 0099 appends the money area at the door, and it is the only key M13 adds (M14 reads the same one).
+  'finance'])].sort();
 check('leader grants: the door subtracts one key, appends its own six, and leaves the rest untouched',
   JSON.stringify([...capabilityKeys].sort()) === JSON.stringify(expectedKeys),
   `${capabilityKeys.length} keys vs ${expectedKeys.length} expected`);
@@ -3780,8 +3782,9 @@ check('capabilities: the messaging keys come from the shell\'s own answer',
 const AREA_KEYS = ['members', 'membersCreate', 'membersUpdate', 'guardians', 'appointments', 'organization',
   'activation', 'activities', 'announcements', 'media', 'calendar', 'activityFields', 'inventory', 'inventoryMove',
   'service', 'attendance', 'configuration', 'roles', 'workflow'];
+// `finance` is 0099's key: the money area M13 owns and M14 reads. It is the only key either module adds.
 const DOOR_KEYS = [...AREA_KEYS, 'progression', 'consents', 'messaging.view', 'messaging.send', 'messaging.broadcast',
-  'messaging.read'].sort();
+  'messaging.read', 'finance'].sort();
 check('capabilities: the door answers every area and every module key, by name',
   JSON.stringify([...shellKeys].sort()) === JSON.stringify(DOOR_KEYS),
   `${shellKeys.length} keys; missing ${JSON.stringify(DOOR_KEYS.filter((k) => !shellKeys.includes(k)))}, ` +
@@ -4744,6 +4747,159 @@ const diBack = (await asUser(admin, async () => (await q(
 check('designation: and the code-named unit is the waiting room again',
   diBack.find((r) => r.unit_id === dIntake)?.is_intake === true,
   JSON.stringify(diBack.find((r) => r.unit_id === dIntake) ?? null));
+
+
+// ---------------------------------------------------------------- M13: subscriptions, invoices, payments
+// The rules `REQUIREMENTS.md` §M13 states, checked against the database rather than described: a fee is piastres and a
+// fraction of one is refused; a discount names its reason and its approver; one subscription per member per year;
+// issuing twice is one invoice; a payment cannot exceed the balance; receipt numbers are gapless; a payment is never
+// deleted, only reversed; a voided invoice keeps its number; and the arrears are what the invoices leave.
+const feesTry = (user, sql, params) => asUser(user, async () => {
+  try { return { ok: true, rows: await q(sql, params) }; } catch (e) { return { ok: false, message: e.message }; }
+});
+
+const m13Year = await feesTry(admin, `select public.fees_year_save($1::jsonb) as id`,
+  [JSON.stringify({ code: '2026/2027', starts_on: '2026-09-01', ends_on: '2027-08-31', is_current: true })]);
+check('M13: the administration defines a membership year', m13Year.ok === true, JSON.stringify(m13Year).slice(0, 140));
+const m13YearId = m13Year.ok ? m13Year.rows[0].id : null;
+check('M13: exactly one year is current',
+  (await q(`select count(*)::int n from membership_years where is_current`))[0].n === 1);
+
+const m13Plan = await feesTry(admin, `select public.fees_plan_save($1::jsonb) as id`,
+  [JSON.stringify({ membership_year_id: m13YearId, code: 'SUB-CUB', name_ar: 'اشتراك أشبال', amount_minor: '120000',
+    instalments_allowed: '3', due_on: '2026-10-15' })]);
+check('M13: a plan stores its fee in piastres', m13Plan.ok === true, JSON.stringify(m13Plan).slice(0, 160));
+const m13PlanId = m13Plan.ok ? m13Plan.rows[0].id : null;
+
+const m13BadAmount = await feesTry(admin, `select public.fees_plan_save($1::jsonb)`,
+  [JSON.stringify({ membership_year_id: m13YearId, code: 'SUB-BAD', name_ar: 'سعر غلط', amount_minor: '1200.5', due_on: '2026-10-15' })]);
+check('M13: a fraction of a piastre is refused, never rounded',
+  m13BadAmount.ok === false && /amount_invalid/.test(m13BadAmount.message), m13BadAmount.message);
+
+const m13LeaderPlan = await feesTry(leaderA, `select public.fees_plan_save($1::jsonb)`,
+  [JSON.stringify({ membership_year_id: m13YearId, code: 'SUB-X', name_ar: 'x', amount_minor: '100', due_on: '2026-10-15' })]);
+check('M13: a unit leader may not define a plan', m13LeaderPlan.ok === false && /not allowed/.test(m13LeaderPlan.message),
+  m13LeaderPlan.message);
+
+const m13Sub = await feesTry(admin, `select public.fees_subscription_save($1::uuid, $2::jsonb) as id`,
+  [mA, JSON.stringify({ membership_year_id: m13YearId, plan_id: m13PlanId, discount_minor: '20000', discount_reason: 'أخت ثانية في نفس الوحدة' })]);
+check('M13: a member subscription is assigned with a discount', m13Sub.ok === true, JSON.stringify(m13Sub).slice(0, 140));
+const m13SubId = m13Sub.ok ? m13Sub.rows[0].id : null;
+const m13SubRow = (await q(`select list_amount_minor, discount_minor, amount_minor, approved_by from member_subscriptions where member_id = $1`, [mA]))[0];
+check('M13: net = list - discount, and the discount names its approver',
+  Number(m13SubRow.list_amount_minor) === 120000 && Number(m13SubRow.discount_minor) === 20000
+  && Number(m13SubRow.amount_minor) === 100000 && m13SubRow.approved_by !== null, JSON.stringify(m13SubRow));
+
+const m13NoReason = await feesTry(admin, `select public.fees_subscription_save($1::uuid, $2::jsonb)`,
+  [mA, JSON.stringify({ membership_year_id: m13YearId, plan_id: m13PlanId, discount_minor: '5000' })]);
+check('M13: a discount without a reason is refused', m13NoReason.ok === false && /discount_reason_required/.test(m13NoReason.message),
+  m13NoReason.message);
+
+await expectError('M13: one subscription per member per year',
+  `insert into member_subscriptions (member_id, membership_year_id, plan_id, list_amount_minor, discount_minor, amount_minor)
+   values ($1,$2,$3,120000,0,120000)`, [mA, m13YearId, m13PlanId]);
+
+const m13Invoice = await feesTry(admin, `select public.fees_invoice_issue($1::uuid) as id`, [m13SubId]);
+check('M13: the subscription is invoiced', m13Invoice.ok === true, JSON.stringify(m13Invoice).slice(0, 140));
+const m13InvoiceId = m13Invoice.ok ? m13Invoice.rows[0].id : null;
+const m13InvoiceAgain = await feesTry(admin, `select public.fees_invoice_issue($1::uuid) as id`, [m13SubId]);
+check('M13: issuing twice returns the same invoice, so a retry cannot charge twice',
+  m13InvoiceAgain.ok === true && m13InvoiceAgain.rows[0].id === m13InvoiceId);
+
+const m13InvRow = (await q(`select serial, total_minor, state::text s from invoices where id = $1`, [m13InvoiceId]))[0];
+check('M13: the invoice takes serial 1 in its year and asks the net amount',
+  Number(m13InvRow.serial) === 1 && Number(m13InvRow.total_minor) === 100000, JSON.stringify(m13InvRow));
+const m13LineSum = (await q(`select coalesce(sum(amount_minor),0)::bigint s from invoice_lines where invoice_id = $1`, [m13InvoiceId]))[0].s;
+check('M13: the lines add up to the invoice total', Number(m13LineSum) === 100000, String(m13LineSum));
+
+const m13Over = await feesTry(admin, `select public.fees_payment_record($1::uuid, $2::jsonb)`,
+  [m13InvoiceId, JSON.stringify({ amount_minor: '150000', method: 'cash' })]);
+check('M13: a payment larger than the balance is refused',
+  m13Over.ok === false && /payment_over_balance/.test(m13Over.message), m13Over.message);
+const m13Future = await feesTry(admin, `select public.fees_payment_record($1::uuid, $2::jsonb)`,
+  [m13InvoiceId, JSON.stringify({ amount_minor: '1000', method: 'cash', received_on: '2099-01-01' })]);
+check('M13: a payment dated in the future is refused',
+  m13Future.ok === false && /date_in_future/.test(m13Future.message), m13Future.message);
+
+const m13Pay1 = await feesTry(admin, `select public.fees_payment_record($1::uuid, $2::jsonb) as r`,
+  [m13InvoiceId, JSON.stringify({ amount_minor: '40000', method: 'cash' })]);
+check('M13: the first receipt takes serial 1',
+  m13Pay1.ok === true && Number(m13Pay1.rows[0].r.receipt_serial) === 1, JSON.stringify(m13Pay1).slice(0, 160));
+check('M13: the invoice is partly paid after the first payment',
+  (await q(`select state::text s from invoices where id = $1`, [m13InvoiceId]))[0].s === 'partly_paid');
+const m13Pay2 = await feesTry(admin, `select public.fees_payment_record($1::uuid, $2::jsonb) as r`,
+  [m13InvoiceId, JSON.stringify({ amount_minor: '60000', method: 'transfer', reference: 'TRX-1' })]);
+check('M13: the next receipt takes serial 2 — no gap, no repeat',
+  m13Pay2.ok === true && Number(m13Pay2.rows[0].r.receipt_serial) === 2, JSON.stringify(m13Pay2).slice(0, 160));
+check('M13: the invoice is paid when the balance reaches zero',
+  (await q(`select state::text s from invoices where id = $1`, [m13InvoiceId]))[0].s === 'paid');
+
+const m13PayCount = (await q(`select count(*)::int n from payments where invoice_id = $1`, [m13InvoiceId]))[0].n;
+const m13Delete = await feesTry(admin, `delete from payments where invoice_id = $1`, [m13InvoiceId]);
+check('M13: a recorded payment cannot be deleted, even by the administrator',
+  m13Delete.ok === false
+  && (await q(`select count(*)::int n from payments where invoice_id = $1`, [m13InvoiceId]))[0].n === m13PayCount,
+  m13Delete.message ?? 'the delete succeeded');
+
+const m13ReverseLeader = await feesTry(leaderA, `select public.fees_payment_reverse($1::uuid, $2)`,
+  [m13Pay2.rows[0].r.payment_id, 'محاولة قائد']);
+check('M13: reversing a payment asks the approving permission, not the recording one',
+  m13ReverseLeader.ok === false && /not allowed/.test(m13ReverseLeader.message), m13ReverseLeader.message);
+const m13Reversed = await feesTry(admin, `select public.fees_payment_reverse($1::uuid, $2) as r`,
+  [m13Pay2.rows[0].r.payment_id, 'خطأ في المبلغ']);
+check('M13: a reversal puts the money back on the invoice',
+  m13Reversed.ok === true && Number(m13Reversed.rows[0].r.balance_after_minor) === 60000, JSON.stringify(m13Reversed).slice(0, 160));
+check('M13: the reversed payment is kept, and its receipt with it',
+  (await q(`select count(*)::int n from receipts where payment_id = $1`, [m13Pay2.rows[0].r.payment_id]))[0].n === 1);
+
+const m13CreditOver = await feesTry(admin, `select public.fees_credit_add($1::uuid, $2::bigint, $3)`,
+  [m13InvoiceId, 999999, 'منحة']);
+check('M13: a credit note larger than the balance is refused',
+  m13CreditOver.ok === false && /credit_over_balance/.test(m13CreditOver.message), m13CreditOver.message);
+const m13Credit = await feesTry(admin, `select public.fees_credit_add($1::uuid, $2::bigint, $3) as id`,
+  [m13InvoiceId, 10000, 'منحة من الجمعية']);
+check('M13: a credit note reduces what the invoice asks for',
+  m13Credit.ok === true && Number((await q(`select app.fees_invoice_balance($1)::bigint b`, [m13InvoiceId]))[0].b) === 50000,
+  JSON.stringify(m13Credit).slice(0, 140));
+
+const m13VoidWithPayments = await feesTry(admin, `select public.fees_invoice_void($1::uuid, $2)`, [m13InvoiceId, 'إلغاء']);
+check('M13: an invoice with money against it is not voided — the payments go first',
+  m13VoidWithPayments.ok === false && /invoice_has_payments/.test(m13VoidWithPayments.message), m13VoidWithPayments.message);
+
+await feesTry(admin, `select public.fees_payment_reverse($1::uuid, $2)`, [m13Pay1.rows[0].r.payment_id, 'تصحيح']);
+const m13Void = await feesTry(admin, `select public.fees_invoice_void($1::uuid, $2) as r`, [m13InvoiceId, 'فاتورة مكررة']);
+check('M13: the invoice is voided once its payments are reversed', m13Void.ok === true, JSON.stringify(m13Void).slice(0, 140));
+check('M13: a voided invoice keeps its serial — the numbering has no hole',
+  (await q(`select serial from invoices where id = $1`, [m13InvoiceId]))[0].serial === 1);
+
+const m13SubB = await feesTry(admin, `select public.fees_subscription_save($1::uuid, $2::jsonb) as id`,
+  [mB, JSON.stringify({ membership_year_id: m13YearId, plan_id: m13PlanId })]);
+const m13InvoiceB = await feesTry(admin, `select public.fees_invoice_issue($1::uuid) as id`, [m13SubB.rows[0].id]);
+const m13InvB = (await q(`select serial, total_minor from invoices where id = $1`, [m13InvoiceB.rows[0].id]))[0];
+check('M13: the next invoice takes the next serial', Number(m13InvB.serial) === 2 && Number(m13InvB.total_minor) === 120000,
+  JSON.stringify(m13InvB));
+
+const m13Arrears = await asUser(admin, async () => q(`select member_id, balance_minor from public.fees_arrears($1::uuid)`, [m13YearId]));
+check('M13: the arrears are the invoices that still owe something',
+  m13Arrears.length === 1 && m13Arrears[0].member_id === mB && Number(m13Arrears[0].balance_minor) === 120000,
+  JSON.stringify(m13Arrears));
+const m13ByStage = await asUser(admin, async () => q(`select stage_name_ar, balance_minor from public.fees_arrears_by_stage($1::uuid)`, [m13YearId]));
+check('M13: the arrears are grouped by the member\'s stage',
+  m13ByStage.length === 1 && Number(m13ByStage[0].balance_minor) === 120000, JSON.stringify(m13ByStage));
+
+const m13LeaderReads = await asUser(leaderA, async () => (await q(`select count(*)::int n from invoices`))[0].n);
+check('M13: a unit leader holds no finance area, so RLS shows no invoices', m13LeaderReads === 0, String(m13LeaderReads));
+const m13Caps = await asUser(admin, async () => (await q(`select public.fees_capabilities() c`))[0].c);
+check('M13: the money area answers what the administrator may do',
+  m13Caps.view === true && m13Caps.create === true && m13Caps.update === true && m13Caps.approve === true,
+  JSON.stringify(m13Caps));
+const m13LeaderCaps = await asUser(leaderA, async () => (await q(`select public.fees_capabilities() c`))[0].c);
+check('M13: and refuses a leader the same area', m13LeaderCaps.view === false && m13LeaderCaps.create === false,
+  JSON.stringify(m13LeaderCaps));
+const m13DoorAdmin = await asUser(admin, async () => (await q(`select public.my_capabilities() c`))[0].c);
+check('M13: the finance key reaches the shell for an administrator', m13DoorAdmin.finance === true);
+const m13DoorParent = await asUser(parent, async () => (await q(`select public.my_capabilities() c`))[0].c);
+check('M13: and is not given to a guardian', m13DoorParent.finance === false, JSON.stringify(m13DoorParent.finance));
 
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {

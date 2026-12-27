@@ -1,0 +1,77 @@
+/* Subscriptions, invoices, payments and arrears — one stylesheet for the five screens of the money area. */
+.fz-page { display: flex; flex-direction: column; gap: 14px; }
+.fz-eyebrow { margin: 0 0 6px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: var(--as-ink-3); }
+.fz-title { margin: 0; font-size: 30px; line-height: 38px; font-weight: 600; color: var(--as-gold-ink); }
+[data-theme="dark"] .fz-title { color: var(--as-gold); }
+.fz-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 6px 0 0; font-size: 13px; color: var(--as-ink-2); }
+.fz-hint { margin: 0; font-size: 12px; color: var(--as-ink-3); }
+.fz-link { display: inline-flex; align-items: center; gap: 5px; color: var(--as-primary); font-weight: 600; text-decoration: none; }
+.fz-link:hover { text-decoration: underline; }
+
+.fz-card { background: var(--as-surface); border: 1px solid var(--as-hairline); border-radius: 12px; padding: 14px 16px; box-shadow: var(--as-elev-1); }
+.fz-card__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin-block-end: 8px; }
+.fz-card__title { margin: 0; font-size: 14px; font-weight: 600; color: var(--as-ink); }
+.fz-count { font-size: 12px; color: var(--as-ink-3); font-variant-numeric: tabular-nums; }
+
+.fz-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; }
+.fz-field { display: flex; flex-direction: column; gap: 4px; min-width: 150px; }
+.fz-field__label { font-size: 12px; font-weight: 600; color: var(--as-ink-2); }
+.fz-input {
+  min-height: 40px; padding: 8px 10px; border: 1px solid var(--as-hairline); border-radius: 10px;
+  background: var(--as-surface-2); color: var(--as-ink); font: inherit; font-size: 14px; width: 100%;
+}
+.fz-input--num { font-variant-numeric: tabular-nums; text-align: end; }
+.fz-check { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--as-ink-2); }
+
+.fz-state { margin: 0; padding: 14px 0; font-size: 13px; color: var(--as-ink-3); }
+.fz-state--card { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; padding: 18px 16px; background: var(--as-surface); border: 1px solid var(--as-hairline); border-radius: 12px; }
+.fz-state--card h2 { margin: 0; font-size: 18px; }
+.fz-problem { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--as-danger-soft, rgba(180, 35, 24, 0.08)); color: var(--as-danger, #b42318); font-size: 13px; }
+.fz-ok { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--as-primary-soft); color: var(--as-ink); font-size: 13px; }
+
+.fz-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.fz-table th, .fz-table td { padding: 8px 10px; text-align: start; border-block-end: 1px solid var(--as-hairline); }
+.fz-table thead th { font-size: 11px; font-weight: 600; color: var(--as-ink-3); }
+.fz-table tbody th { font-weight: 500; }
+.fz-table tr[data-selected="true"] { background: var(--as-primary-soft); }
+.fz-name { display: block; font-size: 13px; font-weight: 600; color: var(--as-ink); }
+.fz-code { font-size: 11px; color: var(--as-ink-3); font-variant-numeric: tabular-nums; }
+.fz-num { font-variant-numeric: tabular-nums; color: var(--as-ink); white-space: nowrap; }
+.fz-num--due { color: var(--as-gold-ink); font-weight: 600; }
+.fz-num--paid { color: var(--as-primary); }
+
+.fz-rowbtn {
+  display: flex; flex-direction: column; gap: 1px; padding: 2px 4px; margin-inline-start: -4px;
+  border: 0; border-radius: 8px; background: transparent; font: inherit; text-align: start; cursor: pointer;
+}
+.fz-rowbtn:hover { background: var(--as-surface-2); }
+.fz-rowbtn:focus-visible { outline: 2px solid var(--as-primary); outline-offset: 1px; }
+.fz-rowbtn[aria-pressed="true"] .fz-name { color: var(--as-primary); }
+
+.fz-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+.fz-badge--issued { background: var(--as-surface-2); color: var(--as-ink-2); }
+.fz-badge--partly { background: var(--as-gold-soft, rgba(180, 130, 20, 0.14)); color: var(--as-gold-ink); }
+.fz-badge--paid { background: var(--as-primary-soft); color: var(--as-primary); }
+.fz-badge--void { background: var(--as-surface-2); color: var(--as-ink-3); text-decoration: line-through; }
+
+.fz-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px 14px; align-items: end; }
+.fz-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-block-start: 10px; }
+.fz-figures { display: flex; flex-wrap: wrap; gap: 10px 26px; margin-block-start: 4px; }
+.fz-figure { display: flex; flex-direction: column; gap: 2px; }
+.fz-figure__label { font-size: 11px; font-weight: 600; color: var(--as-ink-3); }
+.fz-figure__value { font-size: 22px; font-weight: 600; color: var(--as-ink); font-variant-numeric: tabular-nums; }
+.fz-figure__value--due { color: var(--as-gold-ink); }
+.fz-lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.fz-lines li { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; padding-block: 3px; border-block-end: 1px dashed var(--as-hairline); }
+.fz-lines li:last-child { border-block-end: 0; }
+
+@media (max-width: 700px) {
+  .fz-title { font-size: 24px; line-height: 30px; }
+  .fz-field { min-width: 0; flex: 1 1 140px; }
+  .fz-table { table-layout: fixed; width: 100%; }
+  .fz-table th, .fz-table td { padding: 6px 5px; }
+  .fz-table thead th { font-size: 10px; line-height: 13px; }
+  .fz-table th:first-child { width: 44%; }
+  .fz-num { font-size: 12px; }
+  .fz-figure__value { font-size: 18px; }
+}

@@ -33,7 +33,7 @@ and 97 checks against a tree holding 45 and 396).
 
 | Fact | Value | Where it comes from |
 |---|---|---|
-| Migrations | **95** (`0001` … `0086`, then `0090` … `0095`; 0072/0073 reserved for M16, 0087–0089 free) | `ls supabase/migrations` |
+| Migrations | **99** (`0001` … `0086`, then `0090` … `0099`; 0072/0073 reserved for M16, 0087–0089 free) | `ls supabase/migrations` |
 | Database checks | **958 passed, 0 failed** | `node db/scripts/verify-schema.mjs` |
 | Unit tests (Vitest) | **381 passed, 0 failed**, 50 files | `npx vitest run` |
 | Type check | **0 errors**, application and functions | `tsc -p tsconfig.json --noEmit`, `tsc -p tsconfig.functions.json` |
@@ -139,7 +139,7 @@ started**.
 
 **Completed modules: 6 of 24** (M04, M09, M10, M11, M12, M20). Twelve are partial, three are schema only
 (M13, M14, M17), and three are not started (M16, M18, M21). Measured on 2026-12-27 against the tree at `412d6ac`
-— 95 migrations, 74 `path:` entries, and the screens above as the routes list them, not as a plan describes them.
+— 99 migrations, 74 `path:` entries, and the screens above as the routes list them, not as a plan describes them.
 
 ---
 
