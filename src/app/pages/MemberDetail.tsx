@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
 import {
-  ArrowRight, CalendarDays, CheckCircle2, Clock3, Download, FileText,
+  ArrowRight, CalendarDays, CheckCircle2, Download, FileText,
   FolderLock, GraduationCap, Pencil, ShieldAlert, Upload, UserRound,
 } from 'lucide-react';
 import { formatDate } from '../../core/format';
