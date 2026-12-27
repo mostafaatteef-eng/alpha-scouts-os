@@ -3701,7 +3701,8 @@ check('registry: no guardian role and no member role grants members.view',
 const plainGuardian = await makeUser('guardian.plain@asos.test');
 await q(`insert into user_roles (user_id,role_code,scope_type) values ($1,'parent','organization') on conflict do nothing`, [plainGuardian]);
 const gPlain = (await q(`insert into guardians (user_id,full_name,phone) values ($1,'ولي أمر بلا صلاحية','+201000000009') returning id`, [plainGuardian]))[0].id;
-await q(`insert into member_guardians (member_id,guardian_id,relation,is_primary) values ($1,$2,'father',true)`, [mA, gPlain]);
+// Not primary: 0068 allows one primary guardian per member, and the fixture already has one.
+await q(`insert into member_guardians (member_id,guardian_id,relation,is_primary) values ($1,$2,'father',false)`, [mA, gPlain]);
 
 const plainGuardianView = await asUser(plainGuardian, async () => ({
   hasView: (await q(`select app.has_permission('members.view', null) as a`))[0].a,
@@ -3747,6 +3748,208 @@ check('capabilities: a guardian holds no administrative area at all',
 const anonCaps = await ivRefusal(async () => { await db.exec(`reset role`); await db.exec(`set role anon`);
   try { return await q(`select public.my_capabilities()`); } finally { await db.exec(`reset role`); } });
 check('capabilities: a visitor with no session is refused', anonCaps !== null, JSON.stringify(anonCaps));
+
+// ---------------------------------------------------------------- 0070/0071: the calendar
+// One table for time, the projections that keep it true, and the conflict that is found before the write. What is
+// checked here is what a calendar gets wrong quietly: a meeting that never reaches the calendar, an overlap that is
+// missed because the ends are half-open, a clash that is reported and then saved anyway, and a week that starts on the
+// wrong day.
+
+const calUnit = uA;
+const calOther = uB;
+const calDay = '2026-12-01';
+
+// A meeting written in its own table reaches the calendar without anyone copying it.
+const calMeeting = (await q(`insert into meetings (unit_id, title_ar, starts_at, ends_at, place)
+  values ($1, 'اجتماع التقويم', $2, $3, 'مقر المجموعة') returning id`,
+  [calUnit, `${calDay}T15:00:00Z`, `${calDay}T16:30:00Z`]))[0].id;
+const calProjected = (await q(`select kind::text as kind, source::text as source, unit_id, title_ar, place
+  from calendar_entries where source = 'meeting' and source_id = $1`, [calMeeting]))[0];
+check('calendar: a meeting reaches the calendar as one projected row, in its unit',
+  calProjected?.kind === 'meeting' && calProjected.source === 'meeting' && calProjected.unit_id === calUnit
+    && calProjected.title_ar === 'اجتماع التقويم', JSON.stringify(calProjected));
+
+await q(`update meetings set starts_at = $2, ends_at = $3 where id = $1`,
+  [calMeeting, `${calDay}T17:00:00Z`, `${calDay}T18:30:00Z`]);
+const calAfterUpdate = await q(`select starts_at from calendar_entries where source = 'meeting' and source_id = $1`, [calMeeting]);
+check('calendar: moving the meeting moves the calendar row and does not add a second one',
+  calAfterUpdate.length === 1 && new Date(calAfterUpdate[0].starts_at).toISOString() === `${calDay}T17:00:00.000Z`,
+  `${calAfterUpdate.length} rows`);
+
+const calActivity = (await q(`insert into activities (organization_id, unit_id, kind, title_ar, starts_at, ends_at, location)
+  values ($1, $2, 'camp', 'نشاط التقويم', $3, $4, 'الملعب') returning id`,
+  [org, calUnit, `${calDay}T19:00:00Z`, `${calDay}T21:00:00Z`]))[0].id;
+const calActRow = (await q(`select kind::text as kind, place from calendar_entries where source = 'activity' and source_id = $1`,
+  [calActivity]))[0];
+check('calendar: an activity reaches the calendar with its location as the place',
+  calActRow?.kind === 'activity' && calActRow.place === 'الملعب', JSON.stringify(calActRow));
+
+// The conflict: same unit, overlapping window.
+const calMeetingRow = (await q(`select id from calendar_entries where source = 'meeting' and source_id = $1`, [calMeeting]))[0].id;
+const calClashUnit = await q(`select conflict_kind, entry_id from app.calendar_conflicts($1, $2, $3, null, null, null)`,
+  [`${calDay}T17:30:00Z`, `${calDay}T18:00:00Z`, calUnit]);
+check('calendar: the same unit at an overlapping time is a conflict',
+  calClashUnit.some((row) => row.conflict_kind === 'unit' && row.entry_id === calMeetingRow), JSON.stringify(calClashUnit));
+
+// Back-to-back is not an overlap: a hall used until 18:30 is free at 18:30.
+const calBackToBack = await q(`select entry_id from app.calendar_conflicts($1, $2, $3, null, null, null)`,
+  [`${calDay}T18:30:00Z`, `${calDay}T19:30:00Z`, calUnit]);
+check('calendar: back-to-back is not a conflict (the overlap is half-open)',
+  calBackToBack.every((row) => row.entry_id !== calMeetingRow), JSON.stringify(calBackToBack));
+
+const calClashPlace = await q(`select conflict_kind, entry_id from app.calendar_conflicts($1, $2, null, null, 'مقر المجموعة', null)`,
+  [`${calDay}T16:00:00Z`, `${calDay}T17:15:00Z`]);
+check('calendar: the same place in another unit is still a conflict',
+  calClashPlace.some((row) => row.conflict_kind === 'place' && row.entry_id === calMeetingRow), JSON.stringify(calClashPlace));
+
+const calClashLeader = await q(`select conflict_kind, entry_id from app.calendar_conflicts($1, $2, null, $3, null, null)`,
+  [`${calDay}T17:15:00Z`, `${calDay}T17:45:00Z`, admin]);
+await q(`insert into calendar_entries (organization_id, kind, source, title_ar, starts_at, ends_at, leader_id)
+  values ($1, 'training', 'manual', 'تدريب القادة', $2, $3, $4)`,
+  [org, `${calDay}T17:00:00Z`, `${calDay}T19:00:00Z`, admin]);
+const calClashLeader2 = await q(`select conflict_kind, entry_id from app.calendar_conflicts($1, $2, null, $3, null, null)`,
+  [`${calDay}T17:15:00Z`, `${calDay}T17:45:00Z`, admin]);
+check('calendar: the same leader elsewhere is a conflict',
+  calClashLeader2.some((row) => row.conflict_kind === 'leader'), JSON.stringify(calClashLeader2));
+
+// Saving: refused with a code while the moment is taken, accepted when it is free, and audited.
+await q(`insert into permission_overrides (user_id, permission_code, effect, scope_type, scope_id, reason)
+  values ($1, 'calendar.manage', 'allow', 'unit', $2, 'اختبار التقويم')`, [leaderA, calUnit]);
+await q(`insert into permission_overrides (user_id, permission_code, effect, scope_type, scope_id, reason)
+  values ($1, 'calendar.view', 'allow', 'unit', $2, 'اختبار التقويم')`, [leaderA, calUnit]);
+
+const calSave = (user, payload, id = null) => asUser(user, async () => (await q(
+  `select public.calendar_save($1::jsonb, $2::uuid) as body`, [JSON.stringify(payload), id]))[0].body);
+const calRefusal = async (user, payload, id = null) => {
+  try { await calSave(user, payload, id); return null; } catch (e) { return { code: e.code, message: e.message, detail: e.detail }; }
+};
+const calBody = (over = {}) => ({
+  kind: 'event', title_ar: 'مناسبة التقويم', starts_at: `${calDay}T17:15:00Z`, ends_at: `${calDay}T18:00:00Z`,
+  unit_id: calUnit, place: null, ...over,
+});
+
+const calConflictRefusal = await calRefusal(leaderA, calBody());
+check('calendar: a save that would double-book is refused with the conflict code and its count',
+  calConflictRefusal?.code === '22023' && calConflictRefusal?.message === 'conflict'
+    && calConflictRefusal.detail.includes('count'), JSON.stringify(calConflictRefusal));
+check('calendar: the refused save wrote nothing',
+  (await q(`select count(*)::int n from calendar_entries where title_ar = 'مناسبة التقويم'`))[0].n === 0, 'nothing written');
+
+const calSaved = await calSave(leaderA, calBody({ starts_at: `${calDay}T13:00:00Z`, ends_at: `${calDay}T14:00:00Z` }));
+check('calendar: a free window is saved, by a leader holding calendar.manage on the unit',
+  typeof calSaved?.entry_id === 'string' && calSaved.created === true, JSON.stringify(calSaved));
+check('calendar: adding an entry is audited',
+  (await q(`select count(*)::int n from audit_events where event_type='calendar.created' and resource_id=$1::uuid`,
+    [calSaved.entry_id]))[0].n === 1, 'audited');
+
+const calNoEnd = await calRefusal(leaderA, calBody({ starts_at: `${calDay}T12:00:00Z`, ends_at: '' }));
+check('calendar: an entry with no end is refused (end_required)', calNoEnd?.message === 'end_required', JSON.stringify(calNoEnd));
+const calBadWindow = await calRefusal(leaderA, calBody({ starts_at: `${calDay}T12:00:00Z`, ends_at: `${calDay}T11:00:00Z` }));
+check('calendar: an end before the start is refused (window_invalid)', calBadWindow?.message === 'window_invalid', JSON.stringify(calBadWindow));
+const calNoTitle = await calRefusal(leaderA, calBody({ title_ar: '' }));
+check('calendar: an entry with no title is refused (title_required)', calNoTitle?.message === 'title_required', JSON.stringify(calNoTitle));
+
+let calOutsider = 'accepted';
+try {
+  await calSave(leaderB, calBody({ starts_at: `${calDay}T09:00:00Z`, ends_at: `${calDay}T10:00:00Z` }));
+} catch (e) { calOutsider = e.code; }
+check('calendar: a leader of another unit cannot add to this unit\'s calendar (42501)', calOutsider === '42501', String(calOutsider));
+
+const calProjectedEdit = await calRefusal(leaderA, calBody({ title_ar: 'تعديل' }), calMeetingRow);
+check('calendar: a projected meeting is corrected in its own table, not here (entry_projected)',
+  calProjectedEdit?.message === 'entry_projected' && calProjectedEdit.detail.includes('meeting'), JSON.stringify(calProjectedEdit));
+
+// A cancelled entry frees its slot, and keeps its reason.
+await asUser(admin, async () => q(`select public.calendar_cancel($1::uuid, $2)`, [calSaved.entry_id, 'اتأجل']));
+const calAfterCancel = await q(`select cancelled_at, cancelled_reason from calendar_entries where id = $1::uuid`, [calSaved.entry_id]);
+check('calendar: cancelling keeps the row and its reason',
+  calAfterCancel[0]?.cancelled_at !== null && calAfterCancel[0]?.cancelled_reason === 'اتأجل', JSON.stringify(calAfterCancel[0]));
+// The kinds are rows, not a type: a fifth kind is inserted by an administrator and the form offers it, with no migration.
+const calKinds = await q(`select code, name_ar from calendar_kinds order by sort_order, code`);
+check('calendar: the kinds live in a table, and the four in use today carry their Arabic names',
+  calKinds.length >= 4 && calKinds.find((row) => row.code === 'meeting')?.name_ar === 'اجتماع',
+  JSON.stringify(calKinds));
+await q(`insert into calendar_kinds (code, name_ar, name_en, sort_order) values ('camp', 'معسكر', 'Camp', 50)`);
+const calKindsAfter = await q(`select code from public.calendar_kind_list()`);
+check('calendar: a kind added as a row is offered by the list the form reads, without a migration',
+  calKindsAfter.some((row) => row.code === 'camp'), JSON.stringify(calKindsAfter.map((row) => row.code)));
+const calCampSaved = await calSave(admin, {
+  kind: 'camp', title_ar: 'معسكر الصيف', starts_at: `${calDay}T02:00:00Z`, ends_at: `${calDay}T03:00:00Z`,
+});
+check('calendar: an entry can be saved under the new kind straight away', Boolean(calCampSaved?.entry_id), JSON.stringify(calCampSaved));
+// The dialog's reason is optional: the record keeps who called it off and when, and the reason when one was given.
+await asUser(admin, async () => q(`select public.calendar_cancel($1::uuid, null)`, [calCampSaved.entry_id]));
+const calCampCancelled = await q(`select cancelled_at, cancelled_reason from calendar_entries where id = $1::uuid`,
+  [calCampSaved.entry_id]);
+check('calendar: an entry is called off with no reason given, and the row still says when',
+  calCampCancelled[0]?.cancelled_at !== null && calCampCancelled[0]?.cancelled_reason === null,
+  JSON.stringify(calCampCancelled[0]));
+const calKindUnknown = await calRefusal(admin, { kind: 'nope', title_ar: 'نوع مش موجود', starts_at: `${calDay}T04:00:00Z` });
+check('calendar: a kind that is not a row is refused (kind_unknown)', calKindUnknown?.message === 'kind_unknown',
+  JSON.stringify(calKindUnknown?.message));
+let calKindByLeader = 'accepted';
+try {
+  await asUser(leaderA, async () => q(`insert into calendar_kinds (code, name_ar) values ('raid', 'طلعة')`));
+} catch (e) { calKindByLeader = e.code; }
+check('calendar: only an administrator writes the kinds (42501)', calKindByLeader === '42501', String(calKindByLeader));
+await q(`delete from calendar_entries where title_ar = 'معسكر الصيف'`);
+await q(`delete from calendar_kinds where code = 'camp'`);
+
+const calReuse = await calSave(leaderA, calBody({ starts_at: `${calDay}T13:00:00Z`, ends_at: `${calDay}T14:00:00Z` }));
+check('calendar: a cancelled entry conflicts with nothing, so its slot can be used again',
+  typeof calReuse?.entry_id === 'string', JSON.stringify(calReuse));
+
+// Reading: a leader sees their unit and the organisation-wide rows, and not another unit's.
+await q(`insert into calendar_entries (organization_id, kind, source, unit_id, title_ar, starts_at, ends_at)
+  values ($1, 'event', 'manual', $2, 'مناسبة الوحدة التانية', $3, $4)`,
+  [org, calOther, `${calDay}T08:00:00Z`, `${calDay}T09:00:00Z`]);
+await q(`insert into calendar_entries (organization_id, kind, source, unit_id, title_ar, starts_at, ends_at)
+  values ($1, 'event', 'manual', null, 'مناسبة المنظمة', $2, $3)`,
+  [org, `${calDay}T07:00:00Z`, `${calDay}T08:00:00Z`]);
+const calLeaderRead = await asUser(leaderA, async () => q(
+  `select title_ar, can_manage from public.calendar_range($1, $2, null, false)`,
+  [`${calDay}T00:00:00Z`, `${calDay}T23:59:00Z`]));
+const calTitles = calLeaderRead.map((row) => row.title_ar);
+check('calendar: a leader reads their unit and the organisation-wide rows, not another unit\'s',
+  calTitles.includes('مناسبة المنظمة') && calTitles.includes('اجتماع التقويم')
+    && !calTitles.includes('مناسبة الوحدة التانية'),
+  JSON.stringify(calTitles));
+check('calendar: the read says who may manage each row — the unit\'s leader manages the unit\'s rows and not the organisation\'s',
+  calLeaderRead.find((row) => row.title_ar === 'اجتماع التقويم')?.can_manage === true
+    && calLeaderRead.find((row) => row.title_ar === 'مناسبة المنظمة')?.can_manage === false,
+  JSON.stringify(calLeaderRead.map((row) => [row.title_ar, row.can_manage])));
+
+let calStranger = 'accepted';
+try {
+  await asUser(leaderB, async () => q(`select public.calendar_range($1, $2, $3, false)`,
+    [`${calDay}T00:00:00Z`, `${calDay}T23:59:00Z`, calUnit]));
+} catch (e) { calStranger = e.code; }
+check('calendar: another unit\'s calendar cannot be read (42501)', calStranger === '42501', String(calStranger));
+
+// 0071: the week starts on Saturday, and Cairo's day and clock come from the tz database.
+const calWeek = await q(`select week_start, week_end from app.calendar_week_bounds('2026-12-27', null)`);
+check('calendar: the week starts on Saturday by default, for the day the organisation is in',
+  new Date(calWeek[0].week_start).toISOString().slice(0, 10) === '2026-12-26'
+    && new Date(calWeek[0].week_end).toISOString().slice(0, 10) === '2027-01-01',
+  JSON.stringify(calWeek[0]));
+const calWeekMonday = await q(`select week_start from app.calendar_week_bounds('2026-12-27', 1)`);
+check('calendar: the first day of the week is a setting, and another week is a parameter',
+  new Date(calWeekMonday[0].week_start).toISOString().slice(0, 10) === '2026-12-21', String(calWeekMonday[0].week_start));
+const calSettings = (await q(`select public.calendar_settings() as s`))[0].s;
+check('calendar: the settings answer a week start even with nothing published', Number(calSettings.week_start) === 6,
+  JSON.stringify(calSettings));
+
+// The two days a year Egypt changes its clocks: the day is Cairo's, computed through the tz database.
+const calDst = await q(`select to_char(app.cairo_day('2026-04-23T22:30:00Z'::timestamptz), 'YYYY-MM-DD') as late,
+  to_char(app.cairo_day('2026-04-23T21:30:00Z'::timestamptz), 'YYYY-MM-DD') as early`);
+check('calendar: 22:30 UTC on 23 April is already 24 April in Cairo, and 21:30 the same evening is still the 23rd',
+  calDst[0].late === '2026-04-24' && calDst[0].early === '2026-04-23', JSON.stringify(calDst[0]));
+const calFold = await q(`select to_char(app.cairo_clock('2026-10-29T20:30:00Z'::timestamptz), 'HH24:MI') as a,
+  to_char(app.cairo_clock('2026-10-29T21:30:00Z'::timestamptz), 'HH24:MI') as b`);
+check('calendar: the night the clocks go back, one hour apart in UTC reads the same clock in Cairo',
+  calFold[0].a === '23:30' && calFold[0].b === '23:30', JSON.stringify(calFold[0]));
+
+await q(`delete from permission_overrides where reason = 'اختبار التقويم'`);
 
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {

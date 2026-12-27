@@ -105,12 +105,15 @@ describe('application shell and portal routes', () => {
     const bar = screen.getByRole('navigation', { name: 'أقسام الأعضاء' });
     expect(bar).toBeInTheDocument();
     const hrefs = within(bar).getAllByRole('link').map((link) => link.getAttribute('href'));
+    // The sixth tab (guardians, 0069) is absent for an account without the area — the capability seam answers
+    // "everything visible" in this test, so it is present here; `guardians.test.tsx` pins the absent case.
     expect(hrefs).toEqual([
       '/admin/members',
       '/admin/members/new',
       '/admin/members/import',
       '/admin/appointments',
       '/admin/activation',
+      '/admin/guardians',
     ]);
     // The tab for the screen that is open says so, and only that one.
     expect(within(bar).getByRole('link', { name: 'استيراد' })).toHaveAttribute('aria-current', 'page');

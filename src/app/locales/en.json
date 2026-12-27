@@ -43,7 +43,8 @@
     "service": "Service hours",
     "inventory": "Inventory",
     "inventoryMove": "Stock movement",
-    "inventoryLow": "Below the minimum"
+    "inventoryLow": "Below the minimum",
+    "calendar": "Calendar"
   },
   "page": {
     "title": "Dashboard",
@@ -352,7 +353,8 @@
       "new": "New member",
       "import": "Import",
       "appointments": "Appointments",
-      "activation": "Activation codes"
+      "activation": "Activation codes",
+      "guardians": "Guardians"
     }
   },
   "applications": {
@@ -2151,6 +2153,236 @@
       "past": "Past",
       "pastSub": "Activities that have started",
       "pastEmpty": "No past activities."
+    }
+  },
+  "calendar": {
+    "eyebrow": "Time and scheduling",
+    "title": "Calendar",
+    "sub": "Every moment of the organisation in one place: meetings, activities, occasions and trainings.",
+    "weekStartNote": "The week starts on {{day}}",
+    "previous": "Previous",
+    "next": "Next",
+    "today": "Today",
+    "viewLabel": "View",
+    "unit": "Unit",
+    "allUnits": "All units",
+    "new": "New entry",
+    "empty": "Nothing on this day.",
+    "view": {
+      "month": "Month",
+      "week": "Week",
+      "day": "Day"
+    },
+    "source": {
+      "manual": "Added here",
+      "meeting": "From meetings",
+      "activity": "From activities"
+    },
+    "conflictKind": {
+      "unit": "Same unit",
+      "leader": "Same leader",
+      "place": "Same place"
+    },
+    "conflictTitle": "Clashes with {{n}} other entries",
+    "conflictHint": "Nothing was saved. Change the time, the unit or the place, or cancel the other entry first.",
+    "moreCount": "{{count}} more",
+    "moreCount_zero": "{{count}} more",
+    "moreCount_one": "{{count}} more",
+    "moreCount_other": "{{count}} more",
+    "states": {
+      "loading": "Reading the calendar…",
+      "notConfigured": "This build has no database.",
+      "noSession": "Your session ended. Sign in again.",
+      "forbidden": "You do not have permission to do that.",
+      "unknown": "The request did not come back — it is unknown whether it was written.",
+      "goToSignIn": "Sign in"
+    },
+    "form": {
+      "label": "Add an entry",
+      "title": "New entry",
+      "editTitle": "Correct an entry",
+      "close": "Close",
+      "kind": "Kind",
+      "titleAr": "Title",
+      "unit": "Unit",
+      "wholeOrganization": "The whole organisation",
+      "startsAt": "Starts",
+      "endsAt": "Ends",
+      "place": "Place",
+      "placePlaceholder": "For example the group hall",
+      "leader": "Responsible",
+      "noLeader": "Nobody in particular",
+      "notes": "Notes",
+      "save": "Save the entry",
+      "saving": "Saving…",
+      "edit": "Correct",
+      "cancel": "Cancel the entry"
+    },
+    "notices": {
+      "created": "The entry is saved.",
+      "updated": "The correction is saved.",
+      "cancelled": "The entry is cancelled and stays in the record, marked cancelled."
+    },
+    "cancel": {
+      "title": "Cancel the entry",
+      "lead": "“{{title}}” leaves the calendar. The row stays in the record, marked cancelled.",
+      "reason": "Reason (optional)",
+      "reasonPlaceholder": "For example: moved to prep week",
+      "confirm": "Cancel the entry",
+      "back": "Back",
+      "working": "Cancelling…"
+    },
+    "problem": {
+      "entry_missing": "The request carried no data.",
+      "title_required": "The entry needs a title.",
+      "kind_unknown": "The kind, {{kind}}, is not one the system knows.",
+      "start_required": "The start is required.",
+      "start_invalid": "The start is not a real time.",
+      "end_required": "The end is required — without it the calendar cannot say what it overlaps.",
+      "end_invalid": "The end is not a real time.",
+      "window_invalid": "The end must be after the start.",
+      "unit_not_found": "That unit is not in this organisation.",
+      "leader_not_found": "That person does not exist.",
+      "entry_not_found": "That entry does not exist.",
+      "entry_projected": "This entry comes from {{source}} and is corrected there.",
+      "conflict": "The moment clashes with {{count}} other entries ({{kinds}}).",
+      "conflict_zero": "No clashes.",
+      "conflict_one": "The moment clashes with one other entry ({{kinds}}).",
+      "conflict_other": "The moment clashes with {{count}} other entries ({{kinds}}).",
+      "already_cancelled": "The entry is already cancelled.",
+      "forbidden": "You do not have permission to do that.",
+      "no_session": "Your session ended. Sign in again.",
+      "not_configured": "This build has no database.",
+      "unknown": "The request did not come back — it is unknown whether it was written.",
+      "error": "Something went wrong. Try again.",
+      "conflict_two": "This moment clashes with 2 other moments ({{kinds}}).",
+      "conflict_few": "This moment clashes with {{count}} other moments ({{kinds}}).",
+      "conflict_many": "This moment clashes with {{count}} other moments ({{kinds}})."
+    },
+    "moreCount_two": "and 2 more",
+    "moreCount_few": "and {{count}} more",
+    "moreCount_many": "and {{count}} more"
+  },
+  "guardians": {
+    "eyebrow": "Members and families",
+    "title": "Guardians",
+    "subtitle": "Every guardian here is linked to one member or more. Siblings are one row: one number, one guardian, not two copies. A member with nobody appears in the list below until a guardian is linked or the member is recorded as independent, with a reason.",
+    "states": {
+      "loading": "Loading guardians…",
+      "noSession": "This page is for signed-in members.",
+      "goToSignIn": "Sign in",
+      "notConfigured": "The database connection is not configured.",
+      "forbidden": "You may not read guardians.",
+      "error": "The guardians could not be loaded."
+    },
+    "count": {
+      "members": "Members",
+      "guardians": "Guardians",
+      "links": "Links",
+      "without": "No guardian",
+      "exempt": "Independent"
+    },
+    "list": {
+      "title": "Guardians",
+      "search": "Search by name or number",
+      "find": "Search",
+      "empty": "No guardian is linked to a member in your scope yet.",
+      "noMatch": "Nothing matches that search.",
+      "memberCount_zero": "No members",
+      "memberCount_one": "One member",
+      "memberCount_other": "{{count}} members",
+      "memberCount": "{{count}} members",
+      "memberCount_two": "{{count}} members",
+      "memberCount_few": "{{count}} members",
+      "memberCount_many": "{{count}} members"
+    },
+    "detail": {
+      "member": "Member",
+      "unit": "Unit and stage",
+      "relation": "Relation",
+      "actions": "Action",
+      "primary": "Primary"
+    },
+    "relation": {
+      "father": "Father",
+      "mother": "Mother",
+      "guardian": "Guardian",
+      "other": "Other"
+    },
+    "actions": {
+      "link": "Link a guardian",
+      "unlink": "Unlink",
+      "exempt": "Record an exception",
+      "clearExemption": "Remove the exception",
+      "addMember": "Add a member to this guardian"
+    },
+    "without": {
+      "title": "Members with no guardian",
+      "hint": "These members have no guardian on record. Link one, or record an exception with a reason if the member is independent.",
+      "empty": "Every member in your scope has a guardian or a recorded exception."
+    },
+    "exempt": {
+      "title": "Members recorded as independent",
+      "hint": "The exception says this member needs no guardian, and records who decided it and why."
+    },
+    "form": {
+      "name": "Guardian name",
+      "phone": "Mobile number",
+      "email": "Email (optional)",
+      "member": "Member",
+      "choose": "Choose",
+      "relation": "Relation",
+      "primary": "Make this the primary guardian",
+      "reason": "Reason",
+      "emptyValue": "—"
+    },
+    "dialog": {
+      "cancel": "Cancel",
+      "busy": "Saving…",
+      "linkNew": {
+        "title": "Link a guardian",
+        "body": "A new guardian will be linked to {{name}}. If the number is already on record, the link goes to that guardian instead of copying them.",
+        "confirm": "Link"
+      },
+      "linkExisting": {
+        "title": "Add a member",
+        "body": "The member you choose will be linked to {{name}}, which is how siblings end up under one guardian.",
+        "confirm": "Add"
+      },
+      "exempt": {
+        "title": "Record an exception",
+        "body": "{{name}} leaves the no-guardian list because an exception is recorded. The reason is kept with it.",
+        "confirm": "Record the exception"
+      },
+      "unlink": {
+        "title": "Unlink",
+        "body": "{{guardian}} will be unlinked from {{member}}. If that link was the primary one and another guardian remains, that one becomes primary.",
+        "confirm": "Unlink"
+      }
+    },
+    "notices": {
+      "linked": "The link was saved.",
+      "unlinked": "The link was removed.",
+      "exempted": "The exception was recorded.",
+      "exemptionCleared": "The exception was removed."
+    },
+    "problem": {
+      "guardian_name_required": "A guardian name is required.",
+      "guardian_phone_required": "A mobile number is required.",
+      "guardian_phone_invalid": "That is not a usable mobile number.",
+      "guardian_phone_taken": "That number belongs to {{name}}. Choose the guardian on record instead of creating a second one.",
+      "relation_invalid": "The relation {{relation}} is not one of the four.",
+      "guardian_given_twice": "Choose an existing guardian or write a new one, not both.",
+      "already_linked": "{{name}} is already linked to this member.",
+      "member_not_found": "That member does not exist.",
+      "guardian_not_found": "That guardian is not in your scope.",
+      "link_not_found": "That link does not exist.",
+      "member_has_guardian": "This member already has a guardian, so no exception is needed.",
+      "exemption_not_found": "No exception is recorded for this member.",
+      "reason_required": "A reason is required.",
+      "not_configured": "The screen is not connected to the database.",
+      "no_session": "The session has ended. Sign in again.",
+      "error": "Something went wrong. Try again."
     }
   }
 }

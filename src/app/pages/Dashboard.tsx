@@ -118,7 +118,7 @@ function Body({ data, arabic }: { data: Data; arabic: boolean }) {
     decisions.push({
       key: 'applications',
       icon: ClipboardCheck,
-      title: t('dashboard.todo.applications', { count: formatNumber(applicationTotal) }),
+      title: t('dashboard.todo.applications', { count: applicationTotal }),
       meta: t('dashboard.todo.applicationsMeta'),
       to: '/admin/applications',
       action: t('dashboard.todo.review'),
@@ -128,7 +128,7 @@ function Body({ data, arabic }: { data: Data; arabic: boolean }) {
     decisions.push({
       key: 'drafts',
       icon: CalendarDays,
-      title: t('dashboard.todo.drafts', { count: formatNumber(draftTotal) }),
+      title: t('dashboard.todo.drafts', { count: draftTotal }),
       meta: t('dashboard.todo.draftsMeta'),
       to: '/admin/activities',
       action: t('dashboard.todo.open'),
@@ -187,7 +187,7 @@ function Body({ data, arabic }: { data: Data; arabic: boolean }) {
         <section className="dsh-card dsh-panel" aria-labelledby="dsh-stages">
           <header className="dsh-panel__head">
             <h2 id="dsh-stages">{t('dashboard.stages.title')}</h2>
-            <span className="dsh-panel__meta">{t('dashboard.stages.meta', { count: formatNumber(activeTotal) })}</span>
+            <span className="dsh-panel__meta">{t('dashboard.stages.meta', { count: activeTotal })}</span>
           </header>
           {stages.length === 0 ? (
             <p className="dsh-empty">{t('dashboard.stages.empty')}</p>

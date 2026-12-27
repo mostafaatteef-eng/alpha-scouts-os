@@ -62,7 +62,7 @@ describe('what the interface offers', () => {
   });
 
   it('with the create and appointment areas, the whole members bar comes back', async () => {
-    setCapabilityRepository(repository({ members: true, membersCreate: true, appointments: true }));
+    setCapabilityRepository(repository({ members: true, membersCreate: true, appointments: true, activation: true }));
     render(<MemoryRouter initialEntries={['/admin/members/import']}><MembersTabs /></MemoryRouter>);
 
     const bar = await screen.findByRole('navigation', { name: 'أقسام الأعضاء' });

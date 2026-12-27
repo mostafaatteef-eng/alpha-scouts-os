@@ -18,17 +18,17 @@ and 97 checks against a tree holding 45 and 396).
 
 | Fact | Value | Where it comes from |
 |---|---|---|
-| Migrations | **69** (`0001` … `0075`; 0068–0073 reserved for M04, M10, M16) | `ls supabase/migrations` |
-| Database checks | **741 passed, 0 failed** | `node db/scripts/verify-schema.mjs` |
-| Unit tests (Vitest) | **285 passed, 0 failed**, 37 files | `npx vitest run` |
+| Migrations | **74** (`0001` … `0076`; 0072/0073 reserved for M16) | `ls supabase/migrations` |
+| Database checks | **778 passed, 0 failed** | `node db/scripts/verify-schema.mjs` |
+| Unit tests (Vitest) | **320 passed, 0 failed**, 41 files | `npx vitest run` |
 | Type check | **0 errors**, application and functions | `tsc -p tsconfig.json --noEmit`, `tsc -p tsconfig.functions.json` |
 | Production build | clean; bundle credential guard clean | `npm run verify` |
-| Screens that exist | **23** (below), 69 `path:` entries | `grep -c 'path:' src/app/routes.tsx` |
+| Screens that exist | **25** (below), 72 `path:` entries | `grep -c 'path:' src/app/routes.tsx` |
 | Edge functions | **4** (`membership-signin`, `activation-generate`, `activation-activate`, `_shared`) | `supabase/functions/` |
 | End-to-end specs | **1** file, run in two projects (desktop 1440, mobile 390) | `e2e/app.spec.ts`, `playwright.config.ts` |
 | Commits | 73 | `git rev-list --count HEAD` |
 
-The last full gate in this repository: **green** — 741 DB checks, 285 unit tests, build, seed checks, the bundle
+The last full gate in this repository: **green** — 778 DB checks, 320 unit tests, build, seed checks, the bundle
 guard, and the browser suite (`npm run verify:full`: 32/32 Playwright tests on desktop 1440 and mobile 390), all
 passing in one run.
 
@@ -56,6 +56,8 @@ layout route). The paths are unchanged.
 | `/admin/applications` | `Applications` | the application queue and decisions | session + `applications.view` / `.review` / `.approve` |
 | `/admin/activation` | `ActivationCodes` | activation codes: generate, hand out, revoke | session + `members.create` |
 | `/admin/appointments` | `Appointments` | who holds which role where, with revocation | session + `organization.assign` |
+| `/admin/guardians` | `Guardians` | guardians with their children, read by `app.can_read_guardians` and scoped row by row | session + `app.can_read_guardians` |
+| `/admin/calendar`, `/leader/calendar` | `Calendar` | month, week and day; meetings and activities projected into one table; a clash is found before the save | session + `calendar.view` |
 | `/admin/activities` | `Activities` | the activities list | session |
 | `/admin/activities/new` | `ActivityForm` | creating an activity in six steps, draft saved as you go | session + `activities.create` |
 | `/admin/media` | `Media` | pictures for the public page, with the consent that allows them | session + `media.create` / `.approve` |

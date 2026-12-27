@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { readFileSync, readdirSync } from 'node:fs';
 import ar from '../../src/app/locales/ar.json';
 import en from '../../src/app/locales/en.json';
 
@@ -105,6 +106,40 @@ describe('quantity placeholders', () => {
           if (QUANTITY_NAMES.includes(match[1])) offenders.push(`${locale}:${key} uses {{${match[1]}}}`);
         }
       }
+    }
+    expect(offenders).toEqual([]);
+  });
+});
+
+/**
+ * A count handed over as a string is a count the plural rule never sees.
+ *
+ * i18next decides the Arabic form from the number it is given. `{ count: '5' }` — a value that arrived from an input
+ * field, a URL parameter or a JSON payload and was never turned back into a number — renders the `other` form with a
+ * string where a number belongs, and «5 ساعة» reaches the screen with every plural form present and correct. This is
+ * the defect that walks past a test which only looks for the forms, so it is checked at the source.
+ */
+describe('counts handed to the plural function', () => {
+  const sources = () => {
+    const root = 'src';
+    const files: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const full = `${dir}/${entry.name}`;
+        if (entry.isDirectory()) walk(full);
+        else if (entry.name.endsWith('.tsx') || entry.name.endsWith('.ts')) files.push(full);
+      }
+    };
+    walk(root);
+    return files;
+  };
+
+  it('a count is a number, never a string', () => {
+    const offenders: string[] = [];
+    for (const file of sources()) {
+      const text = readFileSync(file, 'utf8');
+      // `count: '5'`, `count: "5"`, and the template form `count: `${n}``.
+      for (const match of text.matchAll(/count:\s*(['"`])([^'"`]*)\1/g)) offenders.push(`${file}: count: ${match[1]}${match[2]}${match[1]}`);
     }
     expect(offenders).toEqual([]);
   });

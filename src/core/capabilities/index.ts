@@ -14,7 +14,8 @@ import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 
 /** The areas a person can be given. Each key is an area someone uses, not a permission code. */
 export type Capability =
-  | 'members' | 'membersCreate' | 'guardians' | 'appointments' | 'organization' | 'applications'
+  | 'members' | 'membersCreate' | 'membersUpdate' | 'guardians' | 'appointments' | 'organization'
+  | 'applications' | 'activation'
   | 'activities' | 'announcements' | 'media' | 'calendar' | 'activityFields'
   | 'inventory' | 'inventoryMove'
   | 'service' | 'attendance'
@@ -23,8 +24,9 @@ export type Capability =
 export type Capabilities = Record<Capability, boolean>;
 
 export const NO_CAPABILITIES: Capabilities = {
-  members: false, membersCreate: false, guardians: false, appointments: false, organization: false,
-  applications: false, activities: false, announcements: false, media: false, calendar: false,
+  members: false, membersCreate: false, membersUpdate: false, guardians: false, appointments: false,
+  organization: false, applications: false, activation: false,
+  activities: false, announcements: false, media: false, calendar: false,
   activityFields: false, inventory: false, inventoryMove: false, service: false, attendance: false,
   configuration: false, roles: false, workflow: false,
 };

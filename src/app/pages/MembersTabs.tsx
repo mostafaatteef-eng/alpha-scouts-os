@@ -14,7 +14,8 @@ const TABS: AreaTab[] = [
   { key: 'new', to: '/admin/members/new', labelKey: 'members.tabs.new', capability: 'membersCreate' },
   { key: 'import', to: '/admin/members/import', labelKey: 'members.tabs.import', capability: 'membersCreate' },
   { key: 'appointments', to: '/admin/appointments', labelKey: 'members.tabs.appointments', capability: 'appointments' },
-  { key: 'activation', to: '/admin/activation', labelKey: 'members.tabs.activation', capability: 'membersCreate' },
+  { key: 'activation', to: '/admin/activation', labelKey: 'members.tabs.activation', capability: 'activation' },
+  { key: 'guardians', to: '/admin/guardians', labelKey: 'members.tabs.guardians', capability: 'guardians' },
 ];
 
 export function MembersTabs() {
@@ -29,7 +30,9 @@ export function MembersTabs() {
         ? 'appointments'
         : pathname.startsWith('/admin/activation')
           ? 'activation'
-          : 'list';
+          : pathname.startsWith('/admin/guardians')
+            ? 'guardians'
+            : 'list';
 
   return <AreaTabs labelKey="members.tabs.label" tabs={TABS} active={active} />;
 }

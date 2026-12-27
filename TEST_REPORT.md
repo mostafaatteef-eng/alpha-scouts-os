@@ -1336,10 +1336,14 @@ administrator (`inventory.manage` is in the catalogue but granted to no role —
 | An administrator holds every capability; a store reader holds the store and not the movement | PASS (0075) |
 | A guardian holds no administrative area at all; a visitor with no session is refused | PASS |
 | A tab whose area the account lacks is absent from the document, not hidden | PASS (7 unit tests) |
+| A count handed to the plural function is a number, never a string (`counters.test.ts`) | PASS (9 sites fixed) |
+| A meeting reaches the calendar as one projected row; moving it moves the row; deleting it removes the row | PASS (0070) |
+| A clash is found before the save, and the week starts on the day the settings say | PASS |
+| The clocks changing in Cairo does not move a stored moment's local clock | PASS |
 | The member portal's three screens and their empty, refused and unknown-rate states | PASS (10 unit tests) |
 | The store answers what the caller may do; `update` without `manage` is enough to move stock | PASS (0067) |
 | A quantity placeholder other than `{{count}}` fails the i18n guard | PASS (`counter-plurals`) |
 
-Totals: **741 DB checks passed, 0 failed**; Vitest 285/285, 37 files; tsc 0 errors (application and functions); build
+Totals: **778 DB checks passed, 0 failed**; Vitest 320/320, 41 files; tsc 0 errors (application and functions); build
 clean; bundle guard clean; seed checks pass; whitespace clean (331 files); `npx playwright test` 32 passed, 0 failed;
 `check-docs` 68/68.

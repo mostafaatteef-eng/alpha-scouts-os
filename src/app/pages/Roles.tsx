@@ -264,7 +264,7 @@ export function Roles() {
         <aside className="rl-list" aria-label={t('roles.listLabel')}>
           <div className="rl-list__head">
             <span className="rl-count" dir="auto">
-              {t('roles.count', { count: formatNumber(active.length), archived: formatNumber(roles.length - active.length) })}
+              {t('roles.count', { count: active.length, archived: formatNumber(roles.length - active.length) })}
             </span>
             <button type="button" className="as-btn as-btn--small" onClick={startNew}>
               + {t('roles.new')}
@@ -375,7 +375,7 @@ export function Roles() {
                         <span className="rl-impact__more">
                           {' '}
                           {t('roles.impact.moreHolders', {
-                            count: formatNumber(impact.activeAssignments - impact.holders.length),
+                            count: impact.activeAssignments - impact.holders.length,
                           })}
                         </span>
                       )}
@@ -434,7 +434,7 @@ export function Roles() {
                   ))}
                 </select>
                 <span className="rl-matrix__count" dir="auto">
-                  {t('roles.matrix.selected', { count: formatNumber(draft.permissionCodes.size) })}
+                  {t('roles.matrix.selected', { count: draft.permissionCodes.size })}
                 </span>
               </div>
 

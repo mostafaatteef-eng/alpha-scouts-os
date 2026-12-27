@@ -110,7 +110,7 @@ function Calendar({
                 ))
               : null}
             {day && (byDay.get(day)?.length ?? 0) > 2 ? (
-              <span className="atv-cal__more">{t('activities.calendar.more', { count: formatNumber((byDay.get(day)?.length ?? 0) - 2) })}</span>
+              <span className="atv-cal__more">{t('activities.calendar.more', { count: (byDay.get(day)?.length ?? 0) - 2 })}</span>
             ) : null}
           </div>
         ))}
@@ -174,7 +174,7 @@ export function Activities() {
           <span className="atv-title__gold">{t('activities.title')}</span>
           <span className="atv-title__sub">
             {state.kind === 'ready'
-              ? t('activities.subtitleWithCount', { count: formatNumber(total) })
+              ? t('activities.subtitleWithCount', { count: total })
               : t('activities.subtitle')}
           </span>
         </h1>

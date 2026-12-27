@@ -139,7 +139,7 @@ export function ActivityFieldsSection({ activityId }: { activityId: string | nul
         {!activityId && <span className="af-hint">{t('fields.saveDraftFirst')}</span>}
         {fields.length > 0 && (
           <span className="af-custom__count" dir="auto">
-            {t('fields.fieldCount', { count: formatNumber(fields.length) })}
+            {t('fields.fieldCount', { count: fields.length })}
           </span>
         )}
       </div>
