@@ -9,17 +9,18 @@ import { expect, test, type Page } from '@playwright/test';
  * the area was unreachable, but because the test was written before the bar changed shape. This opens the sheet
  * when there is one, so the same test means the same thing at both widths.
  */
-async function openAdminArea(page: Page, name: string): Promise<void> {
-  // The entry is rendered once and moved between the bar and the sheet, so this waits for the navigation to exist,
-  // opens the sheet when the phone bar has one, and then presses the first copy that is actually visible. Deciding
-  // from `isVisible()` alone was wrong: on a loaded CI runner the bar had not rendered yet, the check said "no
-  // sheet", and the direct press then waited on an entry the phone layout keeps hidden.
+async function openAdminArea(page: Page): Promise<void> {
+  // The entry is rendered in the phone bar when the bar carries it, and in the «المزيد» sheet when it does not; at
+  // 1440 it is in the menu and there is no sheet. Press the copy that is visible, and open the sheet only when the
+  // bar has no visible copy — pressing «المزيد» first puts a scrim over the bar and the next press waits on it.
   await expect(page.locator('a[href$="/admin/organization"]').first()).toBeAttached();
-  const more = page.getByTestId('mobile-more');
-  if (await more.count()) {
-    await more.click();
+  const inBar = page.locator('nav a[href$="/admin/organization"]:visible');
+  if (await inBar.count()) {
+    await inBar.first().click();
+    return;
   }
-  await page.locator(`a[href$="/admin/organization"]:visible`).first().click();
+  await page.getByTestId('mobile-more').click();
+  await page.locator('[data-testid="mobile-more-sheet"] a[href$="/admin/organization"]').click();
 }
 
 /**
@@ -165,7 +166,7 @@ test('the organisational screen states its real condition and shows no invented 
 
 test('the organisational screen is reachable from the admin navigation', async ({ page }) => {
   await page.goto('/#/admin');
-  await openAdminArea(page, 'الهيكل التنظيمي');
+  await openAdminArea(page);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('الخادم غير موصول');
 });
 
