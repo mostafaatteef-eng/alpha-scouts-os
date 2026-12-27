@@ -353,10 +353,17 @@
         "member_not_found": "That member does not exist",
         "member_missing": "The request carried no member",
         "not_configured": "This screen is not connected to the database.",
-        "no_session": "The session ended. Sign in again."
+        "no_session": "The session ended. Sign in again.",
+        "father_name_required": "Father's name is required",
+        "grandfather_name_required": "Grandfather's name is required"
       },
       "noCreatePermission": "You do not have permission to add a member. Ask an administrator.",
-      "noUpdatePermission": "You do not have permission to edit a member. Ask an administrator."
+      "noUpdatePermission": "You do not have permission to edit a member. Ask an administrator.",
+      "fatherNameAr": "Father's name",
+      "grandfatherNameAr": "Grandfather's name",
+      "fatherNameEn": "Father's name (English)",
+      "grandfatherNameEn": "Grandfather's name (English)",
+      "fullNameHint": "Enter the full four-part Arabic name: first, father, grandfather and family name. Existing records will not be auto-filled."
     },
     "newMember": "New member",
     "tabs": {
@@ -1828,7 +1835,9 @@
       "guardian_relation_required": "The relation is required with the guardian's details",
       "guardian_phone_invalid": "The guardian phone is not a valid number",
       "duplicate_in_file": "\"{{name}}\" appears twice in the file",
-      "member_exists": "\"{{name}}\" is already in the register"
+      "member_exists": "\"{{name}}\" is already in the register",
+      "father_name_required": "Father's name is required",
+      "grandfather_name_required": "Grandfather's name is required"
     },
     "allValid": "Every row is valid. Nothing is written yet.",
     "chooseAnother": "Choose another file",

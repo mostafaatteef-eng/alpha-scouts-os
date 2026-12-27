@@ -17,8 +17,12 @@ import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 /** The columns the server reads. A file may carry more; the extra ones are ignored. */
 export const IMPORT_COLUMNS = [
   'first_name_ar',
+  'father_name_ar',
+  'grandfather_name_ar',
   'last_name_ar',
   'first_name_en',
+  'father_name_en',
+  'grandfather_name_en',
   'last_name_en',
   'gender',
   'birth_date',
@@ -37,7 +41,7 @@ export const IMPORT_COLUMNS = [
 ] as const;
 
 /** Columns a file cannot be imported without. Everything else may be absent. */
-export const REQUIRED_COLUMNS = ['first_name_ar', 'last_name_ar', 'gender', 'birth_date', 'stage_code', 'section_code', 'unit_code'] as const;
+export const REQUIRED_COLUMNS = ['first_name_ar', 'father_name_ar', 'grandfather_name_ar', 'last_name_ar', 'gender', 'birth_date', 'stage_code', 'section_code', 'unit_code'] as const;
 
 export type ImportRow = Record<string, string>;
 
@@ -59,11 +63,16 @@ const HEADER_ALIASES: Record<string, string> = {
   'الاسم': 'first_name_ar',
   'اسم العضو': 'first_name_ar',
   'اسم': 'first_name_ar',
+  'اسم الأب': 'father_name_ar',
+  'اسم الاب': 'father_name_ar',
+  'اسم الجد': 'grandfather_name_ar',
   'اسم العائلة': 'last_name_ar',
   'العائلة': 'last_name_ar',
   'النسب': 'last_name_ar',
   'first name': 'first_name_ar',
   'firstname': 'first_name_ar',
+  'father name': 'father_name_ar',
+  'grandfather name': 'grandfather_name_ar',
   'last name': 'last_name_ar',
   'lastname': 'last_name_ar',
   'الجنس': 'gender',
@@ -207,6 +216,8 @@ export interface RowProblem {
 /** Every code `app.members_import_validate` can return. A code with no sentence in the locales is a screen defect. */
 export const PROBLEM_CODES = [
   'first_name_required',
+  'father_name_required',
+  'grandfather_name_required',
   'last_name_required',
   'gender_invalid',
   'birth_date_required',

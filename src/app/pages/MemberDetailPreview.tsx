@@ -1,20 +1,8 @@
-import {afterEach,beforeAll,describe,expect,it}from'vitest';
-import{render,screen}from'@testing-library/react';
-import userEvent from'@testing-library/user-event';
-import{MemoryRouter,Route,Routes}from'react-router-dom';
-import{initI18n}from'../../src/app/i18n';
-import{MemberDetail}from'../../src/app/pages/MemberDetail';
-import{setMemberRepository,type MemberRepository}from'../../src/core/members/form';
-import{setMemberDocumentsRepository,type MemberDocumentsRepository,type MemberDocumentLink,validateMemberDocumentInput}from'../../src/core/members/documents';
-const member={member_id:'member-1',scout_code:'AS-0001',first_name_ar:'أحمد',father_name_ar:'محمد',grandfather_name_ar:'علي',last_name_ar:'حسن',first_name_en:'Ahmed',father_name_en:'Mohamed',grandfather_name_en:'Ali',last_name_en:'Hassan',gender:'male' as const,birth_date:'2015-05-01',stage_id:'stage-1',unit_id:'unit-1',status:'active',joined_on:'2025-09-01',school:'مدرسة ألفا',notes:'',guardian_name:'محمد علي',guardian_phone:'+201000000000',guardian_email:'parent@example.com',guardian_relation:'father'};
-const input={kind:'birth_certificate' as const,description:'شهادة الميلاد',externalUrl:'https://drive.example.test/file',documentDate:'2025-09-01',expiresOn:null};
-const renderPage=()=>render(<MemoryRouter initialEntries={['/admin/members/member-1']}><Routes><Route path="/admin/members/:memberId" element={<MemberDetail/>}/></Routes></MemoryRouter>);
-afterEach(()=>{setMemberRepository(null as unknown as MemberRepository);setMemberDocumentsRepository(null)});
-describe('digital member profile',()=>{beforeAll(async()=>{await initI18n('ar')});it('shows scoped member details and saves an external document link',async()=>{
-setMemberRepository({isConfigured:true,async read(){return{ok:true,data:{member,structure:{stages:[{id:'stage-1',code:'ashbal',name_ar:'الأشبال',gender:'male'}],units:[{id:'unit-1',code:'A1',name_ar:'فرقة الأشبال أ',stage_id:'stage-1',section_name_ar:'بنين',capacity:24,active_members:12}]},can:{create:false,update:true}}}},async save(){return{ok:false as const,problem:{code:'forbidden',params:{}}}}}as MemberRepository);
-let records:MemberDocumentLink[]=[];
-setMemberDocumentsRepository({isConfigured:true,async list(){return{ok:true as const,documents:records}},async create(_id,v){const doc:MemberDocumentLink={id:'d1',...v,createdAt:'2025-09-01T10:00:00Z'};records=[doc];return{ok:true as const,document:doc}}}as MemberDocumentsRepository);
-renderPage();expect(await screen.findByRole('heading',{name:'ملف العضو'})).toBeInTheDocument();expect(screen.getByRole('heading',{name:'أحمد محمد علي حسن'})).toBeInTheDocument();expect(screen.getByText('محمد علي')).toBeInTheDocument();
-const user=userEvent.setup();await user.click(screen.getByRole('button',{name:'المستندات'}));await user.type(screen.getByLabelText('رابط المستند (HTTPS)'),input.externalUrl);await user.type(screen.getByLabelText('وصف المستند'),input.description);await user.click(screen.getByRole('button',{name:'إضافة رابط'}));expect(await screen.findByRole('link',{name:'فتح الرابط'})).toHaveAttribute('href',input.externalUrl);
-})});
-describe('external member document URL validation',()=>{it('accepts HTTPS and rejects unsafe URLs',()=>{expect(validateMemberDocumentInput(input)).toBeNull();expect(validateMemberDocumentInput({...input,externalUrl:'javascript:alert(1)'})?.reason).toBe('invalid_url');expect(validateMemberDocumentInput({...input,externalUrl:'http://example.test'})?.reason).toBe('invalid_url');expect(validateMemberDocumentInput({...input,externalUrl:'https://user:pass@example.test'})?.reason).toBe('invalid_url')})});
+import {useEffect,useState} from 'react';
+import{setMemberRepository,type MemberRepository}from'../../core/members/form';
+import{setMemberDocumentsRepository,type MemberDocumentsRepository}from'../../core/members/documents';
+import{MemberDetail}from'./MemberDetail';
+const id='member-preview';
+const members:MemberRepository={isConfigured:true,async read(){return{ok:true,data:{member:{member_id:id,scout_code:'AS-2026-0142',first_name_ar:'مريم',father_name_ar:'أحمد',grandfather_name_ar:'حسن',last_name_ar:'محمود',first_name_en:'Mariam',father_name_en:'Ahmed',grandfather_name_en:'Hassan',last_name_en:'Mahmoud',gender:'female',birth_date:'2015-11-03',stage_id:'stage-baraem',unit_id:'unit-n1-a',status:'active',joined_on:'2026-09-01',school:'مدرسة النيل',notes:'',guardian_name:'حسن محمود',guardian_phone:'+201198765432',guardian_email:'hassan@example.test',guardian_relation:'أب'},structure:{stages:[{id:'stage-baraem',code:'baraem',name_ar:'البراعم',gender:'female'}],units:[{id:'unit-n1-a',code:'n1-a',name_ar:'فرقة النيل أ',stage_id:'stage-baraem',section_name_ar:'شمال',capacity:24,active_members:18}]},can:{create:false,update:true}}}},async save(){return{ok:false as const,problem:{code:'not_configured',params:{}}}}};
+const docs:MemberDocumentsRepository={isConfigured:true,async list(){return{ok:true,documents:[{id:'d1',kind:'birth_certificate',description:'رابط شهادة الميلاد — نسخة محفوظة لدى الجهة',externalUrl:'https://example.test/birth',documentDate:'2026-09-01',expiresOn:null,createdAt:'2026-09-01T10:00:00Z'}]}},async create(){return{ok:false as const,reason:'not_configured'}}};
+export function MemberDetailPreview(){const[ready,setReady]=useState(false);useEffect(()=>{setMemberRepository(members);setMemberDocumentsRepository(docs);setReady(true);return()=>{setMemberRepository(null);setMemberDocumentsRepository(null)}},[]);return ready?<div style={{padding:24,minHeight:'100vh'}}><MemberDetail previewMemberId={id}/></div>:null}
