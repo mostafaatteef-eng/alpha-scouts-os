@@ -20,6 +20,9 @@ export function PublicHome() {
   const [media, setMedia] = useState<MediaItem[]>([]);
   const [signedIn, setSignedIn] = useState(false);
   const Forward = arabic ? ArrowLeft : ArrowRight;
+  const scrollToSection = (id: string) => {
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   useEffect(() => {
     const provider = getAuthProvider();
@@ -67,8 +70,8 @@ export function PublicHome() {
           <img className="ph-logo" src={`${import.meta.env.BASE_URL}branding/logo-horizontal-teal.png`} alt={t('public.orgName')} />
         </Link>
         <nav className="ph-nav" aria-label={t('public.orgName')}>
-          <Link to="/#values">{t('public.values.title')}</Link>
-          {media.length > 0 && <Link to="/#news">{t('public.news.title')}</Link>}
+          <a href="#values" onClick={(event) => { event.preventDefault(); scrollToSection('values'); }}>{t('public.values.title')}</a>
+          {media.length > 0 && <a href="#news" onClick={(event) => { event.preventDefault(); scrollToSection('news'); }}>{t('public.news.title')}</a>}
         </nav>
         <Link className="ph-signin" to={signedIn ? '/admin' : '/login'}>
           <span>{signedIn ? t('public.enterSystem') : t('public.signIn')}</span>
@@ -88,10 +91,10 @@ export function PublicHome() {
           </h1>
           <p className="ph-lead">{t('public.lead')}</p>
           <div className="ph-hero__actions">
-            <Link className="ph-primary" to="/#values">
+            <a className="ph-primary" href="#values" onClick={(event) => { event.preventDefault(); scrollToSection('values'); }}>
               <span>{t('public.values.title')}</span>
               <Forward size={17} aria-hidden="true" />
-            </Link>
+            </a>
             <Link className="ph-secondary" to={signedIn ? '/admin' : '/login'}>
               {signedIn ? t('public.enterSystem') : t('public.signIn')}
               <ArrowUpLeft size={16} aria-hidden="true" />
