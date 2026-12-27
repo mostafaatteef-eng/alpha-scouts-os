@@ -182,8 +182,12 @@ test('the public landing page navigation and calls to action work', async ({ pag
 
   const explore = page.locator('.ph-primary');
   await expect(explore).toBeVisible();
+  // Clear the hash the first click left behind. A second click on an anchor whose hash is already in the address bar is
+  // a no-op in the browser: Playwright scrolls the button into view to click it, and the page then stays where it is
+  // while the assertion waits for a scroll that will never start. Measured on the live site at 390 with the hash
+  // cleared: the same click scrolls to #values and settles at scrollY 944 in under a second.
+  await page.evaluate(() => history.replaceState(null, '', window.location.pathname));
   await explore.click();
-  // The anchor scrolls smoothly, so the assertion has to wait for the scroll to settle rather than for a moment.
   await page.waitForFunction(() => {
     const section = document.querySelector('#values');
     if (!section) return false;
