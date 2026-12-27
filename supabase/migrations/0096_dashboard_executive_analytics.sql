@@ -118,6 +118,7 @@ as $$
     'draftTotal', (select count(*)::int from activities where organization_id = p_organization and status = 'draft'),
     'activityTotals', jsonb_build_object(
       'registered', coalesce((select sum(registered)::int from upcoming), 0),
+      'registeredWithCapacity', coalesce((select sum(registered)::int from upcoming where capacity is not null), 0),
       'capacity', coalesce((select sum(capacity)::int from upcoming where capacity is not null), 0),
       'capacityActivities', (select count(*)::int from upcoming where capacity is not null)
     ),
