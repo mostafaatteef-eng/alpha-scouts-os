@@ -145,6 +145,10 @@ export class SupabaseAuthProvider implements AuthProvider {
     if (sessionError || !data.session) {
       return { ok: false, reason: 'provider_error', messageKey: 'mfa.errors.invalidCode' };
     }
+    const { data: assurance, error: assuranceError } = await this.client.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (assuranceError || assurance.currentLevel !== 'aal2') {
+      return { ok: false, reason: 'provider_error', messageKey: 'mfa.errors.invalidCode' };
+    }
     return {
       ok: true,
       session: {
