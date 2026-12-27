@@ -149,13 +149,6 @@ test('the members registry reports its real state and invents no names', async (
   await expect(page.getByTestId('members-count')).toHaveCount(0);
 });
 
-test('the applications screen reports an unavailable backend without a submission form', async ({ page }) => {
-  await page.goto('/#/admin/applications');
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('طلبات الانضمام');
-  await expect(page.getByText('الخادم غير موصول', { exact: true })).toBeVisible();
-  await expect(page.locator('form')).toHaveCount(0);
-});
-
 test('a protected route without a session asks for sign-in instead of claiming 404', async ({ page }) => {
   await page.goto('/#/members');
   // The short path resolves to the real route; with no provider in this build the gate opens

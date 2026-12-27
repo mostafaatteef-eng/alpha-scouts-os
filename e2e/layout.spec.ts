@@ -21,9 +21,9 @@ const SCREENS = [
 async function open(page: Page, hash: string) {
   await page.goto(`${hash}?account=${encodeURIComponent(ACCOUNT)}`);
   await page.locator('.as-topbar').waitFor();
-  // The shell paints from stored preferences and a session stub on the first frame; one settle keeps the measurement
-  // off the loading state.
-  await page.waitForTimeout(300);
+  // The shell paints from stored preferences on the first frame, but the account arrives through the provider's
+  // asynchronous getAccount(): measuring before it lands reads a bar with no identity in it.
+  await page.locator('.as-account').waitFor({ state: 'attached' });
 }
 
 const geometry = (page: Page) =>
