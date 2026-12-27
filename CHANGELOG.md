@@ -9,6 +9,14 @@
 
 # CHANGELOG.md — ALPHA SCOUTS OS (ASOS)
 
+## 2026-12-27 — staging scope and migration preview gates (PR #20)
+
+- Extended the staging role matrix from six to seven identities and from two to three synthetic members across two sectors.
+- Added a section-scoped leader assertion: the leader sees both units in their own sector and cannot read a member in the second sector.
+- Split staging migration preview and apply into separate manual runs. An apply run now requires the successful preview run ID for the exact same commit.
+- CI passed: 59 Vitest files, 441 tests, 1,088 database/RLS checks, 40 application E2E and 81 layout E2E. The hosted staging run is still pending its separate project and secrets.
+
+
 ## 2026-12-27 — member digital profile and external document links (0121–0123, CI + Pages deployed; Supabase activation pending)
 
 - Added a member profile view from the members registry, showing personal, guardian and organisational placement details.
