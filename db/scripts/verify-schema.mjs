@@ -4771,7 +4771,7 @@ const dashSummary = (await asUser(admin, async () => q(`select public.dashboard_
 check('dashboard analytics: member and activity totals remain organisation-scoped',
   dashSummary.memberTotal === 2 && dashSummary.activeTotal === 2
     && dashSummary.upcomingTotal === 1 && dashSummary.upcoming.some(a => a.activityId === dashUpcoming)
-    && dashSummary.activityTotals.registered === 2 && dashSummary.activityTotals.capacity === 20,
+    && dashSummary.activityTotals.registered === 2 && dashSummary.activityTotals.registeredWithCapacity === 2 && dashSummary.activityTotals.capacity === 20,
   JSON.stringify({members:dashSummary.memberTotal,upcoming:dashSummary.upcomingTotal,activityTotals:dashSummary.activityTotals}));
 check('dashboard analytics: started-meeting attendance includes missing registers in denominator',
   dashSummary.attendance.meetingsCount === 3 && dashSummary.attendance.eligibleCount === 3
