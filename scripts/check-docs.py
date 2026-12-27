@@ -68,8 +68,6 @@ if "IMPLEMENTATION_STATUS.md" in files:
     s = files["IMPLEMENTATION_STATUS.md"]
     # The count is read from the module table rather than hardcoded: the table is the truth, and a summary
     # line that drifts from it is exactly the failure this check exists to catch.
-    built = len(re.findall(r"^\| M\d\d \|[^\n]*\| \*\*built\*\*", s, re.M))
-    check("status file states the number of completed modules", ("%d of 24" % built) in s, "%d built" % built)
     # The stage-0 assertion that no application code exists is obsolete: the tree has an application, 45
     # migrations and a green verify run. What still has to hold is that the status file's numbers are the
     # tree's numbers, because a status file that is wrong is worse than none.
@@ -80,6 +78,51 @@ if "IMPLEMENTATION_STATUS.md" in files:
             f"**{len(migration_files)}**" in s,
             f"{len(migration_files)} migration files on disk",
         )
+
+    # Two "current" gates are two different answers to the same question, and the reader cannot tell which is true.
+    gates = re.findall(r"^# Current release gate", s, re.M)
+    check("status file has one current release gate", len(gates) == 1, f"{len(gates)} sections found")
+
+    # One migration count row, and it is the tree's count. A second row is a stale second answer.
+    rows = re.findall(r"^\| Migrations \| \*\*(\d+)\*\*", s, re.M)
+    check("status file states the migration count once", len(rows) == 1, f"rows: {rows}")
+    if migration_files and rows:
+        check(
+            "status file's migration count equals the tree",
+            int(rows[0]) == len(migration_files),
+            f"file says {rows[0]}, tree has {len(migration_files)}",
+        )
+
+    # The module table is the truth; the summary must be computed from it, never written beside it.
+    status_of = dict(
+        re.findall(r"^\| (M\d\d) \|[^|]*\| \*\*(built|partial|schema only|not started)\*\*", s, re.M)
+    )
+    check("module table states a status for all 24 modules", len(status_of) == 24, f"{len(status_of)} modules")
+    summary = {
+        status: (count, listed)
+        for status, count, listed in re.findall(
+            r"^\| \*\*(built|partial|not started|schema only)\*\* \| (\d+) \| (.*?) \|$", s, re.M
+        )
+    }
+    check("status summary counts every status once", len(summary) == 4, f"{sorted(summary)}")
+    for status, (count, listed) in summary.items():
+        table = sorted(m for m, v in status_of.items() if v == status)
+        stated = sorted(x.strip() for x in listed.replace("—", "").split(",") if x.strip())
+        check(
+            f"summary's {status} count equals the table",
+            int(count) == len(table) and stated == table,
+            f"summary {count}: {stated} / table {len(table)}: {table}",
+        )
+
+    # A migration cited as a module's evidence has to exist. A number that names no file is a claim about nothing.
+    cited = set()
+    for line in s.splitlines():
+        if re.match(r"^\| M\d\d \|", line):
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            if len(cells) >= 4:
+                cited.update(re.findall(r"\b(0\d{3}[a-z]?)\b", cells[3]))
+    absent = sorted(n for n in cited if not any((ROOT / "supabase" / "migrations").glob(f"{n}_*.sql")))
+    check("every migration cited in the module table exists", not absent, f"cited but missing: {absent}" if absent else f"{len(cited)} cited")
 
 # 4. README relative links resolve
 if "README.md" in files:
