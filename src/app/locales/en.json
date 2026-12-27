@@ -545,19 +545,12 @@
       "stage": "Scout stage",
       "unit": "Unit",
       "approved": "approved",
-      "privateStorageHint": "Files are stored in private storage and can only be opened by authorised users within the member's access scope.",
       "documentType": "Document type",
       "expiry": "Expiry date (optional)",
       "chooseFile": "Choose file",
-      "upload": "Upload document",
-      "uploading": "Uploading…",
-      "uploadLimit": "Allowed: PDF, JPG or PNG, up to 25 MB.",
-      "uploaded": "Document uploaded and its record saved.",
-      "open": "Open",
-      "openFailed": "A secure file link could not be created. Check your permissions.",
-      "filesLoading": "Loading documents…",
-      "filesFailed": "Documents could not be loaded or you do not have access.",
-      "noDocuments": "No documents are recorded for this member.",
+      "filesLoading": "Loading document links…",
+      "filesFailed": "Document links could not be loaded or you do not have access.",
+      "noDocuments": "No document links are recorded for this member.",
       "noHealthDocs": "Medical and safeguarding files are not shown here; they remain in their dedicated protected workflows.",
       "kinds": {
         "personal_photo": "Personal photograph",
@@ -567,17 +560,22 @@
         "certificate": "Certificate or achievement",
         "other": "Other document"
       },
-      "review": {
-        "submitted": "Under review",
-        "approved": "Approved",
-        "rejected": "Rejected"
-      },
-      "uploadErrors": {
-        "not_configured": "Document storage is not configured.",
+      "externalLinksHint": "Record an external document URL with its description and date. Files are not uploaded or stored in this system.",
+      "documentDate": "Document date",
+      "externalUrl": "Document URL (HTTPS)",
+      "description": "Description",
+      "addLink": "Add link",
+      "saving": "Saving…",
+      "documentSaved": "Document link saved.",
+      "openLink": "Open link",
+      "externalLinkWarning": "This is an external link. Anyone who has it may be able to open it. Do not use public links for medical or sensitive identity documents.",
+      "documentErrors": {
+        "not_configured": "The document service is not configured.",
         "no_session": "Your session has expired. Sign in again.",
-        "forbidden": "You are not allowed to upload documents for this member.",
-        "invalid_file": "The file type is not allowed or its size exceeds 25 MB.",
-        "error": "The file could not be uploaded. Check your connection and try again."
+        "forbidden": "You are not allowed to add a link for this member.",
+        "invalid_url": "Enter a valid HTTPS URL without embedded credentials.",
+        "invalid_input": "Check the document type, description and date.",
+        "error": "The link could not be saved. Check your connection and permissions."
       }
     }
   },
