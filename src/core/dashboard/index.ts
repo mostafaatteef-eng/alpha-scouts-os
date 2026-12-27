@@ -52,7 +52,7 @@ const summarySchema = z.object({
     capacity: count.nullable(), registered: count,
   })).max(5),
   draftTotal: count,
-  activityTotals: z.object({ registered: count, capacity: count, capacityActivities: count }),
+  activityTotals: z.object({ registered: count, registeredWithCapacity: count, capacity: count, capacityActivities: count }),
   attendance: attendanceSchema,
   tasks: z.object({ open: count, overdue: count, totalVisible: count }).refine(row => row.overdue <= row.open && row.open <= row.totalVisible),
   programme: z.object({ membersWithRank: count, approvedBadges: count, journeySteps: count }),
