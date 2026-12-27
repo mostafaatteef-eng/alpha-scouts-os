@@ -171,11 +171,25 @@ test('the public landing page navigation and calls to action work', async ({ pag
   const valuesLink = page.getByRole('link', { name: 'قيمنا' }).first();
   await expect(valuesLink).toBeVisible();
   await valuesLink.click();
+  // The anchor scrolls smoothly, so the assertion has to wait for the scroll to settle rather than for a moment.
+  await page.waitForFunction(() => {
+    const section = document.querySelector('#values');
+    if (!section) return false;
+    const box = section.getBoundingClientRect();
+    return box.top < window.innerHeight && box.bottom > 0;
+  });
   await expect(page.locator('#values')).toBeInViewport();
 
   const explore = page.locator('.ph-primary');
   await expect(explore).toBeVisible();
   await explore.click();
+  // The anchor scrolls smoothly, so the assertion has to wait for the scroll to settle rather than for a moment.
+  await page.waitForFunction(() => {
+    const section = document.querySelector('#values');
+    if (!section) return false;
+    const box = section.getBoundingClientRect();
+    return box.top < window.innerHeight && box.bottom > 0;
+  });
   await expect(page.locator('#values')).toBeInViewport();
 
   const signIn = page.locator('.ph-signin');
@@ -190,6 +204,13 @@ test('the public landing page navigation remains usable on mobile', async ({ pag
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await page.getByRole('link', { name: 'قيمنا' }).first().click();
+  // The anchor scrolls smoothly, so the assertion has to wait for the scroll to settle rather than for a moment.
+  await page.waitForFunction(() => {
+    const section = document.querySelector('#values');
+    if (!section) return false;
+    const box = section.getBoundingClientRect();
+    return box.top < window.innerHeight && box.bottom > 0;
+  });
   await expect(page.locator('#values')).toBeInViewport();
   const signIn = page.locator('.ph-signin');
   await expect(signIn).toBeVisible();
