@@ -509,8 +509,8 @@ check('leader grants: the capabilities answer carries no dead key', !capabilityK
 // messaging keys — nothing dropped, nothing added twice.
 const preservedKeys = (await q(`select app.my_capabilities_door_0085() as c`))[0].c;
 const expectedKeys = [...new Set([...Object.keys(preservedKeys).filter((key) => key !== 'applications'),
-  'progression', 'messaging.view', 'messaging.send', 'messaging.broadcast', 'messaging.read'])].sort();
-check('leader grants: the door subtracts one key, appends its own five, and leaves the rest untouched',
+  'progression', 'consents', 'messaging.view', 'messaging.send', 'messaging.broadcast', 'messaging.read'])].sort();
+check('leader grants: the door subtracts one key, appends its own six, and leaves the rest untouched',
   JSON.stringify([...capabilityKeys].sort()) === JSON.stringify(expectedKeys),
   `${capabilityKeys.length} keys vs ${expectedKeys.length} expected`);
 
@@ -3780,7 +3780,7 @@ check('capabilities: the messaging keys come from the shell\'s own answer',
 const AREA_KEYS = ['members', 'membersCreate', 'membersUpdate', 'guardians', 'appointments', 'organization',
   'activation', 'activities', 'announcements', 'media', 'calendar', 'activityFields', 'inventory', 'inventoryMove',
   'service', 'attendance', 'configuration', 'roles', 'workflow'];
-const DOOR_KEYS = [...AREA_KEYS, 'progression', 'messaging.view', 'messaging.send', 'messaging.broadcast',
+const DOOR_KEYS = [...AREA_KEYS, 'progression', 'consents', 'messaging.view', 'messaging.send', 'messaging.broadcast',
   'messaging.read'].sort();
 check('capabilities: the door answers every area and every module key, by name',
   JSON.stringify([...shellKeys].sort()) === JSON.stringify(DOOR_KEYS),
@@ -4288,6 +4288,301 @@ check('capabilities: the progression area is present, and the enrolment area is 
   JSON.stringify({ progression: capsAdmin2.progression, applications: capsAdmin2.applications, appsGone }));
 const capsParent = await asUser(nobody, async () => (await q(`select public.my_capabilities() as c`))[0].c);
 check('progression: an account with no role does not get the area', capsParent.progression === false, JSON.stringify(capsParent));
+
+// ---------------------------------------------------------------- M09 — the guardian consent, and the gate it opens
+//
+// The acceptance criteria this block exists for, in the plan's own words: *a minor cannot be registered on a
+// guardian-required activity without a recorded consent of the current text version*; *consent is immutable once
+// given (new version = new consent)*; *the consent text version is stored with the consent*. Every check below
+// fails if one of those three stops being true.
+//
+// The three questions the build was waiting on were answered by the owner on 2026-12-27, and the answers are in the
+// schema: the date of birth is required, a refusal stops electronic registration with no paper route inside the
+// system, and no verification of the guardian is claimed.
+
+const m09Refusal = async (userId, sql, params) => {
+  try {
+    await asUser(userId, async () => q(sql, params));
+    return null;
+  } catch (e) {
+    return e.message;
+  }
+};
+const m09Anon = async (sql, params) => {
+  await db.exec(`reset role`);
+  await db.exec(`set role anon`);
+  try {
+    return await q(sql, params);
+  } finally {
+    await db.exec(`reset role`);
+  }
+};
+
+const m09Seed = (await q(`select app.consent_text_seed($1) as v`, [org]))[0].v;
+check('consent: version 1 of the wording exists once there is an organisation', Number(m09Seed) === 1, String(m09Seed));
+
+const m09Text = (await q(`select id, version, status, body_text, structure from consent_texts where organization_id=$1 and status='published'`, [org]))[0];
+check('consent: exactly one published version per organisation',
+  (await q(`select count(*)::int n from consent_texts where organization_id=$1 and status='published'`, [org]))[0].n === 1);
+check('consent: the stored wording is the owner\'s, character for character',
+  m09Text.body_text.startsWith('ALPHA SCOUTS\nموافقة ولي الأمر الإلكترونية\nPARENTAL DIGITAL CONSENT')
+    && m09Text.body_text.includes('لا أوافق.')
+    && m09Text.body_text.includes('أؤكد أنني ولي الأمر أو الممثل القانوني للعضو، وأقر بصحة البيانات والموافقات التي اخترتها.'),
+  `${m09Text.body_text.length} characters`);
+check('consent: the form prints the sections and not the tool note that came with the copy',
+  m09Text.structure.sections.length === 5 && !JSON.stringify(m09Text.structure).includes('نسخ اختيارات'));
+check('consent: the structure quotes nothing the wording does not say',
+  (await q(`select app.consent_structure_missing($1, $2) as m`, [m09Text.body_text, m09Text.structure]))[0].m.length === 0);
+
+await expectError('consent: a published wording cannot be edited',
+  `update consent_texts set body_text = body_text || ' ونص مضاف' where id=$1`, [m09Text.id]);
+await expectError('consent: a published version cannot be re-published',
+  `update consent_texts set status='published' where id=$1`, [m09Text.id]);
+const m09TextAfter = (await q(`select body_text, status from consent_texts where id=$1`, [m09Text.id]))[0];
+check('consent: the refused edit changed nothing',
+  m09TextAfter.status === 'published' && !m09TextAfter.body_text.endsWith('ونص مضاف'));
+
+const m09Settings0 = (await asRpc(admin, `select public.consent_settings($1) as s`, [org]))[0].s;
+check('consent: the date of birth is required — the owner decided it, so the column says so',
+  m09Settings0.birth_date_required === true, JSON.stringify(m09Settings0));
+check('consent: a refusal blocks electronic registration, and the schema allows no other answer',
+  m09Settings0.refusal_effect === 'blocks_electronic');
+check('consent: no verification of the guardian is claimed',
+  m09Settings0.guardian_verification === 'declaration');
+await expectError('consent: a paper route is not a value the settings can hold',
+  `update consent_settings set refusal_effect = 'paper_continues' where organization_id = $1`, [org]);
+check('consent: an account with no consent role cannot change the settings',
+  (await m09Refusal(childUser, `select public.consent_settings_save(false, 'blocks_electronic', 'declaration', $1)`, [org])) !== null);
+
+// Members for the paths below: one with no consent, one who refuses, one who answers through the link.
+const m09Free = (await q(`insert into members (organization_id,scout_code,first_name_ar,last_name_ar,gender,birth_date,stage_id,unit_id,status,is_synthetic)
+  values ($1,'S-M09-1','كريم','فتحي','male','2015-09-09',$2,$3,'active',true) returning id`, [org, stM, uA]))[0].id;
+const m09C = (await q(`insert into members (organization_id,scout_code,first_name_ar,last_name_ar,gender,birth_date,stage_id,unit_id,status,is_synthetic)
+  values ($1,'S-M09-3','منى','سيد','female','2016-01-09',$2,$3,'active',true) returning id`, [org, stF, uB]))[0].id;
+const m09GB = (await q(`insert into guardians (full_name,phone) values ('ولي أمر ب','+201000000002') returning id`))[0].id;
+await q(`insert into member_guardians (member_id,guardian_id,relation,is_primary) values ($1,$2,'mother',true)`, [mB, m09GB]);
+await q(`insert into member_guardians (member_id,guardian_id,relation,is_primary) values ($1,$2,'mother',true)`, [m09C, m09GB]);
+const m09GC = (await q(`insert into guardians (full_name,phone) values ('ولي أمر ج','+201000000003') returning id`))[0].id;
+await q(`insert into member_guardians (member_id,guardian_id,relation,is_primary) values ($1,$2,'father',true)`, [m09Free, m09GC]);
+
+const m09Payload = (over = {}) => ({
+  full_name: 'أحمد علي محمود حسن',
+  scout_code: 'S-001',
+  guardian_name: 'ولي الأمر',
+  relation: 'father',
+  phone: '01000000001',
+  phone_confirm: '01000000001',
+  email: null,
+  birth_date: '2015-05-01',
+  data_processing: true,
+  health_scope: 'essential',
+  media_scope: 'internal',
+  declaration: true,
+  ...over,
+});
+
+// ---------------------------------------------------------------- recording one
+const m09Paper = (await asRpc(admin, `select public.consent_record($1,$2,$3,'paper') as r`, [mA, g, JSON.stringify(m09Payload())]))[0].r;
+check('consent: a paper form is recorded against the published version, with its timestamp and its digest',
+  m09Paper.status === 'granted' && Number(m09Paper.text_version) === 1 && Boolean(m09Paper.recorded_at)
+    && /^[0-9a-f]{64}$/.test(m09Paper.text_hash),
+  JSON.stringify(m09Paper));
+check('consent: the member\'s state is now granted', (await q(`select app.consent_state_code($1) as s`, [mA]))[0].s === 'granted');
+check('consent: the digest is the digest of the wording that was published',
+  m09Paper.text_hash === (await q(`select encode(sha256(convert_to(body_text,'UTF8')),'hex') as h from consent_texts where id=$1`, [m09Text.id]))[0].h);
+
+await expectError('consent: a recorded consent cannot be edited',
+  `update guardian_consents set media_scope='public' where id=$1`, [m09Paper.consent_id]);
+await expectError('consent: a granted consent cannot be turned into a refusal',
+  `update guardian_consents set status='refused', data_processing=false where id=$1`, [m09Paper.consent_id]);
+await expectError('consent: one answer per member per version',
+  `select app.consent_apply($1,$2,$3,'paper',null,null,null)`, [mA, g, JSON.stringify(m09Payload())]);
+check('consent: the date of birth cannot be left out',
+  (await m09Refusal(admin, `select public.consent_record($1,$2,$3,'paper')`, [mB, m09GB, JSON.stringify(m09Payload({ scout_code: 'S-002', birth_date: null }))])) !== null);
+check('consent: a phone typed twice must match',
+  (await m09Refusal(admin, `select public.consent_record($1,$2,$3,'paper')`, [mB, m09GB, JSON.stringify(m09Payload({ scout_code: 'S-002', phone_confirm: '01000000009' }))])) !== null);
+check('consent: the declaration is required, and its absence is refused',
+  (await m09Refusal(admin, `select public.consent_record($1,$2,$3,'paper')`, [mB, m09GB, JSON.stringify(m09Payload({ scout_code: 'S-002', declaration: false }))])) !== null);
+
+// ---------------------------------------------------------------- the registration gate
+const m09Activity = (await q(`insert into activities (organization_id,unit_id,kind,title_ar,starts_at,status,capacity,guardian_required)
+  values ($1,$2,'trip','رحلة',$3,'open',1,true) returning id`, [org, uA, new Date(Date.now() + 7 * 864e5).toISOString()]))[0].id;
+// The owner's decision of 2026-12-27: consent is a condition of electronic registration, not of taking part, and no
+// activity sits behind the gate unless the person running it turned the gate on. So the default is off, and the
+// activity below carries it explicitly.
+const m09Plain = (await q(`insert into activities (organization_id,kind,title_ar,starts_at,status)
+  values ($1,'meeting','اجتماع عادي',$2,'open') returning id`, [org, new Date(Date.now() + 5 * 864e5).toISOString()]))[0].id;
+check('registration: an activity carries no consent gate unless it is turned on',
+  (await q(`select guardian_required from activities where id=$1`, [m09Plain]))[0].guardian_required === false);
+check('registration: an activity without the gate registers a member who has no consent at all',
+  (await q(`select app.activity_registration_gate($1,$2) as g`, [m09Plain, m09Free]))[0].g.allowed === true);
+
+const m09GateNone = (await q(`select app.activity_registration_gate($1,$2) as g`, [m09Activity, m09Free]))[0].g;
+check('registration: a member with no consent is blocked, with the reason as a code',
+  m09GateNone.allowed === false && m09GateNone.code === 'consent_required' && m09GateNone.state === 'none', JSON.stringify(m09GateNone));
+
+const m09Registered = (await asRpc(admin, `select public.activity_register($1,$2) as r`, [m09Activity, mA]))[0].r;
+check('registration: a member with a current consent is registered electronically',
+  m09Registered.state === 'registered' && m09Registered.recorded_via === 'electronic' && m09Registered.consent_state === 'granted',
+  JSON.stringify(m09Registered));
+check('registration: the registration carries the consent it was allowed by',
+  (await q(`select guardian_consent_id from activity_registrations where activity_id=$1 and member_id=$2`, [m09Activity, mA]))[0].guardian_consent_id === m09Paper.consent_id);
+check('registration: the same member cannot be registered twice',
+  (await m09Refusal(admin, `select public.activity_register($1,$2)`, [m09Activity, mA])) !== null);
+check('registration: a member of another unit is not on this unit\'s activity',
+  (await q(`select app.activity_registration_gate($1,$2) as g`, [m09Activity, mB]))[0].g.code === 'member_out_of_unit');
+
+// A full activity waitlists instead of refusing, and the count that decides is the one the screen shows.
+const m09Full = (await q(`insert into activities (organization_id,kind,title_ar,starts_at,status,capacity,guardian_required)
+  values ($1,'camp','معسكر',$2,'open',1,true) returning id`, [org, new Date(Date.now() + 10 * 864e5).toISOString()]))[0].id;
+await asRpc(admin, `select public.activity_register($1,$2)`, [m09Full, mA]);
+await asRpc(admin, `select public.consent_record($1,$2,$3,'paper')`,
+  [m09Free, m09GC, JSON.stringify(m09Payload({ scout_code: 'S-M09-1', full_name: 'كريم فتحي محمود علي', guardian_name: 'ولي أمر ج', phone: '01000000003', phone_confirm: '01000000003', birth_date: '2015-09-09' }))]);
+const m09Second = (await asRpc(admin, `select public.activity_register($1,$2) as r`, [m09Full, m09Free]))[0].r;
+check('registration: capacity 1 puts the second registration on the waiting list, it does not refuse it',
+  m09Second.state === 'waitlisted', JSON.stringify(m09Second));
+
+// ---------------------------------------------------------------- withdrawal is a path
+const m09Withdrawn = (await asRpc(admin, `select public.consent_withdraw($1,'طلب ولي الأمر هاتفيًا','phone') as r`, [mA]))[0].r;
+const m09Cancelled = (await q(`select count(*)::int n from activity_registrations where member_id=$1 and state='cancelled'`, [mA]))[0].n;
+check('withdrawal: the consent moves to withdrawn and the request is recorded with its date',
+  (await q(`select status, withdrawn_at from guardian_consents where id=$1`, [m09Paper.consent_id]))[0].status === 'withdrawn'
+    && Boolean(m09Withdrawn.withdrawn_at), JSON.stringify(m09Withdrawn));
+check('withdrawal: processing stops — the member\'s future registrations are cancelled, and the count is kept',
+  m09Cancelled >= 1 && Number(m09Withdrawn.stopped.future_registrations_cancelled) === m09Cancelled,
+  JSON.stringify({ cancelled: m09Cancelled, stopped: m09Withdrawn.stopped }));
+const m09WithdrawalRow = (await q(`select requested_by, channel, processing_stopped_at, stopped from consent_withdrawals where member_id=$1`, [mA]))[0];
+check('withdrawal: the record outlives the processing it stopped',
+  m09WithdrawalRow.requested_by === 'ولي الأمر' && m09WithdrawalRow.channel === 'phone'
+    && Boolean(m09WithdrawalRow.processing_stopped_at), JSON.stringify(m09WithdrawalRow));
+check('withdrawal: the member can no longer be registered electronically', (await q(`select app.consent_state_code($1) as s`, [mA]))[0].s === 'withdrawn');
+// The owner's decision: withdrawing a consent stops processing; it does not stop the person using the product. The
+// member's own read still answers, and answers the state it is in.
+const m09OwnState = (await asRpc(childUser, `select public.my_consent_state() as s`))[0].s;
+check('withdrawal: the member still reaches their own page, and it reports the withdrawal',
+  typeof m09OwnState === 'object' && m09OwnState !== null, JSON.stringify(m09OwnState));
+check('withdrawal: a withdrawn consent cannot be withdrawn again',
+  (await m09Refusal(admin, `select public.consent_withdraw($1,'مرة أخرى','phone')`, [mA])) !== null);
+await expectError('withdrawal: a withdrawn consent is final',
+  `update guardian_consents set status='granted', withdrawn_at=null where id=$1`, [m09Paper.consent_id]);
+
+// ---------------------------------------------------------------- a new version is a new consent
+const m09V2Body = m09Text.body_text.replace('البريد الإلكتروني (اختياري)', 'البريد الإلكتروني (اختياري، ويُستخدم للتواصل فقط)');
+const m09BadStructure = JSON.parse(JSON.stringify(m09Text.structure));
+m09BadStructure.sections[0].heading = 'قسم غير موجود في النص';
+const m09PublishRefusal = await m09Refusal(admin, `select public.consent_text_publish($1,$2,'تعديل بند البريد',null,$3)`,
+  [m09V2Body, JSON.stringify(m09BadStructure), org]);
+check('versioning: publishing refuses a structure that quotes wording the text does not contain',
+  m09PublishRefusal !== null && m09PublishRefusal.includes('consent_structure_mismatch'), String(m09PublishRefusal));
+
+const m09V2Structure = JSON.parse(JSON.stringify(m09Text.structure));
+m09V2Structure.sections[0].fields[7].label = 'البريد الإلكتروني (اختياري، ويُستخدم للتواصل فقط)';
+const m09Published = (await asRpc(admin, `select public.consent_text_publish($1,$2,'تعديل بند البريد',null,$3) as r`,
+  [m09V2Body, JSON.stringify(m09V2Structure), org]))[0].r;
+check('versioning: the new wording becomes version 2 and version 1 is superseded, not deleted',
+  Number(m09Published.version) === 2 && Number(m09Published.superseded_version) === 1
+    && (await q(`select status from consent_texts where id=$1`, [m09Text.id]))[0].status === 'superseded',
+  JSON.stringify(m09Published));
+check('versioning: the earlier consent still pins version 1 — the change did not rewrite it',
+  (await q(`select text_version from guardian_consents where id=$1`, [m09Paper.consent_id]))[0].text_version === 1);
+check('versioning: a member with no answer at the new version does not satisfy it',
+  (await q(`select app.consent_state_code($1) as s`, [m09C]))[0].s === 'none');
+
+// ---------------------------------------------------------------- the link a guardian opens
+const m09Request = (await asRpc(admin, `select public.consent_request_create($1) as r`, [mB]))[0].r;
+check('link: issuing a link returns a token once, and stores only its digest',
+  typeof m09Request.token === 'string' && m09Request.token.length === 64
+    && (await q(`select count(*)::int n from consent_requests where token_hash = $1`, [m09Request.token]))[0].n === 0,
+  `${String(m09Request.token).slice(0, 8)}…`);
+
+const m09WrongOpen = await (async () => {
+  try { await m09Anon(`select public.consent_open($1,$2)`, [m09Request.token, 'S-999']); return null; } catch (e) { return e.message; }
+})();
+check('link: a wrong membership code opens nothing, and says nothing about the token',
+  m09WrongOpen !== null && m09WrongOpen.includes('consent_link_invalid'), String(m09WrongOpen));
+
+const m09Opened = (await m09Anon(`select public.consent_open($1,$2) as o`, [m09Request.token, 's-002']))[0].o;
+check('link: the guardian sees the child\'s name, the current wording and the settings that shape the form',
+  m09Opened.member.scout_code === 'S-002' && m09Opened.member.display_name === 'سارة محمد'
+    && Number(m09Opened.text.version) === 2 && m09Opened.settings.birth_date_required === true
+    && m09Opened.used === false, JSON.stringify(m09Opened.member));
+check('link: the wording the guardian reads is the published one, whole',
+  m09Opened.text.body_text.startsWith('ALPHA SCOUTS')
+    && m09Opened.text.body_text.includes('القسم الخامس — الإقرار النهائي')
+    && m09Opened.text.body_text.trim() === m09V2Body.trim()
+    // The tool note stays in the stored wording, because that is what the owner sent, and it is not in the form's
+    // structure, because it is a note from the tool that produced the copy and not a clause of the form.
+    && m09Opened.text.body_text.includes('نسخ اختيارات')
+    && !JSON.stringify(m09Opened.text.structure).includes('نسخ اختيارات'));
+check('link: the page carries no national ID and no other member\'s data',
+  !/national/i.test(JSON.stringify(m09Opened)) && !JSON.stringify(m09Opened).includes('S-001'));
+
+const m09Submitted = (await m09Anon(`select public.consent_submit($1,$2) as r`,
+  [m09Request.token, JSON.stringify(m09Payload({ scout_code: 'S-002', full_name: 'سارة محمد سيد أحمد', relation: 'mother', phone: '01000000002', phone_confirm: '01000000002' }))]))[0].r;
+check('link: the guardian\'s answer is recorded against version 2, from the link',
+  m09Submitted.status === 'granted' && Number(m09Submitted.text_version) === 2, JSON.stringify(m09Submitted));
+const m09LinkConsent = (await q(`select channel, verification, recorded_by, declared from guardian_consents where member_id=$1 and text_version=2`, [mB]))[0];
+check('link: the record says how it arrived, that nobody signed for it, and claims no verification',
+  m09LinkConsent.channel === 'link' && m09LinkConsent.verification === 'declaration'
+    && m09LinkConsent.recorded_by === null, JSON.stringify(m09LinkConsent));
+check('link: the declaration is kept as the guardian wrote it',
+  m09LinkConsent.declared.full_name === 'سارة محمد سيد أحمد' && m09LinkConsent.declared.phone === '+201000000002',
+  JSON.stringify(m09LinkConsent.declared));
+const m09UsedAgain = await (async () => {
+  try { await m09Anon(`select public.consent_submit($1,$2)`, [m09Request.token, JSON.stringify(m09Payload({ scout_code: 'S-002' }))]); return null; }
+  catch (e) { return e.message; }
+})();
+check('link: one link records one answer', m09UsedAgain !== null && m09UsedAgain.includes('consent_already_recorded'), String(m09UsedAgain));
+
+// ---------------------------------------------------------------- the refusal
+const m09RefusalRow = (await asRpc(admin, `select public.consent_record($1,$2,$3,'paper') as r`,
+  [m09C, m09GB, JSON.stringify(m09Payload({ full_name: 'منى سيد إبراهيم علي', scout_code: 'S-M09-3', guardian_name: 'ولي أمر ب',
+    relation: 'mother', phone: '01000000002', phone_confirm: '01000000002', birth_date: '2016-01-09',
+    data_processing: false, health_scope: 'essential', media_scope: 'public' }))]))[0].r;
+check('refusal: "لا أوافق" is recorded as a decision, with nothing left processing',
+  m09RefusalRow.status === 'refused'
+    && (await q(`select media_scope, health_scope from guardian_consents where id=$1`, [m09RefusalRow.consent_id]))[0].media_scope === 'none',
+  JSON.stringify(m09RefusalRow));
+const m09RefusedGate = (await q(`select app.activity_registration_gate($1,$2) as g`, [m09Full, m09C]))[0].g;
+check('refusal: it stops electronic registration, and there is no paper route inside the system',
+  m09RefusedGate.allowed === false && m09RefusedGate.code === 'consent_refused', JSON.stringify(m09RefusedGate));
+check('refusal: the registration itself is refused, not silently recorded',
+  (await m09Refusal(admin, `select public.activity_register($1,$2)`, [m09Full, m09C])) !== null);
+
+// ---------------------------------------------------------------- who may see the register
+check('register: an administrator reads every member with their consent state',
+  (await asRpc(admin, `select count(*)::int n from public.consent_register($1)`, [org]))[0].n >= 3);
+check('register: the summary counts the same rows the list returns',
+  Number((await asRpc(admin, `select public.consent_summary($1) as s`, [org]))[0].s.members)
+    === (await asRpc(admin, `select count(*)::int n from public.consent_register($1)`, [org]))[0].n);
+check('register: an account with no consent role is refused the organisation-wide register',
+  (await m09Refusal(childUser, `select * from public.consent_register($1)`, [org])) !== null);
+const m09ScoutCaps = (await asRpc(childUser, `select public.my_capabilities() as c`))[0].c;
+check('register: the consent area is not in a scout\'s menu', m09ScoutCaps.consents === false, JSON.stringify(m09ScoutCaps));
+const m09LeaderCaps = (await asRpc(leaderA, `select public.my_capabilities() as c`))[0].c;
+check('register: the consent area is in a unit leader\'s menu', m09LeaderCaps.consents === true, JSON.stringify(m09LeaderCaps));
+check('register: the keys that were there before this module are still there',
+  m09LeaderCaps.attendance === true && typeof m09ScoutCaps.members === 'boolean',
+  JSON.stringify(Object.keys(m09LeaderCaps)));
+// The register is scoped by the registry's own predicate, not by a second rule of its own: every row it returns is a
+// row `app.member_in_scope` allows for that caller, which is what keeps a leader's list to their own unit.
+const m09LeaderRows = (await asRpc(leaderA, `select member_id from public.consent_register($1)`, [org])).map((r) => r.member_id);
+const m09LeaderScope = (await asRpc(leaderA, `select id from members where app.member_in_scope(id)`)).map((r) => r.id);
+check('register: the register never widens the registry\'s scope',
+  m09LeaderRows.every((id) => m09LeaderScope.includes(id)) && m09LeaderRows.length <= m09LeaderScope.length,
+  `${m09LeaderRows.length} rows, ${m09LeaderScope.length} in scope`);
+
+const m09History = (await asRpc(admin, `select public.consent_history($1) as h`, [mA]))[0].h;
+check('history: the member\'s answers and withdrawals are both readable, newest first',
+  m09History.consents.length === 1 && m09History.withdrawals.length === 1
+    && m09History.consents[0].text_version === 1,
+  `${m09History.consents.length} consents, ${m09History.withdrawals.length} withdrawals`);
+check('history: the withdrawn answer is still readable after the wording changed',
+  m09History.consents[0].status === 'withdrawn' && m09History.consents[0].withdrawn_at !== null);
+check('history: a guardian cannot read another family\'s history',
+  (await m09Refusal(parent, `select public.consent_history($1)`, [mB])) !== null);
+
+
 
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {

@@ -2614,5 +2614,177 @@
       "steps_other": "{{count}} steps",
       "steps": "{{count}} steps"
     }
+  },
+  "consents": {
+    "eyebrow": "Safeguarding and consent",
+    "title": "Consent register",
+    "subtitle": "The guardian digital consent: who answered, against which wording, and who has not answered yet. The wording is stored as written, and every consent pins the version it was given against.",
+    "states": {
+      "loading": "Loading…",
+      "not_configured": "This screen is not connected to a database in this build.",
+      "no_session": "This screen needs a signed-in account.",
+      "forbidden": "This account may not read consents.",
+      "error": "The read failed. Try again."
+    },
+    "summary": {
+      "members": "Members",
+      "granted": "In force",
+      "outdated": "On an older text",
+      "refused": "Refused",
+      "withdrawn": "Withdrawn",
+      "none": "No answer"
+    },
+    "wording": {
+      "title": "Consent wording",
+      "current": "In force: version {{version}}",
+      "version": "Version {{version}}",
+      "status": {
+        "published": "In force",
+        "superseded": "Superseded"
+      },
+      "used_zero": "no consents",
+      "used_one": "1 consent",
+      "used_two": "2 consents",
+      "used_few": "{{count}} consents",
+      "used_many": "{{count}} consents",
+      "used_other": "{{count}} consents",
+      "used": "{{count}} consents"
+    },
+    "decisions": {
+      "birthDate": "The date of birth is a required field in section 1.",
+      "refusal": "\"I do not agree\" in section 2 stops electronic registration — there is no paper route inside the system.",
+      "verification": "No verification of the guardian: the consent is a declaration, recorded with its timestamp, its wording version and that wording's digest.",
+      "note": "These three are the owner's decisions, not settings on a screen."
+    },
+    "register": {
+      "title": "Members",
+      "search": "Search by name or code",
+      "filter": "Filter",
+      "all": "All",
+      "empty": "No matching members.",
+      "atVersion": "on version {{version}}",
+      "noAnswer": "no answer"
+    },
+    "state": {
+      "none": "No answer",
+      "granted": "In force",
+      "outdated": "Older text",
+      "refused": "Refused",
+      "withdrawn": "Withdrawn"
+    },
+    "detail": {
+      "guardian": "Guardian",
+      "recorded": "Recorded",
+      "withdrawn": "Withdrawn",
+      "historyLine": "Version {{version}} — {{status}} — {{date}}",
+      "withdrawalLine": "Withdrawal on {{date}} — {{by}}",
+      "noGuardian": "No guardian is linked to this member, so there is no link to issue. Link the guardian from the guardians screen first."
+    },
+    "action": {
+      "issueLink": "Consent link",
+      "reissueLink": "New link",
+      "withdraw": "Withdraw",
+      "withdrawReason": "Reason"
+    },
+    "notice": {
+      "linkIssued": "The link for {{name}} is ready. Send it on your usual channel.",
+      "linkHint": "The link opens one page and asks for the membership code with it.",
+      "withdrawn_zero": "Consent withdrawn; no future registration was stopped.",
+      "withdrawn_one": "Consent withdrawn; 1 future registration stopped.",
+      "withdrawn_two": "Consent withdrawn; 2 future registrations stopped.",
+      "withdrawn_few": "Consent withdrawn; {{count}} future registrations stopped.",
+      "withdrawn_many": "Consent withdrawn; {{count}} future registrations stopped.",
+      "withdrawn_other": "Consent withdrawn; {{count}} future registrations stopped.",
+      "withdrawn": "Consent withdrawn; {{count}} future registrations stopped."
+    },
+    "form": {
+      "emptyValue": "—"
+    },
+    "problem": {
+      "name_required": "Enter the member's four-part name.",
+      "name_incomplete": "The name needs at least three parts.",
+      "guardian_name_required": "Enter the guardian's name.",
+      "relation_invalid": "Choose the relation.",
+      "phone_invalid": "The phone number is not valid.",
+      "phone_mismatch": "The two numbers do not match.",
+      "phone_confirm_required": "Type the phone number again.",
+      "email_invalid": "The email is not valid.",
+      "birth_date_required": "The date of birth is required.",
+      "birth_date_invalid": "The date of birth is not valid.",
+      "declaration_required": "Confirm the final declaration before sending.",
+      "data_decision_required": "Choose agree or disagree in section 2.",
+      "health_scope_invalid": "Choose your answer in section 3.",
+      "media_scope_invalid": "Choose your answer in section 4.",
+      "consent_exists": "A consent is already recorded for version {{version}}.",
+      "consent_link_invalid": "The link is not valid or has expired, or the membership code does not match.",
+      "consent_link_locked": "The link is locked after too many attempts. Ask for a new one.",
+      "consent_already_recorded": "This link has already recorded an answer.",
+      "consent_not_withdrawable": "There is no consent in force to withdraw.",
+      "consent_text_missing": "No consent wording is published.",
+      "member_not_found": "The member was not found.",
+      "member_has_no_guardian": "This member has no linked guardian.",
+      "guardian_not_linked": "That guardian is not linked to this member.",
+      "consent_link_required": "Issue a consent link first.",
+      "channel_invalid": "Unknown channel.",
+      "reason_required": "Enter a reason.",
+      "organization_missing": "No organisation is configured.",
+      "not_configured": "The service is not connected.",
+      "no_session": "Sign in first.",
+      "error": "Something failed. Try again."
+    }
+  },
+  "consentForm": {
+    "title": "Guardian consent",
+    "subtitle": "This form is completed by the guardian or legal representative. Read the whole text before choosing.",
+    "code": {
+      "title": "Open the form",
+      "hint": "Enter your child's membership code to confirm this form is theirs.",
+      "label": "Membership code",
+      "open": "Open the form"
+    },
+    "member": {
+      "title": "Member",
+      "confirm": "Check this is your child. If it is not, close the page and contact the group."
+    },
+    "fields": {
+      "fullName": "Member's four-part name",
+      "birthDate": "Date of birth",
+      "guardianName": "Guardian name",
+      "relation": "Relation",
+      "phone": "Mobile number",
+      "phoneAgain": "Type the number again",
+      "email": "Email",
+      "readOnly": "From the membership record"
+    },
+    "relation": {
+      "father": "Father",
+      "mother": "Mother",
+      "guardian": "Guardian",
+      "other": "Other"
+    },
+    "submit": {
+      "hint": "Sending records your answer against the published wording (version {{version}}) with its time.",
+      "action": "Send the consent"
+    },
+    "done": {
+      "title": "Your answer is recorded",
+      "granted": "The consent is recorded.",
+      "refused": "The refusal is recorded. The member will not be registered electronically.",
+      "version": "Wording version",
+      "at": "Recorded at"
+    },
+    "withdraw": {
+      "title": "Withdraw the consent",
+      "hint": "If you change your mind, withdraw here. The withdrawal is dated and processing stops except for the record itself.",
+      "reason": "Reason (optional)",
+      "action": "Withdraw the consent"
+    },
+    "withdrawn_zero": "Consent withdrawn; no future registration was stopped.",
+    "withdrawn_one": "Consent withdrawn; 1 future registration stopped.",
+    "withdrawn_two": "Consent withdrawn; 2 future registrations stopped.",
+    "withdrawn_few": "Consent withdrawn; {{count}} future registrations stopped.",
+    "withdrawn_many": "Consent withdrawn; {{count}} future registrations stopped.",
+    "withdrawn_other": "Consent withdrawn; {{count}} future registrations stopped.",
+    "withdrawn": "Consent withdrawn; {{count}} future registrations stopped."
   }
 }

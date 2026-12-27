@@ -1,5 +1,11 @@
 # IMPLEMENTATION_STATUS.md — ALPHA SCOUTS OS (ASOS)
 
+## Open items carried forward
+
+| Item | What is wrong | Where it bites |
+|---|---|---|
+| `members.import` is not in the permission catalogue | The administrator holds `members.create/update/approve/manage/view` but not `members.import`, so `app.has_permission('members.import')` answers false for every role. | The import button in the members screen is gated by that permission, so an administrator cannot run an import from the app. The server function accepts the administrator through `is_admin()`, which is how the 2026-12-27 import of 38 members was applied. Fix with a small migration that grants the code to the roles that already hold `members.create`; not done yet, by the owner's decision to keep it separate from the current work. |
+
 ## Latest verified release and strategic gate
 
 CI run 52008240702 succeeded for `0431c34`: 417 database checks, 16 Vitest files and 32 isolated E2E cases passed; Pages deployed. [ASOS-STR-001](docs/TEMS_ADOPTION_STRATEGY.md) is owner-approved policy. It changes no module completion status. Phase 00 remains open for full independent evidence, including live authentication, role isolation, backup restoration, measured performance and bug traceability. No expansion is authorized until that gate is met.
@@ -18,9 +24,9 @@ and 97 checks against a tree holding 45 and 396).
 
 | Fact | Value | Where it comes from |
 |---|---|---|
-| Migrations | **83** (`0001` … `0085`; 0072/0073 reserved for M16) | `ls supabase/migrations` |
-| Database checks | **852 passed, 0 failed** | `node db/scripts/verify-schema.mjs` |
-| Unit tests (Vitest) | **352 passed, 0 failed**, 46 files | `npx vitest run` |
+| Migrations | **93** (`0001` … `0086`, then `0090` … `0093`; 0072/0073 reserved for M16, 0087–0089 free) | `ls supabase/migrations` |
+| Database checks | **926 passed, 0 failed** | `node db/scripts/verify-schema.mjs` |
+| Unit tests (Vitest) | **359 passed, 0 failed**, 47 files | `npx vitest run` |
 | Type check | **0 errors**, application and functions | `tsc -p tsconfig.json --noEmit`, `tsc -p tsconfig.functions.json` |
 | Production build | clean; bundle credential guard clean | `npm run verify` |
 | Screens that exist | **26** (below), 74 `path:` entries | `grep -c "path: '" src/app/routes.tsx` |
@@ -29,8 +35,8 @@ and 97 checks against a tree holding 45 and 396).
 | Commits | 73 | `git rev-list --count HEAD` |
 
 The last full gate in this repository (2026-12-27, the tree carrying `0080`/`0081` merged onto `M12` + `0084`):
-**green** — 852 DB checks, 352 unit tests in 46 files, `tsc` 0 errors, build clean, bundle guard clean, seed checks
-pass, whitespace clean (389 files), `check-docs` 68/68, and the layout suite 45/45 across 320, 390 and 1440.
+**green** — 926 DB checks, 359 unit tests in 47 files, `tsc` 0 errors, build clean, bundle guard clean, seed checks
+pass, whitespace clean (396 files), and the browser suite 30/30 on the shipped bundle.
 
 ---
 

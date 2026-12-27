@@ -1,0 +1,41 @@
+/* The guardian's consent form: one page, no shell, readable on a phone at 390 and on a desk at 1440. */
+.cf-page { max-width: 800px; margin: 0 auto; padding: 20px 16px 48px; display: flex; flex-direction: column; gap: 14px; }
+.cf-head { display: flex; flex-direction: column; gap: 4px; }
+.cf-brand { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.14em; color: var(--as-ink-3); }
+.cf-title { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 24px; line-height: 32px; font-weight: 600; color: var(--as-gold-ink); }
+[data-theme="dark"] .cf-title { color: var(--as-gold); }
+.cf-sub { margin: 0; font-size: 13px; line-height: 21px; color: var(--as-ink-2); max-width: 62ch; }
+
+.cf-card { background: var(--as-surface); border: 1px solid var(--as-hairline); border-radius: 14px; padding: 16px; box-shadow: var(--as-elev-1); display: flex; flex-direction: column; gap: 10px; }
+.cf-card__title { margin: 0; font-size: 15px; font-weight: 600; color: var(--as-ink); }
+.cf-body { margin: 0; font-size: 13px; line-height: 22px; color: var(--as-ink-2); }
+.cf-note { margin: 0; font-size: 12px; font-weight: 600; color: var(--as-primary); }
+.cf-hint { margin: 0; font-size: 12px; line-height: 19px; color: var(--as-ink-3); }
+.cf-problem { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--as-warning-soft); border: 1px solid var(--as-hairline); font-size: 13px; font-weight: 600; }
+.cf-notice { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--as-primary-soft); font-size: 13px; }
+
+.cf-member__line { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 0; font-size: 13px; color: var(--as-ink-2); }
+.cf-member__line strong { font-size: 15px; color: var(--as-ink); }
+
+.cf-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.cf-field { display: flex; flex-direction: column; gap: 4px; }
+.cf-field > span { font-size: 12px; font-weight: 600; color: var(--as-ink-2); }
+/* The owner's own labels carry the asterisk ("الاسم الرباعي للعضو *"), so the screen does not add a second one. */
+.cf-field--required > span { color: var(--as-ink); }
+.cf-input { min-height: 42px; padding: 8px 10px; border: 1px solid var(--as-hairline); border-radius: 10px; background: var(--as-surface-2); color: var(--as-ink); font: inherit; font-size: 14px; width: 100%; }
+.cf-input:focus-visible { outline: 2px solid var(--as-primary); outline-offset: 1px; }
+.cf-field__problem { font-size: 11px; font-weight: 600; color: var(--as-warning); }
+
+.cf-choices { display: flex; flex-direction: column; gap: 8px; }
+.cf-choice { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; line-height: 21px; color: var(--as-ink-2); padding: 8px 10px; border: 1px solid var(--as-hairline); border-radius: 10px; background: var(--as-surface-2); }
+.cf-choice__box { margin-block-start: 3px; accent-color: var(--as-primary); }
+
+.cf-submit { align-items: stretch; }
+.cf-button { min-height: 44px; padding: 10px 16px; border: 0; border-radius: 10px; background: var(--as-primary); color: #fff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.cf-button:disabled { opacity: 0.55; cursor: default; }
+.cf-button--quiet { background: var(--as-surface-3); color: var(--as-ink); }
+
+.cf-facts { display: flex; flex-wrap: wrap; gap: 16px; margin: 0; }
+.cf-facts div { display: flex; flex-direction: column; gap: 2px; }
+.cf-facts dt { font-size: 11px; font-weight: 600; color: var(--as-ink-3); }
+.cf-facts dd { margin: 0; font-size: 15px; font-weight: 600; color: var(--as-ink); font-variant-numeric: tabular-nums; }

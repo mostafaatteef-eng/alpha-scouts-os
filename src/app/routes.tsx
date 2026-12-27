@@ -34,6 +34,9 @@ function RootShell() {
 export const router = createHashRouter([
   { path: '/login', lazy: async () => ({ Component: (await import('./pages/Login')).Login }) },
   // Public: a member activating an account has no session yet, so this route sits outside the gate.
+  // The guardian's form: a link, no account, no session. It sits outside the gate for the same reason the
+  // activation route does — the person opening it is not signed in and never will be.
+  { path: '/consent/:token', lazy: async () => ({ Component: (await import('./pages/ConsentForm')).ConsentForm }) },
   { path: '/activate', lazy: async () => ({ Component: (await import('./pages/Activate')).Activate }) },
   // Design review surface: a development page, outside the session gate and outside the portals.
   // The design comparison surfaces are gone: the dashboard is the real /admin screen now, and a
@@ -92,6 +95,7 @@ export const router = createHashRouter([
       { path: 'admin/media', lazy: async () => ({ Component: (await import('./pages/Media')).Media }) },
       { path: 'admin/configuration', lazy: async () => ({ Component: (await import('./pages/Configuration')).Configuration }) },
       { path: 'admin/roles', lazy: async () => ({ Component: (await import('./pages/Roles')).Roles }) },
+      { path: 'admin/consents', lazy: async () => ({ Component: (await import('./pages/Consents')).Consents }) },
       { path: 'admin/calendar', lazy: async () => ({ Component: (await import('./pages/Calendar')).Calendar }) },
       {
         // One menu entry, three screens (and the activity form under the first): the tab bar is a layout route, so

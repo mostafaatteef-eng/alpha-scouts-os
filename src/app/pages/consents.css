@@ -1,0 +1,74 @@
+/* The consent register: the counters, the wording in force, and the list that is worked to zero. */
+.cs-page { display: flex; flex-direction: column; gap: 14px; max-width: 1040px; }
+.cs-eyebrow { margin: 0 0 6px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: var(--as-ink-3); }
+.cs-title { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 28px; line-height: 36px; font-weight: 600; color: var(--as-gold-ink); }
+[data-theme="dark"] .cs-title { color: var(--as-gold); }
+.cs-sub { margin: 6px 0 0; font-size: 13px; color: var(--as-ink-2); max-width: 70ch; }
+
+.cs-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; margin: 0; }
+.cs-summary__cell { background: var(--as-surface); border: 1px solid var(--as-hairline); border-radius: 12px; padding: 10px 12px; box-shadow: var(--as-elev-1); }
+.cs-summary__cell dt { font-size: 11px; font-weight: 600; color: var(--as-ink-3); }
+.cs-summary__cell dd { margin: 2px 0 0; font-size: 22px; line-height: 28px; font-weight: 600; color: var(--as-ink); font-variant-numeric: tabular-nums; }
+.cs-summary__cell.is-attention dd { color: var(--as-warning); }
+
+.cs-notice { margin: 0; padding: 8px 10px; border-radius: 10px; background: var(--as-primary-soft); font-size: 13px; }
+.cs-problem { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--as-warning-soft); border: 1px solid var(--as-hairline); font-size: 13px; font-weight: 600; }
+.cs-link { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--as-surface-2); border: 1px solid var(--as-hairline); font-size: 13px; }
+.cs-link__path { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; word-break: break-all; }
+
+.cs-card { background: var(--as-surface); border: 1px solid var(--as-hairline); border-radius: 12px; padding: 14px 16px; box-shadow: var(--as-elev-1); display: flex; flex-direction: column; gap: 10px; }
+.cs-card__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.cs-card__title { margin: 0; font-size: 15px; font-weight: 600; color: var(--as-ink); }
+.cs-card__count { font-size: 12px; color: var(--as-ink-3); font-variant-numeric: tabular-nums; }
+.cs-hint { margin: 0; font-size: 12px; line-height: 19px; color: var(--as-ink-3); }
+
+.cs-versions, .cs-decisions, .cs-history { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.cs-version { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; color: var(--as-ink-2); }
+.cs-version__number { font-weight: 600; color: var(--as-ink); }
+.cs-version__meta { color: var(--as-ink-3); }
+.cs-decisions li { font-size: 12px; line-height: 20px; color: var(--as-ink-2); padding-inline-start: 14px; position: relative; }
+.cs-decisions li::before { content: '•'; position: absolute; inset-inline-start: 0; color: var(--as-primary); }
+
+.cs-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.cs-search { display: flex; align-items: center; gap: 6px; }
+.cs-control { min-height: 38px; padding: 8px 10px; border: 1px solid var(--as-hairline); border-radius: 10px; background: var(--as-surface-2); color: var(--as-ink); font: inherit; font-size: 13px; }
+.cs-search .cs-control { width: 220px; }
+.cs-control:focus-visible { outline: 2px solid var(--as-primary); outline-offset: 1px; }
+.cs-icon-button { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border: 1px solid var(--as-hairline); border-radius: 10px; background: var(--as-surface-2); color: var(--as-ink-2); cursor: pointer; }
+.cs-filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.cs-filter { padding: 6px 10px; border: 1px solid var(--as-hairline); border-radius: 999px; background: var(--as-surface-2); color: var(--as-ink-2); font: inherit; font-size: 12px; cursor: pointer; }
+.cs-filter.is-on { background: var(--as-primary-soft); border-color: var(--as-primary-soft-2); color: var(--as-primary); font-weight: 600; }
+.cs-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.cs-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.cs-item { border: 1px solid var(--as-hairline); border-radius: 10px; overflow: hidden; }
+.cs-item.is-open { border-color: var(--as-primary-soft-2); }
+.cs-item__button { display: grid; grid-template-columns: minmax(150px, 1.4fr) minmax(120px, 1fr) 110px minmax(90px, 0.8fr); align-items: center; gap: 10px; width: 100%; padding: 10px 12px; background: var(--as-surface-2); border: 0; text-align: start; font: inherit; color: var(--as-ink); cursor: pointer; }
+.cs-item__button:hover { background: var(--as-surface-3); }
+.cs-item__name { display: flex; flex-direction: column; font-size: 14px; font-weight: 600; }
+.cs-item__code { font-size: 11px; font-weight: 400; color: var(--as-ink-3); font-variant-numeric: tabular-nums; }
+.cs-item__meta { font-size: 12px; color: var(--as-ink-3); }
+
+.cs-chip { display: inline-block; padding: 1px 8px; border-radius: var(--as-radius-pill); background: var(--as-surface-3); color: var(--as-ink-2); font-size: 11px; font-weight: 600; }
+.cs-chip--primary, .cs-chip--granted { background: var(--as-primary-soft); color: var(--as-primary); }
+.cs-chip--none, .cs-chip--outdated { background: var(--as-warning-soft); color: var(--as-warning); }
+.cs-chip--refused, .cs-chip--withdrawn { background: var(--as-surface-3); color: var(--as-ink-2); }
+
+.cs-detail { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 8px; border-block-start: 1px solid var(--as-hairline); }
+.cs-detail__line { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; font-size: 12px; color: var(--as-ink-3); }
+.cs-detail__line strong { color: var(--as-ink); font-weight: 600; }
+.cs-history li { font-size: 12px; color: var(--as-ink-2); }
+.cs-actions { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+.cs-reason { display: flex; flex-direction: column; gap: 4px; font-size: 11px; font-weight: 600; color: var(--as-ink-3); }
+.cs-button { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 8px 12px; border: 0; border-radius: 10px; background: var(--as-primary); color: #fff; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.cs-button:disabled { opacity: 0.55; cursor: default; }
+.cs-button--quiet { background: var(--as-surface-3); color: var(--as-ink); }
+.cs-empty { margin: 0; padding: 16px; border: 1px dashed var(--as-hairline-strong); border-radius: 10px; text-align: center; color: var(--as-ink-2); font-size: 13px; }
+.cs-state { margin: 0; padding: 24px; text-align: center; color: var(--as-ink-2); font-size: 13px; }
+
+@media (max-width: 720px) {
+  .cs-item__button { grid-template-columns: 1fr auto; row-gap: 4px; }
+  .cs-item__meta:first-of-type { grid-column: 1 / -1; }
+  .cs-search .cs-control { width: 100%; }
+  .cs-search { flex: 1 1 100%; }
+}

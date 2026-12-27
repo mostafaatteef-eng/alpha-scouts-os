@@ -28,6 +28,7 @@ export const CAPABILITY_KEYS = [
   'inventory', 'inventoryMove',
   'service', 'attendance',
   'configuration', 'roles', 'workflow',
+  'consents',
   'messaging.view', 'messaging.send', 'messaging.broadcast', 'messaging.read',
 ] as const;
 
