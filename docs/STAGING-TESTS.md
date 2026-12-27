@@ -43,7 +43,7 @@ The connected GitHub and Supabase tools in this workspace do not expose Supabase
 4. Keep production credentials out of this environment. The workflow explicitly blocks production project ref `stuqksfglmttcgidjbhs` in both the workflow and the Node test script.
 5. Open Actions → **Supabase staging integration tests** → Run workflow with `confirm_staging=yes` and `apply_migrations=no`. This performs a read-only migration preview and uploads the proposed migration list as an artifact.
 6. Review the preview artifact and confirm it contains only the expected migrations.
-7. Run the workflow again with `confirm_staging=yes` and `apply_migrations=yes` to apply those migrations to staging, load synthetic fixtures, deploy the staging sign-in function, and run the seven-persona tests.
+7. Run the workflow again with `confirm_staging=yes` and `apply_migrations=yes`, and provide the numeric run ID of the successful preview-only run. The workflow verifies that the preview run was successful, made no changes, and used the exact same commit before it permits migration application.
 
 ## What the workflow does
 
