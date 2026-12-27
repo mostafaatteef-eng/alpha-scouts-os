@@ -34,10 +34,10 @@
 .md-approved{display:inline-flex;align-items:center;gap:4px;color:#16805b;font-size:11px}
 .md-upload{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:15px;margin-bottom:16px;border:1px dashed var(--as-hairline-strong);border-radius:10px;background:var(--as-surface-2)}
 .md-upload label{display:flex;flex-direction:column;gap:6px;color:var(--as-ink-2);font-size:12px;font-weight:600}
-.md-upload select,.md-upload input,.md-upload textarea{width:100%;min-height:40px;padding:8px 10px;border:1px solid var(--as-hairline);border-radius:7px;background:var(--as-surface);color:var(--as-ink);font:inherit;font-size:12px}
-.md-upload__file{grid-column:1/-1}.md-upload textarea{resize:vertical;min-height:64px;padding:9px 10px;border:1px solid var(--as-hairline);border-radius:7px;background:var(--as-surface);color:var(--as-ink);font:inherit;font-size:12px}
+.md-upload__select,.md-upload__input,.md-upload__textarea{width:100%;min-height:40px;padding:8px 10px;border:1px solid var(--as-hairline);border-radius:7px;background:var(--as-surface);color:var(--as-ink);font:inherit;font-size:12px}
+.md-upload__file{grid-column:1/-1}.md-upload__textarea{resize:vertical;min-height:64px;padding:9px 10px;border:1px solid var(--as-hairline);border-radius:7px;background:var(--as-surface);color:var(--as-ink);font:inherit;font-size:12px}
 .md-upload__limit{grid-column:1/-1;margin:0;color:var(--as-ink-3);font-size:11px}
-.md-upload button{justify-self:start}
+.md-upload__submit{justify-self:start}
 .md-doc-list{display:flex;flex-direction:column;gap:8px}
 .md-doc{display:flex;align-items:center;gap:12px;min-width:0;padding:12px;border:1px solid var(--as-hairline);border-radius:9px}
 .md-doc__icon{display:grid;place-items:center;width:38px;height:42px;flex:none;border-radius:7px;background:var(--as-primary-soft);color:var(--as-primary)}
