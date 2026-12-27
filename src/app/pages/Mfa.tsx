@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ShieldCheck } from 'lucide-react';
@@ -67,7 +67,7 @@ export function Mfa() {
     }
   };
 
-  const verify = async (event: React.FormEvent<HTMLFormElement>) => {
+  const verify = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (busy) return;
     if (!factorId || !/^\d{6}$/.test(code)) {
