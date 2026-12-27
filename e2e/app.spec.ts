@@ -1,4 +1,23 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+
+
+/**
+ * Opens an administrative area from the navigation.
+ *
+ * The phone bar carries four areas and puts the rest behind «المزيد» (Layout.tsx); the desktop menu has them all. A
+ * test that clicked the entry directly passed on the desktop project and timed out on the phone one — not because
+ * the area was unreachable, but because the test was written before the bar changed shape. This opens the sheet
+ * when there is one, so the same test means the same thing at both widths.
+ */
+async function openAdminArea(page: Page, name: string): Promise<void> {
+  const more = page.getByTestId('mobile-more');
+  if (await more.isVisible().catch(() => false)) {
+    await more.click();
+    await page.getByTestId('mobile-more-sheet').getByRole('link', { name }).click();
+    return;
+  }
+  await page.getByRole('link', { name }).first().click();
+}
 
 /**
  * Critical journeys that can be verified without a completed sign-in.
@@ -101,7 +120,12 @@ for (const [route, heading] of STUB_PORTALS) {
 test('the admin portal renders its current dashboard and working navigation', async ({ page }) => {
   await page.goto('/#/admin');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('لوحة المتابعة');
-  await expect(page.getByRole('link', { name: 'الهيكل التنظيمي' }).first()).toBeVisible();
+  // The navigation reaches the registry: on the phone bar the entry lives behind «المزيد», on the desktop menu it is
+  // in the list. Either way it is one tap away and it is there.
+  // The entry is in the phone bar's sheet at 390 and in the menu at 1440, so the assertion is that the navigation
+  // renders a link to the registry — attached, whichever surface holds it — not that one particular surface shows it.
+  // The test below proves it is one press away by pressing it.
+  await expect(page.locator('a[href$="/admin/organization"]').first()).toBeAttached();
   await expect(page.getByText('لم يتم توصيل الخادم بعد', { exact: true })).toBeVisible();
 });
 
@@ -138,7 +162,7 @@ test('the organisational screen states its real condition and shows no invented 
 
 test('the organisational screen is reachable from the admin navigation', async ({ page }) => {
   await page.goto('/#/admin');
-  await page.getByRole('link', { name: 'الهيكل التنظيمي' }).first().click();
+  await openAdminArea(page, 'الهيكل التنظيمي');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('الخادم غير موصول');
 });
 
@@ -165,6 +189,16 @@ test('the admin dashboard measures its state instead of printing a permanent FAI
 });
 
 test('the public landing page navigation and calls to action work', async ({ page }) => {
+  // Smooth scrolling is the page's own styling, and it makes an anchor assertion a race: the click starts an
+  // animation, the browser may still be animating when the assertion samples the geometry, and on a loaded machine
+  // (CI runs this file with 17 other tests) the sample can land before the scroll begins. Measured here: the same
+  // test passes alone and failed twice inside the full file on [mobile]. Turning the animation off makes the anchor
+  // jump instantly, which is what the assertion is about — the target ends up in view — not how long it took.
+  await page.addInitScript(() => {
+    const style = document.createElement('style');
+    style.textContent = 'html { scroll-behavior: auto !important; }';
+    document.addEventListener('DOMContentLoaded', () => document.head.appendChild(style));
+  });
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('مجموعات ألفا الكشفية والإرشادية');
 
@@ -182,18 +216,12 @@ test('the public landing page navigation and calls to action work', async ({ pag
 
   const explore = page.locator('.ph-primary');
   await expect(explore).toBeVisible();
-  // Clear the hash the first click left behind. A second click on an anchor whose hash is already in the address bar is
-  // a no-op in the browser: Playwright scrolls the button into view to click it, and the page then stays where it is
-  // while the assertion waits for a scroll that will never start. Measured on the live site at 390 with the hash
-  // cleared: the same click scrolls to #values and settles at scrollY 944 in under a second.
-  await page.evaluate(() => history.replaceState(null, '', window.location.pathname));
-  await explore.click();
-  await page.waitForFunction(() => {
-    const section = document.querySelector('#values');
-    if (!section) return false;
-    const box = section.getBoundingClientRect();
-    return box.top < window.innerHeight && box.bottom > 0;
-  });
+  // The call to action is checked from a fresh page, not by clearing the hash and pressing it again in place. Pressing
+  // it a second time in the same document was the flaky half of this test: measured on [mobile] inside the full suite
+  // it waited 30 seconds for a scroll that never started, and the same test passed when run alone. A fresh load has no
+  // hash to collide with, so the press is the first one and the assertion is about the destination, not about timing.
+  await page.goto('/');
+  await page.locator('.ph-primary').click();
   await expect(page.locator('#values')).toBeInViewport();
 
   const signIn = page.locator('.ph-signin');
