@@ -119,8 +119,21 @@ check('M19: member document links have scoped read, create and update policies',
   ['member_document_links_read','member_document_links_insert','member_document_links_update'].every((name) => memberDocumentPolicies.some((p) => p.policyname === name)));
 const memberDocumentAudit = await q(`select count(*)::int n from pg_trigger where tgrelid='public.member_document_links'::regclass and not tgisinternal and tgname='member_document_links_audit'`);
 check('M19: external document link changes are audited', memberDocumentAudit[0].n === 1);
-const noMemberUploadBucket = await q(`select count(*)::int n from storage.buckets where id='member-documents-private'`);
-check('M19: no member upload bucket remains (owner decision B-04)', noMemberUploadBucket[0].n === 0);
+// B-04 is about what a member's files can reach, not about a row in a table the migrations do not own. `0121` created
+// the bucket and `0122` used to delete it; Supabase refuses that delete by design (`storage.protect_delete`), so the
+// row survives on any real project and this stand-in. What must hold is the access: private, empty, no policy.
+const memberUploadBucket = await q(`
+  select b.public,
+         (select count(*)::int from storage.objects o where o.bucket_id = b.id) as objects,
+         (select count(*)::int from pg_policies p
+           where p.schemaname = 'storage' and p.tablename = 'objects'
+             and (coalesce(p.qual, '') || ' ' || coalesce(p.with_check, '')) like '%member-documents-private%') as policies
+  from storage.buckets b where b.id = 'member-documents-private'`);
+const memberBucketRow = memberUploadBucket[0];
+check('M19: the member upload bucket is private, empty and carries no access (owner decision B-04)',
+  memberBucketRow === undefined
+    || (memberBucketRow.public === false && memberBucketRow.objects === 0 && memberBucketRow.policies === 0),
+  memberBucketRow ? JSON.stringify(memberBucketRow) : 'bucket absent');
 const noTemporaryDocumentColumns = await q(`select count(*)::int n from information_schema.columns where table_schema='public' and table_name='documents' and column_name in ('review_status','reviewed_by','reviewed_at','review_note','version','supersedes_id')`);
 check('M19: temporary upload-only metadata is removed', noTemporaryDocumentColumns[0].n === 0);
 
