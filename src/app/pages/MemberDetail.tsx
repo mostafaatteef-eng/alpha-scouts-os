@@ -1,17 +1,18 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
 import {
-  ArrowRight, CalendarDays, CheckCircle2, Download, FileText,
-  FolderLock, GraduationCap, Pencil, ShieldAlert, Upload, UserRound,
+  ArrowRight, CalendarDays, ExternalLink, FileText,
+  FolderLock, GraduationCap, Pencil, ShieldAlert, UserRound,
 } from 'lucide-react';
 import { formatDate } from '../../core/format';
 import { getMemberRepository, type MemberRecord } from '../../core/members/form';
 import {
-  getMemberFilesRepository,
-  type MemberDocument,
+  getMemberDocumentsRepository,
+  type MemberDocumentLink,
   type MemberDocumentKind,
-} from '../../core/members/files';
+  type MemberDocumentInput,
+} from '../../core/members/documents';
 import './member-detail.css';
 
 type State =
@@ -24,21 +25,24 @@ const KINDS: MemberDocumentKind[] = [
   'identity_document', 'certificate', 'other',
 ];
 
-export function MemberDetail() {
+export function MemberDetail({ previewMemberId }: { previewMemberId?: string } = {}) {
   const { t, i18n } = useTranslation();
-  const { memberId = '' } = useParams();
+  const route = useParams();
+  const memberId = route.memberId ?? previewMemberId ?? '';
   const arabic = i18n.language !== 'en';
   const [state, setState] = useState<State>({ kind: 'loading' });
-  const [documents, setDocuments] = useState<MemberDocument[]>([]);
+  const [documents, setDocuments] = useState<MemberDocumentLink[]>([]);
   const [filesState, setFilesState] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [tab, setTab] = useState<'overview' | 'documents'>('overview');
   const [kind, setKind] = useState<MemberDocumentKind>('birth_certificate');
+  const [documentDate, setDocumentDate] = useState(new Date().toISOString().slice(0, 10));
   const [expiresOn, setExpiresOn] = useState('');
-  const [file, setFile] = useState<File | null>(null);
+  const [description, setDescription] = useState('');
+  const [externalUrl, setExternalUrl] = useState('');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
 
-  const filesRepo = getMemberFilesRepository();
+  const documentsRepo = getMemberDocumentsRepository();
   const load = useCallback(async () => {
     setState({ kind: 'loading' });
     const result = await getMemberRepository().read(memberId);
@@ -62,18 +66,14 @@ export function MemberDetail() {
     });
   }, [memberId]);
 
-  const loadFiles = useCallback(async () => {
+  const loadDocuments = useCallback(async () => {
     setFilesState('loading');
-    const result = await filesRepo.list(memberId);
-    if (result.ok) {
-      setDocuments(result.documents);
-      setFilesState('ready');
-    } else {
-      setFilesState(result.reason === 'forbidden' ? 'failed' : 'failed');
-    }
-  }, [filesRepo, memberId]);
+    const result = await documentsRepo.list(memberId);
+    if (result.ok) { setDocuments(result.documents); setFilesState('ready'); }
+    else setFilesState('failed');
+  }, [documentsRepo, memberId]);
 
-  useEffect(() => { void load(); void loadFiles(); }, [load, loadFiles]);
+  useEffect(() => { void load(); void loadDocuments(); }, [load, loadDocuments]);
 
   const fullName = state.kind === 'ready'
     ? [state.member.first_name_ar, state.member.last_name_ar].filter(Boolean).join(' ')
@@ -81,26 +81,17 @@ export function MemberDetail() {
   const initials = fullName.trim().slice(0, 1);
   const approved = useMemo(() => documents.filter((item) => item.reviewStatus === 'approved').length, [documents]);
 
-  const upload = async () => {
-    if (!file || state.kind !== 'ready' || !state.canUpdate || busy) return;
-    setBusy(true);
-    setNotice('');
-    const result = await filesRepo.upload(memberId, kind, file, expiresOn);
+  const saveDocument = async () => {
+    if (state.kind !== 'ready' || !state.canUpdate || busy) return;
+    const payload: MemberDocumentInput = { kind, description: description.trim(), externalUrl: externalUrl.trim(), documentDate, expiresOn: expiresOn || null };
+    setBusy(true); setNotice('');
+    const result = await documentsRepo.create(memberId, payload);
     setBusy(false);
-    if (!result.ok) {
-      setNotice(t(`members.detail.uploadErrors.${result.reason}`));
-      return;
-    }
-    setFile(null);
-    setExpiresOn('');
-    setNotice(t('members.detail.uploaded'));
-    await loadFiles();
-  };
-
-  const openDocument = async (document: MemberDocument) => {
-    const url = await filesRepo.signedUrl(document.storagePath);
-    if (url) window.open(url, '_blank', 'noopener,noreferrer');
-    else setNotice(t('members.detail.openFailed'));
+    if (!result.ok) { setNotice(t(`members.detail.documentErrors.${result.reason}`)); return; }
+    setDescription(''); setExternalUrl(''); setExpiresOn('');
+    setDocumentDate(new Date().toISOString().slice(0, 10));
+    setNotice(t('members.detail.documentSaved'));
+    await loadDocuments();
   };
 
   if (state.kind === 'loading') return <p className="md-state">{t('members.detail.loading')}</p>;
@@ -194,44 +185,25 @@ export function MemberDetail() {
         </div>
       ) : (
         <section className="md-card md-documents">
-          <header><FolderLock size={18}/><h3>{t('members.detail.documents')}</h3><span className="md-count">{documents.length}</span><span className="md-approved"><CheckCircle2 size={14}/>{approved} {t('members.detail.approved')}</span></header>
-          <p className="md-documents__hint">{t('members.detail.privateStorageHint')}</p>
-          {state.canUpdate && (
-            <div className="md-upload">
-              <label>{t('members.detail.documentType')}
-                <select value={kind} onChange={(event) => setKind(event.target.value as MemberDocumentKind)}>
-                  {KINDS.map((item) => <option key={item} value={item}>{t(`members.detail.kinds.${item}`)}</option>)}
-                </select>
-              </label>
-              <label>{t('members.detail.expiry')}
-                <input type="date" value={expiresOn} onChange={(event) => setExpiresOn(event.target.value)}/>
-              </label>
-              <label className="md-upload__file">{t('members.detail.chooseFile')}
-                <input type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onChange={(event) => setFile(event.target.files?.[0] ?? null)}/>
-              </label>
-              <button type="button" className="as-btn as-btn--primary" onClick={() => void upload()} disabled={!file || busy}>
-                <Upload size={15}/>{busy ? t('members.detail.uploading') : t('members.detail.upload')}
-              </button>
-              <p className="md-upload__limit">{t('members.detail.uploadLimit')}</p>
-            </div>
-          )}
-          {filesState === 'loading' ? <p className="md-empty">{t('members.detail.filesLoading')}</p>
-            : filesState === 'failed' ? <p className="md-empty">{t('members.detail.filesFailed')}</p>
-            : documents.length === 0 ? <p className="md-empty">{t('members.detail.noDocuments')}</p>
-            : <div className="md-doc-list">{documents.map((doc) => (
-              <article className="md-doc" key={doc.id}>
-                <span className="md-doc__icon"><FileText size={19}/></span>
-                <div className="md-doc__main">
-                  <b>{t(`members.detail.kinds.${doc.kind}`, t('members.detail.kinds.other'))}</b>
-                  <small>{date(doc.createdAt.slice(0, 10))} · {(doc.byteSize / 1024 / 1024).toFixed(2)} MB · v{doc.version}</small>
-                  {doc.expiresOn && <small>{t('members.detail.expiry')}: {date(doc.expiresOn)}</small>}
-                  {doc.reviewNote && <small>{doc.reviewNote}</small>}
-                </div>
-                <span className={`md-review md-review--${doc.reviewStatus}`}>{t(`members.detail.review.${doc.reviewStatus}`)}</span>
-                <button type="button" className="as-btn md-open" onClick={() => void openDocument(doc)}><Download size={14}/>{t('members.detail.open')}</button>
-              </article>
-            ))}</div>}
-          <p className="md-privacy"><ShieldAlert size={15}/>{t('members.detail.noHealthDocs')}</p>
+          <header><FolderLock size={18}/><h3>{t('members.detail.documents')}</h3><span className="md-count">{documents.length}</span></header>
+          <p className="md-documents__hint">{t('members.detail.externalLinksHint')}</p>
+          {state.canUpdate && <div className="md-upload">
+            <label>{t('members.detail.documentType')}<select value={kind} onChange={(e)=>setKind(e.target.value as MemberDocumentKind)}>{KINDS.map((item)=><option key={item} value={item}>{t(`members.detail.kinds.${item}`)}</option>)}</select></label>
+            <label>{t('members.detail.documentDate')}<input type="date" value={documentDate} onChange={(e)=>setDocumentDate(e.target.value)} required/></label>
+            <label className="md-upload__file">{t('members.detail.externalUrl')}<input type="url" inputMode="url" placeholder="https://…" value={externalUrl} onChange={(e)=>setExternalUrl(e.target.value)} required maxLength={2048}/></label>
+            <label className="md-upload__file">{t('members.detail.description')}<textarea value={description} onChange={(e)=>setDescription(e.target.value)} rows={2} maxLength={500} required/></label>
+            <label>{t('members.detail.expiry')}<input type="date" value={expiresOn} onChange={(e)=>setExpiresOn(e.target.value)}/></label>
+            <button type="button" className="as-btn as-btn--primary" onClick={()=>void saveDocument()} disabled={!externalUrl.trim()||!description.trim()||!documentDate||busy}><ExternalLink size={15}/>{busy?t('members.detail.saving'):t('members.detail.addLink')}</button>
+          </div>}
+          {filesState==='loading'?<p className="md-empty">{t('members.detail.filesLoading')}</p>
+            :filesState==='failed'?<p className="md-empty">{t('members.detail.filesFailed')}</p>
+            :documents.length===0?<p className="md-empty">{t('members.detail.noDocuments')}</p>
+            :<div className="md-doc-list">{documents.map((doc)=><article className="md-doc" key={doc.id}>
+              <span className="md-doc__icon"><FileText size={19}/></span>
+              <div className="md-doc__main"><b>{t(`members.detail.kinds.${doc.kind}`,t('members.detail.kinds.other'))}</b><small>{doc.description}</small><small>{t('members.detail.documentDate')}: {date(doc.documentDate)}</small>{doc.expiresOn&&<small>{t('members.detail.expiry')}: {date(doc.expiresOn)}</small>}</div>
+              <a className="as-btn md-open" href={doc.externalUrl} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"><ExternalLink size={14}/>{t('members.detail.openLink')}</a>
+            </article>)}</div>}
+          <p className="md-privacy"><ShieldAlert size={15}/>{t('members.detail.externalLinkWarning')}</p>
         </section>
       )}
     </div>
