@@ -196,3 +196,37 @@ test('the public landing page navigation remains usable on mobile', async ({ pag
   await signIn.click();
   await expect(page.getByRole('heading', { name: 'تسجيل الدخول' })).toBeVisible();
 });
+
+test('all remaining public landing page links navigate to their intended destinations', async ({ page }) => {
+  await page.goto('/');
+
+  const brand = page.locator('.ph-brand');
+  await expect(brand).toBeVisible();
+  await brand.click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('مجموعات ألفا الكشفية والإرشادية');
+
+  const heroSignIn = page.locator('.ph-secondary');
+  await expect(heroSignIn).toBeVisible();
+  await heroSignIn.click();
+  await expect(page).toHaveURL((url) => url.hash === '#/login');
+  await expect(page.getByRole('heading', { name: 'تسجيل الدخول' })).toBeVisible();
+
+  await page.goto('/');
+  const footerSignIn = page.locator('.ph-foot a');
+  await footerSignIn.scrollIntoViewIfNeeded();
+  await expect(footerSignIn).toBeVisible();
+  await footerSignIn.click();
+  await expect(page).toHaveURL((url) => url.hash === '#/login');
+  await expect(page.getByRole('heading', { name: 'تسجيل الدخول' })).toBeVisible();
+});
+
+test('the public news navigation is either a valid section link or intentionally absent', async ({ page }) => {
+  await page.goto('/');
+  const newsLink = page.locator('.ph-nav a[href="#news"]');
+  if (await newsLink.count()) {
+    await newsLink.click();
+    await expect(page.locator('#news')).toBeInViewport();
+  } else {
+    await expect(page.locator('#news')).toHaveCount(0);
+  }
+});
