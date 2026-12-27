@@ -757,7 +757,9 @@
       "units": "Units",
       "unitsNote": "{{seats}} places available across units",
       "nextIs": "Next one {{date}}",
-      "noneScheduled": "No upcoming activities are scheduled"
+      "noneScheduled": "No upcoming activities are scheduled",
+      "drafts": "Draft activities",
+      "draftsNote": "Activities awaiting review and approval."
     },
     "stages": {
       "chartLabel": "Active members by scout stage",
@@ -890,7 +892,19 @@
       "overdue": "Overdue tasks",
       "note": "Out of {{total}} tasks visible to the current account."
     },
-    "printPdf": "Print / Save PDF"
+    "printPdf": "Print / Save PDF",
+    "attendanceBreakdown": {
+      "title": "Attendance record mix",
+      "meta": "Based on the selected filters",
+      "empty": "No records match the current period and filters.",
+      "chartLabel": "Distribution of present, late, absent, excused and unrecorded attendance records",
+      "present": "Present",
+      "late": "Late",
+      "absent": "Absent",
+      "excused": "Excused",
+      "unrecorded": "Unrecorded",
+      "note": "Unrecorded registers remain visible in the denominator and are not silently reclassified as absences."
+    }
   },
   "activation": {
     "eyebrow": "Identity and access",
