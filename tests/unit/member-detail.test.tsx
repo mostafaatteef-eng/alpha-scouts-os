@@ -77,7 +77,7 @@ describe('digital member profile', () => {
     expect(screen.getByText('AS-0001')).toBeInTheDocument();
 
     await userEvent.setup().click(screen.getByRole('button', { name: 'المستندات' }));
-    expect(screen.getByText('لا توجد مستندات مسجلة لهذا العضو.')).toBeInTheDocument();
+    expect(await screen.findByText('لا توجد مستندات مسجلة لهذا العضو.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'رفع المستند' })).toBeInTheDocument();
   });
 });
