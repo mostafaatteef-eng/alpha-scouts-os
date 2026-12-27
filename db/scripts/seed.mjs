@@ -57,7 +57,6 @@ check('seed: no member data is seeded', members[0].n === 0);
 // Reference data only: a real database receives the organisation and its configuration, never
 // operational records. This guard fails the moment someone adds a sample record to seed.sql.
 for (const [table, label] of [
-  ['applications', 'applications'],
   ['attendance', 'attendance'],
   ['transactions', 'money'],
   ['guardians', 'guardians'],

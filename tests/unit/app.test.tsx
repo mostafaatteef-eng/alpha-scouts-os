@@ -50,7 +50,7 @@ describe('application shell and portal routes', () => {
     renderAt('/admin', 'admin');
     const labels = screen.getAllByRole('link').map((link) => link.textContent?.trim());
     // One entry per subject now: the members screens are tabs behind «الأعضاء», so their labels are not menu links.
-    for (const built of ['الهيكل التنظيمي', 'الأعضاء', 'الأنشطة', 'طلبات الانضمام']) {
+    for (const built of ['الهيكل التنظيمي', 'الأعضاء', 'الأنشطة']) {
       expect(labels).toContain(built);
     }
     // A path with no screen behind it is not a link in the menu.
@@ -83,7 +83,7 @@ describe('application shell and portal routes', () => {
     renderAt('/admin', 'admin');
     // The sidebar and the mobile bar are both in the DOM and CSS shows one of them. Every screen that
     // exists must appear in both, otherwise a phone user loses a destination a desktop user has.
-    for (const label of ['لوحة المتابعة', 'الهيكل التنظيمي', 'طلبات الانضمام', 'الأعضاء', 'الأنشطة']) {
+    for (const label of ['لوحة المتابعة', 'الهيكل التنظيمي', 'الأعضاء', 'الأنشطة']) {
       expect(screen.getAllByRole('link', { name: label }).length).toBeGreaterThanOrEqual(2);
     }
   });

@@ -28,7 +28,7 @@ const STUB: MembersRepository = {
       member(7, 'كريم حسام الدين', 'baraem', 'البراعم', 'فرقة النيل', 'applicant'),
       member(8, 'نور الدين سامي', 'kashaf-motaqadem', 'الكشاف المتقدم', 'فرقة النيل', 'suspended'),
     ];
-    return { ok: true, page: { rows, total: 428 } };
+    return { ok: true, page: { rows, total: 92 } };
   },
 };
 

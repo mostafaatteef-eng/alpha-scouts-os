@@ -35,10 +35,15 @@
   .iv-table thead { display: none; }
   .iv-table, .iv-table tbody, .iv-table tr, .iv-table td { display: block; width: 100%; }
   .iv-table tr { border: 1px solid var(--as-hairline); border-radius: 10px; padding: 8px 10px; margin-block-end: 8px; }
-  .iv-table td { border: 0; padding: 3px 0; display: flex; justify-content: space-between; gap: 10px; text-align: start; }
-  .iv-table td::before { content: attr(data-label); color: var(--as-ink-3); font-size: 12px; }
-  .iv-num { text-align: start; }
+  .iv-table td { border: 0; padding: 3px 0; display: flex; justify-content: space-between; gap: 4px 10px; text-align: start; flex-wrap: wrap; }
+  .iv-table td::before { content: attr(data-label); color: var(--as-ink-3); font-size: 12px; flex: 0 0 auto; }
+  /* A value that cannot break is what pushed the card past its container at 320: the label and the value share one
+     row, so the value has to be allowed to wrap inside the space that is left. */
+  .iv-table td > * { min-width: 0; overflow-wrap: anywhere; }
+  .iv-num { text-align: start; white-space: normal; }
   .iv-row-actions { justify-content: flex-start; }
+  .iv-card { min-width: 0; }
+  .iv-table tr { min-width: 0; }
 }
 
 .iv-form { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); align-items: start; }

@@ -39,7 +39,6 @@ export const PREVIEWS: PreviewEntry[] = [
   entry('dashboard', 'لوحة المتابعة', 'DashboardPreview', () => import('../pages/DashboardPreview').then((m) => ({ default: m.DashboardPreview }))),
   entry('members', 'سجل الأعضاء', 'MembersPreview', () => import('../pages/MembersPreview').then((m) => ({ default: m.MembersPreview }))),
   entry('organization', 'الهيكل التنظيمي', 'OrganizationPreview', () => import('../pages/OrganizationPreview').then((m) => ({ default: m.OrganizationPreview }))),
-  entry('applications', 'طلبات الانضمام', 'ApplicationsPreview', () => import('../pages/ApplicationsPreview').then((m) => ({ default: m.ApplicationsPreview }))),
   entry('guardians', 'أولياء الأمور', 'GuardiansPreview', () => import('../pages/GuardiansPreview').then((m) => ({ default: m.GuardiansPreview }))),
   entry('appointments', 'التعيينات', 'AppointmentsPreview', () => import('../pages/AppointmentsPreview').then((m) => ({ default: m.AppointmentsPreview }))),
   entry('activation', 'أكواد التفعيل', 'ActivationCodesPreview', () => import('../pages/ActivationCodesPreview').then((m) => ({ default: m.ActivationCodesPreview }))),

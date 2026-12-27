@@ -23,7 +23,8 @@
     "build:pages": "VITE_BASE_PATH=/alpha-scouts-os/ npm run build",
     "typecheck:functions": "tsc -p tsconfig.functions.json",
     "check:whitespace": "node scripts/check-whitespace.mjs",
-    "verify:full": "npm run verify && playwright test"
+    "verify:full": "npm run verify && playwright test",
+    "test:layout": "playwright test -c playwright.layout.config.ts"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "1.3.7",

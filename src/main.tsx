@@ -11,7 +11,8 @@ import { installDevSession } from './app/devSession';
 // module behind the dynamic import is not shipped.
 // The call is dead code in a production build (`import.meta.env.DEV` is replaced with false), so
 // neither it nor the stub it lives in reaches the shipped bundle.
-if (import.meta.env.DEV && window.location.hash.startsWith('#/dev/signed-in')) {
+// A harness that names an identity in the URL (`?account=...`) needs the signed-in shell to draw it.
+if (import.meta.env.DEV && (window.location.hash.startsWith('#/dev/signed-in') || window.location.hash.includes('account='))) {
   installDevSession();
 }
 

@@ -18,14 +18,14 @@ and 97 checks against a tree holding 45 and 396).
 
 | Fact | Value | Where it comes from |
 |---|---|---|
-| Migrations | **74** (`0001` … `0076`; 0072/0073 reserved for M16) | `ls supabase/migrations` |
-| Database checks | **778 passed, 0 failed** | `node db/scripts/verify-schema.mjs` |
-| Unit tests (Vitest) | **320 passed, 0 failed**, 41 files | `npx vitest run` |
+| Migrations | **75** (`0001` … `0077`; 0072/0073 reserved for M16) | `ls supabase/migrations` |
+| Database checks | **734 passed, 0 failed** | `node db/scripts/verify-schema.mjs` |
+| Unit tests (Vitest) | **321 passed, 0 failed**, 41 files | `npx vitest run` |
 | Type check | **0 errors**, application and functions | `tsc -p tsconfig.json --noEmit`, `tsc -p tsconfig.functions.json` |
 | Production build | clean; bundle credential guard clean | `npm run verify` |
-| Screens that exist | **25** (below), 72 `path:` entries | `grep -c 'path:' src/app/routes.tsx` |
+| Screens that exist | **24** (below), 71 `path:` entries | `grep -c 'path:' src/app/routes.tsx` |
 | Edge functions | **4** (`membership-signin`, `activation-generate`, `activation-activate`, `_shared`) | `supabase/functions/` |
-| End-to-end specs | **1** file, run in two projects (desktop 1440, mobile 390) | `e2e/app.spec.ts`, `playwright.config.ts` |
+| End-to-end specs | **1** file in two projects (1440, 390) for the shipped build; **1** layout file in three (320, 390, 1440) against the dev harness | `e2e/app.spec.ts`, `e2e/layout.spec.ts`, both configs |
 | Commits | 73 | `git rev-list --count HEAD` |
 
 The last full gate in this repository: **green** — 778 DB checks, 320 unit tests, build, seed checks, the bundle

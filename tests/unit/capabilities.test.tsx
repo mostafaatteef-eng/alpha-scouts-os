@@ -5,6 +5,7 @@ import { initI18n } from '../../src/app/i18n';
 import { Layout } from '../../src/app/Layout';
 import { MembersTabs } from '../../src/app/pages/MembersTabs';
 import { InventoryTabs } from '../../src/app/pages/InventoryTabs';
+import { ActivitiesTabs } from '../../src/app/pages/ActivitiesTabs';
 import { ALL_CAPABILITIES, NO_CAPABILITIES, setCapabilityRepository, type Capabilities } from '../../src/core/capabilities';
 
 /**
@@ -69,6 +70,27 @@ describe('what the interface offers', () => {
     expect(within(bar).getAllByRole('link').map((link) => link.textContent)).toEqual([
       'الأعضاء', 'عضو جديد', 'استيراد', 'التعيينات', 'أكواد التفعيل',
     ]);
+  });
+
+  it('the activities bar is one entry with three tabs, and drops the two governance tabs', async () => {
+    setCapabilityRepository(repository({ activities: true }));
+    render(<MemoryRouter initialEntries={['/admin/activities']}><ActivitiesTabs /></MemoryRouter>);
+
+    const bar = await screen.findByRole('navigation', { name: 'أقسام الأنشطة' });
+    expect(within(bar).getAllByRole('link').map((link) => link.textContent)).toEqual(['الأنشطة']);
+    // The fields and the path are screens the account cannot open, so they are not in the document.
+    expect(screen.queryByText('حقول النشاط')).not.toBeInTheDocument();
+    expect(screen.queryByText('مسار النشاط')).not.toBeInTheDocument();
+  });
+
+  it('and shows all three for an account that holds the configuration and the path', async () => {
+    setCapabilityRepository(repository({ activities: true, activityFields: true, workflow: true }));
+    render(<MemoryRouter initialEntries={['/admin/workflow']}><ActivitiesTabs /></MemoryRouter>);
+
+    const bar = await screen.findByRole('navigation', { name: 'أقسام الأنشطة' });
+    const links = within(bar).getAllByRole('link');
+    expect(links.map((link) => link.textContent)).toEqual(['الأنشطة', 'حقول النشاط', 'مسار النشاط']);
+    expect(within(bar).getByRole('link', { name: 'مسار النشاط' })).toHaveAttribute('aria-current', 'page');
   });
 
   it('the shell\'s menu carries no link to an area the account does not hold', async () => {

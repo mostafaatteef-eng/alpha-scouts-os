@@ -1347,3 +1347,26 @@ administrator (`inventory.manage` is in the catalogue but granted to no role —
 Totals: **778 DB checks passed, 0 failed**; Vitest 320/320, 41 files; tsc 0 errors (application and functions); build
 clean; bundle guard clean; seed checks pass; whitespace clean (331 files); `npx playwright test` 32 passed, 0 failed;
 `check-docs` 68/68.
+
+---
+
+## Layout of the shell at 320, 390 and 1440 — measured 2026-12-27
+
+The account bar wrapped onto two lines at 390 on the published site and the bottom bar cut its last item. Neither was
+caught, because no check measured a bar. `e2e/layout.spec.ts` does now, on the development harness (the real `Layout`,
+the real screens, fixed fixtures, an identity supplied in the URL) — the shipped build has no backend and draws no
+identity, so it cannot answer the question.
+
+| Width | Header height | Children on one row | Page horizontal scroll | Bottom-bar labels cut | Identity |
+|---|---|---|---|---|---|
+| 320 | 60px | yes (centre spread ≤ 1px) | none (`scrollWidth` 320 of 320) | 0 of 10 | out of the bar by rule |
+| 390 | 60px | yes | none (390 of 390) | 0 of 10 | shown, 112px wide, ellipsis at 146px of text |
+| 1440 | 60px | yes | none | not rendered (sidebar shows) | shown in full |
+
+`npx playwright test -c playwright.layout.config.ts` → **45 passed, 0 failed** (3 assertions × 5 screens × 3 widths).
+Five screens measured: the structure, members, inventory, announcements and dashboard, all inside the shell.
+The bottom bar overflows at both phone widths (`scrollWidth` 740 against 390 and 320), which is the intended behaviour:
+every destination stays, the bar scrolls, and the test proves the last item can be brought fully into view.
+
+Unit suite after the change: **321 passed, 0 failed** (41 files), including the new `locale-keys.test.ts`.
+Database checks: **734 passed, 0 failed**.

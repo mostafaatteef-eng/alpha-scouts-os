@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Creates ONE clearly-labelled synthetic member in the hosted project, through the legitimate
-// path: an application recorded by an administrator, then approved by the server function, so
-// the membership number is issued by the allocator and the decision is recorded.
+// path: the same server function the «عضو جديد» button calls (app.members_save), so the
+// membership number is issued by the allocator and the write is audited.
 //
 // Why a direct Postgres connection and not PostgREST: this script calls several functions in the
 // `app` schema, and PostgREST only sees the exposed `public` schema. Publishing a public wrapper
@@ -130,44 +130,36 @@ try {
   }
   const target = tree[0];
 
-  // 3. The application, recorded by the administrator (the counter path).
-  const submitted = await asUser(adminId, async () =>
+  // 3. The member, created through the same server function the «عضو جديد» button calls: it
+  //    issues the membership number from the allocator and records the write in the audit trail.
+  const created = await asUser(adminId, async () =>
     (
-      await db.query(`select * from app.submit_application($1, $2::jsonb)`, [
+      await db.query(`select app.members_save($1, $2::jsonb, null) as result`, [
         org.id,
         JSON.stringify({
           first_name_ar: 'عضو',
           last_name_ar: 'تجريبي',
           gender: target.stage_gender === 'female' ? 'female' : 'male',
           birth_date: '2016-01-01',
+          stage_id: target.stage_id,
+          unit_id: target.unit_id,
+          status: 'active',
           school: 'بيانات تجريبية',
-          requested_stage_id: target.stage_id,
-          requested_unit_id: target.unit_id,
+          notes: 'SYNTHETIC — created by db/scripts/bootstrap-synthetic-member.mjs for a sign-in test',
           guardian_name: 'ولي أمر تجريبي',
           guardian_phone: '+201000000000',
           guardian_relation: 'father',
-          source: 'counter',
-          notes: 'SYNTHETIC — created by db/scripts/bootstrap-synthetic-member.mjs for a sign-in test',
         }),
       ])
-    ).rows,
+    ).rows[0].result,
   );
-  const application = submitted[0];
+  const memberId = created?.member_id;
+  const membershipNumber = created?.scout_code;
+  if (!memberId) throw new Error('app.members_save returned no member id');
+  if (!membershipNumber) throw new Error('app.members_save returned no membership number');
 
-  // Labelled before approval, so the member row inherits the label.
-  await db.query(`update public.applications set is_synthetic = true where id = $1`, [application.application_id]);
-
-  // 4. The decision, through the server function: it issues the number and records who and why.
-  const decided = await asUser(adminId, async () =>
-    (
-      await db.query(`select * from app.decide_application($1, 'approved', $2)`, [
-        application.application_id,
-        'SYNTHETIC test member: created to verify membership-number sign-in',
-      ])
-    ).rows,
-  );
-  const decision = decided[0];
-  if (!decision?.membership_number) throw new Error('the approval returned no membership number');
+  // Labelled right after creation, so the row is identifiable as synthetic from the first second.
+  await db.query(`update public.members set is_synthetic = true where id = $1`, [memberId]);
 
   // 5. A sign-in account for that member, linked to the member row.
   const memberUserId = await createAuthUser(memberEmail, memberPassword, 'عضو تجريبي');
@@ -178,15 +170,15 @@ try {
      on conflict (id) do update set full_name_ar = excluded.full_name_ar`,
     [memberUserId],
   );
-  await db.query(`update public.members set user_id = $1 where id = $2`, [memberUserId, decision.member_id]);
+  await db.query(`update public.members set user_id = $1 where id = $2`, [memberUserId, memberId]);
   await db.query(
     `insert into public.accounts (user_id, status, activated_at) values ($1, 'active', now())
      on conflict (user_id) do update set status = 'active', activated_at = now()`,
     [memberUserId],
   );
 
-  console.log('Synthetic member created through the server functions.');
-  console.log(`  membership number : ${decision.membership_number}`);
+  console.log('Synthetic member created through app.members_save.');
+  console.log(`  membership number : ${membershipNumber}`);
   console.log(`  member email      : ${memberEmail}`);
   console.log(`  member password   : ${memberPassword}`);
   console.log(`  admin email       : ${adminEmail}`);

@@ -445,6 +445,29 @@ const positionsRead = await asUser(childUser, async () => (await q(`select count
 check('RLS: the position catalogue is readable by any signed-in user', positionsRead >= 1, `saw ${positionsRead}`);
 
 
+// ---------------------------------------------------------------- enrolment removed (0077)
+// The queue, its decisions, the public window and the OTP tables are gone from the product. What is checked is that
+// they are gone and that nothing else quietly kept a column or a function pointing at them.
+const goneTables = ['applications', 'application_decisions', 'application_windows', 'application_otp', 'application_attempts'];
+const stillThere = (await q(`select table_name from information_schema.tables
+  where table_schema = 'public' and table_name = any($1::text[])`, [goneTables])).map((row) => row.table_name);
+check('enrolment: the application tables are dropped', stillThere.length === 0, JSON.stringify(stillThere));
+
+const goneFunctions = ['pending_applications', 'decide_application', 'submit_application',
+  'submit_public_application', 'request_application_otp', 'verify_application_otp'];
+const stillFunctions = (await q(`select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+  where n.nspname in ('app','public') and p.proname = any($1::text[])`, [goneFunctions])).map((row) => row.proname);
+check('enrolment: and so are the functions that served them', stillFunctions.length === 0, JSON.stringify(stillFunctions));
+
+const leftInCatalogue = (await q(`select count(*)::int as n from permissions where module = 'applications'`))[0].n;
+check('enrolment: the permission module leaves the catalogue with it', leftInCatalogue === 0, String(leftInCatalogue));
+
+const catalogue = await asUser(admin, async () => q(`select code from app.list_permissions() where code like 'applications.%'`));
+check('enrolment: the roles screen is offered no application permission', catalogue.length === 0, JSON.stringify(catalogue));
+
+const dashboardKeys = await asUser(admin, async () => Object.keys((await q(`select public.dashboard_summary($1) as s`, [org]))[0].s));
+check('enrolment: the dashboard no longer counts applications', !dashboardKeys.includes('applicationTotal'), JSON.stringify(dashboardKeys));
+
 // ---------------------------------------------------------------- members registry
 const numberOne = (await asUser(admin, async () => q(`select app.next_membership_number($1) as n`, [org])))[0].n;
 const numberTwo = (await asUser(admin, async () => q(`select app.next_membership_number($1) as n`, [org])))[0].n;
@@ -478,153 +501,8 @@ const cardDenied = await asUser(leaderA, async () => q(`select * from app.member
 check('registry: a leader cannot read a member card outside their unit', cardDenied.length === 0);
 
 
-// ---------------------------------------------------------------- enrolment
-const directInsert = await asUser(admin, async () => {
-  try {
-    await q(`insert into members (organization_id,scout_code,first_name_ar,last_name_ar,gender,birth_date,stage_id,unit_id,status)
-      values ($1,'CHOSEN-1','س','ص','male','2015-03-03',$2,$3,'active')`, [org, stM, uA]);
-    return 'allowed';
-  } catch { return 'denied'; }
-});
-check('enrolment: a client cannot insert a member with a number it chose', directInsert === 'denied', directInsert);
-
-const submitted = await asUser(admin, async () => q(`select * from app.submit_application($1, $2::jsonb)`, [org, JSON.stringify({
-  first_name_ar: 'يوسف', last_name_ar: 'حسن', gender: 'male', birth_date: '2016-04-04',
-  guardian_name: 'حسن محمود', guardian_phone: '+201000000009', guardian_relation: 'father',
-  requested_stage_id: stM, requested_unit_id: uA,
-})]));
-check('enrolment: an application is recorded with a reference', /^APP-\d{4}-\d{4}$/.test(submitted[0].reference), submitted[0].reference);
-const appId = submitted[0].application_id;
-
-const submitDenied = await asUser(parent, async () => {
-  try { await q(`select * from app.submit_application($1, '{}'::jsonb)`, [org]); return 'allowed'; } catch { return 'denied'; }
-});
-check('enrolment: recording an application needs the permission', submitDenied === 'denied', submitDenied);
-
-const decideDenied = await asUser(leaderA, async () => {
-  try { await q(`select * from app.decide_application($1, 'approved', 'ok')`, [appId]); return 'allowed'; } catch { return 'denied'; }
-});
-check('enrolment: a leader cannot decide an application', decideDenied === 'denied', decideDenied);
-
-await expectError('enrolment: a decision needs a reason',
-  `select * from app.decide_application($1, 'approved', '   ')`, [appId]);
-
-const approved = await asUser(admin, async () => q(`select * from app.decide_application($1, 'approved', 'المقابلة تمت والملف مكتمل')`, [appId]));
-check('enrolment: approval creates a member with an issued number',
-  /^AS-\d{4}$/.test(approved[0].membership_number ?? ''), approved[0].membership_number);
-
-const decisionRow = await q(`select d.decision, d.reason, d.decided_by, d.membership_number, a.status
-  from application_decisions d join applications a on a.id = d.application_id where d.application_id = $1`, [appId]);
-check('enrolment: the approval is its own record with who, when and why',
-  decisionRow.length === 1 && decisionRow[0].decided_by === admin && decisionRow[0].decision === 'approved'
-  && decisionRow[0].reason.length > 0 && decisionRow[0].status === 'approved', JSON.stringify(decisionRow[0]));
-const created = await q(`select m.id, m.status, (select count(*)::int from member_guardians mg where mg.member_id = m.id) as guardians
-  from members m where m.scout_code = $1`, [approved[0].membership_number]);
-check('enrolment: the approved applicant becomes an active member with a guardian link',
-  created.length === 1 && created[0].status === 'active' && created[0].guardians === 1, JSON.stringify(created));
-
-await expectError('enrolment: an application cannot be decided twice',
-  `select * from app.decide_application($1, 'rejected', 'late change of mind')`, [appId]);
-await expectError('enrolment: a decision record cannot be edited',
-  `update application_decisions set reason = 'changed' where application_id = $1`, [appId]);
-await expectError('enrolment: a decision record cannot be deleted',
-  `delete from application_decisions where application_id = $1`, [appId]);
-
-const rejectedApp = await asUser(admin, async () => q(`select * from app.submit_application($1, $2::jsonb)`, [org, JSON.stringify({
-  first_name_ar: 'سلمى', last_name_ar: 'فؤاد', gender: 'female', birth_date: '2016-05-05',
-  guardian_name: 'فؤاد علي', guardian_phone: '+201000000010', guardian_relation: 'mother',
-  requested_stage_id: stF, requested_unit_id: uB,
-})]));
-const membersBefore = (await q(`select count(*)::int n from members`))[0].n;
-const rejected = await asUser(admin, async () => q(`select * from app.decide_application($1, 'rejected', 'العمر لا يناسب المرحلة')`, [rejectedApp[0].application_id]));
-const membersAfter = (await q(`select count(*)::int n from members`))[0].n;
-check('enrolment: a rejection records the decision and creates no member',
-  rejected[0].member_id === null && membersAfter === membersBefore, `${membersBefore} -> ${membersAfter}`);
-
-const pending = await asUser(admin, async () => q(`select * from app.pending_applications($1, null)`, [org]));
-check('enrolment: the list shows both applications with their decision and decider',
-  pending.length === 2 && pending.every((r) => r.decision !== null && r.decided_by_name !== null),
-  pending.map((r) => `${r.reference}:${r.status}`).join(' '));
-const pendingDenied = await asUser(childUser, async () => q(`select * from app.pending_applications($1, null)`, [org]));
-check('enrolment: a member cannot read the applications list', pendingDenied.length === 0, `${pendingDenied.length} rows`);
-
-
-// ---------------------------------------------------------------- public application window
-const closedState = await q(`select * from app.public_window_state($1)`, [org]);
-check('public form: closed by default with no window', closedState[0].is_open === false && closedState[0].reason === 'window_closed');
-const otpWhenClosed = await q(`select * from app.request_application_otp($1, '+201000000021', '10.1.0.1'::inet)`, [org]);
-check('public form: a code cannot be requested while the window is closed', otpWhenClosed[0].status === 'window_closed', otpWhenClosed[0].status);
-
-await q(`insert into application_windows (organization_id,label,opens_at,closes_at,is_enabled,max_per_phone_per_hour,max_per_network_per_hour)
-  values ($1,'نافذة تجريبية', now() - interval '1 day', now() + interval '30 days', true, 2, 10)`, [org]);
-const noDelivery = await q(`select * from app.public_window_state($1)`, [org]);
-check('public form: an open window stays closed while verification delivery is not configured',
-  noDelivery[0].is_open === false && noDelivery[0].reason === 'verification_not_configured', noDelivery[0].reason);
-
-await q(`insert into configuration (key, value) values ('otp_delivery', '{"provider":"test"}'::jsonb) on conflict (key) do update set value = excluded.value`);
-const openState = await q(`select * from app.public_window_state($1)`, [org]);
-check('public form: with delivery configured the window opens', openState[0].is_open === true, openState[0].reason);
-
-const phone = '+201000000022';
-const requested = await q(`select * from app.request_application_otp($1, $2, '10.1.0.2'::inet)`, [org, phone]);
-check('public form: a code is issued once delivery is configured', requested[0].status === 'sent', requested[0].status);
-check('public form: the code is stored hashed, never in clear',
-  (await q(`select code_hash from application_otp where phone = $1 order by created_at desc limit 1`, [phone]))[0].code_hash.length === 64);
-
-const wrongCode = await q(`select app.verify_application_otp($1, '000000', '10.1.0.2'::inet) as ok`, [phone]);
-check('public form: a wrong code is refused', wrongCode[0].ok === false);
-await q(`insert into application_otp (phone, code_hash, expires_at, network)
-  values ($1, encode(sha256(convert_to($1 || ':' || '123456' || ':asos', 'UTF8')), 'hex'), now() + interval '10 minutes', '10.1.0.2'::inet)`, [phone]);
-const rightCode = await q(`select app.verify_application_otp($1, '123456', '10.1.0.2'::inet) as ok`, [phone]);
-check('public form: the right code confirms the guardian phone', rightCode[0].ok === true);
-
-const payload = JSON.stringify({
-  first_name_ar: 'مريم', last_name_ar: 'سامي', gender: 'female', birth_date: '2016-06-06',
-  guardian_name: 'سامي فتحي', guardian_phone: phone, guardian_relation: 'father',
-  requested_stage_id: stF, requested_unit_id: uB,
-});
-const submittedPublic = await q(`select * from app.submit_public_application($1, $2::jsonb, '10.1.0.2'::inet)`, [org, payload]);
-check('public form: a verified request is recorded with a reference',
-  submittedPublic[0].status === 'recorded' && /^APP-\d{4}-\d{4}$/.test(submittedPublic[0].reference ?? ''), JSON.stringify(submittedPublic[0]));
-const publicRow = await q(`select source, guardian_phone from applications where reference = $1`, [submittedPublic[0].reference]);
-check('public form: the application is marked as coming from the public form',
-  publicRow[0].source === 'public_form' && publicRow[0].guardian_phone === phone, JSON.stringify(publicRow[0]));
-
-const unverifiedPhone = '+201000000023';
-const unverified = await q(`select * from app.submit_public_application($1, $2::jsonb, '10.1.0.3'::inet)`,
-  [org, payload.replace(phone, unverifiedPhone)]);
-check('public form: a submission without a confirmed phone is refused',
-  unverified[0].status === 'verification_required', unverified[0].status);
-
-await q(`insert into application_otp (phone, code_hash, expires_at, network)
-  values ($1, encode(sha256(convert_to($1 || ':' || '654321' || ':asos', 'UTF8')), 'hex'), now() + interval '10 minutes', '10.1.0.2'::inet)`, [phone]);
-await q(`select app.verify_application_otp($1, '654321', '10.1.0.2'::inet)`, [phone]);
-const second = await q(`select * from app.submit_public_application($1, $2::jsonb, '10.1.0.2'::inet)`, [org, payload]);
-await q(`insert into application_otp (phone, code_hash, expires_at, network)
-  values ($1, encode(sha256(convert_to($1 || ':' || '111111' || ':asos', 'UTF8')), 'hex'), now() + interval '10 minutes', '10.1.0.2'::inet)`, [phone]);
-await q(`select app.verify_application_otp($1, '111111', '10.1.0.2'::inet)`, [phone]);
-const third = await q(`select * from app.submit_public_application($1, $2::jsonb, '10.1.0.2'::inet)`, [org, payload]);
-check('public form: the per-phone hourly limit stops the third request',
-  second[0].status === 'recorded' && third[0].status === 'rate_limited', `${second[0].status} then ${third[0].status}`);
-
-const anonReads = await (async () => {
-  await db.exec(`reset role`);
-  await db.exec(`set role anon`);
-  try { const r = await q(`select count(*)::int n from applications`); return r[0].n; }
-  catch { return 'denied'; } finally { await db.exec(`reset role`); }
-})();
-check('public form: an anonymous visitor cannot read the applications table', anonReads === 'denied', String(anonReads));
-const anonOtp = await (async () => {
-  await db.exec(`set role anon`);
-  try { const r = await q(`select count(*)::int n from application_otp`); return r[0].n; }
-  catch { return 'denied'; } finally { await db.exec(`reset role`); }
-})();
-check('public form: an anonymous visitor cannot read the one-time codes', anonOtp === 'denied', String(anonOtp));
-const publicAttempts = await q(`select count(*)::int n from application_attempts`);
-check('public form: every attempt is recorded for review', publicAttempts[0].n >= 6, `${publicAttempts[0].n} rows`);
-
 // ---------------------------------------------------------------- public RPC wrappers (0020)
-const wrapperNames = ['org_tree', 'search_members', 'pending_applications', 'submit_application', 'decide_application'];
+const wrapperNames = ['org_tree', 'search_members'];
 const wrapperRows = await q(`
   select p.proname, p.prosecdef,
          has_function_privilege('anon', p.oid, 'EXECUTE') as anon_exec,
@@ -632,10 +510,10 @@ const wrapperRows = await q(`
          has_function_privilege('public', p.oid, 'EXECUTE') as public_exec
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public' and p.proname = any($1::text[])`, [wrapperNames]);
-check('wrappers: all five exist in public', wrapperRows.length === 5, wrapperRows.map((r) => r.proname).sort().join(','));
+check('wrappers: both exist in public', wrapperRows.length === 2, wrapperRows.map((r) => r.proname).sort().join(','));
 const definerOnes = wrapperRows.filter((r) => r.prosecdef).map((r) => r.proname);
 check('wrappers: every wrapper is SECURITY INVOKER', definerOnes.length === 0, definerOnes.join(',') || 'none is definer');
-check('wrappers: authenticated may execute all five', wrapperRows.every((r) => r.auth_exec === true), JSON.stringify(wrapperRows.map((r) => [r.proname, r.auth_exec])));
+check('wrappers: authenticated may execute both', wrapperRows.every((r) => r.auth_exec === true), JSON.stringify(wrapperRows.map((r) => [r.proname, r.auth_exec])));
 // One wrapper is open to an anonymous caller on purpose: `submit_application` is the public
 // enrolment window, and a public window with no session cannot exist otherwise. Everything else
 // is closed to anon, including deciding an application.
@@ -686,54 +564,12 @@ let anonRefused = 0;
 for (const sql of [
   `select * from public.org_tree($1)`,
   `select * from public.search_members($1)`,
-  `select * from public.pending_applications($1)`,
-  `select * from public.submit_application($1, '{}'::jsonb)`,
-  `select * from public.decide_application(gen_random_uuid(), 'approved', 'x')`,
 ]) {
   await db.exec(`reset role`);
   await db.exec(`set role anon`);
   try { await q(sql, [org]); } catch { anonRefused += 1; } finally { await db.exec(`reset role`); }
 }
-check('wrapper: the anonymous key is refused by all five', anonRefused === 5, `${anonRefused}/5 refused`);
-
-// the write path through public: submit, queue, decide
-const band = (await q(`select min_age from scout_stages where id = $1`, [stM]))[0];
-const birth = new Date(Date.UTC(2026, 11, 26));
-birth.setUTCFullYear(birth.getUTCFullYear() - (band.min_age + 1));
-const wrapperPayload = JSON.stringify({
-  first_name_ar: 'طفل', last_name_ar: 'اختبار', gender: 'male', birth_date: birth.toISOString().slice(0, 10),
-  school: 'بيانات تجريبية', requested_stage_id: stM, requested_unit_id: uA,
-  guardian_name: 'ولي أمر اختبار', guardian_phone: '+201000000099', guardian_relation: 'father',
-  source: 'counter', notes: 'TEST — public.submit_application wrapper',
-});
-let submittedViaPublic = null;
-try {
-  submittedViaPublic = await asRpc(admin, `select * from public.submit_application($1, $2::jsonb)`, [org, wrapperPayload]);
-} catch (e) { check('wrapper: admin submits an application through public', false, e.message); }
-if (submittedViaPublic) {
-  check('wrapper: admin submits an application through public', submittedViaPublic.length === 1 && !!submittedViaPublic[0].reference, submittedViaPublic[0]?.reference);
-}
-const queue = await asRpc(admin, `select application_id, status from public.pending_applications($1)`, [org]);
-check('wrapper: the queue shows the new application', queue.length >= 1, `${queue.length} rows`);
-
-let leaderSubmit = 'succeeded';
-try { await asRpc(leaderA, `select * from public.submit_application($1, $2::jsonb)`, [org, wrapperPayload]); }
-catch { leaderSubmit = 'refused'; }
-check('wrapper: a leader cannot record an application', leaderSubmit === 'refused', leaderSubmit);
-
-let decidedViaPublic = null;
-try {
-  decidedViaPublic = await asRpc(admin, `select * from public.decide_application($1, 'approved', $2)`, [queue[0].application_id, 'TEST decision through the public wrapper']);
-} catch (e) { check('wrapper: admin approves through public and a number is issued', false, e.message); }
-if (decidedViaPublic) {
-  check('wrapper: admin approves through public and a number is issued', !!decidedViaPublic[0]?.membership_number, decidedViaPublic[0]?.membership_number);
-}
-let leaderDecide = 'succeeded';
-try { await asRpc(leaderA, `select * from public.decide_application($1, 'approved', 'x')`, [queue[0].application_id]); }
-catch { leaderDecide = 'refused'; }
-check('wrapper: a leader cannot approve an application', leaderDecide === 'refused', leaderDecide);
-const afterApproval = await asRpc(admin, `select count(*)::int n from public.search_members($1)`, [org]);
-check('wrapper: the approved member appears in the registry', afterApproval[0].n === allMembers.length + 1, `${afterApproval[0].n} members, was ${allMembers.length}`);
+check('wrapper: the anonymous key is refused by both', anonRefused === 2, `${anonRefused}/2 refused`);
 
 // ---------------------------------------------------------------- activities list (0021)
 const actOpen = (await q(`insert into activities (organization_id, unit_id, kind, title_ar, starts_at, ends_at, location, capacity, status)
@@ -890,15 +726,9 @@ const acl = await q(
      from pg_proc p, aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
     where p.pronamespace = 'app'::regnamespace
       and p.proname in ('list_activities','create_activity','update_activity_draft',
-                        'org_tree','search_members','pending_applications','submit_application','decide_application')
+                        'org_tree','search_members')
       and a.grantee = 0 and a.privilege_type = 'EXECUTE'`);
 check('grants: no function is executable by PUBLIC', acl[0]?.public_grants === 0, String(acl[0]?.public_grants));
-
-// submit_application is the exception on purpose: the public enrolment window has no session.
-const anonSubmit = await q(`select has_function_privilege('anon', 'public.submit_public_application(uuid,jsonb,inet)', 'execute') as ok`);
-check('grants: the public enrolment function is open to an anonymous caller', anonSubmit[0]?.ok === true, String(anonSubmit[0]?.ok));
-const anonDecide = await q(`select has_function_privilege('anon', 'public.decide_application(uuid,text,text)', 'execute') as ok`);
-check('grants: deciding an application is not open to an anonymous caller', anonDecide[0]?.ok === false, String(anonDecide[0]?.ok));
 
 const aclRoles = await q(
   `select has_function_privilege('anon', 'app.list_activities(uuid,text,text,date,date)', 'execute') as anon_list,
@@ -911,82 +741,6 @@ check('grants: the anonymous role cannot run the activity functions',
   JSON.stringify(aclRoles[0]));
 check('grants: a signed-in caller still can',
   aclRoles[0]?.auth_list === true && aclRoles[0]?.auth_create === true, JSON.stringify(aclRoles[0]));
-
-// ---------------------------------------------------------------- the public application endpoint
-// The public form has no session, so this is the one function an anonymous caller must reach. Every
-// check below calls it as `anon`, the way the browser does, not as a database superuser.
-const pubPayload = {
-  first_name_ar: 'طفل', last_name_ar: 'اختبار', gender: 'male', birth_date: '2015-03-04',
-  guardian_name: 'ولي أمر', guardian_phone: '01000000001', guardian_relation: 'father',
-};
-const pubCount = async () => (await q(`select count(*)::int as n from applications where organization_id = $1`, [org]))[0].n;
-const asAnon = async (payload, net = '203.0.113.9') => {
-  await db.exec(`reset role`);
-  await db.exec(`set role anon`);
-  try {
-    return await q(`select * from public.submit_public_application($1, $2::jsonb, $3::inet)`, [org, JSON.stringify(payload), net]);
-  } finally {
-    await db.exec(`reset role`);
-  }
-};
-
-check('public endpoint: an anonymous caller may execute it',
-  (await q(`select has_function_privilege('anon', 'public.submit_public_application(uuid,jsonb,inet)', 'execute') as ok`))[0].ok === true);
-check('public endpoint: it is not executable by PUBLIC',
-  (await q(`select count(*)::int as n from pg_proc p, aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
-            where p.pronamespace = 'public'::regnamespace and p.proname = 'submit_public_application'
-              and a.grantee = 0 and a.privilege_type = 'EXECUTE'`))[0].n === 0);
-check('public endpoint: the staff-facing submit_application is closed to anon',
-  (await q(`select has_function_privilege('anon', 'public.submit_application(uuid,jsonb)', 'execute') as ok`))[0].ok === false);
-
-// No window is open for the first check. Any window an earlier section left enabled is closed for
-// the duration of this probe and restored to its own state afterwards by the cleanup below.
-await q(`update application_windows set is_enabled = false where organization_id = $1`, [org]);
-const beforeClosed = await pubCount();
-const closed = await asAnon(pubPayload);
-check('public endpoint: with no window open the answer is window_closed',
-  closed[0]?.status === 'window_closed' && closed[0]?.reference === null, JSON.stringify(closed[0]));
-check('public endpoint: a closed window writes no application', (await pubCount()) === beforeClosed);
-
-// A synthetic window for the duration of this probe only: two minutes of validity, a limit of two
-// per phone. It is deleted at the end of the block, and it is not a statement about the enrolment
-// calendar.
-await q(`insert into application_windows (organization_id, label, opens_at, closes_at, is_enabled, max_per_phone_per_hour, max_per_network_per_hour)
-         values ($1, 'probe window', now() - interval '1 hour', now() + interval '2 minutes', true, 1, 50)`, [org]);
-
-const recorded = await asAnon(pubPayload);
-check('public endpoint: inside an open window the application is recorded',
-  recorded[0]?.status === 'recorded' && /^APP-\d{4}-\d{4}$/.test(recorded[0]?.reference ?? ''), JSON.stringify(recorded[0]));
-const stored = await q(`select reference, guardian_phone, source, status from applications where organization_id = $1 and reference = $2`, [org, recorded[0]?.reference]);
-check('public endpoint: the row is stored with the public source and the submitted phone',
-  stored[0]?.source === 'public_form' && stored[0]?.guardian_phone === '01000000001' && stored[0]?.status === 'submitted',
-  JSON.stringify(stored[0]));
-
-const beforeHoneypot = await pubCount();
-const honeypot = await asAnon({ ...pubPayload, guardian_phone: '01000000002', website: 'http://spam.example' });
-check('public endpoint: a filled honeypot is answered like a success',
-  honeypot[0]?.status === 'recorded' && typeof honeypot[0]?.reference === 'string', JSON.stringify(honeypot[0]));
-check('public endpoint: a filled honeypot writes nothing', (await pubCount()) === beforeHoneypot);
-
-const limited = await asAnon({ ...pubPayload, guardian_phone: '01000000001' }, '203.0.113.10');
-check('public endpoint: the hourly limit per phone is applied', limited[0]?.status === 'rate_limited', JSON.stringify(limited[0]));
-
-// Cleanup: the probe's rows and its window leave, so nothing downstream counts them.
-await q(`delete from applications where organization_id = $1 and guardian_phone like '010000000%'`, [org]);
-await q(`delete from application_attempts where organization_id = $1 and phone like '010000000%'`, [org]);
-await q(`delete from application_windows where organization_id = $1 and label = 'probe window'`, [org]);
-check('public endpoint: the probe left no rows behind',
-  (await q(`select count(*)::int as n from applications where organization_id = $1 and guardian_phone like '010000000%'`, [org]))[0].n === 0);
-
-let badPayload = 'accepted';
-try { await asAnon({ ...pubPayload, first_name_ar: '' , guardian_phone: '01000000003' }, '203.0.113.11'); }
-catch (e) { badPayload = 'refused'; }
-check('public endpoint: an incomplete payload is refused', badPayload === 'refused', badPayload);
-
-let badPhone = 'accepted';
-try { await asAnon({ ...pubPayload, guardian_phone: '123' }, '203.0.113.12'); }
-catch (e) { badPhone = 'refused'; }
-check('public endpoint: a malformed phone is refused', badPhone === 'refused', badPhone);
 
 // ---------------------------------------------------------------- the Phase 01 layer
 const depts = await q(`select d.code from departments d join organizations o on o.id = d.organization_id where o.code = 'alpha-scouts' order by d.code`);

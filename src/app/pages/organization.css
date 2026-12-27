@@ -187,3 +187,10 @@
   /* the shell's bottom navigation is fixed; without this the last cards sit under it */
   .og-page { padding-block-end: 76px; }
 }
+
+/* The counters are read at a glance on a phone: at 13px they were a grey line. They grow, and the row keeps a
+   row-gap so a wrapped line does not sit on the one above it. */
+@media (max-width: 640px) {
+  .og-metrics { font-size: 15px; gap: 8px 16px; }
+  .og-metric b { font-size: 22px; }
+}

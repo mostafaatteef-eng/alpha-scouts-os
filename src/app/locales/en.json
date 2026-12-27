@@ -21,7 +21,6 @@
     "consents": "Consents",
     "fees": "Fees",
     "organization": "Organisation",
-    "applications": "Applications",
     "activation": "Activation codes",
     "appointments": "Appointments",
     "media": "Media",
@@ -31,6 +30,7 @@
       "oversight": "Oversight",
       "people": "People and structure",
       "programme": "Programme",
+      "stores": "Inventory",
       "governance": "Governance",
       "money": "Money"
     },
@@ -137,7 +137,8 @@
       "sections": "sections",
       "units": "units",
       "members": "active members",
-      "unled": "units with no leader"
+      "unled": "units with no leader",
+      "undefinedPositions": "unassigned position"
     },
     "positions": {
       "title": "Position catalogue",
@@ -357,77 +358,6 @@
       "guardians": "Guardians"
     }
   },
-  "applications": {
-    "title": "Applications",
-    "subtitle": "Applications arrive two ways: the public form while the enrolment window is open, and direct entry by staff. The decision is a separate record of who decided, when and why.",
-    "filterLabel": "Filter by status",
-    "filters": {
-      "pending": "Pending",
-      "approved": "Approved",
-      "rejected": "Rejected",
-      "all": "All"
-    },
-    "status": {
-      "submitted": "Pending",
-      "under_review": "Under review",
-      "approved": "Approved",
-      "rejected": "Rejected",
-      "withdrawn": "Withdrawn"
-    },
-    "requested": "Requested stage: {{stage}} · Unit: {{unit}}",
-    "decidedBy": "Decided by {{who}} — {{reason}}",
-    "reasonLabel": "Reason for the decision (required)",
-    "approve": "Approve",
-    "reject": "Reject",
-    "none": "not set",
-    "notice": {
-      "approved": "Approved. Membership number {{number}} was issued.",
-      "rejected": "The rejection was recorded.",
-      "recorded": "Application recorded as {{reference}}"
-    },
-    "errors": {
-      "reasonRequired": "Write the reason before approving or rejecting",
-      "refused": "The server refused the request — check the data and the permission"
-    },
-    "form": {
-      "title": "Record an application",
-      "counterOnly": "Direct entry by staff",
-      "body": "The application as it arrived on paper. The membership number is not entered here: it is issued on approval.",
-      "firstName": "First name",
-      "lastName": "Family name",
-      "birthDate": "Date of birth",
-      "gender": "Gender",
-      "male": "Boys",
-      "female": "Girls",
-      "stage": "Stage",
-      "unit": "Unit",
-      "choose": "Choose…",
-      "noStructure": "No stage or unit is registered yet. Import the structure first.",
-      "guardianName": "Guardian name",
-      "guardianPhone": "Guardian phone",
-      "guardianRelation": "Relation",
-      "save": "Record the application",
-      "saving": "Recording…",
-      "relations": {
-        "father": "Father",
-        "mother": "Mother",
-        "guardian": "Guardian"
-      }
-    },
-    "states": {
-      "loading": "Loading applications…",
-      "notConfigured": "No backend connected",
-      "notConfiguredBody": "There is no database in this build, so no applications are shown.",
-      "noSession": "Sign-in required",
-      "noSessionBody": "Applications are read with your own permissions. Sign in.",
-      "goToSignIn": "Go to sign in",
-      "error": "The applications could not be loaded",
-      "errorBody": "The database did not return the applications. Try again.",
-      "empty": "No applications",
-      "emptyBody": "Nothing in this state right now. A recorded application appears here immediately."
-    },
-    "eyebrow": "Enrolment"
-  },
   "gate": {
     "checking": "Checking the session…",
     "title": "Sign-in required",
@@ -626,7 +556,13 @@
         "not_configured": "You are seeing the default list: this build has no database connection."
       }
     },
-    "registeredOfWord": "of"
+    "registeredOfWord": "of",
+    "tabs": {
+      "label": "Activity sections",
+      "activities": "Activities",
+      "fields": "Activity fields",
+      "workflow": "Activity path"
+    }
   },
   "dashboard": {
     "retry": "Retry",
@@ -642,10 +578,7 @@
       "unitsNote": "{{seats}} seats free across the units",
       "upcoming": "Upcoming activities",
       "nextIs": "Next one {{date}}",
-      "noneScheduled": "Nothing scheduled ahead",
-      "applications": "Applications awaiting a decision",
-      "applicationsNote": "Waiting for you on the applications page",
-      "applicationsNone": "Nothing waiting"
+      "noneScheduled": "Nothing scheduled ahead"
     },
     "stages": {
       "title": "Distribution by stage",
@@ -660,8 +593,6 @@
     "todo": {
       "title": "Needs your decision",
       "empty": "Nothing is waiting on your decision.",
-      "applications": "{{count}} applications awaiting review",
-      "applicationsMeta": "An application only becomes a member on a recorded decision",
       "review": "Review",
       "drafts": "{{count}} draft activities need approval",
       "draftsMeta": "A draft cannot open registration before approval",
@@ -673,7 +604,8 @@
       "notConfigured": "The server is not connected yet",
       "noSession": "Sign-in required",
       "error": "The group's figures could not be read"
-    }
+    },
+    "sampleStamp": "Sample data — not from the server"
   },
   "activation": {
     "eyebrow": "Identity and access",
@@ -925,7 +857,7 @@
     "consent": {
       "organization_owner": "Organisation decision (owner)",
       "guardian_written": "Written guardian consent",
-      "staff_release": "Staff release",
+      "staff_release": "Written leader release",
       "missing": "No consent recorded"
     },
     "actions": {
@@ -1483,6 +1415,7 @@
       "applicantNote": "They are recorded as applicants, not yet joined."
     },
     "modeOverrides": "If the file carries a status column, the column wins over this choice.",
+    "emptyCode": "(empty)",
     "pickFile": "Choose an Excel or CSV file",
     "reading": "Reading the file…",
     "fileHint": ".csv or .xlsx. The first row must be the column names. At most 1000 rows.",
@@ -1583,7 +1516,7 @@
     "title": "Announcements",
     "subtitle": "Written here, read here. The audience decides who sees it: everyone, a stage, a unit, or the holders of a role. Nothing leaves the system.",
     "new": "New announcement",
-    "counts": "{{live}} showing now of {{total}}",
+    "counts": "Showing {{live}} of {{total}} now",
     "empty": "No announcements yet. Start with a new one.",
     "states": {
       "loading": "Loading announcements…",
@@ -1853,6 +1786,8 @@
       "unit": "Search by unit name",
       "meeting": "Search by meeting title"
     },
+    "empty": "No items recorded yet.",
+    "emptyAll": "No items or movements recorded yet.",
     "edit": "Edit",
     "editTitle": "Edit item",
     "eyebrow": "The store",

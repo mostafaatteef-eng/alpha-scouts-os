@@ -50,18 +50,15 @@ export const PORTALS: Record<PortalId, Portal> = {
     // flat one, because the headings then lie about the shape of the list.
     nav: [
       { key: 'dashboard', path: '/admin', labelKey: 'nav.dashboard', icon: LayoutDashboard, screen: true, group: 'nav.group.oversight' },
-      { key: 'applications', path: '/admin/applications', labelKey: 'nav.applications', capability: 'applications', icon: FilePlus2, screen: true, group: 'nav.group.oversight' },
       { key: 'organization', path: '/admin/organization', labelKey: 'nav.organization', capability: 'organization', icon: Network, screen: true, group: 'nav.group.people' },
       { key: 'members', path: '/admin/members', labelKey: 'nav.members', capability: 'members', icon: Users, screen: true, group: 'nav.group.people' },
       { key: 'activities', path: '/admin/activities', labelKey: 'nav.activities', capability: 'activities', icon: CalendarCheck, screen: true, group: 'nav.group.programme' },
       { key: 'calendar', path: '/admin/calendar', labelKey: 'nav.calendar', capability: 'calendar', icon: CalendarDays, screen: true, group: 'nav.group.programme' },
       { key: 'announcements', path: '/admin/announcements', labelKey: 'nav.announcements', capability: 'announcements', icon: Megaphone, screen: true, group: 'nav.group.programme' },
       { key: 'media', path: '/admin/media', labelKey: 'nav.media', capability: 'media', icon: Images, screen: true, group: 'nav.group.programme' },
-      { key: 'activityFields', path: '/admin/activity-fields', labelKey: 'nav.activityFields', capability: 'activityFields', icon: ListChecks, screen: true, group: 'nav.group.programme' },
       { key: 'inventory', path: '/admin/inventory', labelKey: 'nav.inventory', capability: 'inventory', icon: Package, screen: true, group: 'nav.group.stores' },
       { key: 'configuration', path: '/admin/configuration', labelKey: 'nav.configuration', capability: 'configuration', icon: SlidersHorizontal, screen: true, group: 'nav.group.governance' },
       { key: 'roles', path: '/admin/roles', labelKey: 'nav.roles', capability: 'roles', icon: ShieldCheck, screen: true, group: 'nav.group.governance' },
-      { key: 'workflow', path: '/admin/workflow', labelKey: 'nav.workflow', capability: 'workflow', icon: GitBranch, screen: true, group: 'nav.group.governance' },
       { key: 'permissions', path: '/admin/permissions', labelKey: 'nav.permissions', icon: ShieldCheck, screen: false, group: 'nav.group.governance' },
       { key: 'finance', path: '/admin/finance', labelKey: 'nav.finance', icon: Wallet, screen: false, group: 'nav.group.money' },
       { key: 'settings', path: '/admin/settings', labelKey: 'nav.settings', icon: Settings, screen: false, group: 'nav.group.governance' },

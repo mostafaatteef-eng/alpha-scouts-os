@@ -52,3 +52,46 @@
 /* The registered name is longer than the wordmark in the logo, so the brand line takes two lines
    without pushing the portal name out of the sidebar. */
 .as-brand__name { font-size: 13px; line-height: 1.25; }
+
+/* ---- the account bar is one row at every width ---------------------------
+   At 390 the address took the whole line and the sign-out button broke under it, so the header read as two bars and
+   a half. The bar never wraps now: the address truncates, and below 520 it leaves the bar altogether (it belongs to
+   the account, not to the chrome). The buttons keep their labels and never shrink. */
+.as-topbar { flex-wrap: nowrap; }
+.as-topbar > .as-btn { flex: none; }
+.as-account { display: flex; align-items: center; gap: var(--as-2); min-width: 0; flex: 0 1 auto; }
+.as-account__id { flex: 0 1 auto; min-width: 0; max-width: 32vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The mark stands in for the sidebar's brand on a phone, and only there. */
+.as-topbar__mark { display: none; }
+
+@media (max-width: 1023px) {
+  .as-topbar__mark { display: block; height: 26px; width: auto; flex: none; }
+}
+@media (max-width: 640px) {
+  .as-topbar { gap: var(--as-2); }
+  /* On a phone the theme button keeps its icon and gives up its word: the identity is worth more than the label,
+     and the icon plus the accessible name still say which mode is in force. */
+  .as-theme-btn .as-btn__label { display: none; }
+}
+/* Under 380 there is no width left for an address that would show three characters of itself, and the theme button
+   gives up its word to keep the row: its icon still says what the next press will do, and the accessible name keeps
+   the state in full. */
+@media (max-width: 379px) {
+  .as-account__id { display: none; }
+  .as-topbar__mark { height: 22px; }
+}
+
+/* ---- the bottom bar scrolls, it does not cut -----------------------------
+   Every destination stays, and each one settles fully visible: the bar snaps item to item, and a label never wraps
+   inside its own box, which is what produced a half-word at the edge. */
+@media (max-width: 1023px) {
+  .as-mobilebar { scroll-snap-type: x proximity; scroll-padding-inline: var(--as-3); overscroll-behavior-x: contain; }
+  .as-mobilebar a { white-space: nowrap; scroll-snap-align: center; }
+}
+
+/* An icon and its word are one control, and a link that is styled as a button is not a link: it carries no underline.
+   «عضو جديد» is a <Link>, so the browser's anchor underline ran through the Arabic word and read as the icon sitting on
+   top of it. The word does not wrap and the icon does not shrink, either. */
+.as-btn { white-space: nowrap; text-decoration: none; }
+.as-btn:hover, .as-btn:focus-visible { text-decoration: none; }
+.as-btn > svg { flex: none; }

@@ -8,6 +8,7 @@ import { isProviderReturn } from '../core/auth/urls';
 import { RequireSession } from './RequireSession';
 import { MembersArea } from './pages/MembersArea';
 import { InventoryArea } from './pages/InventoryArea';
+import { ActivitiesArea } from './pages/ActivitiesArea';
 import { PortalGuard } from './PortalGuard';
 
 /**
@@ -58,7 +59,6 @@ export const router = createHashRouter([
       // route instead of a not-found page.
       { path: 'members', element: <Navigate to="/admin/members" replace /> },
       { path: 'organization', element: <Navigate to="/admin/organization" replace /> },
-      { path: 'applications', element: <Navigate to="/admin/applications" replace /> },
       { path: 'login', element: <Navigate to="/login" replace /> },
       {
         element: (
@@ -90,12 +90,18 @@ export const router = createHashRouter([
       { path: 'admin/media', lazy: async () => ({ Component: (await import('./pages/Media')).Media }) },
       { path: 'admin/configuration', lazy: async () => ({ Component: (await import('./pages/Configuration')).Configuration }) },
       { path: 'admin/roles', lazy: async () => ({ Component: (await import('./pages/Roles')).Roles }) },
-      { path: 'admin/applications', lazy: async () => ({ Component: (await import('./pages/Applications')).Applications }) },
       { path: 'admin/calendar', lazy: async () => ({ Component: (await import('./pages/Calendar')).Calendar }) },
-      { path: 'admin/activities', lazy: async () => ({ Component: (await import('./pages/Activities')).Activities }) },
-      { path: 'admin/activities/new', lazy: async () => ({ Component: (await import('./pages/ActivityForm')).ActivityForm }) },
-      { path: 'admin/activity-fields', lazy: async () => ({ Component: (await import('./pages/ActivityFields')).ActivityFields }) },
-      { path: 'admin/workflow', lazy: async () => ({ Component: (await import('./pages/WorkflowSettings')).WorkflowSettings }) },
+      {
+        // One menu entry, three screens (and the activity form under the first): the tab bar is a layout route, so
+        // every path below is the path it always was.
+        element: <ActivitiesArea />,
+        children: [
+          { path: 'admin/activities', lazy: async () => ({ Component: (await import('./pages/Activities')).Activities }) },
+          { path: 'admin/activities/new', lazy: async () => ({ Component: (await import('./pages/ActivityForm')).ActivityForm }) },
+          { path: 'admin/activity-fields', lazy: async () => ({ Component: (await import('./pages/ActivityFields')).ActivityFields }) },
+          { path: 'admin/workflow', lazy: async () => ({ Component: (await import('./pages/WorkflowSettings')).WorkflowSettings }) },
+        ],
+      },
       {
         // One menu entry, three screens: the tab bar is a layout route, so the paths below are untouched.
         element: <InventoryArea />,
@@ -127,6 +133,8 @@ export const router = createHashRouter([
       },
       ...(import.meta.env.DEV ? [{ path: 'dev/shell', lazy: async () => ({ Component: (await import('./pages/ActivitiesPreview')).ActivitiesPreview }) }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/activity-form', lazy: async () => ({ Component: (await import('./pages/ActivityFormPreview')).ActivityFormPreview }) }] : []),
+      ...(import.meta.env.DEV ? [{ path: 'dev/inventory', lazy: async () => ({ Component: (await import('./pages/InventoryPreview')).InventoryPreview }) }] : []),
+      ...(import.meta.env.DEV ? [{ path: 'dev/announcements', lazy: async () => ({ Component: (await import('./pages/AnnouncementsPreview')).AnnouncementsPreview }) }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/dashboard', lazy: async () => ({ Component: (await import('./pages/DashboardPreview')).DashboardPreview }) }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/members', lazy: async () => ({ Component: (await import('./pages/MembersPreview')).MembersPreview }) }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/activation', lazy: async () => ({ Component: (await import('./pages/ActivationCodesPreview')).ActivationCodesPreview }) }] : []),
@@ -140,7 +148,6 @@ export const router = createHashRouter([
       ...(import.meta.env.DEV ? [{ path: 'dev/register', lazy: async () => ({ Component: (await import('./pages/MeetingRegisterPreview')).MeetingRegisterPreview }) }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/roles', lazy: async () => ({ Component: (await import('./pages/RolesPreview')).RolesPreview }) }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/signed-in', lazy: async () => ({ Component: (await import('./pages/DashboardPreview')).DashboardPreview }) }] : []),
-      ...(import.meta.env.DEV ? [{ path: 'dev/applications', lazy: async () => ({ Component: (await import('./pages/ApplicationsPreview')).ApplicationsPreview }) }] : []),
       { path: '*', element: <NotFound /> },
     ],
   },

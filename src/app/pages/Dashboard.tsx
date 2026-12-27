@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { isSampleSummary } from '../../core/dashboard';
 import { ArrowLeft, CalendarDays, ClipboardCheck, LayoutGrid, Users } from 'lucide-react';
 import { formatDate, formatNumber, formatTime } from '../../core/format';
 import { getOrgRepository, type OrgSnapshot } from '../../core/org';
@@ -82,7 +83,13 @@ export function Dashboard() {
           />
         </svg>
         </div>
-        {loadedAt ? <p className="dsh-stamp">{t('dashboard.updatedAt', { time: formatTime(loadedAt) })}</p> : null}
+        {loadedAt ? (
+          <p className="dsh-stamp">
+            {isSampleSummary()
+              ? t('dashboard.sampleStamp')
+              : t('dashboard.updatedAt', { time: formatTime(loadedAt) })}
+          </p>
+        ) : null}
       </header>
 
       {state.kind === 'loading' ? <p className="as-sm as-muted">{t('dashboard.states.loading')}</p> : null}
@@ -108,22 +115,12 @@ export function Dashboard() {
 function Body({ data, arabic }: { data: Data; arabic: boolean }) {
   const { t } = useTranslation();
 
-  const { activeTotal, memberTotal, stages, upcoming, upcomingTotal, draftTotal, applicationTotal } = data.summary;
+  const { activeTotal, memberTotal, stages, upcoming, upcomingTotal, draftTotal } = data.summary;
   const units = data.org.rows.filter(unit => unit.active);
   const seatsLeft = units.reduce((sum, unit) => sum + Math.max(0, unit.capacityLeft), 0);
   const maxStage = Math.max(1, ...stages.map((stage) => stage.count));
 
   const decisions: { key: string; icon: typeof ClipboardCheck; title: string; meta: string; to: string; action: string }[] = [];
-  if (applicationTotal > 0) {
-    decisions.push({
-      key: 'applications',
-      icon: ClipboardCheck,
-      title: t('dashboard.todo.applications', { count: applicationTotal }),
-      meta: t('dashboard.todo.applicationsMeta'),
-      to: '/admin/applications',
-      action: t('dashboard.todo.review'),
-    });
-  }
   if (draftTotal > 0) {
     decisions.push({
       key: 'drafts',
@@ -171,16 +168,6 @@ function Body({ data, arabic }: { data: Data; arabic: boolean }) {
           </p>
         </article>
 
-        <article className="dsh-card dsh-kpi">
-          <div className="dsh-kpi__label">
-            <Users size={14} aria-hidden="true" />
-            {t('dashboard.kpi.applications')}
-          </div>
-          <div className="dsh-kpi__value">{formatNumber(applicationTotal)}</div>
-          <p className="dsh-kpi__note">
-            {applicationTotal > 0 ? t('dashboard.kpi.applicationsNote') : t('dashboard.kpi.applicationsNone')}
-          </p>
-        </article>
       </section>
 
       <div className="dsh-grid">

@@ -19,7 +19,6 @@ const PATH_TO_PREVIEW: Record<string, string> = {
   '/admin': 'dashboard',
   '/admin/members': 'members',
   '/admin/organization': 'organization',
-  '/admin/applications': 'applications',
   '/admin/guardians': 'guardians',
   '/admin/appointments': 'appointments',
   '/admin/activation': 'activation',

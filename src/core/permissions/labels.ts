@@ -10,7 +10,6 @@
 const MODULES_AR: Record<string, string> = {
   organization: 'الهيكل التنظيمي',
   members: 'الأعضاء',
-  applications: 'طلبات الانضمام',
   guardians: 'أولياء الأمور',
   attendance: 'الحضور',
   activities: 'الأنشطة',

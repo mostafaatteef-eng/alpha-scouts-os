@@ -2,18 +2,38 @@ import { useEffect, useState } from 'react';
 import { Dashboard } from './Dashboard';
 import { NO_ORG_WRITES } from '../../core/org/stub';
 import { setOrgRepository, type OrgRepository } from '../../core/org';
+import { setDashboardSummarySource } from '../../core/dashboard';
 import { setMembersRepository, type MembersRepository } from '../../core/members';
 import { setActivitiesRepository, type ActivitiesRepository } from '../../core/activities';
-import { setEnrollmentRepository, type EnrollmentRepository } from '../../core/enrollment';
 
 /**
  * Development harness for the dashboard.
  *
- * The dashboard reads four real repositories, so a build with no backend shows its sign-in state
+ * The dashboard reads three real repositories, so a build with no backend shows its sign-in state
  * instead of the screen. This page swaps in labelled fixtures so the layout can be inspected and
  * captured. It is a fixture, not a second copy of the screen: the component rendered below is the
  * one that runs at /admin, and the route exists only in a development build.
  */
+const makeSummary = (empty: boolean) => ({
+  ok: true as const,
+  data: empty
+    ? { memberTotal: 0, activeTotal: 0, stages: [], upcomingTotal: 0, upcoming: [], draftTotal: 0 }
+    : {
+        memberTotal: 92, activeTotal: 86, draftTotal: 2, upcomingTotal: 3,
+        stages: [
+          { id: 's1', nameAr: 'الأشبال', nameEn: 'Cubs', count: 34 },
+          { id: 's2', nameAr: 'الزهرات', nameEn: 'Flowers', count: 18 },
+          { id: 's3', nameAr: 'الكشافة', nameEn: 'Scouts', count: 26 },
+          { id: 's4', nameAr: 'الجوالة', nameEn: 'Rovers', count: 8 },
+        ],
+        upcoming: [
+          { activityId: 'a1', titleAr: 'رحلة نصف الموسم', titleEn: 'Mid-season trip', status: 'open' as const, startsAt: '2027-01-09T07:30:00Z', capacity: 40, registered: 34 },
+          { activityId: 'a2', titleAr: 'معسكر القادة', titleEn: 'Leaders camp', status: 'approved' as const, startsAt: '2027-01-23T09:00:00Z', capacity: 24, registered: 0 },
+          { activityId: 'a3', titleAr: 'يوم الخدمة المجتمعية', titleEn: 'Community service day', status: 'open' as const, startsAt: '2027-02-06T08:00:00Z', capacity: 60, registered: 12 },
+        ],
+      },
+});
+
 const makeOrg = (empty: boolean): OrgRepository => ({
   isConfigured: true,
   ...NO_ORG_WRITES,
@@ -75,27 +95,6 @@ const makeActivities = (empty: boolean): ActivitiesRepository => ({
   },
 });
 
-const makeEnrollment = (empty: boolean): EnrollmentRepository => ({
-  isConfigured: true,
-  async list() {
-    return {
-      ok: true,
-      rows: empty ? [] : Array.from({ length: 17 }, (_, i) => ({
-        applicationId: `ap${i}`, reference: `APP-${i}`, nameAr: 'طفل', gender: 'male' as const, birthDate: '2013-01-01',
-        stageNameAr: 'الأشبال', unitNameAr: null, guardianName: 'ولي أمر', guardianPhone: '01000000000',
-        status: 'submitted' as const, submittedAt: '2026-12-20T10:00:00Z', synthetic: false,
-        decision: null, decidedAt: null, decidedByName: null, decisionReason: null,
-      })),
-    };
-  },
-  async decide() {
-    return { ok: false, reason: 'server_refused', messageKey: 'applications.states.error' };
-  },
-  async submit() {
-    return { ok: false, reason: 'server_refused', messageKey: 'applications.states.error' };
-  },
-});
-
 /** `#/dev/dashboard?empty=1` renders the same screen against empty fixtures. */
 const isEmpty = () => new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('empty') === '1';
 
@@ -104,15 +103,15 @@ export function DashboardPreview() {
   const empty = isEmpty();
   useEffect(() => {
     setOrgRepository(makeOrg(empty));
+    setDashboardSummarySource(async () => makeSummary(empty));
     setMembersRepository(makeMembers(empty));
     setActivitiesRepository(makeActivities(empty));
-    setEnrollmentRepository(makeEnrollment(empty));
     setReady(true);
     return () => {
       setOrgRepository(null);
+      setDashboardSummarySource(null);
       setMembersRepository(null);
       setActivitiesRepository(null);
-      setEnrollmentRepository(null);
     };
   }, []);
   return ready ? <Dashboard /> : null;

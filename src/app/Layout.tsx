@@ -49,6 +49,14 @@ export function Layout() {
   const capabilities = useCapabilities();
   const visible = portal.nav.filter((item) => item.screen && (!item.capability || capabilities[item.capability]));
 
+  // Layout review only, and never in a production build: `#/dev/organization?account=someone@example.com` puts a long
+  // identity in the header so the bar can be judged at 320 and 390 without a backend. The session effect above is
+  // untouched — this only supplies what it would have supplied.
+  const reviewAccount = import.meta.env.DEV
+    ? new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('account')
+    : null;
+  const shownAccount = reviewAccount ? { email: reviewAccount, name: null } : account;
+
   // The document gets the resolved theme, and the browser's own chrome follows it, so a phone's address bar is not
   // white above a dark page.
   useEffect(() => {
@@ -152,6 +160,9 @@ export function Layout() {
           {/* No menu button, no global search field and no notification bell: none of them did
               anything, and a control that looks live but is not is worse than no control. They
               return when the behaviour behind them exists. */}
+          {/* On a phone the sidebar is gone, so the bar carries the mark: a row of buttons over an empty corner
+              reads as a bar that lost its left half. */}
+          <img className="as-topbar__mark" src={`${import.meta.env.BASE_URL}branding/logo-horizontal-teal.png`} alt="" aria-hidden="true" />
           <span className="as-topbar__spacer" />
           <button className="as-btn as-btn--sm" type="button" onClick={toggleLocale}>
             {locale === 'ar' ? t('actions.toggleLanguage') : t('actions.toggleLanguageAr')}
@@ -159,7 +170,7 @@ export function Layout() {
           {/* The button says which mode is in force, including "follow the device", and the icon says what the
               next press will do. A two-state button cannot express the third state, so it never names it. */}
           <button
-            className="as-btn as-btn--sm"
+            className="as-btn as-btn--sm as-theme-btn"
             type="button"
             onClick={toggleTheme}
             // The accessible name starts with the visible text: a label that replaces what the button says
@@ -171,12 +182,15 @@ export function Layout() {
             {preference === 'system' ? <Monitor size={14} aria-hidden="true" /> : null}
             {preference === 'light' ? <Sun size={14} aria-hidden="true" /> : null}
             {preference === 'dark' ? <Moon size={14} aria-hidden="true" /> : null}
-            {t(THEME_LABEL[preference])}
+            <span className="as-btn__label">{t(THEME_LABEL[preference])}</span>
           </button>
-          {account ? (
-            <div className="as-toolbar" style={{ gap: 'var(--as-2)' }} data-testid="account">
-              <bdi dir="ltr" className="as-xs as-muted">
-                {account.name ?? account.email ?? ''}
+          {shownAccount ? (
+            <div className="as-account" data-testid="account">
+              {/* The address is the first thing to give way: it truncates, and on a phone it steps out of the bar
+                  entirely. The buttons never wrap and never shrink — a control that moved to its own line reads as a
+                  second toolbar. */}
+              <bdi dir="ltr" className="as-xs as-muted as-account__id">
+                {shownAccount.name ?? shownAccount.email ?? ''}
               </bdi>
               <button className="as-btn as-btn--sm" type="button" onClick={signOut}>
                 {t('actions.signOut')}

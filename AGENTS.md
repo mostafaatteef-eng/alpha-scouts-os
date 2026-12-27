@@ -149,6 +149,14 @@ The application contains no model calls, no generated text, no recommendations, 
 
 ## 10. Change discipline
 
+- **The system is for leaders, not for clerks.** Every screen, tab, button and field has to answer one question: does a
+  leader need it **while running their unit**? A screen that exists only so that somebody can type data in is not a
+  screen — the typing belongs where the work happens, in the leader's own flow. Nothing is built for a person whose job
+  is data entry, and a path where one person registers something on another's behalf closes in favour of the person
+  themselves doing it. **Import is the one exception**: it is a founding tool, used once when the group comes onto the
+  system, not daily work. A role, screen or permission that fails this question is **reported to the owner with its
+  evidence, and the owner decides** — it is not removed on the agent's judgment, and it is not kept because it was
+  already built. (Written after the owner's rule «السيستم للقادة مش موظفين», 2026-12-27.)
 - Small, reviewable commits with a message that names the module and the intent.
 - **A migration that has been applied to any environment is never edited again.** Not its SQL, not a comment, not a
   sentence inside it. The tree must match the database character for character, or `db push` and the migration history
@@ -168,6 +176,13 @@ The application contains no model calls, no generated text, no recommendations, 
   function that asks for a `*.manage` / `*.archive` code without that guard is the defect, and it is fixed in its own
   module. No function may be closed to everyone in production. (Written after M15's `inventory_move` shipped asking
   `inventory.manage`, which no role holds: the button refused the owner.)
+- **Every key the code asks for exists in both locales, and a test proves it.** A literal passed to the translator
+  (`t('nav.group.stores')`, a `labelKey:` or `group:` property) is checked against `ar.json` and `en.json` by
+  `tests/unit/locale-keys.test.ts`. Comparing the two locales with each other is not enough: two locales missing the
+  same key compare equal, which is how `nav.group.stores` printed itself in production and passed every check.
+- **The shell is measured, not looked at.** `e2e/layout.spec.ts` asserts the header is one row at 320, 390 and 1440, that
+  no page scrolls sideways, that no label is cut inside its own box and that the last bottom-bar destination can be
+  brought fully into view. A bar defect that reaches production is a missing measurement, not a missing eye.
 - **A tab, a link or a button the person cannot use is not shown at all.** Not shown and then refused: absent from the
   DOM. A menu entry that opens a screen which refuses is the interface promising something the product will not do, and
   the person reads that as a broken product rather than as a permission they do not hold. The mechanism is one server

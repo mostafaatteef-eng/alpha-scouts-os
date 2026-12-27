@@ -1,5 +1,35 @@
 # CHANGELOG.md — ALPHA SCOUTS OS (ASOS)
 
+## 2026-12-27 — the enrolment queue leaves the product (0077), and the shell holds at 320
+
+- **0077 removes the applications feature entirely**: the screen, its preview, `src/core/enrollment`, three routes, the
+  portal entry and its capability, the registry and links entries, the dashboard's KPI and its "needs your decision"
+  card, and the whole `applications` locale block. The five tables (`applications`, `application_decisions`,
+  `application_windows`, `application_otp`, `application_attempts`), the two enums and the ten functions that served
+  them are dropped by the migration, which counts every table first and stops on a single row. No other table held a
+  foreign key to them, so nothing had to be unlinked.
+- **The permission module leaves the catalogue with the feature.** `applications.view` and its ten siblings were still
+  published in `permissions`, and the roles screen reads that table (0050), so a role editor would have offered a
+  permission guarding a screen that no longer exists. Cleared in foreign-key order: `emergency_access_grants` (no
+  cascade), then `permission_overrides`, `role_permissions`, then the catalogue rows.
+- **Two migrations were numbered 0077.** The earlier "the screen goes, the record stays" file was superseded by the
+  owner's final decision and is deleted; one `0077_applications_removed.sql` remains.
+- **The account bar wrapped at 390 and the bottom bar cut its last item** — both live on the published site. The header
+  is one row at every width now: the address truncates with an ellipsis, leaves the bar under 380, the theme button
+  keeps its icon and gives up its word on a phone, and the bar carries the logo mark where the sidebar is hidden. The
+  bottom bar keeps every destination, never wraps a label inside its own box, and snaps item to item as it scrolls.
+- **The counters on the organisation screen grow on a phone** (15px label, 22px figure) with a row gap, instead of the
+  13px line that read as grey text.
+- **`tests/unit/locale-keys.test.ts` closes the gap that let a raw key reach production.** `nav.group.stores` was
+  rendered by the sidebar and missing from both locales, so the menu printed the key itself. `i18n.test.ts` compares the
+  two locales with each other, and two locales missing the same key compare equal. The new test reads every
+  `t('…')`, `*Key:` and `group:` literal in the source and fails if either locale lacks it. It found four more:
+  `inventory.empty`, `inventory.emptyAll`, `import.emptyCode`, `org.metrics.undefinedPositions`.
+- **`e2e/layout.spec.ts` measures the shell instead of looking at it** — one row in the header, no page-wide horizontal
+  scroll, no label cut inside its box, the last destination reachable in the bottom bar, and the identity readable or
+  gone rather than squeezed. It runs on the development harness in `playwright.layout.config.ts` at 320, 390 and 1440,
+  because the shell draws nothing without a session and a shipped build has no backend.
+
 ## 2026-12-27 — what the interface offers is what the account can use (0075)
 
 - **The owner's rule:** a tab, a link or a button the person cannot use is **not shown at all** — absent from the DOM,
@@ -1318,3 +1348,18 @@ The owner chose: keep counter entry **and** open a public form. Built as instruc
 
 ### Open
 - Eleven decisions and authorizations listed in `BLOCKERS.md` §C.
+
+### Same day — the mobile shell, second pass (320)
+
+- **The inventory card stopped cutting its values at 320.** In the stacked layout the label and the value share one row,
+  so a value that could not break pushed the row past the card's edge and the value was drawn outside it. The row wraps
+  now, values break, and the figures no longer hold their column open.
+- **The announcement counter read backwards**: `{{live}} ظاهر دلوقتي من {{total}}` became «ظاهر {{live}} من
+  {{total}}» / "Showing {{live}} of {{total}} now".
+- **The dashboard harness reports numbers.** `setDashboardSummarySource` is the same seam the other repositories expose;
+  the preview passes fixed data that satisfies the schema's own arithmetic, so the screen is reviewed as a dashboard
+  rather than as "not connected".
+- **`e2e/layout.spec.ts` gained two assertions**: a value must not be cut inside its own box, and nothing may be drawn
+  outside the card that holds it. **Honest status: neither is proven to catch the inventory defect.** They pass on the
+  fixed CSS and on the reverted CSS alike, because the harness no longer reproduces the overflow with the current
+  fixtures. The assertion is in place; the negative reproduction is not, and that is the next step, not a claim.
