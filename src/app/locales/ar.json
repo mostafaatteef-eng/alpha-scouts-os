@@ -750,12 +750,28 @@
       "overdueNote_few": "{{count}} مهام متأخرة",
       "overdueNote_many": "{{count}} مهمة متأخرة",
       "overdueNote_other": "{{count}} مهمة متأخرة",
-      "registrationsNoCapacity": "{{registered}} تسجيلًا في الأنشطة القادمة؛ لم تُحدد سعة لها."
+      "registrationsNoCapacity": "{{registered}} تسجيلًا في الأنشطة القادمة؛ لم تُحدد سعة لها.",
+      "members": "الأعضاء النشطون",
+      "membersUnit": "من {{total}} عضو مسجل",
+      "membersNote": "محسوبون من سجلات الأعضاء بحالة نشط",
+      "units": "الوحدات",
+      "unitsNote": "{{seats}} مقعدًا متاحًا في الوحدات",
+      "nextIs": "أقربها {{date}}",
+      "noneScheduled": "لا توجد أنشطة مجدولة قادمة"
     },
     "stages": {
       "chartLabel": "توزيع الأعضاء النشطين حسب المرحلة",
       "members": "أعضاء نشطون",
-      "hint": "اضغط على المرحلة لتصفية تحليل الحضور حسب المرحلة."
+      "hint": "اضغط على المرحلة لتصفية تحليل الحضور حسب المرحلة.",
+      "title": "التوزيع على المراحل",
+      "meta": "من {{count}} عضو نشط",
+      "empty": "لا يوجد أعضاء نشطون مسجلون حتى الآن.",
+      "meta_zero": "لا يوجد أعضاء نشطون",
+      "meta_one": "من عضو نشط واحد",
+      "meta_two": "من عضوين نشطين",
+      "meta_few": "من {{count}} أعضاء نشطين",
+      "meta_many": "من {{count}} عضوًا نشطًا",
+      "meta_other": "من {{count}} عضو نشط"
     },
     "upcoming": {
       "title": "الأنشطة القادمة",
