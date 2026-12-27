@@ -1,10 +1,11 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { initI18n } from '../../src/app/i18n';
 import { UnitDistribution } from '../../src/app/pages/UnitDistribution';
 import { NO_CAPABILITIES, setCapabilityRepository, type Capabilities } from '../../src/core/capabilities';
+import { setAuthProvider, type AuthProvider } from '../../src/core/auth';
 import { setMembersRepository, type MemberRow, type MembersQuery, type MembersRepository } from '../../src/core/members';
 import {
   setDistributionRepository,
@@ -164,6 +165,7 @@ afterEach(() => {
   setDistributionRepository(null);
   setMembersRepository(null);
   setCapabilityRepository(null);
+  setAuthProvider(null);
 });
 
 describe('the distribution screen', () => {
@@ -395,5 +397,74 @@ describe('the distribution screen', () => {
     expect(await screen.findByText('أحمد سيد إبراهيم')).toBeInTheDocument();
     expect(screen.queryByLabelText('اختار أحمد سيد إبراهيم')).toBeNull();
     expect(screen.queryByRole('button', { name: 'انقل المحدد' })).toBeNull();
+  });
+
+  it('turns a refused read into a way forward, not a dead end', async () => {
+    const user = userEvent.setup();
+    // The live case: the session that read the screen held nothing, so the function refused with 42501. That answer is
+    // about the moment, not about the person — the screen has to say which account is wrong and let them try again.
+    let calls = 0;
+    const { repo } = distribution();
+    const refusing: DistributionRepository = {
+      ...repo,
+      async load() {
+        calls += 1;
+        if (calls === 1) return { ok: false, reason: 'forbidden', messageKey: 'members.distribution.states.forbidden' };
+        return repo.load();
+      },
+    };
+    setDistributionRepository(refusing);
+    setMembersRepository(members(WAITING).repo);
+    setCapabilityRepository(capabilities({ members: true, membersUpdate: true }));
+    renderScreen();
+
+    expect(await screen.findByText('مالكش صلاحية')).toBeInTheDocument();
+    expect(screen.getByText(/الحساب اللي داخل دلوقتي مش عليه صلاحية عرض الأعضاء/)).toBeInTheDocument();
+    // Both ways out are on the screen: the account that holds the area, and another try with this one.
+    expect(screen.getByRole('link', { name: 'الذهاب إلى تسجيل الدخول' })).toHaveAttribute('href', '/login');
+
+    await user.click(screen.getByRole('button', { name: 'إعادة المحاولة' }));
+    expect(await screen.findByText('الأشبال')).toBeInTheDocument();
+    expect(calls).toBe(2);
+  });
+
+  it('reads again by itself when the session changes, so a sign-in is enough and a reload is not needed', async () => {
+    // A session that starts holding nothing and then changes: the first read is refused, and nobody clicks anything.
+    const listeners: (() => void)[] = [];
+    setAuthProvider({
+      id: 'supabase',
+      isConfigured: true,
+      onSessionChange(listener: () => void) {
+        listeners.push(listener);
+        return () => {
+          const at = listeners.indexOf(listener);
+          if (at >= 0) listeners.splice(at, 1);
+        };
+      },
+    } as unknown as AuthProvider);
+
+    let calls = 0;
+    const { repo } = distribution();
+    setDistributionRepository({
+      ...repo,
+      async load() {
+        calls += 1;
+        if (calls === 1) return { ok: false, reason: 'forbidden', messageKey: 'members.distribution.states.forbidden' };
+        return repo.load();
+      },
+    });
+    setMembersRepository(members(WAITING).repo);
+    setCapabilityRepository(capabilities({ members: true, membersUpdate: true }));
+    renderScreen();
+
+    expect(await screen.findByText('مالكش صلاحية')).toBeInTheDocument();
+    expect(listeners).toHaveLength(1);
+
+    // The provider reports the session the person just opened; the screen asks the database again on its own.
+    await act(async () => {
+      for (const listener of listeners) listener();
+    });
+    expect(await screen.findByText('الأشبال')).toBeInTheDocument();
+    expect(calls).toBe(2);
   });
 });

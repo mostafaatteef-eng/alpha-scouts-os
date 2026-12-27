@@ -246,19 +246,32 @@ const EMPTY: DistributionRepository = {
   },
 };
 
+/**
+ * `#/dev/preview/distribution?refused=1` draws the refusal an account without the members area gets. The harness can
+ * show the sentence and the two ways out; only a real session can produce the 42501 behind it.
+ */
+const REFUSED: DistributionRepository = {
+  ...EMPTY,
+  async load() {
+    return { ok: false, reason: 'forbidden', messageKey: 'members.distribution.states.forbidden' };
+  },
+};
+
 export function UnitDistributionPreview() {
   const [ready, setReady] = useState(false);
-  const empty = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('empty') === '1';
+  const query = new URLSearchParams(window.location.hash.split('?')[1] ?? '');
+  const empty = query.get('empty') === '1';
+  const refused = query.get('refused') === '1';
 
   useEffect(() => {
     setMembersRepository(members);
-    setDistributionRepository(empty ? EMPTY : distribution);
+    setDistributionRepository(refused ? REFUSED : empty ? EMPTY : distribution);
     setReady(true);
     return () => {
       setMembersRepository(null);
       setDistributionRepository(null);
     };
-  }, [empty]);
+  }, [empty, refused]);
 
   return ready ? <UnitDistribution /> : null;
 }
