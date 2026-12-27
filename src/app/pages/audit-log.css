@@ -7,7 +7,7 @@
 .audit-total{display:flex;flex-direction:column;min-width:88px;padding-inline:12px;border-inline-start:1px solid var(--as-hairline)}
 .audit-total strong{font-size:20px;line-height:1.2;font-variant-numeric:tabular-nums}
 .audit-total span{font-size:11px;color:var(--as-ink-2)}
-.audit-icon-button,.audit-export,.audit-search-button,.audit-reset-button,.audit-pagination button{display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:9px;border:1px solid var(--as-hairline);font:600 12px/1.2 inherit;cursor:pointer}
+.audit-icon-button,.audit-export,.audit-search-button,.audit-reset-button,.audit-pagination button{display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:9px;border:1px solid var(--as-hairline);font-family:inherit;font-size:12px;font-weight:600;line-height:1.2;cursor:pointer}
 .audit-icon-button{width:38px;height:38px;background:var(--as-surface);color:var(--as-ink-2)}
 .audit-export,.audit-search-button{min-height:38px;padding:0 13px;background:var(--as-primary);border-color:var(--as-primary);color:white}
 .audit-reset-button{min-height:38px;padding:0 13px;background:var(--as-surface);color:var(--as-ink-2)}
