@@ -11,8 +11,12 @@ import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 
 export interface MemberFormValues {
   first_name_ar: string;
+  father_name_ar: string;
+  grandfather_name_ar: string;
   last_name_ar: string;
   first_name_en: string;
+  father_name_en: string;
+  grandfather_name_en: string;
   last_name_en: string;
   gender: 'male' | 'female';
   birth_date: string;
@@ -81,8 +85,12 @@ export interface MemberRepository {
 
 export const EMPTY_MEMBER: MemberFormValues = {
   first_name_ar: '',
+  father_name_ar: '',
+  grandfather_name_ar: '',
   last_name_ar: '',
   first_name_en: '',
+  father_name_en: '',
+  grandfather_name_en: '',
   last_name_en: '',
   gender: 'male',
   birth_date: '',
@@ -101,6 +109,8 @@ export const EMPTY_MEMBER: MemberFormValues = {
 /** Which control the refusal belongs under. A code with no field is shown above the buttons. */
 export const PROBLEM_FIELD: Record<string, keyof MemberFormValues | null> = {
   first_name_required: 'first_name_ar',
+  father_name_required: 'father_name_ar',
+  grandfather_name_required: 'grandfather_name_ar',
   last_name_required: 'last_name_ar',
   gender_invalid: 'gender',
   birth_date_required: 'birth_date',
@@ -207,8 +217,12 @@ export class SupabaseMemberRepository implements MemberRepository {
               member_id: String(body.member_id),
               scout_code: String(body.scout_code ?? ''),
               first_name_ar: String(body.first_name_ar ?? ''),
+              father_name_ar: String(body.father_name_ar ?? ''),
+              grandfather_name_ar: String(body.grandfather_name_ar ?? ''),
               last_name_ar: String(body.last_name_ar ?? ''),
               first_name_en: String(body.first_name_en ?? ''),
+              father_name_en: String(body.father_name_en ?? ''),
+              grandfather_name_en: String(body.grandfather_name_en ?? ''),
               last_name_en: String(body.last_name_en ?? ''),
               gender: (body.gender === 'female' ? 'female' : 'male') as 'male' | 'female',
               birth_date: String(body.birth_date ?? ''),
