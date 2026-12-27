@@ -1,13 +1,14 @@
-# Current release gate — 2026-12-27 (PR #18)
+# Current release gate — 2026-12-27 (main e0c53b8; MFA PR #26 under review)
 
-- GitHub Pages is deployed at https://mostafaatteef-eng.github.io/alpha-scouts-os/.
-- Latest main deployment passed 59 Vitest files, 1,088 PGlite schema/RLS/business-rule checks, 40 application E2E tests, 81 layout E2E tests, and 4 post-deployment desktop/mobile smoke tests.
-- The production smoke tests verify public UI, Arabic RTL, responsive overflow, and anonymous route protection only.
-- PR #18 added a manually gated, production-blocked Supabase staging workflow and a six-persona Auth/RLS integration script.
-- **Hosted role-matrix verification remains pending** until a separate Supabase staging project and GitHub environment `supabase-staging` secrets are configured. The new workflow has not been executed.
-- Do not treat green PGlite checks or anonymous production smoke tests as proof that authenticated roles are isolated on the hosted Supabase project. Production schema and membership-sign-in activation remain separate release gates.
+- Last confirmed GitHub Pages production smoke: run 52111616200, main commit 0ff356c9. It passed 59 Vitest files / 441 tests, 1,088 PGlite checks, 40 application E2E, 81 responsive E2E and four desktop/mobile production smoke checks.
+- Main has since advanced to e0c53b8 with the M14 finance update; its deployment run 52113898901 is the next deployment verification gate.
+- PR #17: four-part Arabic/English member names in the member portal. PR #18 and #20: seven-identity / three-member / two-sector staging RLS matrix. PR #22: main-only production migration preview gate.
+- PR #26 implements Supabase Auth TOTP for administrator and finance accounts, AAL2 enforcement in app.is_admin and app.has_permission, a protected MFA route, and staging TOTP tests. It is not merged yet; its CI must pass first.
+- Hosted staging remains unverified until the owner provisions a separate staging project and configures the six GitHub environment secrets.
+- Migration 0153 has not been applied to production. Until it is applied, frontend MFA checks are a compatibility layer only; direct backend access is not yet protected by the new AAL2 database gate.
+- Backup/restore rehearsal, searchable audit-log UI/export, authenticated live role tests and end-to-end parent portal verification remain open.
 
-See [docs/STAGING-TESTS.md](docs/STAGING-TESTS.md) and [TEST_REPORT.md](TEST_REPORT.md).
+See docs/STAGING-TESTS.md, docs/AUTH-ACTIVATION.md and TEST_REPORT.md.
 
 ---
 
