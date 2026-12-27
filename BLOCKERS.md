@@ -1,18 +1,22 @@
-# Capability update — 2026-12-27
+# Capability update — 2026-12-27 (main 0ff356c)
 
-This addendum supersedes the 2026-12-26 capability table below wherever it conflicts with current evidence.
+This addendum supersedes the earlier capability table wherever it conflicts with current evidence.
 
 | Capability | Current verified status | Evidence |
 |---|---|---|
-| GitHub repository read/write | Available | PR #18 merged to `main`; latest main commit `3684284` |
-| GitHub Actions | Available | CI, Pages deployment and post-deployment smoke workflow completed successfully |
-| Hosting | Available | GitHub Pages deployed at https://mostafaatteef-eng.github.io/alpha-scouts-os/ |
-| Supabase production project | Exists, but application schema/auth activation remains deliberately gated | `docs/AUTH-ACTIVATION.md`; production project ref is blocked from staging scripts |
-| Supabase project creation through connected tools | Unavailable | No Supabase project-management connector/action is exposed in this workspace |
-| GitHub environment-secret administration through connected tools | Unavailable | Environment secrets must be configured by the owner in GitHub Settings |
-| Hosted staging role-matrix tests | Implemented, not executed | `docs/STAGING-TESTS.md`; requires a separate staging Supabase project and six documented GitHub environment secrets |
+| GitHub repository read/write | Available | PRs #17, #18, #20, #21 and #22 merged to main |
+| GitHub Actions | Available | CI, Pages deployment and production smoke run 52111616200 completed successfully |
+| Hosting | Available | https://mostafaatteef-eng.github.io/alpha-scouts-os/ |
+| Supabase production project | Exists; schema and membership sign-in are not activated | docs/AUTH-ACTIVATION.md |
+| Production migration preview/apply | Workflow implemented; not run in this release | .github/workflows/supabase-migrations.yml; preview run ID required before apply |
+| Supabase project creation through connected tools | Unavailable | No Supabase project-management action is exposed in this workspace |
+| GitHub environment-secret administration through connected tools | Unavailable | Owner must configure secrets in GitHub Settings |
+| Hosted staging role-matrix | Implemented, not executed | Seven identities, three synthetic members, two sectors; requires separate staging project and six secrets |
+| MFA for admin and finance | Not yet implemented end-to-end | Auth provider and route gate do not yet call Supabase MFA challenge/verify APIs |
+| Searchable audit log and export | Database foundation exists; application UI pending | audit_events RLS and writer exist; no registered audit page |
+| Backup/restore rehearsal | Not verified | No successful restore evidence recorded |
 
-The previous B-01 and B-02 entries are historical and are no longer blockers: repository write access and GitHub Pages deployment have since been verified. The current external dependency is a separately provisioned Supabase staging project plus its environment secrets. Do not substitute the production project.
+The remaining external dependency is a separately provisioned Supabase staging project plus its environment secrets. Do not substitute the production project.
 
 ---
 
