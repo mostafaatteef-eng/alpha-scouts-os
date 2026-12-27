@@ -167,6 +167,9 @@ async function createSyntheticMember(adminUser, organizationId, unit, suffix, bi
   if (!member?.member_id || !member?.scout_code) {
     throw new Error(`members_save did not return the expected synthetic member for ${suffix}`);
   }
+  // Register the row for cleanup immediately; any later assertion may fail.
+  createdMembers.push({ id: member.member_id, notes, scoutCode: member.scout_code });
+
   const marked = await db.query(
     `update public.members set is_synthetic = true where id = $1 and notes = $2`,
     [member.member_id, notes],
@@ -181,7 +184,6 @@ async function createSyntheticMember(adminUser, organizationId, unit, suffix, bi
   )).rows[0];
   if (!guardian?.guardian_id) throw new Error(`members_save did not create a primary guardian for ${suffix}`);
 
-  createdMembers.push({ id: member.member_id, notes, scoutCode: member.scout_code });
   createdGuardians.push(guardian.guardian_id);
   return { id: member.member_id, scoutCode: member.scout_code, guardianId: guardian.guardian_id };
 }
