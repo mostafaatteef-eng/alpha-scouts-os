@@ -8,7 +8,7 @@ It creates seven temporary identities:
 
 | Identity | Scope | Expected access |
 |---|---|---|
-| Administrator | Organization | Both synthetic test members |
+| Administrator | Organization | All three synthetic test members |
 | Leader A | Unit A only | Member A only |
 | Leader B | Unit A, second unit | Member B only |
 | Section leader A | Sector A | Members A and B, never member C in sector B |
