@@ -1,5 +1,5 @@
 import {
-  ArrowDownToLine, Award, CalendarCheck, CalendarDays, ClipboardList, FilePlus2, Images, KeyRound, LayoutDashboard, Network, Settings,
+  ArrowDownToLine, Award, Medal, CalendarCheck, CalendarDays, ClipboardList, FilePlus2, Images, KeyRound, LayoutDashboard, Network, Settings,
   BookOpen,
   BusFront, FileBadge, GitBranch, ListChecks, ShieldCheck, HandHeart, HeartPulse, Megaphone, MessageSquare, Package, Receipt, SlidersHorizontal, TriangleAlert, Upload, User, UserCog, UserPlus, Users, Wallet, type LucideIcon,
 } from 'lucide-react';
@@ -64,6 +64,7 @@ export const PORTALS: Record<PortalId, Portal> = {
       { key: 'health', path: '/admin/health', labelKey: 'nav.health', capability: 'members', icon: HeartPulse, screen: true, group: 'nav.group.people' },
       { key: 'consents', path: '/admin/consents', labelKey: 'nav.consents', capability: 'consents', icon: ShieldCheck, screen: true, group: 'nav.group.people' },
       { key: 'activities', path: '/admin/activities', labelKey: 'nav.activities', capability: 'activities', icon: CalendarCheck, screen: true, group: 'nav.group.programme' },
+      { key: 'badges', path: '/admin/badges', labelKey: 'nav.badges', capability: 'progression', icon: Medal, screen: true, group: 'nav.group.programme' },
       { key: 'media', path: '/admin/media', labelKey: 'nav.media', capability: 'media', icon: Images, screen: true, group: 'nav.group.programme' },
       // Transport rides on the programme's own key: M18 is planned per activity, and a leader who may run the
       // programme is the person who moves the children. The module answers its own door (0118); the menu reads the
@@ -105,6 +106,7 @@ export const PORTALS: Record<PortalId, Portal> = {
       { key: 'calendar', path: '/leader/calendar', labelKey: 'nav.calendar', capability: 'calendar', icon: CalendarDays, screen: true },
       { key: 'members', path: '/leader/members', labelKey: 'nav.unitMembers', icon: Users, screen: false },
       { key: 'awards', path: '/leader/awards', labelKey: 'nav.progression', capability: 'progression', icon: Award, screen: true },
+      { key: 'badges', path: '/leader/badges', labelKey: 'nav.badges', capability: 'progression', icon: Medal, screen: true },
       { key: 'announcements', path: '/leader/announcements', labelKey: 'nav.announcements', capability: 'announcements', icon: Megaphone, screen: true },
     ],
   },

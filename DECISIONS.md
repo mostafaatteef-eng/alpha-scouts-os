@@ -869,3 +869,50 @@ whether a consent covers the wording in force — so the work is one nullable `p
 
 **Consequence accepted.** The system records participants, times, vehicles and capacity; it keeps no hand-over record.
 A dispute about who collected a child is answered by the paper process the organisation uses today, not by this system.
+## ADR-062 — The leader records a badge, the administrator approves it (M06, 2026-12-27, closed by the owner)
+
+**Context.** The badge system shipped with one write path, `award_programme_badge`, guarded by `progression.manage` — a
+code **no role holds**. `is_admin()` was therefore the only way in, and a unit leader could not record a badge at all.
+`member_badges.status` already carried `pending / approved / rejected / revoked`, and nothing wrote `pending`.
+
+**Decision (the owner's, 2026-12-27 — option 3 of three put to him).** Three acts, each its own function, **no new
+permission key, and no role changed**:
+
+| Act | Function | Guard | Who holds it today |
+|---|---|---|---|
+| منح (record the claim) | `app.grant_badge` | `progression.create` on the member's unit, or `progression.manage`, or `is_admin()` | the leader role, and the administrator |
+| اعتماد (make it count) | `app.approve_badge` | `progression.approve` on the unit, or `progression.manage`, or `is_admin()` | **the administrator only** — `progression.approve` is deliberately held by no role |
+| سحب (take it back) | `app.revoke_badge` | `progression.manage` on the unit, or `is_admin()` | the administrator |
+
+`progression.approve` stays unassigned **on purpose**: the approving act is reserved to the administrator, so a badge on
+a child's record always carries a second hand. The leader records the achievement and the evidence; the administrator
+approves it, and the rank counts `approved` only (`app.programme_state`, 0080f, unchanged).
+
+**Consequence the screen must state, and does.** A leader's grant lands `pending` and **does not count**. The screen
+says so in three places — the state chip, the pending counter, and a line under the counters that names the reason — and
+the notice after a grant says «معلّقة لحد ما الأدمن يعتمد» rather than «تم». A leader who is told «تم» for a badge that
+has not been approved would tell the scout they had earned it.
+
+**The other two options, and why they were not taken.** A new `progression.approve`-style key would have needed the
+consolidated permission migration and widened a family nobody had designed; letting the leader approve (the code they
+hold, `progression.update`) would have made the second look a formality. The owner chose the third: the leader records,
+the administrator approves.
+
+**Cost of reversing:** one role row (`leader` → `progression.approve`) or one guard line in `app.approve_badge`; the
+states, the screens and the data do not change.
+
+## ADR-063 — The certificate's due day is derived, not stored (M06, 2026-12-27)
+
+**Assumed:** the guides state that the certificate and the badge are handed over «خلال مدة لا تتجاوز شهرًا من الحصول
+على الشارة» (`programme_badge_rules.certificate_month`), and the day a badge is «obtained» is the day it was approved.
+**Decision:** the ledger returns `certificate_due_on = approved_at + 1 month` and `certificate_overdue`, and the screen
+says «مستحقة» — never «تم التسليم». Nothing in this schema records a certificate handed over; M21 issues it.
+**Cost of reversing:** one expression in `app.member_badge_ledger` (0128), no migration of data.
+
+## ADR-064 — The badge table is written by the functions only (M06, 2026-12-27)
+
+**Context.** `0009` gave `member_badges` a write policy for anyone who can reach the member's unit, so a direct insert
+could set `status = 'approved'` and skip both the evidence and the approval.
+**Decision:** the write policy is the administrator's alone (0127), the same choice 0080a made for
+`member_rank_history`. Leaders write through the functions, which are `security definer` and audited.
+**Cost of reversing:** one policy; the functions are unaffected.

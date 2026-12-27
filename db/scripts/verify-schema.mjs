@@ -6388,6 +6388,184 @@ check('pgcrypto: every routine that calls it puts the extensions schema on its s
   pgpWithoutExtensions.length === 0,
   pgpWithoutExtensions.length ? pgpWithoutExtensions.map((r) => r.fn).join(', ') : `${pgpRoutines.length} routines`);
 
+// ---------------------------------------------------------------- M06 — badges: منح، اعتماد، سحب (0127-0129)
+//
+// The three acts the module shipped without. Every check below fails if one of them stops working, and the refusals are
+// checked as refusals: a permission that is not held, a badge under review, a badge of another stage, a revocation with
+// no reason, and a row written around the functions.
+
+const bdBadges = await q(`select id, code from badges
+  where programme_level = 2 and review_state = 'verified' order by sort_order limit 4`);
+const bdUnderReview = await q(`select id from badges where programme_level = 2 and review_state = 'needs_visual_review' limit 1`);
+const bdOtherStage = await q(`select id from badges where programme_level = 1 and review_state = 'verified' limit 1`);
+const bdMember = (await q(`insert into members (organization_id,scout_code,first_name_ar,last_name_ar,gender,birth_date,stage_id,unit_id,status,is_synthetic)
+  values ($1,'AP-900','سيف','منصور','male', (app.cairo_today() - interval '12 years'), $2, $3, 'active', true) returning id`,
+  [orgAlpha, stL2, uL2]))[0].id;
+const bdNoRole = await makeUser('badges.norole@asos.test');
+
+// A grant is a claim, not a badge: it lands pending, and the rank does not count it.
+const bdGranted = await asUser(admin, async () =>
+  (await q(`select public.grant_badge($1, $2, 'اجتاز الاختبار أمام الفرقة') as l`, [bdMember, [bdBadges[0].id]]))[0].l);
+check('badges: a grant lands pending, with the evidence and the hand that recorded it',
+  bdGranted.counts.pending === 1 && bdGranted.counts.approved === 0
+    && bdGranted.badges.find((b) => b.id === bdBadges[0].id)?.state === 'pending'
+    && bdGranted.badges.find((b) => b.id === bdBadges[0].id)?.evidence === 'اجتاز الاختبار أمام الفرقة',
+  JSON.stringify(bdGranted.counts));
+const bdRankAfterGrant = (await q(`select app.programme_state($1) as s`, [bdMember]))[0].s;
+check('badges: a pending badge does not count toward the rank', bdRankAfterGrant.badges_total === 0,
+  JSON.stringify(bdRankAfterGrant.badges_total));
+
+// Approval is the second act, and it is what the rank counts.
+const bdApproved = await asUser(admin, async () =>
+  (await q(`select public.approve_badge($1, $2) as l`, [bdMember, [bdBadges[0].id]]))[0].l);
+const bdApprovedBadge = bdApproved.badges.find((b) => b.id === bdBadges[0].id);
+check('badges: approving turns the claim into a badge, with the day and the hand on it',
+  bdApprovedBadge?.state === 'approved' && bdApprovedBadge?.approved_on !== null && bdApprovedBadge?.approved_by !== null,
+  JSON.stringify(bdApprovedBadge?.state));
+check('badges: the certificate is due one month after the approval, as the rule states',
+  bdApprovedBadge?.certificate_due_on ===
+    new Date(new Date(bdApprovedBadge?.approved_on + 'T00:00:00Z').setUTCMonth(new Date(bdApprovedBadge?.approved_on + 'T00:00:00Z').getUTCMonth() + 1))
+      .toISOString().slice(0, 10),
+  JSON.stringify([bdApprovedBadge?.approved_on, bdApprovedBadge?.certificate_due_on]));
+const bdRankAfterApproval = (await q(`select app.programme_state($1) as s`, [bdMember]))[0].s;
+check('badges: an approved badge counts toward the rank', bdRankAfterApproval.badges_total === 1,
+  JSON.stringify(bdRankAfterApproval.badges_total));
+
+// The trail: granted then approved, both by the administrator, in that order.
+const bdTrail = await q(`select action, actor_id is not null as has_actor from member_badge_events
+  where member_id = $1 and badge_id = $2 order by acted_at`, [bdMember, bdBadges[0].id]);
+check('badges: every move left its event, in order, with its hand',
+  eq(bdTrail.map((r) => r.action), ['granted', 'approved']) && bdTrail.every((r) => r.has_actor === true),
+  JSON.stringify(bdTrail.map((r) => r.action)));
+await expectError('badges: the trail cannot be edited',
+  `update member_badge_events set action = 'approved' where member_id = $1`, [bdMember]);
+
+// Refusals: the codes the screen turns into sentences.
+const bdRefusal = async (label, fn) => {
+  try { await fn(); return null; } catch (e) { return e.message; }
+};
+const bdGrantAgain = await bdRefusal('again', async () => asUser(admin, async () =>
+  q(`select public.grant_badge($1, $2, null)`, [bdMember, [bdBadges[0].id]])));
+check('badges: a badge already held is not granted twice', bdGrantAgain === 'badge_already_awarded', String(bdGrantAgain));
+const bdGrantReview = await bdRefusal('review', async () => asUser(admin, async () =>
+  q(`select public.grant_badge($1, $2, null)`, [bdMember, [bdUnderReview[0].id]])));
+check('badges: a badge the extraction flagged cannot be granted', bdGrantReview === 'badge_under_review', String(bdGrantReview));
+const bdGrantWrongStage = await bdRefusal('stage', async () => asUser(admin, async () =>
+  q(`select public.grant_badge($1, $2, null)`, [bdMember, [bdOtherStage[0].id]])));
+check('badges: a badge of another stage is refused, with both levels named',
+  bdGrantWrongStage === 'badge_not_for_stage', String(bdGrantWrongStage));
+const bdNoRoleGrant = await bdRefusal('norole', async () => asUser(bdNoRole, async () =>
+  q(`select public.grant_badge($1, $2, null)`, [bdMember, [bdBadges[1].id]])));
+check('badges: an account with no role cannot record a badge (42501)', bdNoRoleGrant !== null && /not allowed/.test(bdNoRoleGrant),
+  String(bdNoRoleGrant));
+
+// Revocation: a reason is part of it, and the row is kept.
+const bdRevokeNoReason = await bdRefusal('noreason', async () => asUser(admin, async () =>
+  q(`select public.revoke_badge($1, $2, '   ')`, [bdMember, [bdBadges[0].id]])));
+check('badges: a revocation without a reason is refused', bdRevokeNoReason === 'revoke_reason_required', String(bdRevokeNoReason));
+const bdRevoked = await asUser(admin, async () =>
+  (await q(`select public.revoke_badge($1, $2, 'سُجّلت بالخطأ') as l`, [bdMember, bdBadges[0].id]))[0].l);
+check('badges: a revoked badge leaves the count and keeps its reason',
+  bdRevoked.badges.find((b) => b.id === bdBadges[0].id)?.state === 'revoked'
+    && bdRevoked.badges.find((b) => b.id === bdBadges[0].id)?.revoke_reason === 'سُجّلت بالخطأ'
+    && bdRevoked.counts.approved === 0,
+  JSON.stringify(bdRevoked.counts));
+check('badges: and the rank stops counting it', (await q(`select app.programme_state($1) as s`, [bdMember]))[0].s.badges_total === 0);
+await expectError('badges: a revoked row cannot lose its reason', `update member_badges set revoke_reason = null
+  where member_id = $1 and badge_id = $2`, [bdMember, bdBadges[0].id]);
+
+// Withdrawing a claim: the row leaves, the event stays.
+const bdWithdrawn = await asUser(admin, async () => {
+  await q(`select public.grant_badge($1, $2, null)`, [bdMember, [bdBadges[1].id]]);
+  return (await q(`select public.withdraw_badge($1, $2) as l`, [bdMember, bdBadges[1].id]))[0].l;
+});
+check('badges: a withdrawn claim is gone from the record and kept in the trail',
+  bdWithdrawn.counts.pending === 0
+    && bdWithdrawn.badges.find((b) => b.id === bdBadges[1].id)?.state === 'none'
+    && (await q(`select count(*)::int n from member_badge_events where member_id = $1 and badge_id = $2 and action = 'withdrawn'`,
+      [bdMember, bdBadges[1].id]))[0].n === 1,
+  JSON.stringify(bdWithdrawn.counts));
+
+// Rejection: a refusal that stays on the record, with its sentence.
+const bdRejected = await asUser(admin, async () => {
+  await q(`select public.grant_badge($1, $2, null)`, [bdMember, [bdBadges[2].id]]);
+  return (await q(`select public.reject_badge($1, $2, 'المتطلبات غير مستوفاة') as l`, [bdMember, bdBadges[2].id]))[0].l;
+});
+check('badges: a rejected claim stays on the record with its reason',
+  bdRejected.badges.find((b) => b.id === bdBadges[2].id)?.state === 'rejected'
+    && bdRejected.badges.find((b) => b.id === bdBadges[2].id)?.reject_reason === 'المتطلبات غير مستوفاة',
+  JSON.stringify(bdRejected.badges.find((b) => b.id === bdBadges[2].id)?.state));
+check('badges: and a rejected badge can be recorded again',
+  (await bdRefusal('regrant', async () => asUser(admin, async () =>
+    q(`select public.grant_badge($1, $2, 'أعاد المحاولة')`, [bdMember, [bdBadges[2].id]])))) === null);
+
+// The queue: what waits for a hand that may approve.
+const bdQueue = await asUser(admin, async () => (await q(`select public.badge_queue($1) as q`, [uL2]))[0].q);
+check('badges: the queue lists the pending claims of the unit, with how long they have waited',
+  bdQueue.count === 1 && bdQueue.rows[0].member_id === bdMember && bdQueue.rows[0].days_waiting >= 0,
+  JSON.stringify([bdQueue.count, bdQueue.rows[0]?.days_waiting]));
+const bdQueueNoRole = await bdRefusal('queue', async () => asUser(bdNoRole, async () => q(`select public.badge_queue($1)`, [uL2])));
+check('badges: an account with no role cannot read the queue', bdQueueNoRole !== null && /not allowed/.test(bdQueueNoRole),
+  String(bdQueueNoRole));
+
+// The screen's own answer: which act is drawn for this person.
+const bdCapsAdmin = await asUser(admin, async () => (await q(`select public.badge_capabilities() as c`))[0].c);
+check('badges: the administrator may grant, approve and revoke',
+  bdCapsAdmin.grant === true && bdCapsAdmin.approve === true && bdCapsAdmin.revoke === true && bdCapsAdmin.admin === true,
+  JSON.stringify(bdCapsAdmin));
+const bdCapsNoRole = await asUser(bdNoRole, async () => (await q(`select public.badge_capabilities() as c`))[0].c);
+check('badges: an account with no role may do none of the three',
+  bdCapsNoRole.grant === false && bdCapsNoRole.approve === false && bdCapsNoRole.revoke === false,
+  JSON.stringify(bdCapsNoRole));
+
+// The row cannot be written around the functions: RLS closes the table to everyone but the administrator.
+const bdDirectInsert = await asUserError(leaderA, `insert into member_badges (member_id, badge_id, status)
+  values ($1, $2, 'approved')`, [bdMember, bdBadges[3].id]);
+check('badges: a leader cannot insert an approved badge row directly', bdDirectInsert !== null, String(bdDirectInsert));
+const bdAnyApproved = (await q(`select member_id, badge_id from member_badges where status = 'approved' limit 1`))[0];
+await expectError('badges: an approved row with no approval day is refused',
+  `update member_badges set approved_at = null where member_id = $1 and badge_id = $2`,
+  [bdAnyApproved.member_id, bdAnyApproved.badge_id]);
+
+// The rules the screen prints, in the source's own words.
+const bdRules = await asUser(admin, async () => (await q(`select public.badge_rules() as r`))[0].r);
+check('badges: the twelve rules are read with their page',
+  bdRules.length === 12 && bdRules.every((r) => typeof r.rule_ar === 'string' && typeof r.source_ref === 'string'),
+  `${bdRules.length} rules`);
+
+// The backfill: the rows that existed before the workflow carry their trail too.
+check('badges: every badge row has at least one event, including the ones that predate the workflow',
+  (await q(`select count(*)::int n from member_badges mb
+    where not exists (select 1 from member_badge_events e where e.member_id = mb.member_id and e.badge_id = mb.badge_id)`))[0].n === 0);
+check('badges: no approved row is without its approval day',
+  (await q(`select count(*)::int n from member_badges where status = 'approved' and approved_at is null`))[0].n === 0);
+
+// The owner's decision of 2026-12-27: **the leader records, the administrator approves.** So the two halves are checked
+// as two halves — the leader's grant works (the code it asks, `progression.create`, is held by the leader role), and the
+// leader's approval is refused (the code it asks, `progression.approve`, is held by nobody). A grant that the leader
+// could also approve would make the second look a formality, which is the thing the decision rules out.
+const bdLeader = await makeUser('badges.leader@asos.test');
+await q(`insert into user_roles (user_id, role_code, scope_type) values ($1, 'leader', 'organization')`, [bdLeader]);
+const bdLeaderGrant = await asUser(bdLeader, async () =>
+  (await q(`select public.grant_badge($1, $2, 'سجّله قائد الوحدة') as l`, [bdMember, [bdBadges[3].id]]))[0].l);
+check('badges: a unit leader records a badge — the code it asks, progression.create, is held by the leader role',
+  bdLeaderGrant.badges.find((b) => b.id === bdBadges[3].id)?.state === 'pending', JSON.stringify(bdLeaderGrant.counts));
+const bdLeaderApprove = await bdRefusal('leader approve', async () => asUser(bdLeader, async () =>
+  q(`select public.approve_badge($1, $2)`, [bdMember, [bdBadges[3].id]])));
+check('badges: and cannot approve it — the approving act belongs to the administrator, by the owner\'s decision',
+  bdLeaderApprove !== null && /not allowed to approve/.test(bdLeaderApprove), String(bdLeaderApprove));
+const bdLeaderCaps = await asUser(bdLeader, async () => (await q(`select public.badge_capabilities() as c`))[0].c);
+check('badges: the leader\'s own answer offers grant and not approve, so the screen draws no approving button',
+  bdLeaderCaps.grant === true && bdLeaderCaps.approve === false && bdLeaderCaps.revoke === false,
+  JSON.stringify(bdLeaderCaps));
+const bdAdminApprovesLeaderGrant = await asUser(admin, async () =>
+  (await q(`select public.approve_badge($1, $2) as l`, [bdMember, [bdBadges[3].id]]))[0].l);
+check('badges: the administrator approves what the leader recorded, and only then does it count',
+  bdAdminApprovesLeaderGrant.badges.find((b) => b.id === bdBadges[3].id)?.state === 'approved'
+    && (await q(`select app.programme_state($1) as s`, [bdMember]))[0].s.badges_total === 1,
+  JSON.stringify(bdAdminApprovesLeaderGrant.counts));
+
+
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {
   console.log('\nFailures:');

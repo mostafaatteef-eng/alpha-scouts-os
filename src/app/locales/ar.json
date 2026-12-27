@@ -55,7 +55,8 @@
     "library": "المكتبة والأدوات",
     "childAttendance": "حضور أبنائي",
     "expenses": "المالية والمصروفات",
-    "certificates": "الشهادات"
+    "certificates": "الشهادات",
+    "badges": "الشارات والأوسمة"
   },
   "page": {
     "title": "لوحة المتابعة",
@@ -4694,6 +4695,161 @@
       "cannot_remove_boarded": "العضو «{{state}}» — سجّل رجوعه بدل ما تشيله.",
       "code_required": "الكود مطلوب.",
       "code_format": "الكود «{{code}}» لازم حروف إنجليزي وأرقام وشرطات، من 2 لـ20 حرف."
+    }
+  },
+  "badges": {
+    "eyebrow": "الشارات",
+    "title": "الشارات والأوسمة",
+    "subtitle": "منح الشارة واعتمادها وسحبها: 233 شارة هواية و12 قاعدة من المناهج الرسمية.",
+    "units": {
+      "label": "الوحدة"
+    },
+    "tabs": {
+      "label": "أقسام الشارات",
+      "ledger": "سجل الشارات",
+      "queue": "طابور الاعتماد",
+      "rules": "القواعد"
+    },
+    "roster": {
+      "title": "أعضاء الوحدة",
+      "empty": "لا يوجد أعضاء في هذه الوحدة.",
+      "badges_zero": "لا شارات معتمدة",
+      "badges_one": "شارة واحدة",
+      "badges_two": "شارتان",
+      "badges_few": "{{count}} شارات",
+      "badges_many": "{{count}} شارة",
+      "badges_other": "{{count}} شارة",
+      "badges": "{{count}} شارة"
+    },
+    "panel": {
+      "title": "سجل الشارات",
+      "rankRequirement": "المطلوب للمرتبة القادمة ({{rank}}): {{have}} من {{need}} شارة",
+      "noNext": "لا مرتبة تالية في هذه المرحلة.",
+      "unstated": "غير مذكور",
+      "empty": "لا شارات تطابق هذا الاختيار.",
+      "pendingNote": "الشارات المعلّقة مش بتتحسب في المرتبة لحد ما الأدمن يعتمدها — القائد بيسجّل والأدمن بيعتمد."
+    },
+    "count": {
+      "approved": "معتمدة",
+      "pending": "بانتظار الاعتماد",
+      "available": "لم تُمنح بعد"
+    },
+    "filters": {
+      "state": "الحالة",
+      "all": "الكل",
+      "search": "بحث",
+      "searchPlaceholder": "اسم الشارة أو رمزها",
+      "shown": "المعروض: {{count}} من {{total}}",
+      "shown_zero": "لا شيء",
+      "shown_one": "شارة واحدة",
+      "shown_two": "شارتان",
+      "shown_few": "{{count}} شارات",
+      "shown_many": "{{count}} شارة",
+      "shown_other": "{{count}} شارة"
+    },
+    "state": {
+      "none": "لم تُمنح",
+      "pending": "بانتظار الاعتماد",
+      "approved": "معتمدة",
+      "rejected": "مرفوضة",
+      "revoked": "مسحوبة"
+    },
+    "badges": {
+      "unnamed": "شارة بلا اسم في الاستخراج",
+      "page": "ص{{page}}",
+      "items_zero": "لا متطلبات مقروءة",
+      "items_one": "متطلب واحد",
+      "items_two": "متطلبان",
+      "items_few": "{{count}} متطلبات",
+      "items_many": "{{count}} متطلبًا",
+      "items_other": "{{count}} متطلب",
+      "items": "{{count}} متطلب",
+      "approvedOn": "اعتُمدت في {{date}}",
+      "grantedOn": "مُنحت في {{date}}",
+      "certificateDue": "الشهادة مستحقة بحلول {{date}}",
+      "certificateLate": "تأخر تسليم الشهادة عن {{date}}",
+      "evidence": "الدليل: {{text}}",
+      "revokeReason": "سبب السحب: {{text}}",
+      "rejectReason": "سبب الرفض: {{text}}",
+      "requirements": "متطلبات الشارة"
+    },
+    "review": {
+      "needs_visual_review": "تحتاج مراجعة بصرية",
+      "incomplete": "استخراج ناقص"
+    },
+    "actions": {
+      "grant": "منح",
+      "approve": "اعتماد",
+      "reject": "رفض",
+      "revoke": "سحب",
+      "withdraw": "تراجع عن المنح"
+    },
+    "form": {
+      "evidence": "الدليل (اختياري)",
+      "evidencePlaceholder": "ما رآه القائد: الاختبار، التاريخ، الشاهد",
+      "rejectReason": "سبب الرفض (مطلوب)",
+      "revokeReason": "سبب السحب (مطلوب)",
+      "reasonPlaceholder": "اكتب السبب — يُحفظ في السجل",
+      "confirmGrant": "تأكيد المنح",
+      "confirmReject": "تأكيد الرفض",
+      "confirmRevoke": "تأكيد السحب",
+      "cancel": "إلغاء"
+    },
+    "notice": {
+      "saved": "تم الحفظ.",
+      "approved": "اعتُمدت {{count}} شارة",
+      "approved_zero": "لم تُعتمد شارة",
+      "approved_one": "اعتُمدت شارة واحدة",
+      "approved_two": "اعتُمدت شارتان",
+      "approved_few": "اعتُمدت {{count}} شارات",
+      "approved_many": "اعتُمدت {{count}} شارة",
+      "approved_other": "اعتُمدت {{count}} شارة",
+      "granted": "اتسجلت الشارة — معلّقة لحد ما الأدمن يعتمدها، ومش بتتحسب في المرتبة قبل كده."
+    },
+    "queue": {
+      "title": "طابور الاعتماد",
+      "subtitle": "شارات منحها القادة وتنتظر اعتمادًا. لا تُحتسب في المرتبة قبل الاعتماد.",
+      "empty": "لا شارات تنتظر الاعتماد.",
+      "approveAll": "اعتماد الكل ({{count}})",
+      "waiting_zero": "مُنحت اليوم",
+      "waiting_one": "منتظرة منذ يوم",
+      "waiting_two": "منتظرة منذ يومين",
+      "waiting_few": "منتظرة منذ {{count}} أيام",
+      "waiting_many": "منتظرة منذ {{count}} يومًا",
+      "waiting_other": "منتظرة منذ {{count}} يوم",
+      "waiting": "منتظرة منذ {{count}} يوم",
+      "approveAll_zero": "لا شيء للاعتماد",
+      "approveAll_one": "اعتماد واحد",
+      "approveAll_two": "اعتماد اثنين",
+      "approveAll_few": "اعتماد {{count}}",
+      "approveAll_many": "اعتماد {{count}}",
+      "approveAll_other": "اعتماد {{count}}"
+    },
+    "rules": {
+      "title": "قواعد الشارات الاثنتا عشرة",
+      "subtitle": "من أدلة الشارات الرسمية، بنصها ومرجع صفحتها."
+    },
+    "states": {
+      "loading": "جارٍ التحميل…",
+      "notConfigured": "قاعدة البيانات غير مهيأة.",
+      "noSession": "انتهت الجلسة. سجّل الدخول من جديد.",
+      "forbidden": "لا تملك صلاحية هذا الإجراء."
+    },
+    "problem": {
+      "failed": "تعذّر تنفيذ الإجراء.",
+      "member_not_found": "العضو غير موجود.",
+      "member_has_no_programme": "هذا العضو في مرحلة لا شارات لها في المنهج.",
+      "badge_not_found": "الشارة غير موجودة.",
+      "badge_under_review": "هذه الشارة لم تُراجع بعد، ولا يمكن منحها.",
+      "badge_not_for_stage": "الشارة ليست من شارات مرحلة العضو.",
+      "badge_already_awarded": "الشارة ممنوحة لهذا العضو بالفعل.",
+      "badge_already_pending": "الشارة ممنوحة بالفعل وتنتظر الاعتماد.",
+      "badge_not_pending": "الشارة ليست في انتظار الاعتماد.",
+      "badge_not_approved": "الشارة غير معتمدة، فلا يمكن سحبها.",
+      "reject_reason_required": "سبب الرفض مطلوب.",
+      "revoke_reason_required": "سبب السحب مطلوب.",
+      "badge_not_yours_to_withdraw": "لا يمكنك التراجع عن منح سجّله غيرك.",
+      "unit_not_found": "الوحدة غير موجودة."
     }
   }
 }

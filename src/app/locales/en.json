@@ -55,7 +55,8 @@
     "library": "Library",
     "childAttendance": "Children's attendance",
     "expenses": "Finance and expenses",
-    "certificates": "Certificates"
+    "certificates": "Certificates",
+    "badges": "Badges and awards"
   },
   "page": {
     "title": "Dashboard",
@@ -4646,6 +4647,161 @@
       "cannot_remove_boarded": "Recorded as “{{state}}” — record the return instead of removing them.",
       "code_required": "The code is required.",
       "code_format": "The code “{{code}}” must be 2–20 characters of A–Z, digits and dashes."
+    }
+  },
+  "badges": {
+    "eyebrow": "Badges",
+    "title": "Badges and awards",
+    "subtitle": "Grant, approve and revoke: the 233 hobby badges and the twelve rules from the official curricula.",
+    "units": {
+      "label": "Unit"
+    },
+    "tabs": {
+      "label": "Badge sections",
+      "ledger": "Badge record",
+      "queue": "Approval queue",
+      "rules": "Rules"
+    },
+    "roster": {
+      "title": "Members of the unit",
+      "empty": "This unit has no members.",
+      "badges_zero": "no approved badges",
+      "badges_one": "one badge",
+      "badges_two": "two badges",
+      "badges_few": "{{count}} badges",
+      "badges_many": "{{count}} badges",
+      "badges_other": "{{count}} badges",
+      "badges": "{{count}} badges"
+    },
+    "panel": {
+      "title": "Badge record",
+      "rankRequirement": "For the next rank ({{rank}}): {{have}} of {{need}} badges",
+      "noNext": "No next rank in this stage.",
+      "unstated": "not stated",
+      "empty": "No badges match this filter.",
+      "pendingNote": "Pending badges do not count toward a rank until the administrator approves them — the leader records, the administrator approves."
+    },
+    "count": {
+      "approved": "approved",
+      "pending": "awaiting approval",
+      "available": "not granted yet"
+    },
+    "filters": {
+      "state": "State",
+      "all": "All",
+      "search": "Search",
+      "searchPlaceholder": "Badge name or code",
+      "shown": "Showing {{count}} of {{total}}",
+      "shown_zero": "none",
+      "shown_one": "one badge",
+      "shown_two": "two badges",
+      "shown_few": "{{count}} badges",
+      "shown_many": "{{count}} badges",
+      "shown_other": "{{count}} badges"
+    },
+    "state": {
+      "none": "Not granted",
+      "pending": "Awaiting approval",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "revoked": "Revoked"
+    },
+    "badges": {
+      "unnamed": "Badge with no name in the extraction",
+      "page": "p{{page}}",
+      "items_zero": "no readable requirements",
+      "items_one": "one requirement",
+      "items_two": "two requirements",
+      "items_few": "{{count}} requirements",
+      "items_many": "{{count}} requirements",
+      "items_other": "{{count}} requirements",
+      "items": "{{count}} requirements",
+      "approvedOn": "approved {{date}}",
+      "grantedOn": "granted {{date}}",
+      "certificateDue": "certificate due by {{date}}",
+      "certificateLate": "certificate overdue since {{date}}",
+      "evidence": "Evidence: {{text}}",
+      "revokeReason": "Revoked because: {{text}}",
+      "rejectReason": "Rejected because: {{text}}",
+      "requirements": "Badge requirements"
+    },
+    "review": {
+      "needs_visual_review": "needs visual review",
+      "incomplete": "incomplete extraction"
+    },
+    "actions": {
+      "grant": "Grant",
+      "approve": "Approve",
+      "reject": "Reject",
+      "revoke": "Revoke",
+      "withdraw": "Withdraw claim"
+    },
+    "form": {
+      "evidence": "Evidence (optional)",
+      "evidencePlaceholder": "What the leader saw: the test, the date, the witness",
+      "rejectReason": "Reason for rejection (required)",
+      "revokeReason": "Reason for revocation (required)",
+      "reasonPlaceholder": "Write the reason — it is kept in the record",
+      "confirmGrant": "Confirm grant",
+      "confirmReject": "Confirm rejection",
+      "confirmRevoke": "Confirm revocation",
+      "cancel": "Cancel"
+    },
+    "notice": {
+      "saved": "Saved.",
+      "approved": "{{count}} badges approved",
+      "approved_zero": "no badges approved",
+      "approved_one": "one badge approved",
+      "approved_two": "two badges approved",
+      "approved_few": "{{count}} badges approved",
+      "approved_many": "{{count}} badges approved",
+      "approved_other": "{{count}} badges approved",
+      "granted": "The badge is recorded and pending: it does not count toward a rank until the administrator approves it."
+    },
+    "queue": {
+      "title": "Approval queue",
+      "subtitle": "Badges a leader granted and that wait for approval. They do not count toward a rank before it.",
+      "empty": "No badges are waiting for approval.",
+      "approveAll": "Approve all ({{count}})",
+      "waiting_zero": "granted today",
+      "waiting_one": "waiting one day",
+      "waiting_two": "waiting two days",
+      "waiting_few": "waiting {{count}} days",
+      "waiting_many": "waiting {{count}} days",
+      "waiting_other": "waiting {{count}} days",
+      "waiting": "waiting {{count}} days",
+      "approveAll_zero": "nothing to approve",
+      "approveAll_one": "approve one",
+      "approveAll_two": "approve two",
+      "approveAll_few": "approve {{count}}",
+      "approveAll_many": "approve {{count}}",
+      "approveAll_other": "approve {{count}}"
+    },
+    "rules": {
+      "title": "The twelve badge rules",
+      "subtitle": "From the official badge guides, in their own words with their page."
+    },
+    "states": {
+      "loading": "Loading…",
+      "notConfigured": "The database is not configured.",
+      "noSession": "The session has ended. Sign in again.",
+      "forbidden": "You do not hold this permission."
+    },
+    "problem": {
+      "failed": "The action could not be completed.",
+      "member_not_found": "That member does not exist.",
+      "member_has_no_programme": "This member's stage has no badges in the curriculum.",
+      "badge_not_found": "That badge does not exist.",
+      "badge_under_review": "This badge has not been reviewed and cannot be granted.",
+      "badge_not_for_stage": "The badge is not from the member's stage.",
+      "badge_already_awarded": "The member already holds this badge.",
+      "badge_already_pending": "The badge is already granted and waiting for approval.",
+      "badge_not_pending": "The badge is not waiting for approval.",
+      "badge_not_approved": "The badge is not approved, so it cannot be revoked.",
+      "reject_reason_required": "A reason for the rejection is required.",
+      "revoke_reason_required": "A reason for the revocation is required.",
+      "badge_not_yours_to_withdraw": "You cannot withdraw a claim another hand recorded.",
+      "unit_not_found": "That unit does not exist."
     }
   }
 }
