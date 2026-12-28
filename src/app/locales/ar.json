@@ -2760,8 +2760,26 @@
         "stageDue": "مرحلتك خلصت سنّيًا، والخطوة الجاية انتقال لمرحلة تانية مع قائد وحدتك.",
         "ready": "كل الشروط المحسوبة لرتبة {{rank}} مكتملة — الاعتماد عند قائد الوحدة.",
         "months": "فاضل {{count}} شهر على رتبة {{rank}}.",
+        "months_zero": "فاضل أقل من شهر على رتبة {{rank}}.",
+        "months_one": "فاضل شهر واحد على رتبة {{rank}}.",
+        "months_two": "فاضل شهرين على رتبة {{rank}}.",
+        "months_few": "فاضل {{count}} شهور على رتبة {{rank}}.",
+        "months_many": "فاضل {{count}} شهرًا على رتبة {{rank}}.",
+        "months_other": "فاضل {{count}} شهر على رتبة {{rank}}.",
         "badges": "فاضل {{count}} شارة على رتبة {{rank}}.",
-        "steps": "فاضل {{count}} خطوة في الرحلة على رتبة {{rank}}."
+        "steps": "فاضل {{count}} خطوة في الرحلة على رتبة {{rank}}.",
+        "badges_zero": "فاضل شارة على رتبة {{rank}}.",
+        "badges_one": "فاضل واحد شارة على رتبة {{rank}}.",
+        "badges_two": "فاضل اتنين شارة على رتبة {{rank}}.",
+        "badges_few": "فاضل {{count}} شارة على رتبة {{rank}}.",
+        "badges_many": "فاضل {{count}} شارة على رتبة {{rank}}.",
+        "badges_other": "فاضل {{count}} شارة على رتبة {{rank}}.",
+        "steps_zero": "فاضل خطوة على رتبة {{rank}}.",
+        "steps_one": "فاضل واحد خطوة على رتبة {{rank}}.",
+        "steps_two": "فاضل اتنين خطوة على رتبة {{rank}}.",
+        "steps_few": "فاضل {{count}} خطوة على رتبة {{rank}}.",
+        "steps_many": "فاضل {{count}} خطوة على رتبة {{rank}}.",
+        "steps_other": "فاضل {{count}} خطوة على رتبة {{rank}}."
       },
       "promo": {
         "aria": "الطريق للرتبة الجاية",
@@ -2790,7 +2808,19 @@
         "aria": "شارة {{code}}: {{percent}}٪",
         "earned": "حصلت عليها",
         "left": "فاضل {{count}} {{unit}}",
-        "underReview": "{{count}} شارة متطلباتها تحت المراجعة، ومش بنعرض نص قبل ما يتراجع."
+        "underReview": "{{count}} شارة متطلباتها تحت المراجعة، ومش بنعرض نص قبل ما يتراجع.",
+        "left_zero": "مفيش ناقص",
+        "left_one": "فاضل واحد",
+        "left_two": "فاضل اتنين",
+        "left_few": "فاضل {{count}}",
+        "left_many": "فاضل {{count}}",
+        "left_other": "فاضل {{count}}",
+        "underReview_zero": "0 تحت المراجعة",
+        "underReview_one": "واحد تحت المراجعة",
+        "underReview_two": "اتنين تحت المراجعة",
+        "underReview_few": "{{count}} تحت المراجعة",
+        "underReview_many": "{{count}} تحت المراجعة",
+        "underReview_other": "{{count}} تحت المراجعة"
       },
       "unit": {
         "meetings": "اجتماع",
@@ -4936,7 +4966,13 @@
       "cannot_mark_absent": "مينفعش يتسجل غايب وهو «{{state}}».",
       "cannot_remove_boarded": "العضو «{{state}}» — سجّل رجوعه بدل ما تشيله.",
       "code_required": "الكود مطلوب.",
-      "code_format": "الكود «{{code}}» لازم حروف إنجليزي وأرقام وشرطات، من 2 لـ20 حرف."
+      "code_format": "الكود «{{code}}» لازم حروف إنجليزي وأرقام وشرطات، من 2 لـ20 حرف.",
+      "trip_has_open_returns_zero": "فيه راكب مستقلش رجوعه لسه — سجّل رجوعهم قبل ما تقفل الرحلة.",
+      "trip_has_open_returns_one": "فيه 1 راكب مستقلش رجوعه لسه — سجّل رجوعهم قبل ما تقفل الرحلة.",
+      "trip_has_open_returns_two": "فيه 2 راكب مستقلش رجوعه لسه — سجّل رجوعهم قبل ما تقفل الرحلة.",
+      "trip_has_open_returns_few": "فيه {{count}} راكب مستقلش رجوعه لسه — سجّل رجوعهم قبل ما تقفل الرحلة.",
+      "trip_has_open_returns_many": "فيه {{count}} راكب مستقلش رجوعه لسه — سجّل رجوعهم قبل ما تقفل الرحلة.",
+      "trip_has_open_returns_other": "فيه {{count}} راكب مستقلش رجوعه لسه — سجّل رجوعهم قبل ما تقفل الرحلة."
     }
   },
   "badges": {
@@ -5472,7 +5508,19 @@
       "prepare": "تحضير الاجتماع",
       "noNext": "مفيش اجتماع قادم مسجّل.",
       "noUnitTitle": "مفيش وحدة مسندة لك",
-      "noUnitBody": "الحساب دا مش حامل صلاحية على وحدة دلوقتي. لو المفروض تكون قائد وحدة، كلّم مدير النظام يسنّدك للوحدة."
+      "noUnitBody": "الحساب دا مش حامل صلاحية على وحدة دلوقتي. لو المفروض تكون قائد وحدة، كلّم مدير النظام يسنّدك للوحدة.",
+      "pendingBadges_zero": "شارة مستنية اعتماد",
+      "pendingBadges_one": "1 شارة مستنية اعتماد",
+      "pendingBadges_two": "2 شارة مستنية اعتماد",
+      "pendingBadges_few": "{{count}} شارة مستنية اعتماد",
+      "pendingBadges_many": "{{count}} شارة مستنية اعتماد",
+      "pendingBadges_other": "{{count}} شارة مستنية اعتماد",
+      "pendingService_zero": "ساعات خدمة مستنية قرار",
+      "pendingService_one": "1 ساعات خدمة مستنية قرار",
+      "pendingService_two": "2 ساعات خدمة مستنية قرار",
+      "pendingService_few": "{{count}} ساعات خدمة مستنية قرار",
+      "pendingService_many": "{{count}} ساعات خدمة مستنية قرار",
+      "pendingService_other": "{{count}} ساعات خدمة مستنية قرار"
     }
   }
 }

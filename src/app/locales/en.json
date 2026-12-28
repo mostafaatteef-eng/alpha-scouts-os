@@ -2760,8 +2760,26 @@
         "stageDue": "Your stage is complete by age; the next step is a move to another stage with your unit leader.",
         "ready": "Every counted condition for {{rank}} is met — your unit leader approves it.",
         "months": "{{count}} months left for {{rank}}.",
+        "months_zero": "Less than a month to {{rank}}.",
+        "months_one": "One month to {{rank}}.",
+        "months_two": "Two months to {{rank}}.",
+        "months_few": "{{count}} months to {{rank}}.",
+        "months_many": "{{count}} months to {{rank}}.",
+        "months_other": "{{count}} months to {{rank}}.",
         "badges": "{{count}} badges left for {{rank}}.",
-        "steps": "{{count}} journey steps left for {{rank}}."
+        "steps": "{{count}} journey steps left for {{rank}}.",
+        "badges_zero": "badges to {{rank}}.",
+        "badges_one": "1 badges to {{rank}}.",
+        "badges_two": "2 badges to {{rank}}.",
+        "badges_few": "{{count}} badges to {{rank}}.",
+        "badges_many": "{{count}} badges to {{rank}}.",
+        "badges_other": "{{count}} badges to {{rank}}.",
+        "steps_zero": "steps to {{rank}}.",
+        "steps_one": "1 steps to {{rank}}.",
+        "steps_two": "2 steps to {{rank}}.",
+        "steps_few": "{{count}} steps to {{rank}}.",
+        "steps_many": "{{count}} steps to {{rank}}.",
+        "steps_other": "{{count}} steps to {{rank}}."
       },
       "promo": {
         "aria": "The way to the next rank",
@@ -2790,7 +2808,19 @@
         "aria": "Badge {{code}}: {{percent}}%",
         "earned": "Earned",
         "left": "{{count}} {{unit}} left",
-        "underReview": "{{count}} badges have requirements under review; no text is shown before it is reviewed."
+        "underReview": "{{count}} badges have requirements under review; no text is shown before it is reviewed.",
+        "left_zero": "Nothing left",
+        "left_one": "1 left",
+        "left_two": "2 left",
+        "left_few": "{{count}} left",
+        "left_many": "{{count}} left",
+        "left_other": "{{count}} left",
+        "underReview_zero": "0 under review",
+        "underReview_one": "1 under review",
+        "underReview_two": "2 under review",
+        "underReview_few": "{{count}} under review",
+        "underReview_many": "{{count}} under review",
+        "underReview_other": "{{count}} under review"
       },
       "unit": {
         "meetings": "meetings",
@@ -4936,7 +4966,13 @@
       "cannot_mark_absent": "Cannot be marked absent while “{{state}}”.",
       "cannot_remove_boarded": "Recorded as “{{state}}” — record the return instead of removing them.",
       "code_required": "The code is required.",
-      "code_format": "The code “{{code}}” must be 2–20 characters of A–Z, digits and dashes."
+      "code_format": "The code “{{code}}” must be 2–20 characters of A–Z, digits and dashes.",
+      "trip_has_open_returns_zero": "riders have no return time — record their return before closing the trip.",
+      "trip_has_open_returns_one": "1 riders have no return time — record their return before closing the trip.",
+      "trip_has_open_returns_two": "2 riders have no return time — record their return before closing the trip.",
+      "trip_has_open_returns_few": "{{count}} riders have no return time — record their return before closing the trip.",
+      "trip_has_open_returns_many": "{{count}} riders have no return time — record their return before closing the trip.",
+      "trip_has_open_returns_other": "{{count}} riders have no return time — record their return before closing the trip."
     }
   },
   "badges": {
@@ -5472,7 +5508,19 @@
       "prepare": "Prepare the meeting",
       "noNext": "No upcoming meeting is recorded.",
       "noUnitTitle": "No unit assigned to you",
-      "noUnitBody": "This account holds no authority over a unit right now. If you are meant to lead one, ask the system administrator to assign you to it."
+      "noUnitBody": "This account holds no authority over a unit right now. If you are meant to lead one, ask the system administrator to assign you to it.",
+      "pendingBadges_zero": "badges awaiting approval",
+      "pendingBadges_one": "1 badges awaiting approval",
+      "pendingBadges_two": "2 badges awaiting approval",
+      "pendingBadges_few": "{{count}} badges awaiting approval",
+      "pendingBadges_many": "{{count}} badges awaiting approval",
+      "pendingBadges_other": "{{count}} badges awaiting approval",
+      "pendingService_zero": "service hours awaiting a decision",
+      "pendingService_one": "1 service hours awaiting a decision",
+      "pendingService_two": "2 service hours awaiting a decision",
+      "pendingService_few": "{{count}} service hours awaiting a decision",
+      "pendingService_many": "{{count}} service hours awaiting a decision",
+      "pendingService_other": "{{count}} service hours awaiting a decision"
     }
   }
 }
