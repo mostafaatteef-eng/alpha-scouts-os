@@ -151,15 +151,19 @@ export interface CertificateCapabilities {
   issue: boolean;
   revoke: boolean;
   design: boolean;
+  /** May ask for a certificate — the stage leader's act (0241). */
+  request: boolean;
+  /** May grant or refuse an ask — the group leader's act (0242). */
+  approve: boolean;
 }
 
 export const NO_CERTIFICATE_CAPABILITIES: CertificateCapabilities = {
-  view: false, print: false, issue: false, revoke: false, design: false,
+  view: false, print: false, issue: false, revoke: false, design: false, request: false, approve: false,
 };
 
 /** Everything visible, for a build with no backend or a call that has not answered yet — the shell's own rule. */
 export const ALL_CERTIFICATE_CAPABILITIES: CertificateCapabilities = {
-  view: true, print: true, issue: true, revoke: true, design: true,
+  view: true, print: true, issue: true, revoke: true, design: true, request: true, approve: true,
 };
 
 /** What a verifier is told. Six facts, and nothing about the member beyond the name the certificate prints. */
@@ -214,6 +218,44 @@ const failure = <T>(reason: ReadFailure): Read<T> => ({
   messageKey: `certificates.states.${reason === 'no_session' ? 'noSession' : reason === 'not_configured' ? 'notConfigured' : reason}`,
 });
 
+/** An ask for a certificate: who asked, for whom, and what was decided (0241). */
+export type CertificateRequestState = 'pending' | 'approved' | 'rejected' | 'withdrawn';
+export const CERTIFICATE_REQUEST_STATES: CertificateRequestState[] = ['pending', 'approved', 'rejected', 'withdrawn'];
+
+export interface CertificateRequestRow {
+  id: string;
+  memberId: string;
+  memberName: string;
+  scoutCode: string;
+  kind: CertificateKind;
+  subjectAr: string;
+  issuedOn: string;
+  state: CertificateRequestState;
+  requestedAt: string;
+  decidedAt: string | null;
+  decisionReason: string | null;
+  /** Present only after a grant: the number minted at that moment. A pending ask has none. */
+  serial: string | null;
+}
+
+export interface CertificateRequestInput {
+  templateId: string;
+  kind: CertificateKind;
+  subjectAr: string;
+  issuedOn: string;
+  memberId: string;
+  rankId?: string | null;
+  badgeId?: string | null;
+  activityId?: string | null;
+}
+
+export interface CertificateDecision {
+  id: string;
+  state: CertificateRequestState;
+  certificateId: string | null;
+  serial: string | null;
+}
+
 export interface CertificateRepository {
   readonly isConfigured: boolean;
   capabilities(): Promise<CertificateCapabilities | null>;
@@ -222,6 +264,10 @@ export interface CertificateRepository {
   certificates(filter: CertificateFilter): Promise<Read<CertificateRow[]>>;
   issue(input: IssueInput): Promise<WriteResult<IssueResult>>;
   revoke(certificateId: string, reason: string): Promise<Write>;
+  /** The asks this account may see. `state` narrows to one state; null means every state. */
+  requests(state: CertificateRequestState | null): Promise<Read<CertificateRequestRow[]>>;
+  request(input: CertificateRequestInput): Promise<WriteResult<{ id: string }>>;
+  decide(id: string, decision: 'approved' | 'rejected' | 'withdrawn', reason: string | null): Promise<WriteResult<CertificateDecision>>;
   printDocument(target: { batchId?: string | null; certificateId?: string | null }): Promise<Read<PrintDocument>>;
   backgroundUrl(path: string): Promise<string | null>;
   units(): Promise<Read<UnitOption[]>>;
@@ -255,6 +301,15 @@ export class UnconfiguredCertificateRepository implements CertificateRepository 
   }
   async revoke(): Promise<Write> {
     return { ok: false, problem: { code: 'not_configured', params: {} } };
+  }
+  async requests() {
+    return failure<CertificateRequestRow[]>('not_configured');
+  }
+  async request() {
+    return { ok: false, problem: { code: 'not_configured', params: {} } } as WriteResult<{ id: string }>;
+  }
+  async decide() {
+    return { ok: false, problem: { code: 'not_configured', params: {} } } as WriteResult<CertificateDecision>;
   }
   async printDocument() {
     return failure<PrintDocument>('not_configured');
@@ -364,6 +419,8 @@ export class SupabaseCertificateRepository implements CertificateRepository {
       issue: body.issue === true,
       revoke: body.revoke === true,
       design: body.design === true,
+      request: body.request === true,
+      approve: body.approve === true,
     };
   }
 
@@ -450,6 +507,70 @@ export class SupabaseCertificateRepository implements CertificateRepository {
     if (!signedIn) return { ok: false, problem: { code: 'no_session', params: {} } };
     const { error } = await db.rpc('certificates_revoke', { p_certificate: certificateId, p_reason: reason });
     return this.refusal(error);
+  }
+
+  async requests(state: CertificateRequestState | null): Promise<Read<CertificateRequestRow[]>> {
+    const { db, signedIn } = await this.client();
+    if (!signedIn) return failure('no_session');
+    const { data, error } = await db.rpc('certificate_requests_list', { p_state: state });
+    if (error) return failure(classifyFailure(error));
+    return {
+      ok: true,
+      data: ((data ?? []) as Record<string, unknown>[]).map((row) => ({
+        id: String(row.id),
+        memberId: String(row.member_id),
+        memberName: String(row.member_name ?? ''),
+        scoutCode: String(row.scout_code ?? ''),
+        kind: row.kind as CertificateKind,
+        subjectAr: String(row.subject_ar),
+        issuedOn: String(row.issued_on).slice(0, 10),
+        state: row.state as CertificateRequestState,
+        requestedAt: String(row.requested_at ?? ''),
+        decidedAt: row.decided_at ? String(row.decided_at) : null,
+        decisionReason: (row.decision_reason as string | null) ?? null,
+        serial: (row.serial as string | null) ?? null,
+      })),
+    };
+  }
+
+  async request(input: CertificateRequestInput): Promise<WriteResult<{ id: string }>> {
+    const { db, signedIn } = await this.client();
+    if (!signedIn) return { ok: false, problem: { code: 'no_session', params: {} } };
+    const { data, error } = await db.rpc('certificate_request', {
+      p_template: input.templateId,
+      p_kind: input.kind,
+      p_subject_ar: input.subjectAr,
+      p_issued_on: input.issuedOn,
+      p_member: input.memberId,
+      p_rank: input.rankId ?? null,
+      p_badge: input.badgeId ?? null,
+      p_activity: input.activityId ?? null,
+    });
+    if (error) {
+      const refused = this.refusal(error);
+      return refused.ok ? { ok: false, problem: { code: 'unknown', params: {} } } : refused;
+    }
+    return { ok: true, data: { id: String(data) } };
+  }
+
+  async decide(id: string, decision: 'approved' | 'rejected' | 'withdrawn', reason: string | null): Promise<WriteResult<CertificateDecision>> {
+    const { db, signedIn } = await this.client();
+    if (!signedIn) return { ok: false, problem: { code: 'no_session', params: {} } };
+    const { data, error } = await db.rpc('certificate_decide', { p_request: id, p_decision: decision, p_reason: reason });
+    if (error) {
+      const refused = this.refusal(error);
+      return refused.ok ? { ok: false, problem: { code: 'unknown', params: {} } } : refused;
+    }
+    const body = (data ?? {}) as Record<string, unknown>;
+    return {
+      ok: true,
+      data: {
+        id: String(body.id ?? id),
+        state: (body.state as CertificateRequestState) ?? decision,
+        certificateId: (body.certificate_id as string | null) ?? null,
+        serial: (body.serial as string | null) ?? null,
+      },
+    };
   }
 
   async printDocument(target: { batchId?: string | null; certificateId?: string | null }): Promise<Read<PrintDocument>> {

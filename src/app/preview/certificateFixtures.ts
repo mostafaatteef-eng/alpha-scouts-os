@@ -8,7 +8,9 @@
 import {
   type ActivityOption,
   type CertificateFilter,
+  type CertificateDecision,
   type CertificateRepository,
+  type CertificateRequestRow,
   type CertificateRow,
   type CertificateTemplate,
   type IssueInput,
@@ -234,7 +236,19 @@ export function makeCertificateFixture(options: FixtureOptions = {}): Certificat
   return {
     isConfigured: true,
     async capabilities() {
-      return { view: true, print: true, issue: true, revoke: true, design: true };
+      return { view: true, print: true, issue: true, revoke: true, design: true, request: true, approve: true };
+    },
+    async requests() {
+      return read([] as CertificateRequestRow[]);
+    },
+    async request() {
+      return { ok: true, data: { id: 'preview-request' } } as { ok: true; data: { id: string } };
+    },
+    async decide() {
+      return {
+        ok: true,
+        data: { id: 'preview-request', state: 'approved', certificateId: null, serial: null },
+      } as { ok: true; data: CertificateDecision };
     },
     async templates() {
       return read(designs);

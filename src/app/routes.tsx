@@ -124,6 +124,8 @@ export const router = createHashRouter([
         children: [
           { path: 'admin/certificates', lazy: async () => ({ Component: (await import('./pages/Certificates')).Certificates }) },
           { path: 'admin/certificates/new', lazy: async () => ({ Component: (await import('./pages/CertificateGenerate')).CertificateGenerate }) },
+          { path: 'admin/certificates/request', lazy: async () => ({ Component: (await import('./pages/CertificateRequest')).CertificateRequest }) },
+          { path: 'admin/certificates/queue', lazy: async () => ({ Component: (await import('./pages/CertificateQueue')).CertificateQueue }) },
           { path: 'admin/certificates/templates', lazy: async () => ({ Component: (await import('./pages/CertificateTemplates')).CertificateTemplates }) },
           { path: 'admin/certificates/print/batch/:batchId', lazy: async () => ({ Component: (await import('./pages/CertificatePrint')).CertificatePrint }) },
           { path: 'admin/certificates/print/certificate/:certificateId', lazy: async () => ({ Component: (await import('./pages/CertificatePrint')).CertificatePrint }) },

@@ -4376,7 +4376,9 @@
       "label": "Certificate sections",
       "register": "Register",
       "issue": "Issue",
-      "designs": "Designs"
+      "designs": "Designs",
+      "request": "Ask for a certificate",
+      "queue": "Certificate requests"
     },
     "kinds": {
       "rank": "Rank",
@@ -4636,6 +4638,52 @@
       "revokedOn": "Withdrawn on",
       "foot": "These certificates are issued by the group from its official system.",
       "toApp": "Sign in"
+    },
+    "requests": {
+      "eyebrow": "Stage leader",
+      "title": "Ask for a certificate for a scout in your stage",
+      "hint": "The ask goes to the group's leader, who decides. The serial is minted only when the ask is granted.",
+      "unit": "Unit",
+      "chooseUnit": "Choose the unit",
+      "member": "Scout",
+      "chooseMember": "Choose the scout",
+      "unitFirst": "Choose the unit first",
+      "kind": "Kind",
+      "subject": "The subject the paper carries",
+      "subjectPlaceholder": "For example: a camp participation certificate",
+      "date": "Date",
+      "design": "Design",
+      "noDesign": "No active design",
+      "send": "Send the ask",
+      "sending": "Sending…",
+      "sent": "The ask was sent and is waiting for the group's leader.",
+      "notYours": "Asking is not yours to do; this screen is the stage leader's.",
+      "mine": "My open asks",
+      "empty": "No open asks in your name. An ask appears here until it is decided.",
+      "withdraw": "Withdraw",
+      "states": {
+        "pending": "Waiting",
+        "approved": "Granted",
+        "rejected": "Refused",
+        "withdrawn": "Withdrawn"
+      }
+    },
+    "queue": {
+      "eyebrow": "Group leader",
+      "title": "Asks waiting for your decision",
+      "hint": "Granting issues the certificate and mints its serial at that moment. The asker cannot grant his own ask.",
+      "notYours": "Deciding is not yours to do; this screen is the group leader's.",
+      "empty": "No asks waiting. The first ask that arrives will appear here.",
+      "open": "Open",
+      "grant": "Grant and issue",
+      "refuse": "Refuse",
+      "reasonPlaceholder": "Reason (optional on a grant)",
+      "granted": "Granted {{name}}'s ask; the serial is {{serial}}."
+    },
+    "problems": {
+      "unknown": "We could not complete the request. Try again, or ask the programme officer.",
+      "template_required": "Choose the certificate design first.",
+      "member_required": "Choose the scout first."
     }
   },
   "transport": {
