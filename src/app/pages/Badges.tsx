@@ -460,6 +460,49 @@ export function Badges() {
 }
 
 /** One badge of the catalogue, with the member's own state on it and only the actions that state allows. */
+/** The guide's own numbering, kept inside the extracted text: "1. …", "١. …", or "1) …". */
+const LEADING_NUMBER = /^\s*[0-9\u0660-\u0669]+\s*[.)\-\u2013]/;
+
+/**
+ * A badge's requirements, printed as the guide prints them.
+ *
+ * The extraction keeps two things inside `items`: the badge's own lead-in line («لكي يتحصل البرعم على شارة النافع أن
+ * يجتاز ما يلي:»), which is not a requirement, and the numbering («1.» …) inside each requirement's text. Drawn in a
+ * plain list, the lead-in became "requirement 1" and every line carried two numbers — 1. 1. — which reads as a broken
+ * page rather than a badge. So a line without a leading number is the lead-in, and the numbered lines are printed
+ * exactly as the guide has them, without a second number in front.
+ */
+/** How many requirements a badge has: the numbered lines when the guide numbers them, otherwise every line. */
+function countRequirements(items: string[]): number {
+  const numbered = items.filter((item) => LEADING_NUMBER.test(item)).length;
+  return numbered > 0 ? numbered : items.length;
+}
+
+/** The one count every caller shows: numbered requirements when the row has them, the line count otherwise. */
+function requirementCount(badge: { items: string[]; itemCount: number }): number {
+  return badge.items.length > 0 ? countRequirements(badge.items) : badge.itemCount;
+}
+
+function RequirementList({ items }: { items: string[] }) {
+  const lead = items.filter((item) => !LEADING_NUMBER.test(item));
+  const numbered = items.filter((item) => LEADING_NUMBER.test(item));
+  if (numbered.length === 0) {
+    return (
+      <ol className="bd-badge__items">
+        {items.map((item, index) => <li key={index} className="bd-badge__item">{item}</li>)}
+      </ol>
+    );
+  }
+  return (
+    <>
+      {lead.map((item, index) => <p key={`lead-${index}`} className="bd-badge__lead">{item}</p>)}
+      <ol className="bd-badge__items bd-badge__items--numbered">
+        {numbered.map((item, index) => <li key={index} className="bd-badge__item">{item}</li>)}
+      </ol>
+    </>
+  );
+}
+
 function BadgeRow({
   badge,
   caps,
@@ -497,12 +540,16 @@ function BadgeRow({
       </div>
       <p className="bd-badge__meta">
         {badge.page !== null && <span>{t('badges.badges.page', { page: formatNumber(badge.page) })}</span>}
-        {badge.itemCount > 0 && (
+        {/* The count is the number of numbered requirements, not the number of lines: the guide's lead-in
+            («لكي يتحصل البرعم على شارة النافع أن يجتاز ما يلي:») is a sentence, not a requirement, and counting it
+            made every badge claim one more than it has. Where 0253 recorded an explicit required count, that number
+            is shown against the counted total. */}
+        {requirementCount(badge) > 0 && (
           <span>
             {' · '}
             {badge.requiredCount !== null
-              ? t('badges.badges.requiredCount', { required: badge.requiredCount, total: badge.itemCount })
-              : t('badges.badges.items', { count: badge.itemCount })}
+              ? t('badges.badges.requiredCount', { required: badge.requiredCount, total: requirementCount(badge) })
+              : t('badges.badges.items', { count: requirementCount(badge) })}
           </span>
         )}
         {badge.reviewState !== 'verified' && <span className="bd-badge__flag"> · {t(`badges.review.${badge.reviewState}`)}</span>}
@@ -525,11 +572,7 @@ function BadgeRow({
       {badge.items.length > 0 && (
         <details className="bd-badge__reqs">
           <summary className="bd-badge__summary">{t('badges.badges.requirements')}</summary>
-          <ol className="bd-badge__items">
-            {badge.items.map((item, index) => (
-              <li key={index} className="bd-badge__item">{item}</li>
-            ))}
-          </ol>
+          <RequirementList items={badge.items} />
         </details>
       )}
 

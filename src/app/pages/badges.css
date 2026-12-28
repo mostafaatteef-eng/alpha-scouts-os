@@ -119,6 +119,9 @@
 .bd-badge__reqs { font-size: var(--as-text-xs); color: var(--as-ink-2); }
 .bd-badge__summary { cursor: pointer; font-weight: 600; color: var(--as-primary-ink); }
 .bd-badge__items { margin: 8px 0 0; padding-inline-start: 18px; line-height: 1.85; }
+/* The numbering lives in the guide's own text, so the list draws none of its own. */
+.bd-badge__items--numbered { list-style: none; padding-inline-start: 0; }
+.bd-badge__lead { margin: 8px 0 0; line-height: 1.85; color: var(--as-ink-2); }
 .bd-badge__actions { display: flex; flex-wrap: wrap; gap: 7px; margin-block-start: auto; padding-block-start: 4px; }
 
 /* The form is a sheet that rises inside the card it belongs to, so the row it acts on never leaves the eye. */
