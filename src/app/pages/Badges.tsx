@@ -460,8 +460,8 @@ export function Badges() {
 }
 
 /** One badge of the catalogue, with the member's own state on it and only the actions that state allows. */
-/** The guide's own numbering, kept inside the extracted text: "1. …", "١. …", or "1) …". */
-const LEADING_NUMBER = /^\s*[0-9\u0660-\u0669]+\s*[.)\-\u2013]/;
+/** The guide's own numbering, kept inside the extracted text: "1. …" or "1) …", in any script's digits. */
+const LEADING_NUMBER = /^\s*\p{Nd}+\s*[.)\-\u2013]/u;
 
 /**
  * A badge's requirements, printed as the guide prints them.
