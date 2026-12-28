@@ -161,6 +161,7 @@ describe('application shell and portal routes', () => {
       '/admin/members/distribution',
       '/admin/members/new',
       '/admin/members/import',
+      '/admin/members/bulk',
       '/admin/appointments',
       '/admin/activation',
       '/admin/guardians',

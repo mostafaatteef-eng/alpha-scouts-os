@@ -14,6 +14,7 @@ const TABS: AreaTab[] = [
   { key: 'distribution', to: '/admin/members/distribution', labelKey: 'members.tabs.distribution', capability: 'members' },
   { key: 'new', to: '/admin/members/new', labelKey: 'members.tabs.new', capability: 'membersCreate' },
   { key: 'import', to: '/admin/members/import', labelKey: 'members.tabs.import', capability: 'membersCreate' },
+  { key: 'bulk', to: '/admin/members/bulk', labelKey: 'members.tabs.bulk', capability: 'membersCreate' },
   { key: 'appointments', to: '/admin/appointments', labelKey: 'members.tabs.appointments', capability: 'appointments' },
   { key: 'activation', to: '/admin/activation', labelKey: 'members.tabs.activation', capability: 'activation' },
   { key: 'guardians', to: '/admin/guardians', labelKey: 'members.tabs.guardians', capability: 'guardians' },
@@ -27,8 +28,10 @@ export function MembersTabs() {
     ? 'distribution'
     : pathname.startsWith('/admin/members/new')
     ? 'new'
-    : pathname.startsWith('/admin/members/import')
-      ? 'import'
+    : pathname.startsWith('/admin/members/bulk')
+      ? 'bulk'
+      : pathname.startsWith('/admin/members/import')
+        ? 'import'
       : pathname.startsWith('/admin/appointments')
         ? 'appointments'
         : pathname.startsWith('/admin/activation')

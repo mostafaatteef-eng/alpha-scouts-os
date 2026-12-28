@@ -6841,6 +6841,72 @@ const repExportBadFormat = await asUserError(admin,
   `select public.report_export_log($1::uuid,'fees',null,null,null,null,0,'csv')`, [repOrg]);
 check('M22 export: a format the product does not write is refused', /format_unknown/.test(repExportBadFormat ?? ''), repExportBadFormat);
 
+// ---------------------------------------------------------------- 0179 the bulk paths
+//
+// The rule under test is that a batch is all or nothing, and that the refusal is the database's. Each check calls
+// the function directly — no screen — and then counts the rows: if a refused batch left even one row behind, the
+// count moves and the check fails.
+
+const bulkBefore = await q(`select
+  (select count(*)::int from members where unit_id = $1) as in_unit,
+  (select count(*)::int from consents) as consents,
+  (select count(*)::int from guardians) as guardians,
+  (select count(*)::int from member_guardians where member_id = $2) as m_b_links`, [uA, mB]);
+
+const bulkOk = await asUser(admin, async () => (await q(`select app.bulk_assign_unit($1::uuid[], $2::uuid) as r`,
+  [[mA], uA]))[0].r);
+check('0179: a valid batch is applied and reports how many rows it touched', bulkOk?.applied === 1, JSON.stringify(bulkOk));
+
+const bulkUnknown = await asUserError(admin, `select app.bulk_assign_unit($1::uuid[], $2::uuid)`,
+  [[mA, '00000000-0000-0000-0000-000000000000'], uA]);
+check('0179: one unknown member refuses the whole batch, and names the row', /bulk_member_not_found/.test(bulkUnknown ?? ''), bulkUnknown);
+
+const mBUnitBefore = (await q(`select unit_id from members where id = $1`, [mB]))[0].unit_id;
+const bulkWrongStage = await asUserError(admin, `select app.bulk_assign_unit($1::uuid[], $2::uuid)`, [[mA, mB], uA]);
+check('0179: a member of another stage refuses the whole batch', /bulk_member_wrong_stage/.test(bulkWrongStage ?? ''), bulkWrongStage);
+const stageAfter = await q(`select unit_id from members where id = $1`, [mB]);
+check('0179: the refused batch wrote nothing — the other member is still in their unit',
+  stageAfter[0].unit_id === mBUnitBefore, `${mBUnitBefore} -> ${stageAfter[0].unit_id}`);
+
+// A member with no guardian of their own, so the checks below are about the function and not about what an earlier
+// section of this file happened to link.
+const bulkC = (await q(`insert into members (organization_id,scout_code,first_name_ar,last_name_ar,gender,birth_date,stage_id,unit_id,status,is_synthetic)
+  values ($1,'S-0179-C','كريم','سالم','male','2015-02-02',$2,$3,'active',true) returning id`, [org, stM, uA]))[0].id;
+const bulkD = (await q(`insert into members (organization_id,scout_code,first_name_ar,last_name_ar,gender,birth_date,stage_id,unit_id,status,is_synthetic)
+  values ($1,'S-0179-D','دانيال','سالم','male','2015-03-03',$2,$3,'active',true) returning id`, [org, stM, uA]))[0].id;
+
+const inMissing = async (id) => asUser(admin, async () => (await q(
+  `select exists (select 1 from jsonb_array_elements(app.members_without_guardian()) e where (e->>'member_id')::uuid = $1) as n`, [id]))[0].n);
+check('0179: the missing-guardian list names a member with no link', await inMissing(bulkC) === true);
+
+const createdGuardian = await asUser(admin, async () => (await q(`select app.bulk_create_guardians($1::jsonb) as r`,
+  [JSON.stringify([{ member: bulkC, name: 'ولي أمر كريم' }])]))[0].r);
+check('0179: the bulk guardian creates one guardian and links them', createdGuardian?.applied === 1, JSON.stringify(createdGuardian));
+const newGuardian = await q(`select id, code, phone from guardians order by created_at desc limit 1`);
+check('0179: the new guardian carries a generated code, and no phone number was needed',
+  /^[0-9]{6}$/.test(newGuardian[0].code ?? '') && newGuardian[0].phone === null, JSON.stringify(newGuardian[0]));
+check('0179: the member leaves the missing-guardian list once linked', await inMissing(bulkC) === false);
+
+const consentsBefore = (await q(`select count(*)::int n from consents`))[0].n;
+const consentNoGuardian = await asUserError(admin, `select app.bulk_record_consent($1::jsonb)`,
+  [JSON.stringify([{ member: bulkD, kind: 'medical', textVersion: 'v1' }])]);
+check('0179: a consent for a member with no guardian is refused, not written with a null guardian',
+  /bulk_member_no_guardian/.test(consentNoGuardian ?? ''), consentNoGuardian);
+const consentsAfter = (await q(`select count(*)::int n from consents`))[0].n;
+check('0179: and the refused consent batch left no row behind', consentsAfter === consentsBefore, `${consentsBefore} -> ${consentsAfter}`);
+
+await asUser(admin, async () => q(`insert into member_guardians (member_id, guardian_id, relation) values ($1,$2,'أم')`, [bulkD, g]));
+const consentOk = await asUser(admin, async () => (await q(`select app.bulk_record_consent($1::jsonb) as r`,
+  [JSON.stringify([{ member: bulkD, kind: 'medical', textVersion: 'v1' }])]))[0].r);
+check('0179: with the guardian linked, the same batch lands', consentOk?.applied === 1, JSON.stringify(consentOk));
+
+const planMissing = await asUserError(admin, `select app.bulk_subscribe($1::uuid, $2::uuid[])`,
+  ['00000000-0000-0000-0000-000000000000', [mA]]);
+check('0179: a subscription batch naming a plan that does not exist is refused', /bulk_plan_not_found/.test(planMissing ?? ''), planMissing);
+const emptyBatch = await asUserError(admin, `select app.bulk_assign_unit($1::uuid[], $2::uuid)`, [[], uA]);
+check('0179: an empty batch is refused rather than reported as success', /bulk_empty/.test(emptyBatch ?? ''), emptyBatch);
+
+
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {
   console.log('\nFailures:');

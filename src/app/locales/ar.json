@@ -419,7 +419,8 @@
       "import": "استيراد",
       "appointments": "التعيينات",
       "activation": "أكواد التفعيل",
-      "guardians": "أولياء الأمور"
+      "guardians": "أولياء الأمور",
+      "bulk": "الإدخال الجماعي"
     },
     "distribution": {
       "eyebrow": "السجل",
@@ -5205,5 +5206,80 @@
       "notConfigured": "القائمة محتاجة اتصال بالخادم.",
       "noSession": "لازم تسجيل الدخول."
     }
+  },
+  "bulk": {
+    "title": "الإدخال الجماعي",
+    "subtitle": "اختر الأعضاء مرة واحدة، وأرسل الدفعة كاملة. لو صف واحد غلط، الخادم يرفض الدفعة كلها ويقول أي صف.",
+    "surfacesLabel": "أنواع الإدخال",
+    "panelLabel": "الدفعة",
+    "unit": "الوحدة",
+    "guardianName": "اسم ولي الأمر",
+    "membersLabel": "الأعضاء",
+    "submit": "أرسل الدفعة",
+    "submitting": "جارٍ الإرسال…",
+    "refusedRow": "الصف {{row}}: {{reason}}",
+    "foot": "الوحدة المختارة: {{unit}}. الأعداد تُقرأ من الخادم.",
+    "surface": {
+      "guardians": "أولياء الأمور",
+      "unit": "توزيع على وحدة",
+      "consent": "موافقات",
+      "health": "سجل طبي",
+      "subscription": "اشتراكات"
+    },
+    "target": {
+      "consent": "نص الموافقة وإصداره",
+      "health": "البيانات الطبية (مشفّرة على الجهاز)",
+      "plan": "معرّف خطة الاشتراك"
+    },
+    "states": {
+      "loading": "جارٍ التحميل…",
+      "failed": "تعذّر تنفيذ الإجراء.",
+      "emptyUnit": "لا يوجد أعضاء في هذه الوحدة."
+    },
+    "missing": {
+      "title": "أعضاء بلا ولي أمر",
+      "note": "الموافقة تُسجَّل باسم ولي الأمر، فالعضو الذي لا ولي أمر له لا يمكن تسجيل موافقة له. اربطهم أولًا من هنا.",
+      "none": "كل الأعضاء النشطين مرتبطون بولي أمر.",
+      "bulkLink": "اربط {{count}} عضو",
+      "bulkLink_zero": "اربط المحددين",
+      "bulkLink_one": "اربط العضو المحدد",
+      "bulkLink_two": "اربط العضوين",
+      "bulkLink_few": "اربط {{count}} أعضاء",
+      "bulkLink_many": "اربط {{count}} عضوًا",
+      "bulkLink_other": "اربط {{count}} عضو"
+    },
+    "problem": {
+      "bulk_empty": "الدفعة فاضية: اختر عضوًا واحدًا على الأقل.",
+      "bulk_member_not_found": "عضو في الدفعة غير موجود.",
+      "bulk_member_not_active": "عضو في الدفعة ليس نشطًا ولا متقدمًا.",
+      "bulk_member_wrong_stage": "عضو في الدفعة من مرحلة أخرى، ولا يمكن نقله إلى هذه الوحدة.",
+      "bulk_unit_not_found": "الوحدة غير موجودة.",
+      "bulk_guardian_not_found": "ولي الأمر غير موجود.",
+      "bulk_relation_required": "صلة القرابة مطلوبة.",
+      "bulk_name_required": "اسم ولي الأمر مطلوب في كل صف.",
+      "bulk_phone_invalid": "رقم الهاتف غير صالح (8 إلى 15 رقمًا).",
+      "bulk_member_no_guardian": "عضو في الدفعة بلا ولي أمر، ولا يمكن تسجيل موافقة بدونه.",
+      "bulk_text_version_required": "نص الموافقة وإصداره مطلوبان.",
+      "bulk_health_empty_row": "صف بلا أي بيانات طبية.",
+      "bulk_plan_not_found": "خطة الاشتراك غير موجودة.",
+      "bulk_plan_inactive": "خطة الاشتراك موقوفة.",
+      "bulk_member_already_subscribed": "عضو في الدفعة له اشتراك في هذه السنة بالفعل.",
+      "forbidden": "لا تملك صلاحية هذا الإجراء.",
+      "failed": "تعذّر تنفيذ الإجراء."
+    },
+    "picked": "{{count}} عضو مختار",
+    "picked_zero": "لم تختر أحدًا",
+    "picked_one": "عضو واحد مختار",
+    "picked_two": "عضوان مختاران",
+    "picked_few": "{{count}} أعضاء مختارون",
+    "picked_many": "{{count}} عضوًا مختارًا",
+    "picked_other": "{{count}} عضو مختار",
+    "applied": "طُبِّق على {{count}} عضو",
+    "applied_zero": "لم يُطبَّق شيء",
+    "applied_one": "طُبِّق على عضو واحد",
+    "applied_two": "طُبِّق على عضوين",
+    "applied_few": "طُبِّق على {{count}} أعضاء",
+    "applied_many": "طُبِّق على {{count}} عضوًا",
+    "applied_other": "طُبِّق على {{count}} عضو"
   }
 }

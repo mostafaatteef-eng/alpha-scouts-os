@@ -70,7 +70,7 @@ describe('what the interface offers', () => {
 
     const bar = await screen.findByRole('navigation', { name: 'أقسام الأعضاء' });
     expect(within(bar).getAllByRole('link').map((link) => link.textContent)).toEqual([
-      'الأعضاء', 'التوزيع', 'عضو جديد', 'استيراد', 'التعيينات', 'أكواد التفعيل',
+      'الأعضاء', 'التوزيع', 'عضو جديد', 'استيراد', 'الإدخال الجماعي', 'التعيينات', 'أكواد التفعيل',
     ]);
   });
 

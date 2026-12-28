@@ -117,6 +117,7 @@ export const router = createHashRouter([
           { path: 'admin/members', lazy: async () => ({ Component: (await import('./pages/Members')).Members }) },
           { path: 'admin/members/distribution', lazy: async () => ({ Component: (await import('./pages/UnitDistribution')).UnitDistribution }) },
           { path: 'admin/members/import', lazy: async () => ({ Component: (await import('./pages/MemberImport')).MemberImport }) },
+          { path: 'admin/members/bulk', lazy: async () => ({ Component: (await import('./pages/BulkEntry')).BulkEntry }) },
                         ],
       },
       { path: 'admin/announcements', lazy: async () => ({ Component: (await import('./pages/Announcements')).Announcements }) },

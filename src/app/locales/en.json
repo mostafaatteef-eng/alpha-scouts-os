@@ -419,7 +419,8 @@
       "import": "Import",
       "appointments": "Appointments",
       "activation": "Activation codes",
-      "guardians": "Guardians"
+      "guardians": "Guardians",
+      "bulk": "Bulk entry"
     },
     "distribution": {
       "eyebrow": "Registry",
@@ -5205,5 +5206,80 @@
       "notConfigured": "The list needs a server connection.",
       "noSession": "Sign in first."
     }
+  },
+  "bulk": {
+    "title": "Bulk entry",
+    "subtitle": "Pick the members once and send the batch whole. If one row is wrong, the server refuses the whole batch and names the row.",
+    "surfacesLabel": "Kinds of entry",
+    "panelLabel": "The batch",
+    "unit": "Unit",
+    "guardianName": "Guardian's name",
+    "membersLabel": "Members",
+    "submit": "Send the batch",
+    "submitting": "Sending…",
+    "refusedRow": "Row {{row}}: {{reason}}",
+    "foot": "Selected unit: {{unit}}. Counts are read from the server.",
+    "surface": {
+      "guardians": "Guardians",
+      "unit": "Assign to a unit",
+      "consent": "Consents",
+      "health": "Medical record",
+      "subscription": "Subscriptions"
+    },
+    "target": {
+      "consent": "Consent text and version",
+      "health": "Medical data (encrypted on the device)",
+      "plan": "Subscription plan id"
+    },
+    "states": {
+      "loading": "Loading…",
+      "failed": "The action could not be completed.",
+      "emptyUnit": "This unit has no members."
+    },
+    "missing": {
+      "title": "Members with no guardian",
+      "note": "A consent is recorded in a guardian's name, so a member with no guardian cannot have one. Link them here first.",
+      "none": "Every active member is linked to a guardian.",
+      "bulkLink": "Link {{count}} members",
+      "bulkLink_zero": "Link the selected",
+      "bulkLink_one": "Link the member",
+      "bulkLink_two": "Link both members",
+      "bulkLink_few": "Link {{count}} members",
+      "bulkLink_many": "Link {{count}} members",
+      "bulkLink_other": "Link {{count}} members"
+    },
+    "problem": {
+      "bulk_empty": "The batch is empty: select at least one member.",
+      "bulk_member_not_found": "A member in the batch does not exist.",
+      "bulk_member_not_active": "A member in the batch is not active or an applicant.",
+      "bulk_member_wrong_stage": "A member in the batch is from another stage and cannot move into this unit.",
+      "bulk_unit_not_found": "That unit does not exist.",
+      "bulk_guardian_not_found": "That guardian does not exist.",
+      "bulk_relation_required": "The relation is required.",
+      "bulk_name_required": "The guardian's name is required on every row.",
+      "bulk_phone_invalid": "That phone number is not valid (8 to 15 digits).",
+      "bulk_member_no_guardian": "A member in the batch has no guardian, and a consent cannot be recorded without one.",
+      "bulk_text_version_required": "The consent text and version are required.",
+      "bulk_health_empty_row": "A row carries no medical data at all.",
+      "bulk_plan_not_found": "That subscription plan does not exist.",
+      "bulk_plan_inactive": "That subscription plan is inactive.",
+      "bulk_member_already_subscribed": "A member in the batch already has a subscription this year.",
+      "forbidden": "You do not hold this permission.",
+      "failed": "The action could not be completed."
+    },
+    "picked": "{{count}} members selected",
+    "picked_zero": "nobody selected",
+    "picked_one": "1 member selected",
+    "picked_two": "2 members selected",
+    "picked_few": "{{count}} members selected",
+    "picked_many": "{{count}} members selected",
+    "picked_other": "{{count}} members selected",
+    "applied": "applied to {{count}} members",
+    "applied_zero": "nothing applied",
+    "applied_one": "applied to 1 member",
+    "applied_two": "applied to 2 members",
+    "applied_few": "applied to {{count}} members",
+    "applied_many": "applied to {{count}} members",
+    "applied_other": "applied to {{count}} members"
   }
 }
