@@ -2,6 +2,11 @@
 
 ## 2026-12-28 — the leader enters the leader portal, and keeps the work that lives there
 
+- `0255`: approving or rejecting a badge now asks `progression.approve` and nothing else. `0155` wrote the guard as
+  `approve OR manage`, which undid the owner's own ruling recorded in the same file — a unit leader holds
+  `progression.manage`, so they could approve a badge while the certificate path refused them the same kind of act.
+  The door (`app.badge_capabilities`) answers the same expression, so the button and the function cannot disagree.
+  `revoke` is left on `progression.manage` and recorded as a question in `BLOCKERS.md`, not changed.
 - **Live defect fixed, found while auditing the portal:** the leader portal's «المحادثات» entry pointed at
   `/leader/messages`, a route that did not exist. The menu drew it for every account holding `messaging.view` — a
   leader, a group leader, a deputy — and the click landed on «not found». Found on a real account, not in a test:

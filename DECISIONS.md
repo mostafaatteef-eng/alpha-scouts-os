@@ -1086,3 +1086,22 @@ those screens, not a routing exception.
 
 **Way back.** One migration that restores `0177`'s body of `app.my_portal()` and drops `app.portal_access()`; the
 front-end guard falls back to the home answer alone when the function is absent, which is the behaviour before `0254`.
+
+
+## 2026-12-28 — approval is a decision, management is not
+
+**Decision.** `app.approve_badge` and `app.reject_badge` ask `progression.approve`, and `app.badge_capabilities` answers
+the same expression (`0255`). `0155` had recorded the owner's ruling — «the leader records, the administrator approves»
+— in its own comment and then allowed `progression.manage` as a third way in, which handed the approval to every role
+that manages the programme, `unit_leader` among them.
+
+**Why it surfaced now.** Moving the leadership roles into the leader portal required knowing what each role may do.
+Copying `unit_leader`'s grants into the deprecated `leader` role turned three harness refusals green at once, and the
+badge one led back to this guard. The test that protects the owner's ruling was the only thing that noticed.
+
+**Cost accepted.** A unit leader who could approve a badge yesterday cannot today; the work goes to the group leader or
+the administrator, which is what the ruling says. Nothing else in either function moved: both bodies are `0155`'s,
+verbatim, with one predicate narrowed.
+
+**Way back.** One migration that restores the two-argument guard and the door's third disjunct. Nothing else depends on
+it.

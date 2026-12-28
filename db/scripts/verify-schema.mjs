@@ -7277,6 +7277,36 @@ check('0180: the wording in force is named for both children, answered or not',
     and permission_code in ('progression.manage','progression.approve','service.view','calendar.view','attendance.manage','activities.manage')`);
   check('0254: the deprecated leader role was not widened', leaderWidened.length === 0,
     leaderWidened.map((r) => r.permission_code).join(', '));
+
+  // ---------------------------------------------------------------- 0255 approval is a decision
+  // The act that started this: a unit leader holds `progression.manage`, and until 0255 that was enough to approve a
+  // badge while the certificate path refused them the same kind of act.
+  const doorOf = (u) => asUser(u, async () => (await q(`select app.badge_capabilities() as c`))[0].c);
+  const ulDoor = await doorOf(ulUser);
+  const gslDoor = await doorOf(gslUser);
+  check('0255: a unit leader records badges and is not offered approval', ulDoor.grant === true && ulDoor.approve === false,
+    JSON.stringify({ grant: ulDoor.grant, approve: ulDoor.approve }));
+  check('0255: the group leader, who is accountable, is offered approval', gslDoor.approve === true,
+    JSON.stringify({ approve: gslDoor.approve }));
+
+  const unitMember = (await q(`select id from members where unit_id = $1 and status = 'active' limit 1`, [uA]))[0]?.id;
+  if (unitMember) {
+    const refused = await asUser(ulUser, async () => {
+      try {
+        await q(`select public.approve_badge($1, array[(select id from badges limit 1)])`, [unitMember]);
+        return null;
+      } catch (e) { return e.code ?? 'error'; }
+    });
+    check('0255: and the function refuses the same account, not only the screen', refused === '42501', String(refused));
+    const gslNotRefusedForPermission = await asUser(gslUser, async () => {
+      try {
+        await q(`select public.approve_badge($1, array[(select id from badges limit 1)])`, [unitMember]);
+        return null;
+      } catch (e) { return e.code ?? 'error'; }
+    });
+    check('0255: the group leader gets past the permission gate', gslNotRefusedForPermission !== '42501',
+      String(gslNotRefusedForPermission));
+  }
 }
 
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
