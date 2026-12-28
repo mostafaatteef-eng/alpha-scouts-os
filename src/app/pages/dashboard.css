@@ -146,7 +146,13 @@
   .dsh-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 640px) {
-  .dsh-kpis { grid-template-columns: minmax(0, 1fr); }
+  /* Two columns on a phone: four figures a leader compares belong on one screen, not four. The card is
+     recomposed for the narrower box rather than the grid simply being halved. */
+  .dsh-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .dsh-kpi { min-height: 96px; padding: 12px; }
+  .dsh-kpi__label { font-size: 12px; margin-block-end: 8px; }
+  .dsh-kpi__body { min-height: 28px; }
+  .dsh-kpi__note { font-size: 12px; line-height: 17px; margin-top: 6px; }
   .dsh-title__gold { font-size: 30px; line-height: 36px; }
   .dsh-title__sub { font-size: 16px; line-height: 22px; }
   .dsh-arch { width: 72px; height: 86px; }
@@ -215,8 +221,7 @@
   .dsh-analytics-grid, .dsh-bottom-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 640px) {
-  .dsh-kpis { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-  .dsh-kpi { min-height: 108px; }
+  .dsh-kpi { min-height: 96px; }
   .dsh-filters { align-items: stretch; gap: 10px; }
   .dsh-filters__title { width: 100%; min-height: 24px; }
   .dsh-filter { flex-basis: calc(50% - 6px); min-width: 0; }

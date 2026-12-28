@@ -36,8 +36,8 @@ measured from `design-system/tokens.json`. Where a number appears, it is a measu
 | D-01 | Metric value 28px, label 12px, body 15px — three sizes inside 16px | a screen of cards read as one density with no focus | **S1** | **fixed** — figures 32px, labels 12px, card titles 15px/700, table cells 13.5px |
 | D-02 | The badges and reports screens set their title in gold text (`#6E5518`) | passes AA, but gold is an accent, never a word; it put the first focus on decoration | S2 | **fixed** — titles are ink, gold stays on the mark |
 | D-03 | Each badge card carried five 11px lines in the muted colour | below the 12px floor, and five lines of one weight is the "no focus" complaint | **S1** | **fixed** — 12px in the second text colour; card titles 15px/700 |
-| D-04 | At 390 the dashboard stacks its KPIs one per screen | four numbers that should be read together became four screens | S2 | open — two columns would show four at once, but each card's meta sentence is long enough to wrap five lines; this is a composition change, not a breakpoint change |
-| D-05 | Badge cards put three actions at the bottom of a tall card, far from the badge's name | the action is separated from its subject | S2 | open — next composition pass |
+| D-04 | At 390 the dashboard stacked its KPIs one per screen | four numbers that should be read together became four screens | S2 | **fixed** — two columns at 390 with the card recomposed (12px padding, 12px label, 17px note line); six figures now fit one screen, measured at 176px per column, no sideways scroll |
+| D-05 | Badge cards put three actions at the bottom of a tall card, far from the badge's name | the action is separated from its subject | S2 | **fixed above 760px** — the card is two columns: the badge on one side, its decision on the other, at the top. Stacked on a phone, where the bottom of the card is where the thumb is |
 | D-06 | Reports figure cards carry the same weight as its tables | everything is equally important, so nothing is | S2 | open — next composition pass |
 
 ## 4. Forms and controls

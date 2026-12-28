@@ -129,3 +129,23 @@
 
 .bd-problem { margin: 10px 0 0; font-size: 12px; color: var(--as-danger); overflow-wrap: anywhere; }
 .bd-notice { margin: 10px 0 0; font-size: 12px; color: var(--as-success); overflow-wrap: anywhere; }
+
+/* A badge card's decision sits beside its name, not under three paragraphs of evidence.
+   Measured before: the actions were the last element of a card that could run 200px tall, so the
+   button that decides the badge was further from its subject than any other thing on the screen.
+   Above 760px the card is two columns: what the badge is on one side, what you can do about it on
+   the other. On a phone it stays stacked, where the thumb reaches the bottom of the card anyway. */
+@media (min-width: 760px) {
+  .bd-badge { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; align-items: start; }
+  .bd-badge > *:not(.bd-badge__actions) { grid-column: 1; }
+  .bd-badge__actions {
+    grid-column: 2;
+    grid-row: 1 / span 6;
+    align-self: start;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    max-inline-size: 260px;
+    justify-content: flex-end;
+  }
+}
