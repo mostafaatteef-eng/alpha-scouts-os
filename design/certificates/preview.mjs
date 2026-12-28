@@ -77,6 +77,23 @@ function fieldHtml(field) {
   return `<div class="cs-field" data-field="${field.fieldKey}" style="${style}">${inner}</div>`;
 }
 
+// The illustrated sheet draws its seal as SVG so its words can follow the ring; the other sheets keep the CSS stamp.
+function sealHtml(template) {
+  if (template.code !== 'alpha-illustrated') {
+    return `<div class="cs-seal" aria-hidden="true"><span>ختم المجموعة</span></div>`;
+  }
+  return `<svg class="cs-seal" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+    <circle cx="50" cy="50" r="46.6" fill="none" stroke="currentColor" stroke-width="2.6"/>
+    <circle cx="50" cy="50" r="40.6" fill="none" stroke="currentColor" stroke-width="0.6"/>
+    <defs><path id="cs-seal-arc" d="M 18.5 50 A 31.5 31.5 0 0 1 81.5 50" fill="none"/></defs>
+    <text font-size="10.5" font-weight="600" fill="currentColor" letter-spacing="0.3">
+      <textPath href="#cs-seal-arc" startOffset="50%" text-anchor="middle">ختم المجموعة</textPath>
+    </text>
+    <path d="M50 43 L54 50 L50 57 L46 50 Z" fill="currentColor"/>
+    <circle cx="50" cy="50" r="9.6" fill="none" stroke="currentColor" stroke-width="0.5"/>
+  </svg>`;
+}
+
 function page(template) {
   return `<!doctype html>
 <html lang="ar" dir="rtl">
@@ -101,7 +118,7 @@ function page(template) {
   style="width:297mm;height:210mm;background-color:${template.backgroundColor};--cs-border:${template.borderColor};--cs-accent:${template.accentColor}">
   ${template.borderStyle !== 'none' ? `<div class="cs-frame cs-frame--${template.borderStyle}" aria-hidden="true"></div>` : ''}
   ${template.logo ? `<img class="cs-logo" src="${LOGO}" alt="" />` : ''}
-  ${template.seal ? `<div class="cs-seal" aria-hidden="true"><span>ختم المجموعة</span></div>` : ''}
+  ${template.seal ? sealHtml(template) : ''}
   ${template.code === 'alpha-illustrated' ? `<div class="cs-qr" aria-hidden="true">${qrSvg}</div>` : ''}
   ${template.fields.map(fieldHtml).join('\n  ')}
 </article>

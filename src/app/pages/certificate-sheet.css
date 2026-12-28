@@ -206,11 +206,18 @@
   height: 21mm;
 }
 .cs-sheet[data-template="alpha-illustrated"] .cs-seal {
-  inset-block-end: 17mm;
-  inset-inline-end: 17mm;
-  width: 24mm;
-  height: 24mm;
+  inset-block-end: 15mm;
+  inset-inline-end: 15mm;
+  width: 27mm;
+  height: 27mm;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  color: var(--cs-accent);
+  transform: rotate(-6deg);
 }
+/* the illustrated seal is drawn as SVG so its words can follow the ring: no dashed placeholder, no CSS ring */
+.cs-sheet[data-template="alpha-illustrated"] .cs-seal::after { content: none; }
 /* the second signature block carries the same rule as the first */
 .cs-field[data-field="footer"]::before {
   content: "";
@@ -231,4 +238,26 @@
   padding: 1mm;
   background: #fff;
   border: 0.25mm solid var(--cs-border);
+}
+
+/* ---- the illustrated design: type -----------------------------------------
+   One family (IBM Plex Sans Arabic, the platform's own), so every step in the hierarchy is a measured one: size,
+   weight, leading and tracking. Arabic is never letterspaced in body text; only the reference matter, which is
+   Latin and digits, is opened up so it reads as a serial rather than as content. */
+.cs-sheet[data-template="alpha-illustrated"] .cs-field { line-height: 1.5; }
+.cs-sheet[data-template="alpha-illustrated"] .cs-field[data-field="header"] {
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+}
+.cs-sheet[data-template="alpha-illustrated"] .cs-field[data-field="member_name"] {
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+.cs-sheet[data-template="alpha-illustrated"] .cs-field[data-field="subject"] { letter-spacing: -0.01em; }
+.cs-sheet[data-template="alpha-illustrated"] .cs-field[data-field="custom"] { line-height: 1.95; }
+.cs-sheet[data-template="alpha-illustrated"] .cs-field[data-field="serial"],
+.cs-sheet[data-template="alpha-illustrated"] .cs-field[data-field="verification_code"] { line-height: 1.6; }
+.cs-sheet[data-template="alpha-illustrated"] .cs-field[data-field="serial"] .cs-field__value,
+.cs-sheet[data-template="alpha-illustrated"] .cs-field[data-field="verification_code"] .cs-field__value {
+  letter-spacing: 0.16em;
 }

@@ -107,11 +107,29 @@ export function CertificateSheet({ template, sheet, backgroundUrl, scale }: Cert
             />
           )}
 
-          {template.seal && (
-            <div className="cs-seal" aria-hidden="true">
-              <span>{t('certificates.seal')}</span>
-            </div>
-          )}
+          {template.seal &&
+            (template.code === 'alpha-illustrated' ? (
+              /* Drawn as SVG so the seal's words can follow the ring: a struck ring, the text on the arc, a diamond at
+                 the centre. The other sheets keep the CSS stamp until they are redrawn. */
+              <svg className="cs-seal" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+                <circle cx="50" cy="50" r="46.6" fill="none" stroke="currentColor" strokeWidth="2.6" />
+                <circle cx="50" cy="50" r="40.6" fill="none" stroke="currentColor" strokeWidth="0.6" />
+                <defs>
+                  <path id="cs-seal-arc" d="M 18.5 50 A 31.5 31.5 0 0 1 81.5 50" fill="none" />
+                </defs>
+                <text fontSize="10.5" fontWeight="600" fill="currentColor" letterSpacing="0.3">
+                  <textPath href="#cs-seal-arc" startOffset="50%" textAnchor="middle">
+                    {t('certificates.seal')}
+                  </textPath>
+                </text>
+                <path d="M50 43 L54 50 L50 57 L46 50 Z" fill="currentColor" />
+                <circle cx="50" cy="50" r="9.6" fill="none" stroke="currentColor" strokeWidth="0.5" />
+              </svg>
+            ) : (
+              <div className="cs-seal" aria-hidden="true">
+                <span>{t('certificates.seal')}</span>
+              </div>
+            ))}
 
           {template.fields.map((field) => {
             const value = fieldValue(field, sheet, locale);
