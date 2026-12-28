@@ -12,10 +12,10 @@ import { DateField } from '../components/DateField';
 import './promise-law.css';
 
 /**
- * The reference library: the official documents a text is traced to.
+ * The official references: the documents a text is traced to.
  *
- * This is **not** the physical book library the owner removed (`library_items`, the lending screens); it is the register
- * of sources — issuing body, issue date, version, link or stored document, and the named reviewer who accepted it. A
+ * This is **not** the physical book collection the owner removed (`library_items`, the lending screens); it is the
+ * register of sources — issuing body, issue date, version, link or stored document, and the named reviewer who accepted it. A
  * source cannot be cited by content until it is approved, so this screen is where a text's evidence begins.
  *
  * The screen draws the approve control only for a person who holds `curriculum.approve`, and the server refuses it

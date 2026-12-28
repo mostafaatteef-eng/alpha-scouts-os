@@ -63,7 +63,7 @@
     "promiseLaw": "Promise and law",
     "contentReview": "Content review",
     "myPromise": "My promise and law",
-    "references": "Reference library"
+    "references": "Official references"
   },
   "page": {
     "title": "Dashboard",
@@ -5393,7 +5393,7 @@
       "since": "in force since {{date}}"
     },
     "references": {
-      "title": "Reference library",
+      "title": "Official references",
       "lede": "The official documents a text is traced to: issuing body, issue date, version, the link or the document, and the reviewer who accepted it. A source is not cited before it is approved.",
       "add": "Add a reference",
       "save": "Save as draft",

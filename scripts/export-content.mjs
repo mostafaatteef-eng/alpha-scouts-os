@@ -109,7 +109,7 @@ const header = (title, lede) => `# ${title}
 ${lede}
 `;
 
-const referencesDoc = `${header('Official references — the register', `Every text this product publishes is meant to be traceable to an official document: an issuing body, an issue date, a
+const referencesDoc = `${header('المراجع الرسمية — سجل المصادر الرسمية', `Every text this product publishes is meant to be traceable to an official document: an issuing body, an issue date, a
 version, a link or a stored copy, and a named reviewer who accepted it. The register is the table
 \`reference_sources\`; a citation is a row in \`reference_citations\` pointing at the content it supports.`)}
 ## The issuing bodies the register accepts
