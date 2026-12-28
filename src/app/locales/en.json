@@ -59,7 +59,8 @@
     "certificates": "Certificates",
     "badges": "Badges and awards",
     "reports": "Reports",
-    "people": "People"
+    "people": "People",
+    "promiseLaw": "Promise and law"
   },
   "page": {
     "title": "Dashboard",
@@ -5281,5 +5282,89 @@
     "applied_few": "applied to {{count}} members",
     "applied_many": "applied to {{count}} members",
     "applied_other": "applied to {{count}} members"
+  },
+  "content": {
+    "board": {
+      "title": "Promise and law",
+      "lede": "Four texts, and an official source behind each. The board says what is missing instead of drawing an empty page: the words, the source, or the stage it serves.",
+      "refresh": "Refresh",
+      "counters": "The register's totals",
+      "counterTexts": "texts",
+      "counterWritten": "written",
+      "counterPublished": "published",
+      "counterUncovered": "stages with no text",
+      "uncoveredTitle": "Stages no published text reaches",
+      "uncoveredBody": "These stages will show no promise and no law in the member portal until a text is written, approved, published and assigned to them.",
+      "missingText": "no text yet",
+      "missingSource": "no approved official source",
+      "missingStage": "assigned to no stage",
+      "revision": "revision {{revision}}",
+      "source": "source",
+      "noSource": "no source",
+      "textLabel": "The official Arabic text",
+      "textPlaceholder": "Paste the text exactly as the official source has it…",
+      "noteLabel": "An explanation suited to the age",
+      "notePlaceholder": "How this is explained to the stage…",
+      "save": "Save as draft",
+      "saved": "Saved as a draft.",
+      "assign": "Assign the selected stages",
+      "stagesTitle": "Stages this text serves",
+      "reasonEdit": "the official text entered",
+      "returnReason": "Why it goes back to draft",
+      "move": {
+        "technical_review": "Send for technical review",
+        "educational_review": "Technical review passed",
+        "approved": "Approve",
+        "published": "Publish",
+        "draft": "Return to draft"
+      },
+      "moved": {
+        "technical_review": "Sent for technical review.",
+        "educational_review": "Moved to educational review.",
+        "approved": "Approved.",
+        "published": "Published and in force.",
+        "draft": "Returned to draft with the reason recorded."
+      }
+    },
+    "states": {
+      "loading": "Loading the register…",
+      "failed": "The register could not be loaded.",
+      "retry": "Try again",
+      "timeout": "The server did not answer in time. Try again.",
+      "noSession": "Your session has ended. Sign in again.",
+      "forbidden": "You do not hold the permission for this.",
+      "notConfigured": "No database is configured in this build."
+    },
+    "status": {
+      "draft": "Draft",
+      "technical_review": "Technical review",
+      "educational_review": "Educational review",
+      "approved": "Approved",
+      "published": "Published",
+      "archived": "Archived"
+    },
+    "problem": {
+      "content_needs_reference": "Cannot approve: no approved official source is cited for this text.",
+      "content_text_required": "Cannot approve: the text is empty.",
+      "content_needs_submit": "You need the submit permission.",
+      "content_needs_review": "You need the review permission.",
+      "content_needs_approve": "You need the approve permission.",
+      "content_bad_transition": "That step is not allowed from the text's current state.",
+      "content_same_status": "The text is already in that state.",
+      "content_in_review": "It is under review; send it back to draft before editing.",
+      "content_archive_reason_required": "Archiving needs a reason.",
+      "content_reject_reason_required": "Sending it back needs a reason.",
+      "content_version_not_found": "That version does not exist.",
+      "content_item_not_found": "That text does not exist.",
+      "content_fields_required": "Some required fields are missing.",
+      "content_restore_reason_required": "Restoring needs a reason.",
+      "promise_law_org_required": "The group you belong to could not be determined.",
+      "promise_law_item_not_found": "That text is not one of the promise and law texts.",
+      "promise_law_stage_not_found": "That stage does not exist.",
+      "reference_not_approved": "The source is not approved, so it cannot be cited.",
+      "reference_needs_locator": "The source has neither a link nor a document, so it cannot be approved.",
+      "citation_subject_missing": "The citation names a row that does not exist.",
+      "unknown": "The server refused the request without a known code."
+    }
   }
 }

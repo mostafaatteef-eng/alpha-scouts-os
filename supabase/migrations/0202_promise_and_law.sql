@@ -150,7 +150,7 @@ grant execute on function app.set_promise_law_stages(uuid, uuid[]) to authentica
  * which stages it serves — plus the stages that no text reaches. Four texts and ten stages is a small number; the
  * point of the board is that "none written" is a number on a screen rather than a feeling.
  */
-create or replace function app.promise_law_board(p_org uuid)
+create or replace function app.promise_law_board(p_org uuid default null)
 returns jsonb
 language plpgsql
 security definer
@@ -159,6 +159,7 @@ as $$
 declare
   v_texts jsonb;
   v_uncovered jsonb;
+  v_org uuid := p_org;
 begin
   if app.current_user_id() is null then
     raise exception 'not signed in' using errcode = '42501';
@@ -167,7 +168,26 @@ begin
     raise exception 'not allowed to read the promise and law register' using errcode = '42501';
   end if;
 
-  perform app.ensure_promise_law_register(p_org);
+  -- The screen does not carry an organisation id, and should not have to: a caller who names none reads the group they
+  -- belong to. One organisation is the ordinary case; with more than one and no name, the board refuses rather than
+  -- guessing whose texts to show.
+  if v_org is null then
+    select ur.scope_id into v_org
+      from user_roles ur
+     where ur.user_id = app.current_user_id() and ur.scope_type = 'organization' and ur.scope_id is not null
+     limit 1;
+  end if;
+  if v_org is null then
+    select m.organization_id into v_org from members m where m.user_id = app.current_user_id() limit 1;
+  end if;
+  if v_org is null then
+    select case when count(*) = 1 then min(o.id) end into v_org from organizations o;
+  end if;
+  if v_org is null then
+    perform app.save_problem('promise_law_org_required');
+  end if;
+
+  perform app.ensure_promise_law_register(v_org);
 
   select coalesce(jsonb_agg(jsonb_build_object(
            'item_id', i.id,
@@ -175,6 +195,7 @@ begin
            'title_ar', i.title_ar,
            'title_en', i.title_en,
            'current_version_id', i.current_version_id,
+           'version_id', v.id,
            'revision', v.revision,
            'status', v.status,
            'has_text', nullif(btrim(coalesce(v.payload->>'text_ar', '')), '') is not null,
@@ -194,12 +215,12 @@ begin
     ) v on true
     left join content_item_versions cv on cv.id = i.current_version_id
    where i.kind = 'promise_law'
-     and i.organization_id = p_org;
+     and i.organization_id = v_org;
 
   select coalesce(jsonb_agg(jsonb_build_object('id', s.id, 'name_ar', s.name_ar) order by s.sort_order), '[]'::jsonb)
     into v_uncovered
     from scout_stages s
-   where s.organization_id = p_org
+   where s.organization_id = v_org
      and not exists (
      select 1
        from promise_law_stages ps
@@ -211,11 +232,13 @@ begin
   return jsonb_build_object(
     'texts', v_texts,
     'uncovered_stages', v_uncovered,
+    'stages', coalesce((select jsonb_agg(jsonb_build_object('id', s.id, 'name_ar', s.name_ar) order by s.sort_order)
+                          from scout_stages s where s.organization_id = v_org), '[]'::jsonb),
     'written', (select count(*)::int from content_items i join content_item_versions v on v.item_id = i.id
-                 where i.kind = 'promise_law' and i.organization_id = p_org
+                 where i.kind = 'promise_law' and i.organization_id = v_org
                    and nullif(btrim(coalesce(v.payload->>'text_ar', '')), '') is not null),
     'published', (select count(*)::int from content_items i where i.kind = 'promise_law'
-                    and i.organization_id = p_org and i.current_version_id is not null)
+                    and i.organization_id = v_org and i.current_version_id is not null)
   );
 end $$;
 
@@ -299,6 +322,65 @@ end $$;
 revoke all on function app.my_promise_law() from public;
 grant execute on function app.my_promise_law() to authenticated;
 
+/**
+ * The questions the screen asks before it draws a control. Answered here, with the same expressions the write
+ * functions ask, so the board cannot offer a button the server would refuse.
+ */
+create or replace function app.promise_law_capabilities()
+returns jsonb
+language sql
+stable
+security definer
+set search_path = pg_catalog, public, app
+as $$
+  select jsonb_build_object(
+    'view',    app.is_admin() or app.has_permission('curriculum.view') or app.has_permission('curriculum.manage'),
+    'manage',  app.is_admin() or app.has_permission('curriculum.manage'),
+    'submit',  app.is_admin() or app.has_permission('curriculum.submit'),
+    'review',  app.is_admin() or app.has_permission('curriculum.review'),
+    'approve', app.is_admin() or app.has_permission('curriculum.approve'),
+    'admin',   app.is_admin()
+  )
+$$;
+
+revoke all on function app.promise_law_capabilities() from public;
+grant execute on function app.promise_law_capabilities() to authenticated;
+
+create or replace function public.promise_law_capabilities()
+returns jsonb language sql security definer set search_path = pg_catalog, public, app
+as $$ select app.promise_law_capabilities() $$;
+
+grant execute on function public.promise_law_capabilities() to authenticated;
+
+-- ---------------------------------------------------------------- the menu's key
+-- The shell reads one key per area (`app.my_capabilities`, 0085). This area gets its own, appended to whatever the
+-- door answered before rather than re-listing it, so nothing an earlier migration added can be dropped here.
+do $$
+begin
+  if to_regproc('app.my_capabilities') is not null and to_regproc('app.my_capabilities_door_0202') is null then
+    execute 'alter function app.my_capabilities() rename to my_capabilities_door_0202';
+  end if;
+end $$;
+
+revoke all on function app.my_capabilities_door_0202() from public, anon, authenticated;
+
+create or replace function app.my_capabilities()
+returns jsonb
+language sql
+stable
+security definer
+set search_path = pg_catalog, public, app
+as $$
+  select app.my_capabilities_door_0202()
+         || jsonb_build_object(
+              'curriculum', (app.is_admin()
+                             or app.has_permission('curriculum.view', null)
+                             or app.has_permission('curriculum.manage', null)))
+$$;
+
+revoke all on function app.my_capabilities() from public;
+grant execute on function app.my_capabilities() to authenticated;
+
 -- ---------------------------------------------------------------- row level security
 
 alter table promise_law_stages enable row level security;
@@ -319,7 +401,7 @@ create or replace function public.set_promise_law_stages(p_item uuid, p_stages u
 returns void language sql security definer set search_path = pg_catalog, public, app
 as $$ select app.set_promise_law_stages(p_item, p_stages) $$;
 
-create or replace function public.promise_law_board(p_org uuid)
+create or replace function public.promise_law_board(p_org uuid default null)
 returns jsonb language sql security definer set search_path = pg_catalog, public, app
 as $$ select app.promise_law_board(p_org) $$;
 

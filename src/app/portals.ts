@@ -80,6 +80,10 @@ export const PORTALS: Record<PortalId, Portal> = {
       { key: 'consents', path: '/admin/consents', labelKey: 'nav.consents', capability: 'consents', icon: ShieldCheck, screen: true, group: 'nav.group.people' },
       { key: 'activities', path: '/admin/activities', labelKey: 'nav.activities', capability: 'activities', icon: CalendarCheck, screen: true, group: 'nav.group.programme' },
       { key: 'badges', path: '/admin/badges', labelKey: 'nav.badges', capability: 'progression', icon: Medal, screen: true, group: 'nav.group.programme' },
+      // The promise and the law stand on the curriculum key, which the catalogue has carried since 0012. The board
+      // answers the finer questions itself (`app.promise_law_capabilities`, 0202): writing the text, reviewing it and
+      // approving it are three different authorities, and the menu does not pretend they are one.
+      { key: 'promise-law', path: '/admin/promise-law', labelKey: 'nav.promiseLaw', capability: 'curriculum', icon: BookOpen, screen: true, group: 'nav.group.programme' },
       { key: 'media', path: '/admin/media', labelKey: 'nav.media', capability: 'media', icon: Images, screen: true, group: 'nav.group.programme' },
       // Transport rides on the programme's own key: M18 is planned per activity, and a leader who may run the
       // programme is the person who moves the children. The module answers its own door (0118); the menu reads the

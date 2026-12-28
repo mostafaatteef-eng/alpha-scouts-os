@@ -59,7 +59,8 @@
     "certificates": "الشهادات",
     "badges": "الشارات والأوسمة",
     "reports": "التقارير",
-    "people": "الأشخاص"
+    "people": "الأشخاص",
+    "promiseLaw": "الوعد والقانون"
   },
   "page": {
     "title": "لوحة المتابعة",
@@ -5281,5 +5282,89 @@
     "applied_few": "طُبِّق على {{count}} أعضاء",
     "applied_many": "طُبِّق على {{count}} عضوًا",
     "applied_other": "طُبِّق على {{count}} عضو"
+  },
+  "content": {
+    "board": {
+      "title": "الوعد والقانون",
+      "lede": "أربعة نصوص، ومصدر رسمي لكل نص. اللوحة تقول ما هو ناقص بدل أن تعرض صفحة فارغة: النص، أو المصدر، أو المرحلة التي يخدمها.",
+      "refresh": "تحديث",
+      "counters": "حصيلة السجل",
+      "counterTexts": "نصوص",
+      "counterWritten": "مكتوب",
+      "counterPublished": "منشور",
+      "counterUncovered": "مرحلة بلا نص",
+      "uncoveredTitle": "مراحل لا يصلها نص منشور",
+      "uncoveredBody": "هذه المراحل لن ترى وعدًا ولا قانونًا في بوابة الفرد حتى يُكتب النص ويُعتمد ويُنشر ويُسند إليها.",
+      "missingText": "لا يوجد نص بعد",
+      "missingSource": "لا يوجد مصدر رسمي معتمد",
+      "missingStage": "غير مسند إلى أي مرحلة",
+      "revision": "النسخة {{revision}}",
+      "source": "المصدر",
+      "noSource": "بلا مصدر",
+      "textLabel": "النص العربي الرسمي",
+      "textPlaceholder": "يُلصق النص كما ورد في المصدر الرسمي…",
+      "noteLabel": "شرح تربوي مناسب للعمر",
+      "notePlaceholder": "كيف يُشرح هذا النص للمرحلة…",
+      "save": "حفظ كمسودة",
+      "saved": "حُفظ النص كمسودة.",
+      "assign": "إسناد المراحل المحددة",
+      "stagesTitle": "المراحل التي يخدمها النص",
+      "reasonEdit": "إدخال النص الرسمي",
+      "returnReason": "سبب الإرجاع إلى المسودة",
+      "move": {
+        "technical_review": "إرسال للمراجعة الفنية",
+        "educational_review": "تمت المراجعة الفنية",
+        "approved": "اعتماد",
+        "published": "نشر",
+        "draft": "إرجاع إلى المسودة"
+      },
+      "moved": {
+        "technical_review": "أُرسل للمراجعة الفنية.",
+        "educational_review": "انتقل إلى المراجعة التربوية.",
+        "approved": "اعتُمد النص.",
+        "published": "نُشر النص وأصبح ساريًا.",
+        "draft": "أُعيد إلى المسودة بسبب مسجَّل."
+      }
+    },
+    "states": {
+      "loading": "جارٍ تحميل السجل…",
+      "failed": "تعذّر تحميل السجل.",
+      "retry": "إعادة المحاولة",
+      "timeout": "لم يستجب الخادم في الوقت المتوقع. أعد المحاولة.",
+      "noSession": "انتهت الجلسة. سجّل الدخول من جديد.",
+      "forbidden": "ليس لديك صلاحية لهذا الإجراء.",
+      "notConfigured": "قاعدة البيانات غير مهيأة في هذه النسخة."
+    },
+    "status": {
+      "draft": "مسودة",
+      "technical_review": "مراجعة فنية",
+      "educational_review": "مراجعة تربوية",
+      "approved": "معتمد",
+      "published": "منشور",
+      "archived": "مؤرشف"
+    },
+    "problem": {
+      "content_needs_reference": "لا يمكن الاعتماد: لا يوجد مصدر رسمي معتمد مرتبط بهذا النص.",
+      "content_text_required": "لا يمكن الاعتماد: النص فارغ.",
+      "content_needs_submit": "تحتاج صلاحية الإرسال للمراجعة.",
+      "content_needs_review": "تحتاج صلاحية المراجعة.",
+      "content_needs_approve": "تحتاج صلاحية الاعتماد.",
+      "content_bad_transition": "هذا الانتقال غير مسموح من حالة النص الحالية.",
+      "content_same_status": "النص في هذه الحالة بالفعل.",
+      "content_in_review": "النص تحت المراجعة، أرجعه أولًا إلى المسودة لتعديله.",
+      "content_archive_reason_required": "الأرشفة تحتاج سببًا.",
+      "content_reject_reason_required": "الإرجاع إلى المسودة يحتاج سببًا.",
+      "content_version_not_found": "النسخة غير موجودة.",
+      "content_item_not_found": "النص غير موجود.",
+      "content_fields_required": "البيانات الأساسية ناقصة.",
+      "content_restore_reason_required": "الاستعادة تحتاج سببًا.",
+      "promise_law_org_required": "تعذّر تحديد المجموعة التي تنتمي إليها.",
+      "promise_law_item_not_found": "هذا النص ليس من نصوص الوعد والقانون.",
+      "promise_law_stage_not_found": "المرحلة غير موجودة.",
+      "reference_not_approved": "المصدر غير معتمد، ولا يمكن الاستناد إليه.",
+      "reference_needs_locator": "المصدر بلا رابط أو مستند، ولا يمكن اعتماده.",
+      "citation_subject_missing": "الإسناد يشير إلى سجل غير موجود.",
+      "unknown": "رفض الخادم الطلب دون رمز معروف."
+    }
   }
 }

@@ -595,7 +595,9 @@ const preservedKeys = (await q(`select app.my_capabilities_door_0085() as c`))[0
 const expectedKeys = [...new Set([...Object.keys(preservedKeys).filter((key) => key !== 'applications'),
   'progression', 'consents', 'messaging.view', 'messaging.send', 'messaging.broadcast', 'messaging.read',
   // 0099 appends the money area at the door, and it is the only key M13 adds (M14 reads the same one).
-  'finance'])].sort();
+  'finance',
+  // 0202 appends the educational content area: the promise and law, the reference library and the review queue.
+  'curriculum'])].sort();
 check('leader grants: the door subtracts one key, appends its own six, and leaves the rest untouched',
   JSON.stringify([...capabilityKeys].sort()) === JSON.stringify(expectedKeys),
   `${capabilityKeys.length} keys vs ${expectedKeys.length} expected`);
@@ -3945,7 +3947,7 @@ const AREA_KEYS = ['members', 'membersCreate', 'membersUpdate', 'guardians', 'ap
   'service', 'attendance', 'configuration', 'roles', 'workflow'];
 // `finance` is 0099's key: the money area M13 owns and M14 reads. It is the only key either module adds.
 const DOOR_KEYS = [...AREA_KEYS, 'progression', 'consents', 'messaging.view', 'messaging.send', 'messaging.broadcast',
-  'messaging.read', 'finance'].sort();
+  'messaging.read', 'finance', 'curriculum'].sort();
 check('capabilities: the door answers every area and every module key, by name',
   JSON.stringify([...shellKeys].sort()) === JSON.stringify(DOOR_KEYS),
   `${shellKeys.length} keys; missing ${JSON.stringify(DOOR_KEYS.filter((k) => !shellKeys.includes(k)))}, ` +
