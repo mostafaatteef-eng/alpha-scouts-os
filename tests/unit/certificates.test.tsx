@@ -374,6 +374,12 @@ describe('the gendered rank', () => {
     expect(rankLabel(null, 'female')).toBe('');
   });
 
+  it('prints nothing at all when the rank is missing, never a dangling «رتبة»', () => {
+    expect(rankLabel(null, 'male')).toBe('');
+    expect(rankLabel({ stageAr: '', stageFemaleAr: '', level: 2 }, 'male')).toBe('');
+    expect(rankLabel({ stageAr: '', stageFemaleAr: '', level: 2 }, 'female')).toBe('');
+  });
+
   it('fills a design\'s {rank} token from the record', () => {
     expect(resolveWording('{rank}', 'female', rank)).toBe('رتبة مرشدة ثانية');
     expect(resolveWording('{rank}', 'female', null)).toBe('');

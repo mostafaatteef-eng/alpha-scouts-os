@@ -33,7 +33,8 @@ export function ordinal(level, gender) {
 /** «مرشدة ثانية». The feminine stage is read from the record, never derived here. */
 export function rankName(rank, gender) {
   if (!rank) return '';
-  const stage = (gender === 'female' ? rank.stageFemaleAr ?? rank.stageAr : rank.stageAr) ?? '';
+  const stage = String((gender === 'female' ? rank.stageFemaleAr ?? rank.stageAr : rank.stageAr) ?? '').trim();
+  if (stage === '') return '';
   return [stage, ordinal(rank.level, gender)].filter((part) => String(part).trim() !== '').join(' ');
 }
 

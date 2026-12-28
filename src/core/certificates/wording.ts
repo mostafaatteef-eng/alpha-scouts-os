@@ -94,9 +94,11 @@ export function ordinal(level: number | null | undefined, gender: MemberGender |
 export function rankName(rank: RankWording | null | undefined, gender: MemberGender | null | undefined): string {
   if (!rank) return '';
   const female = gender === 'female';
-  const stage = (female ? rank.stageFemaleAr ?? rank.stageAr : rank.stageAr) ?? '';
-  const word = ordinal(rank.level, gender);
-  return [stage, word].filter((part) => part.trim() !== '').join(' ');
+  const stage = ((female ? rank.stageFemaleAr ?? rank.stageAr : rank.stageAr) ?? '').trim();
+  // No stage, no name. An ordinal on its own («ثانية») is not a rank, and a paper that prints one is worse than a paper
+  // that leaves the line out — the same rule that keeps an empty field off the sheet.
+  if (stage === '') return '';
+  return [stage, ordinal(rank.level, gender)].filter((part) => part.trim() !== '').join(' ');
 }
 
 /** The rank as a certificate names it: «رتبة مرشدة ثانية». */
