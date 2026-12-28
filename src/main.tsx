@@ -61,6 +61,28 @@ if (import.meta.env.PROD && typeof __BUILD_ID__ === 'string') {
 // server that restarts should not reload the page under the person editing it.
 if (import.meta.env.PROD) installChunkRecovery();
 
+/**
+ * Nothing in this product registers a service worker, and nothing should: a worker outlives the tab and can serve a
+ * previous build after every deploy, which is exactly the "blank screen after a hard refresh" that cannot be explained
+ * by the bundle check above. But a browser that once had one keeps it, and no later build can talk it out of the way
+ * from the outside — so the page clears them itself, once, on boot: any registration is unregistered and any cache
+ * storage is deleted. It is a no-op on a browser that never had one.
+ */
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  void (async () => {
+    try {
+      const registrations = await navigator.serviceWorker.getRegistrations();
+      for (const registration of registrations) await registration.unregister();
+      if (typeof caches !== 'undefined') {
+        const names = await caches.keys();
+        for (const name of names) await caches.delete(name);
+      }
+    } catch {
+      // A browser that refuses is no worse off than before.
+    }
+  })();
+}
+
 const rootElement = document.getElementById('root');
 if (!rootElement) throw new Error('Root element #root is missing from index.html');
 
