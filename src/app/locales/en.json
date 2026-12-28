@@ -59,7 +59,12 @@
     "certificates": "Certificates",
     "badges": "Badges and awards",
     "reports": "Reports",
-    "people": "People"
+    "people": "People",
+    "promiseLaw": "Promise and law",
+    "contentReview": "Content review",
+    "myPromise": "My promise and law",
+    "references": "Official references",
+    "progressionLevels": "Progression levels"
   },
   "page": {
     "title": "Dashboard",
@@ -626,7 +631,8 @@
         "birth_certificate": "Birth certificate",
         "identity_document": "Identity document",
         "certificate": "Certificate or achievement",
-        "other": "Other document"
+        "other": "Other document",
+        "guardian_consent": "Guardian consent"
       },
       "externalLinksHint": "Record an external document URL with its description and date. Files are not uploaded or stored in this system.",
       "documentDate": "Document date",
@@ -1442,7 +1448,8 @@
       "order": "Order",
       "status": "Status",
       "actions": "Action",
-      "notPublicYet": "Not public yet"
+      "notPublicYet": "Not public yet",
+      "consent": "Consent"
     },
     "actions": {
       "publish": "Publish",
@@ -1461,7 +1468,10 @@
       "stripHint": "The picture is decoded and re-encoded in the browser before upload, so camera metadata (place, time) never leaves the machine.",
       "save": "Upload and save as draft",
       "saving": "Uploading…",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "consentBasis": "Consent basis",
+      "consentGivenBy": "Consent given by",
+      "consentRecordedOn": "Consent date"
     },
     "errors": {
       "file": "Choose a picture first.",
@@ -1489,6 +1499,12 @@
       "reason": "Reason",
       "cancel": "Back",
       "confirm": "Unpublish"
+    },
+    "consent": {
+      "organization_owner": "Organisation decision (owner)",
+      "guardian_written": "Written guardian consent",
+      "staff_release": "Written leader release",
+      "missing": "No consent recorded"
     }
   },
   "authReturn": {
@@ -3849,7 +3865,8 @@
       "subscriptions": "Subscriptions",
       "invoices": "Invoices",
       "payment": "Record a payment",
-      "arrears": "Arrears"
+      "arrears": "Arrears",
+      "plans": "Plans"
     },
     "states": {
       "loading": "Loading…",
@@ -4056,6 +4073,31 @@
       "collected": "Collected",
       "editOne": "Edit {{name}}",
       "show": "Subscription types"
+    },
+    "plans": {
+      "title": "Subscription plans",
+      "sub": "Each plan carries a fee, an instalment count and a due date; the fee is snapshotted onto the member when the plan is assigned.",
+      "add": "New plan",
+      "edit": "Edit plan",
+      "formTitle": "Plan details",
+      "code": "Code",
+      "name": "Arabic name",
+      "nameEn": "English name",
+      "amount": "Fee (EGP)",
+      "instalments": "Instalments",
+      "dueOn": "Due date",
+      "notes": "Notes",
+      "active": "Active",
+      "inactive": "Inactive",
+      "saved": "The plan was saved.",
+      "list": "Plans",
+      "count": "{{n}} plans",
+      "empty": "No plans in this year.",
+      "plan": "Plan",
+      "fee": "Fee",
+      "subscribers": "Subscribers",
+      "collected": "Collected",
+      "editOne": "Edit {{name}}"
     }
   },
   "library": {
@@ -5505,11 +5547,13 @@
       "guardians": "Guardians",
       "unit": "Assign to a unit",
       "health": "Medical record",
-      "subscription": "Subscriptions"
+      "subscription": "Subscriptions",
+      "consent": "Consents"
     },
     "target": {
       "health": "Medical data (encrypted on the device)",
-      "plan": "Subscription plan id"
+      "plan": "Subscription plan id",
+      "consent": "Consent text and version"
     },
     "states": {
       "loading": "Loading…",
@@ -5660,6 +5704,164 @@
       "pendingService_few": "{{count}} service hours awaiting a decision",
       "pendingService_many": "{{count}} service hours awaiting a decision",
       "pendingService_other": "{{count}} service hours awaiting a decision"
+    }
+  },
+  "content": {
+    "board": {
+      "title": "Promise and law",
+      "lede": "Four texts, and an official source behind each. The board says what is missing instead of drawing an empty page: the words, the source, or the stage it serves.",
+      "refresh": "Refresh",
+      "counters": "The register's totals",
+      "counterTexts": "texts",
+      "counterWritten": "written",
+      "counterPublished": "published",
+      "counterUncovered": "stages with no text",
+      "uncoveredTitle": "Stages no published text reaches",
+      "uncoveredBody": "These stages will show no promise and no law in the member portal until a text is written, approved, published and assigned to them.",
+      "missingText": "no text yet",
+      "missingSource": "no approved official source",
+      "missingStage": "assigned to no stage",
+      "revision": "revision {{revision}}",
+      "source": "source",
+      "noSource": "no source",
+      "textLabel": "The official Arabic text",
+      "textPlaceholder": "Paste the text exactly as the official source has it…",
+      "noteLabel": "An explanation suited to the age",
+      "notePlaceholder": "How this is explained to the stage…",
+      "save": "Save as draft",
+      "saved": "Saved as a draft.",
+      "assign": "Assign the selected stages",
+      "stagesTitle": "Stages this text serves",
+      "reasonEdit": "the official text entered",
+      "returnReason": "Why it goes back to draft",
+      "move": {
+        "technical_review": "Send for technical review",
+        "educational_review": "Technical review passed",
+        "approved": "Approve",
+        "published": "Publish",
+        "draft": "Return to draft"
+      },
+      "moved": {
+        "technical_review": "Sent for technical review.",
+        "educational_review": "Moved to educational review.",
+        "approved": "Approved.",
+        "published": "Published and in force.",
+        "draft": "Returned to draft with the reason recorded."
+      }
+    },
+    "states": {
+      "loading": "Loading the register…",
+      "failed": "The register could not be loaded.",
+      "retry": "Try again",
+      "timeout": "The server did not answer in time. Try again.",
+      "noSession": "Your session has ended. Sign in again.",
+      "forbidden": "You do not hold the permission for this.",
+      "notConfigured": "No database is configured in this build."
+    },
+    "status": {
+      "draft": "Draft",
+      "technical_review": "Technical review",
+      "educational_review": "Educational review",
+      "approved": "Approved",
+      "published": "Published",
+      "archived": "Archived"
+    },
+    "problem": {
+      "content_needs_reference": "Cannot approve: no approved official source is cited for this text.",
+      "content_text_required": "Cannot approve: the text is empty.",
+      "content_needs_submit": "You need the submit permission.",
+      "content_needs_review": "You need the review permission.",
+      "content_needs_approve": "You need the approve permission.",
+      "content_bad_transition": "That step is not allowed from the text's current state.",
+      "content_same_status": "The text is already in that state.",
+      "content_in_review": "It is under review; send it back to draft before editing.",
+      "content_archive_reason_required": "Archiving needs a reason.",
+      "content_reject_reason_required": "Sending it back needs a reason.",
+      "content_version_not_found": "That version does not exist.",
+      "content_item_not_found": "That text does not exist.",
+      "content_fields_required": "Some required fields are missing.",
+      "content_restore_reason_required": "Restoring needs a reason.",
+      "promise_law_org_required": "The group you belong to could not be determined.",
+      "promise_law_item_not_found": "That text is not one of the promise and law texts.",
+      "promise_law_stage_not_found": "That stage does not exist.",
+      "reference_not_approved": "The source is not approved, so it cannot be cited.",
+      "reference_needs_locator": "The source has neither a link nor a document, so it cannot be approved.",
+      "citation_subject_missing": "The citation names a row that does not exist.",
+      "unknown": "The server refused the request without a known code."
+    },
+    "review": {
+      "title": "Content review",
+      "lede": "Every version waiting for a human, oldest first. The row says which step it waits for — technical or educational — and whether a source stands behind it, because a text with no source cannot be approved at all.",
+      "empty": "Nothing is waiting for review.",
+      "returnReason": "Why it goes back to draft",
+      "by": "sent by {{name}}",
+      "hasSource": "an approved source is cited",
+      "noSource": "no approved source — it cannot be approved until one is cited",
+      "waiting": "waiting {{count}} day(s)",
+      "waiting_zero": "arrived today",
+      "waiting_one": "waiting 1 day",
+      "waiting_two": "waiting 2 days",
+      "waiting_few": "waiting {{count}} days",
+      "waiting_many": "waiting {{count}} days",
+      "waiting_other": "waiting {{count}} days"
+    },
+    "member": {
+      "title": "My promise and law",
+      "lede": "The published text for your stage, as the educational reviewer approved it.",
+      "empty": "No text has been published for your stage yet. It appears here once it is approved, published and assigned to your stage.",
+      "applications": "What this looks like on an ordinary day",
+      "since": "in force since {{date}}"
+    },
+    "references": {
+      "title": "Official references",
+      "lede": "The official documents a text is traced to: issuing body, issue date, version, the link or the document, and the reviewer who accepted it. A source is not cited before it is approved.",
+      "add": "Add a reference",
+      "save": "Save as draft",
+      "empty": "No reference is registered yet. The first text cannot be approved until its source is registered here.",
+      "body": "Issuing body",
+      "name": "Reference title",
+      "version": "Version",
+      "issuedOn": "Issue date",
+      "url": "Source URL",
+      "noLocator": "no link and no document — it cannot be approved",
+      "approve": "Approve the reference",
+      "citations": "cited {{count}} time(s)",
+      "status": {
+        "draft": "Draft",
+        "approved": "Approved",
+        "retired": "Retired"
+      },
+      "bodies": {
+        "egyptian_federation": "The Egyptian Scout and Guide Federation",
+        "egyptian_association": "The Egyptian scout and guide associations",
+        "wosm": "World Organization of the Scout Movement (WOSM)",
+        "wagggs": "World Association of Girl Guides and Girl Scouts (WAGGGS)",
+        "arab_region": "The Arab Scout Region",
+        "alpha_group": "Alpha group curricula and regulations"
+      },
+      "citations_zero": "not cited yet",
+      "citations_one": "cited once",
+      "citations_two": "cited twice",
+      "citations_few": "cited {{count}} times",
+      "citations_many": "cited {{count}} times",
+      "citations_other": "cited {{count}} times",
+      "export": "Export CSV"
+    },
+    "levels": {
+      "title": "Progression levels",
+      "lede": "What each level means for each stage: exploration, guided practice, independent practice, demonstrated competency, leadership and transfer. Every cell is content the educational reviewer writes and approves against a source — the grid starts empty and says how empty it is.",
+      "counterLevels": "levels",
+      "counterCells": "cells in the grid",
+      "counterApproved": "cells approved",
+      "placeholder": "The expected behaviour at this level for this stage…",
+      "chooseSource": "choose an approved source",
+      "approve": "Approve the cell",
+      "approved": "The cell was approved against its source.",
+      "state": {
+        "empty": "not written",
+        "draft": "draft",
+        "approved": "approved"
+      }
     }
   }
 }

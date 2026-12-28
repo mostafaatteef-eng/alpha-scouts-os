@@ -1,0 +1,90 @@
+/* The promise-and-law board: a page of counts, cards and one honest absence. */
+
+.pl-page { display: flex; flex-direction: column; gap: var(--space-4, 16px); max-width: 1100px; }
+
+.pl-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3, 12px); flex-wrap: wrap; }
+.pl-head h1 { margin: 0 0 4px; font-size: 1.35rem; }
+.pl-lede { margin: 0; max-width: 62ch; color: var(--color-text-muted, #5b6470); line-height: 1.7; }
+
+.pl-counters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2, 8px); list-style: none; margin: 0; padding: 0; }
+.pl-counters li { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--color-border, #d8dee6); border-radius: 10px; background: var(--color-surface, #fff); font-size: 0.8rem; color: var(--color-text-muted, #5b6470); }
+.pl-counters .pl-num { font-size: 1.5rem; font-weight: 700; color: var(--color-text, #16202b); font-variant-numeric: tabular-nums; }
+.pl-counters .pl-warn { border-color: #e5b769; background: #fff8ec; }
+
+.pl-banner { display: flex; align-items: center; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 10px; font-size: 0.9rem; }
+.pl-bad { background: #fdecec; color: #8a2222; }
+.pl-good { background: #eaf6ee; color: #1f6b3a; }
+.pl-state { color: var(--color-text-muted, #5b6470); }
+
+.pl-uncovered { border: 1px solid #e5b769; background: #fff8ec; border-radius: 12px; padding: 14px 16px; }
+.pl-uncovered h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 1rem; }
+.pl-uncovered p { margin: 0 0 10px; font-size: 0.9rem; color: #6b5527; }
+
+.pl-chips { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.pl-chips li { padding: 4px 10px; border-radius: 999px; background: #fff; border: 1px solid #e5b769; font-size: 0.8rem; }
+
+.pl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: var(--space-3, 12px); }
+
+.pl-card { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border: 1px solid var(--color-border, #d8dee6); border-radius: 12px; background: var(--color-surface, #fff); }
+.pl-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pl-card-head h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1rem; }
+
+.pl-chip { padding: 3px 9px; border-radius: 999px; font-size: 0.75rem; border: 1px solid currentColor; white-space: nowrap; }
+.pl-status-draft { color: #8a6a1f; }
+.pl-status-technical_review, .pl-status-educational_review { color: #1f4f8a; }
+.pl-status-approved { color: #1f6b3a; }
+.pl-status-published { color: #14532d; background: #eaf6ee; }
+.pl-status-archived { color: #5b6470; }
+
+.pl-meta { margin: 0; font-size: 0.8rem; color: var(--color-text-muted, #5b6470); }
+.pl-missing { margin: 0; padding-inline-start: 18px; font-size: 0.85rem; color: #8a2222; }
+
+.pl-field { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; }
+.pl-input { width: 100%; padding: 8px 10px; border: 1px solid var(--color-border, #d8dee6); border-radius: 8px; font: inherit; background: #fff; }
+.pl-textarea { resize: vertical; }
+
+.pl-stages { border: 1px dashed var(--color-border, #d8dee6); border-radius: 10px; padding: 10px 12px; margin: 0; }
+.pl-stages legend { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; padding-inline: 4px; }
+.pl-stages ul { display: flex; flex-wrap: wrap; gap: 6px 14px; list-style: none; margin: 6px 0 8px; padding: 0; }
+.pl-stages label { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; }
+
+.pl-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.pl-btn, .pl-ghost { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--color-border, #d8dee6); background: var(--color-text, #16202b); color: #fff; font: inherit; font-size: 0.85rem; cursor: pointer; }
+.pl-ghost { background: transparent; color: var(--color-text, #16202b); }
+.pl-btn:disabled, .pl-ghost:disabled { opacity: 0.55; cursor: not-allowed; }
+
+@media (max-width: 520px) {
+  .pl-counters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pl-grid { grid-template-columns: 1fr; }
+}
+
+/* The review queue: one row per waiting version, the step it waits for, and whether it has a source. */
+
+.pl-empty { display: flex; align-items: center; gap: 8px; margin: 0; padding: 14px 16px; border-radius: 12px; background: #eaf6ee; color: #1f6b3a; }
+
+.pl-queue { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.pl-queue-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding: 14px 16px; border: 1px solid var(--color-border, #d8dee6); border-radius: 12px; background: var(--color-surface, #fff); }
+.pl-queue-main { min-width: 240px; flex: 1 1 320px; }
+.pl-queue-main h2 { margin: 0 0 4px; font-size: 1rem; }
+.pl-queue-side { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.pl-wait { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--color-text-muted, #5b6470); }
+.pl-flag { display: inline-flex; align-items: center; gap: 6px; margin: 6px 0 0; font-size: 0.8rem; }
+.pl-good-flag { color: #1f6b3a; }
+.pl-bad-flag { color: #8a2222; }
+
+/* The member's own page: the words, large enough to read, and nothing beside them. */
+
+.pl-member { max-width: 720px; }
+.pl-promise { padding: 18px 20px; border: 1px solid var(--color-border, #d8dee6); border-radius: 14px; background: var(--color-surface, #fff); }
+.pl-promise h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 1.05rem; }
+.pl-promise h3 { margin: 14px 0 6px; font-size: 0.9rem; color: var(--color-text-muted, #5b6470); }
+.pl-promise-text { margin: 0; font-size: 1.1rem; line-height: 2; }
+.pl-promise-note { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: #f6f8fa; font-size: 0.9rem; line-height: 1.8; }
+
+/* The ladder page carries three counters, not four: let them fill the row they have instead of leaving a gap. */
+.pl-levels .pl-counters { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
+.pl-level { display: flex; flex-direction: column; gap: 8px; }
+.pl-level h2 { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; font-size: 1rem; }
+.pl-queue-main h3 { margin: 0 0 6px; font-size: 0.9rem; font-weight: 600; }
+.pl-approve { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pl-approve .pl-input { min-width: 160px; }

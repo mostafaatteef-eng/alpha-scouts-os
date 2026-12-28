@@ -28,6 +28,9 @@ export const CAPABILITY_KEYS = [
   'consents',
   'activities', 'announcements', 'media', 'calendar', 'activityFields',
   'progression',
+  // The educational content area: the reference library, the approval workflow and the promise and law (0202). A leader
+  // may read the programme; writing, reviewing and approving a text are the curriculum codes own business.
+  'curriculum',
   'inventory', 'inventoryMove',
   'service', 'attendance',
   'configuration', 'roles', 'workflow',

@@ -1,7 +1,7 @@
 import {
   ArrowDownToLine, Award, Medal, CalendarCheck, CalendarDays, ClipboardList, FilePlus2, Images, KeyRound, LayoutDashboard, Network, Settings,
   BookOpen, FileBarChart,
-  FileBadge, GitBranch, ListChecks, ShieldCheck, HandHeart, HeartPulse, Megaphone, MessageSquare, Package, Receipt, SlidersHorizontal, Tent, TriangleAlert, Upload, User, UserCog, UserPlus, Users, Wallet, type LucideIcon,
+  FileBadge, GitBranch, ListChecks, ShieldCheck, HandHeart, HeartPulse, Megaphone, MessageSquare, Package, Receipt, SlidersHorizontal, Tent, TriangleAlert, Upload, User, UserCog, UserPlus, Users, Wallet, BusFront, ClipboardCheck, Library, Layers, type LucideIcon,
 } from 'lucide-react';
 
 import type { Capability } from '../core/capabilities';
@@ -77,6 +77,13 @@ export const PORTALS: Record<PortalId, Portal> = {
       { key: 'health', path: '/admin/health', labelKey: 'nav.health', capability: 'members', icon: HeartPulse, screen: true, group: 'nav.group.people' },
       { key: 'activities', path: '/admin/activities', labelKey: 'nav.activities', capability: 'activities', icon: CalendarCheck, screen: true, group: 'nav.group.programme' },
       { key: 'badges', path: '/admin/badges', labelKey: 'nav.badges', capability: 'progression', icon: Medal, screen: true, group: 'nav.group.programme' },
+      // The promise and the law stand on the curriculum key, which the catalogue has carried since 0012. The board
+      // answers the finer questions itself (`app.promise_law_capabilities`, 0202): writing the text, reviewing it and
+      // approving it are three different authorities, and the menu does not pretend they are one.
+      { key: 'promise-law', path: '/admin/promise-law', labelKey: 'nav.promiseLaw', capability: 'curriculum', icon: BookOpen, screen: true, group: 'nav.group.programme' },
+      { key: 'content-review', path: '/admin/content-review', labelKey: 'nav.contentReview', capability: 'curriculum', icon: ClipboardCheck, screen: true, group: 'nav.group.programme' },
+      { key: 'references', path: '/admin/references', labelKey: 'nav.references', capability: 'curriculum', icon: Library, screen: true, group: 'nav.group.programme' },
+      { key: 'progression-levels', path: '/admin/progression-levels', labelKey: 'nav.progressionLevels', capability: 'curriculum', icon: Layers, screen: true, group: 'nav.group.programme' },
       { key: 'media', path: '/admin/media', labelKey: 'nav.media', capability: 'media', icon: Images, screen: true, group: 'nav.group.programme' },
       // The camps area rides on the programme's own key: a camp is planned per activity, and a leader who may run the
       // programme is the person who takes the children to it. The module answers its own door (0118); the menu reads
@@ -132,6 +139,7 @@ export const PORTALS: Record<PortalId, Portal> = {
     nav: [
       { key: 'dashboard', path: '/member', labelKey: 'nav.myProgress', icon: LayoutDashboard, screen: true },
       { key: 'progress', path: '/member/progress', labelKey: 'nav.myProgressRanks', icon: Award, screen: true },
+      { key: 'promise', path: '/member/promise', labelKey: 'nav.myPromise', icon: BookOpen, screen: true },
       { key: 'activities', path: '/member/activities', labelKey: 'nav.activities', icon: CalendarCheck, screen: true },
       { key: 'announcements', path: '/member/announcements', labelKey: 'nav.announcements', icon: Megaphone, screen: true },
       { key: 'profile', path: '/member/profile', labelKey: 'nav.profile', icon: User, screen: true },

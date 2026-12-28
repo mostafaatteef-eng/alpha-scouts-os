@@ -709,7 +709,9 @@ const preservedKeys = (await q(`select app.my_capabilities_door_0085() as c`))[0
 const expectedKeys = [...new Set([...Object.keys(preservedKeys).filter((key) => key !== 'applications'),
   'progression', 'consents', 'messaging.view', 'messaging.send', 'messaging.broadcast', 'messaging.read',
   // 0099 appends the money area at the door, and it is the only key M13 adds (M14 reads the same one).
-  'finance'])].sort();
+  'finance',
+  // 0202 appends the educational content area: the promise and law, the reference library and the review queue.
+  'curriculum'])].sort();
 check('leader grants: the door subtracts one key, appends its own six, and leaves the rest untouched',
   JSON.stringify([...capabilityKeys].sort()) === JSON.stringify(expectedKeys),
   `${capabilityKeys.length} keys vs ${expectedKeys.length} expected`);
@@ -4095,7 +4097,7 @@ const AREA_KEYS = ['members', 'membersCreate', 'membersUpdate', 'guardians', 'ap
   'service', 'attendance', 'configuration', 'roles', 'workflow'];
 // `finance` is 0099's key: the money area M13 owns and M14 reads. It is the only key either module adds.
 const DOOR_KEYS = [...AREA_KEYS, 'progression', 'consents', 'messaging.view', 'messaging.send', 'messaging.broadcast',
-  'messaging.read', 'finance'].sort();
+  'messaging.read', 'finance', 'curriculum'].sort();
 check('capabilities: the door answers every area and every module key, by name',
   JSON.stringify([...shellKeys].sort()) === JSON.stringify(DOOR_KEYS),
   `${shellKeys.length} keys; missing ${JSON.stringify(DOOR_KEYS.filter((k) => !shellKeys.includes(k)))}, ` +
@@ -7469,6 +7471,248 @@ check('0252: a patrol without a leader says so instead of drawing an empty field
   needsLeader?.needs_leader === true, String(needsLeader?.needs_leader));
 
 await asUser(leaderA, async () => { await q(`select app.patrol_set_leader($1,$2)`, [patrol1, scoutLeader]); });
+
+// ---------------------------------------------------------------- Phase 03.1: references, governance, promise and law
+// The spine of 0200-0202, proved the way the rest of this file proves things: through the functions the client calls,
+// with real users, and by reading the row afterwards.
+const contentEditor = await makeUser('content.editor@asos.test');
+for (const p of ['curriculum.view', 'curriculum.manage']) {
+  await q(`insert into permission_overrides (user_id,permission_code,effect,reason) values ($1,$2,'allow','test: writes educational content')`, [contentEditor, p]);
+}
+const reviewer = await makeUser('edu.reviewer@asos.test');
+await q(`insert into user_roles (user_id,role_code,scope_type) values ($1,'educational_reviewer','organization') on conflict do nothing`, [reviewer]);
+const badgeForCite = (await q(`select id from badges order by code limit 1`))[0].id;
+
+// --- 0200: the reference library
+const refDraft = await asUser(contentEditor, async () => (await q(`select app.save_reference($1::jsonb) as id`, [JSON.stringify({
+  organization_id: org, body: 'alpha_group', title_ar: 'الدليل التربوي', version_label: '2026',
+  source_url: 'https://example.org/alpha-guide-2026.pdf', stage_ids: [stM]
+})]))[0].id);
+check('0258: a reference is saved and comes back as a draft', Boolean(refDraft));
+const refRow = await q(`select status, approved_by from reference_sources where id=$1`, [refDraft]);
+check('0258: a saved reference is not approved by the act of saving it', refRow[0].status === 'draft' && refRow[0].approved_by === null, JSON.stringify(refRow[0]));
+const refStages = await q(`select count(*)::int n from reference_stages where reference_id=$1`, [refDraft]);
+check('0258: the stages the source targets are a set, not a column', refStages[0].n === 1, String(refStages[0].n));
+
+const leaderSavesRef = await asUserError(leaderA, `select app.save_reference($1::jsonb)`, [JSON.stringify({
+  organization_id: org, body: 'alpha_group', title_ar: 'دليل من قائد', source_url: 'https://example.org/x.pdf'
+})]);
+check('0258: a unit leader cannot write the reference library', /not allowed/.test(leaderSavesRef ?? ''), leaderSavesRef);
+
+const refNoLocator = await asUser(contentEditor, async () => (await q(`select app.save_reference($1::jsonb) as id`, [JSON.stringify({
+  organization_id: org, body: 'wosm', title_ar: 'وثيقة بلا رابط'
+})]))[0].id);
+const approveNoLocator = await asUserError(admin, `select app.approve_reference($1)`, [refNoLocator]);
+check('0258: a source with neither a link nor a document cannot be approved', /reference_needs_locator/.test(approveNoLocator ?? ''), approveNoLocator);
+const citeDraft = await asUserError(contentEditor, `select app.cite_reference($1,'badge',$2)`, [refNoLocator, badgeForCite]);
+check('0258: an unapproved source cannot be cited, so a draft cannot become the evidence under content', /reference_not_approved/.test(citeDraft ?? ''), citeDraft);
+
+await asUser(admin, async () => q(`select app.approve_reference($1)`, [refDraft]));
+const refApproved = await q(`select status, approved_by, reviewed_on from reference_sources where id=$1`, [refDraft]);
+check('0258: approving records the hand and the day', refApproved[0].status === 'approved' && refApproved[0].approved_by === admin && Boolean(refApproved[0].reviewed_on), JSON.stringify(refApproved[0]));
+
+const citeMissing = await asUserError(contentEditor, `select app.cite_reference($1,'badge',$2)`, [refDraft, '00000000-0000-0000-0000-000000000000']);
+check('0258: a citation naming a row that does not exist is refused, not stored as evidence', /citation_subject_missing/.test(citeMissing ?? ''), citeMissing);
+const citeOnce = await asUser(contentEditor, async () => (await q(`select app.cite_reference($1,'badge',$2,'p. 12','the badge card') as id`, [refDraft, badgeForCite]))[0].id);
+const citeAgain = await asUser(contentEditor, async () => (await q(`select app.cite_reference($1,'badge',$2,'p. 13') as id`, [refDraft, badgeForCite]))[0].id);
+const citeCount = await q(`select count(*)::int n from reference_citations where reference_id=$1 and subject_id=$2`, [refDraft, badgeForCite]);
+check('0258: citing the same source twice updates the page rather than duplicating the claim', citeCount[0].n === 1 && citeOnce === citeAgain, `${citeCount[0].n} rows`);
+
+const memberRefs = await asUser(childUser, async () => (await q(`select count(*)::int n from reference_sources`))[0].n);
+check('0258: a member reads no references at all', memberRefs === 0, String(memberRefs));
+const leaderRefs = await asUser(leaderA, async () => (await q(`select count(*)::int n from reference_sources`))[0].n);
+check('0258: a leader without the curriculum code reads none either', leaderRefs === 0, String(leaderRefs));
+const editorRefs = await asUser(contentEditor, async () => (await q(`select count(*)::int n from reference_sources`))[0].n);
+check('0258: the editor reads the register', editorRefs >= 2, String(editorRefs));
+
+// --- 0201: the workflow
+const ctv1 = await asUser(contentEditor, async () => (await q(`select app.save_content_item($1::jsonb) as id`, [JSON.stringify({
+  organization_id: org, kind: 'value', code: 'value.honesty', title_ar: 'الصدق'
+})]))[0].id);
+const ctItem = (await q(`select item_id, revision, status from content_item_versions where id=$1`, [ctv1]))[0];
+check('0259: a new ctItem starts as revision 1 in draft', ctItem.revision === 1 && ctItem.status === 'draft', JSON.stringify(ctItem));
+
+const leaderContent = await asUserError(leaderA, `select app.save_content_item($1::jsonb)`, [JSON.stringify({ organization_id: org, kind: 'value', code: 'value.x', title_ar: 'x' })]);
+check('0259: a unit leader cannot write educational content', /not allowed/.test(leaderContent ?? ''), leaderContent);
+
+const submitAsEditor = await asUserError(contentEditor, `select app.transition_content($1,'technical_review','ready')`, [ctv1]);
+check('0259: writing content is not submitting it — manage alone does not open the review step', /content_needs_submit/.test(submitAsEditor ?? ''), submitAsEditor);
+await asUser(admin, async () => q(`select app.transition_content($1,'technical_review','ready for review')`, [ctv1]));
+const afterSubmit = await q(`select status, submitted_at from content_item_versions where id=$1`, [ctv1]);
+check('0259: submitting moves it to technical review and records when', afterSubmit[0].status === 'technical_review' && Boolean(afterSubmit[0].submitted_at), JSON.stringify(afterSubmit[0]));
+
+const editInReview = await asUserError(contentEditor, `select app.save_content_item($1::jsonb)`, [JSON.stringify({ id: ctItem.item_id, content: { text_ar: 'x' } })]);
+check('0259: a version in review cannot be edited by its author', /content_in_review/.test(editInReview ?? ''), editInReview);
+
+const techAsEditor = await asUserError(contentEditor, `select app.transition_content($1,'educational_review')`, [ctv1]);
+check('0259: the technical review step needs curriculum.review, which manage does not imply', /content_needs_review/.test(techAsEditor ?? ''), techAsEditor);
+await asUser(reviewer, async () => q(`select app.transition_content($1,'educational_review')`, [ctv1]));
+const afterTech = await q(`select status, technical_reviewer_id from content_item_versions where id=$1`, [ctv1]);
+check('0259: the reviewer who passed it is on the row', afterTech[0].status === 'educational_review' && afterTech[0].technical_reviewer_id === reviewer, JSON.stringify(afterTech[0]));
+
+const queueForReviewer = await asUser(reviewer, async () => q(`select app.content_review_queue() as q`));
+const queueRows = queueForReviewer[0].q;
+check('0259: the review queue answers the reviewer who holds the role', Array.isArray(queueRows) && queueRows.some((r) => r.version_id === ctv1), `${queueRows.length} waiting`);
+const queueForLeader = await asUserError(leaderA, `select app.content_review_queue()`);
+check('0259: and refuses a leader, so the queue is not a public list', /not allowed/.test(queueForLeader ?? ''), queueForLeader);
+
+const approveNoRef = await asUserError(reviewer, `select app.transition_content($1,'approved')`, [ctv1]);
+check('0259: approval without an official source is refused — the phase\'s central rule', /content_needs_reference/.test(approveNoRef ?? ''), approveNoRef);
+await asUser(contentEditor, async () => q(`select app.cite_reference($1,'content_item',$2,'p. 4')`, [refDraft, ctItem.item_id]));
+const approveNoText = await asUserError(reviewer, `select app.transition_content($1,'approved')`, [ctv1]);
+check('0259: and approval without words is refused — a sourced blank page is still blank', /content_text_required/.test(approveNoText ?? ''), approveNoText);
+
+const backNoReason = await asUserError(reviewer, `select app.transition_content($1,'draft')`, [ctv1]);
+check('0259: sending a version back without a reason is refused', /content_reject_reason_required/.test(backNoReason ?? ''), backNoReason);
+await asUser(reviewer, async () => q(`select app.transition_content($1,'draft','the definition is one sentence, expand it')`, [ctv1]));
+const backToDraft = await q(`select status, change_reason from content_item_versions where id=$1`, [ctv1]);
+check('0259: it goes back to draft with the reviewer\'s reason on it', backToDraft[0].status === 'draft' && /expand it/.test(backToDraft[0].change_reason ?? ''), JSON.stringify(backToDraft[0]));
+
+await asUser(contentEditor, async () => q(`select app.save_content_item($1::jsonb)`, [JSON.stringify({ id: ctItem.item_id, content: { text_ar: 'الصدق أن يقول ما حدث كما حدث.' }, change_reason: 'the definition, written' })]));
+const textNow = await q(`select payload->>'text_ar' as t, revision from content_item_versions where id=$1`, [ctv1]);
+check('0259: the author writes the text into the draft, and it is the same revision', textNow[0].revision === 1 && /الصدق/.test(textNow[0].t ?? ''), JSON.stringify(textNow[0]));
+
+await asUser(admin, async () => q(`select app.transition_content($1,'technical_review','again')`, [ctv1]));
+await asUser(reviewer, async () => q(`select app.transition_content($1,'educational_review')`, [ctv1]));
+await asUser(reviewer, async () => q(`select app.transition_content($1,'approved')`, [ctv1]));
+const approved = await q(`select status, approver_id, approved_at from content_item_versions where id=$1`, [ctv1]);
+check('0259: with a source and words, the reviewer approves, and the row says who and when', approved[0].status === 'approved' && approved[0].approver_id === reviewer && Boolean(approved[0].approved_at), JSON.stringify(approved[0]));
+
+const directStatus = await expectError('0259: a status cannot be flipped by an update, even by the table owner', `update content_item_versions set status='published' where id=$1`, [ctv1]);
+check('0259: and the refusal names the rule', /content_status_via_function/.test(directStatus ?? ''), directStatus);
+const adminWrite = await asUserError(admin, `update content_item_versions set status='published' where id=$1`, [ctv1]);
+check('0259: no signed-in account holds a write grant on the versions table at all', /permission denied/.test(adminWrite ?? ''), adminWrite);
+const directPayload = await expectError('0259: approved words cannot be rewritten in place', `update content_item_versions set payload = '{"text_ar":"changed"}'::jsonb where id=$1`, [ctv1]);
+check('0259: and the refusal names the rule', /content_approved_immutable/.test(directPayload ?? ''), directPayload);
+
+await asUser(reviewer, async () => q(`select app.transition_content($1,'published')`, [ctv1]));
+const ctPublished = await q(`select v.status, v.effective_from, i.current_version_id from content_item_versions v join content_items i on i.id=v.item_id where v.id=$1`, [ctv1]);
+check('0259: publishing puts the version in force and dates it', ctPublished[0].status === 'published' && ctPublished[0].current_version_id === ctv1 && Boolean(ctPublished[0].effective_from), JSON.stringify(ctPublished[0]));
+
+const ctv2 = await asUser(contentEditor, async () => (await q(`select app.save_content_item($1::jsonb) as id`, [JSON.stringify({ id: ctItem.item_id, content: { text_ar: 'الصدق أن يقول ما حدث كما حدث، ولو كان على نفسه.' }, change_reason: 'adds the harder half' })]))[0].id);
+const v2row = await q(`select revision, status, supersedes_id from content_item_versions where id=$1`, [ctv2]);
+check('0259: editing published words starts a new revision that names the one it supersedes', v2row[0].revision === 2 && v2row[0].status === 'draft' && v2row[0].supersedes_id === ctv1, JSON.stringify(v2row[0]));
+
+await asUser(admin, async () => q(`select app.transition_content($1,'technical_review','rev 2')`, [ctv2]));
+await asUser(reviewer, async () => q(`select app.transition_content($1,'educational_review')`, [ctv2]));
+await asUser(reviewer, async () => q(`select app.transition_content($1,'approved')`, [ctv2]));
+await asUser(reviewer, async () => q(`select app.transition_content($1,'published')`, [ctv2]));
+const ctReplaced = await q(`select (select status from content_item_versions where id=$1) as old_status,
+                                 (select status from content_item_versions where id=$2) as new_status,
+                                 (select current_version_id from content_items where id=$3) as current`, [ctv1, ctv2, ctItem.item_id]);
+check('0259: publishing revision 2 archives revision 1 and points the ctItem at the new one',
+  ctReplaced[0].old_status === 'archived' && ctReplaced[0].new_status === 'published' && ctReplaced[0].current === ctv2, JSON.stringify(ctReplaced[0]));
+
+const restored = await asUser(contentEditor, async () => (await q(`select app.restore_content_version($1,'the second half was wrong') as id`, [ctv1]))[0].id);
+const restoredRow = await q(`select revision, status, payload->>'text_ar' as t, supersedes_id from content_item_versions where id=$1`, [restored]);
+const v1Text = (await q(`select payload->>'text_ar' as t from content_item_versions where id=$1`, [ctv1]))[0].t;
+check('0259: a restore is a new draft with the old words, not a rewrite of history',
+  restoredRow[0].status === 'draft' && restoredRow[0].revision === 3 && restoredRow[0].t === v1Text && restoredRow[0].supersedes_id === ctv1, JSON.stringify(restoredRow[0]));
+
+const grants = await q(`select permission_code from role_permissions where role_code='admin' and permission_code in ('curriculum.review','curriculum.approve') order by 1`);
+check('0259: the administrator holds review and approve explicitly, so the workflow is operable today', grants.length === 2, JSON.stringify(grants.map((r) => r.permission_code)));
+const reviewerGrants = await q(`select permission_code from role_permissions where role_code='educational_reviewer' order by 1`);
+const reviewerCodes = reviewerGrants.map((r) => r.permission_code);
+check('0259: the educational reviewer role holds view, review and approve, and not manage',
+  reviewerCodes.includes('curriculum.review') && reviewerCodes.includes('curriculum.approve') && !reviewerCodes.includes('curriculum.manage'), JSON.stringify(reviewerCodes));
+
+// --- 0202: the promise and the law
+const board0 = await asUser(contentEditor, async () => (await q(`select app.promise_law_board($1) as b`, [org]))[0].b);
+check('0260: the four texts exist as drafts that say nothing', board0.texts.length === 4 && board0.texts.every((t) => !t.has_text && !t.has_reference), JSON.stringify(board0.texts.map((t) => [t.subkind, t.status, t.has_text])));
+check('0260: the board counts nothing written and nothing published, instead of implying the texts exist', board0.written === 0 && board0.published === 0, `${board0.written}/${board0.published}`);
+const stageTotal = (await q(`select count(*)::int n from scout_stages where organization_id=$1`, [org]))[0].n;
+check('0260: and every stage is reported uncovered', board0.uncovered_stages.length === stageTotal, `${board0.uncovered_stages.length}/${stageTotal}`);
+
+const plForStage = await asUser(childUser, async () => (await q(`select app.promise_law_for($1) as r`, [stM]))[0].r);
+check('0260: a stage reads no promise before one is published', Array.isArray(plForStage) && plForStage.length === 0, JSON.stringify(plForStage));
+const myPl = await asUser(childUser, async () => (await q(`select app.my_promise_law() as r`))[0].r);
+check('0260: the member\'s own page is empty rather than an error', Array.isArray(myPl) && myPl.length === 0, JSON.stringify(myPl));
+
+const promiseItem = board0.texts.find((t) => t.subkind === 'promise').item_id;
+await asUser(contentEditor, async () => q(`select app.set_promise_law_stages($1, $2::uuid[])`, [promiseItem, [stM]]));
+const assigned = await q(`select count(*)::int n from promise_law_stages where item_id=$1`, [promiseItem]);
+check('0260: a text is assigned to the stages it serves', assigned[0].n === 1, String(assigned[0].n));
+const assignUnknown = await asUserError(contentEditor, `select app.set_promise_law_stages($1,$2::uuid[])`, [promiseItem, ['00000000-0000-0000-0000-000000000000']]);
+check('0260: assigning a stage that does not exist is refused', /promise_law_stage_not_found/.test(assignUnknown ?? ''), assignUnknown);
+
+await asUser(contentEditor, async () => q(`select app.save_content_item($1::jsonb)`, [JSON.stringify({
+  id: promiseItem,
+  content: { text_ar: 'أعدك أن أبذل جهدي في أداء واجبي نحو الله والوطن والقائد.', educational_note: 'يُشرح للشبل بلغته.', behavioural_applications: ['أحترم الكبير', 'أساعد في البيت'] },
+  change_reason: 'the official text, as the reviewer read it'
+})]));
+await asUser(contentEditor, async () => q(`select app.cite_reference($1,'content_item',$2,'p. 2')`, [refDraft, promiseItem]));
+const pv = (await q(`select id from content_item_versions where item_id=$1 order by revision desc limit 1`, [promiseItem]))[0].id;
+await asUser(admin, async () => q(`select app.transition_content($1,'technical_review','the text is in')`, [pv]));
+await asUser(reviewer, async () => q(`select app.transition_content($1,'educational_review')`, [pv]));
+await asUser(reviewer, async () => q(`select app.transition_content($1,'approved')`, [pv]));
+await asUser(reviewer, async () => q(`select app.transition_content($1,'published')`, [pv]));
+
+const plPublished = await asUser(childUser, async () => (await q(`select app.promise_law_for($1) as r`, [stM]))[0].r);
+check('0260: once published and assigned, the stage reads the text with its source',
+  plPublished.length === 1 && /أعدك/.test(plPublished[0].text_ar ?? '') && /الدليل التربوي/.test(plPublished[0].reference ?? ''), JSON.stringify(plPublished));
+const plOtherStage = await asUser(childUser, async () => (await q(`select app.promise_law_for($1) as r`, [stF]))[0].r);
+check('0260: and a stage it was not assigned to reads nothing', plOtherStage.length === 0, JSON.stringify(plOtherStage));
+const myPlAfter = await asUser(childUser, async () => (await q(`select app.my_promise_law() as r`))[0].r);
+check('0260: the member\'s own page shows their stage\'s promise', myPlAfter.length === 1 && /أعدك/.test(myPlAfter[0].text_ar ?? ''), JSON.stringify(myPlAfter));
+const board1 = await asUser(contentEditor, async () => (await q(`select app.promise_law_board($1) as b`, [org]))[0].b);
+check('0260: the board now says one written, one published, and stops counting that stage as uncovered',
+  board1.written === 1 && board1.published === 1 && board1.uncovered_stages.length === stageTotal - 1, JSON.stringify({ written: board1.written, published: board1.published, uncovered: board1.uncovered_stages }));
+
+// --- 0203: the second axis, and the one link to the first
+const ctLevels = await q(`select code, sort_order from competency_progression_levels order by sort_order`);
+check('0261: the five pedagogical ctLevels are seeded in order', ctLevels.length === 5 && ctLevels[0].code === 'exploration' && ctLevels[4].code === 'leadership_transfer', JSON.stringify(ctLevels.map((l) => l.code)));
+const behaviourStart = await q(`select count(*)::int n from progression_level_behaviour`);
+check('0261: no expected behaviour is seeded — every ctCell is content somebody has to write', behaviourStart[0].n === 0, String(behaviourStart[0].n));
+const pb0 = await asUser(contentEditor, async () => (await q(`select app.competency_progression_board($1) as b`, [org]))[0].b);
+check('0261: the board reports the empty grid as empty, not as a matrix',
+  pb0.cells_total === 5 * stageTotal && pb0.cells_approved === 0 && pb0.cells.every((c) => c.status === null), `${pb0.cells_approved}/${pb0.cells_total}`);
+const claimNo = await q(`select app.competency_level_claim_allowed('not_started','leadership_transfer') as a, app.competency_level_claim_allowed('in_progress','leadership_transfer') as b, app.competency_level_claim_allowed('not_started','guided_practice') as c`);
+check('0261: leadership and transfer cannot be claimed while the assessment state is not started',
+  claimNo[0].a === false && claimNo[0].b === true && claimNo[0].c === true, JSON.stringify(claimNo[0]));
+await asUser(contentEditor, async () => q(`select app.save_progression_behaviour('guided_practice',$1,'يمارس العقدة بمساعدة القائد.')`, [stM]));
+const ctCell = await q(`select status, behaviour_ar from progression_level_behaviour where level_code='guided_practice' and stage_id=$1`, [stM]);
+check('0261: a written behaviour lands as a draft', ctCell[0].status === 'draft' && /العقدة/.test(ctCell[0].behaviour_ar ?? ''), JSON.stringify(ctCell[0]));
+const approveNoSource = await asUserError(reviewer, `select app.approve_progression_behaviour('guided_practice',$1,$2)`, [stM, refNoLocator]);
+check('0261: a ctCell cannot be approved against a source that is not approved', /reference_not_approved/.test(approveNoSource ?? ''), approveNoSource);
+const approveMissing = await asUserError(reviewer, `select app.approve_progression_behaviour('exploration',$1,$2)`, [stM, refDraft]);
+check('0261: approving a ctCell nobody wrote is refused rather than creating one', /progression_behaviour_missing/.test(approveMissing ?? ''), approveMissing);
+await asUser(reviewer, async () => q(`select app.approve_progression_behaviour('guided_practice',$1,$2)`, [stM, refDraft]));
+const cellApproved = await q(`select status, reviewed_by, source_reference_id from progression_level_behaviour where level_code='guided_practice' and stage_id=$1`, [stM]);
+check('0261: approving records the reviewer, the day and the source', cellApproved[0].status === 'approved' && cellApproved[0].reviewed_by === reviewer && cellApproved[0].source_reference_id === refDraft, JSON.stringify(cellApproved[0]));
+const pb1 = await asUser(contentEditor, async () => (await q(`select app.competency_progression_board($1) as b`, [org]))[0].b);
+check('0261: and the board counts that one ctCell as approved, out of the whole grid', pb1.cells_approved === 1 && pb1.cells_total === 5 * stageTotal, `${pb1.cells_approved}/${pb1.cells_total}`);
+const ctGuard = await q(`select to_regclass('public.member_competencies') is null as absent,
+  (select count(*)::int from pg_proc p join pg_namespace ns on ns.oid=p.pronamespace where ns.nspname='app' and p.proname='competency_progression_guard') = 1 as fn,
+  (select count(*)::int from pg_trigger where tgname = 'member_competencies_progression') as trg`);
+check('0261: the guard is installed, and attached to the competency table exactly when 0183 is present',
+  ctGuard[0].fn === true && ((ctGuard[0].absent === true && ctGuard[0].trg === 0) || (ctGuard[0].absent === false && ctGuard[0].trg === 1)),
+  JSON.stringify(ctGuard[0]));
+
+// --- 0204: the export leaves the screen, under the caller's own permissions
+const csvQuote = await q(`select app.csv_field('a,b') as comma, app.csv_field('he said "yes"') as quote, app.csv_field(null) as empty`);
+check('0262: a field with a comma or a quote is quoted properly, and a null is an empty cell',
+  csvQuote[0].comma === '"a,b"' && csvQuote[0].quote === '"he said ""yes"""' && csvQuote[0].empty === '',
+  JSON.stringify(csvQuote[0]));
+const refsCsv = await asUser(contentEditor, async () => (await q(`select app.export_content_csv('references', $1) as c`, [org]))[0].c);
+const refsLines = refsCsv.trim().split('\n');
+check('0262: the references export has a header and one row per source',
+  refsLines[0].startsWith('body,title_ar') && refsLines.length >= 3 && refsCsv.includes('الدليل التربوي'),
+  `${refsLines.length} lines`);
+const plCsv = await asUser(contentEditor, async () => (await q(`select app.export_content_csv('promise_law', $1) as c`, [org]))[0].c);
+const plLines = plCsv.trim().split('\n');
+check('0262: the promise export carries the four texts, including the one that is published',
+  plLines.length === 5 && plCsv.includes('الوعد الكشفي'), `${plLines.length} lines`);
+check('0262: and the published row says it has words and a source', /published/.test(plCsv) && plCsv.includes('yes'), 'published row present');
+const progCsv = await asUser(contentEditor, async () => (await q(`select app.export_content_csv('progression', $1) as c`, [org]))[0].c);
+const progLines = progCsv.trim().split('\n');
+check('0262: the progression export is the whole grid — five levels against every stage',
+  progLines.length === 1 + 5 * stageTotal, `${progLines.length} lines for ${stageTotal} stages`);
+const exportUnknown = await asUserError(contentEditor, `select app.export_content_csv('invoices', $1)`, [org]);
+check('0262: an export kind the product does not write is refused', /export_kind_unknown/.test(exportUnknown ?? ''), exportUnknown);
+const exportDenied = await asUserError(leaderA, `select app.export_content_csv('references', $1)`, [org]);
+check('0262: a leader cannot export the register, and the refusal is the server\'s', /not allowed/.test(exportDenied ?? ''), exportDenied);
+const exportGrant = await q(`select count(*)::int n from role_permissions where role_code='admin' and permission_code='curriculum.export'`);
+check('0262: the administrator holds curriculum.export explicitly, so the button is not one that fails', exportGrant[0].n === 1, String(exportGrant[0].n));
 
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {
