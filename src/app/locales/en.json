@@ -3413,6 +3413,32 @@
       "reverseCancel": "Cancel"
     }
   },
+  "stageJourney": {
+    "eyebrow": "Programme",
+    "title": "The individual journey and the rules of promotion",
+    "subtitle": "The four stages as the curricula print them: age band, unit, small group, slogan, and the journey the stage runs.",
+    "path": {
+      "title": "The full path",
+      "aria": "The four-stage path"
+    },
+    "kind": {
+      "stations": "Stations",
+      "progress_card": "Progress card",
+      "tracks": "Tracks"
+    },
+    "card": {
+      "level": "Stage {{level}}",
+      "unit": "Unit",
+      "group": "Small group",
+      "colour": "Colour",
+      "journey": "Journey",
+      "qualification": "Leader's qualification",
+      "ref": "Source: {{ref}}"
+    },
+    "states": {
+      "empty": "No stages are recorded"
+    }
+  },
   "progression": {
     "eyebrow": "Programme",
     "title": "Ranks and badges",
