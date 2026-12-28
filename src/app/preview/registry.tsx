@@ -88,7 +88,6 @@ export const PREVIEWS: PreviewEntry[] = [
   entry('member-promise', 'وعدي وقانوني', 'MemberPromisePreview', () => import('../pages/MemberPromisePreview').then((m) => ({ default: m.MemberPromisePreview }))),
   entry('references', 'المراجع الرسمية', 'ReferencesPreview', () => import('../pages/ReferencesPreview').then((m) => ({ default: m.ReferencesPreview }))),
   entry('progression-levels', 'مستويات التقدم', 'ProgressionLevelsPreview', () => import('../pages/ProgressionLevelsPreview').then((m) => ({ default: m.ProgressionLevelsPreview }))),
-  entry('fees-subscriptions', 'اشتراكات الأعضاء', 'FeesSubscriptionsPreview', () => import('../pages/FeesSubscriptionsPreview').then((m) => ({ default: m.FeesSubscriptionsPreview }))),
   entry('fees-invoices', 'الفواتير', 'FeesInvoicesPreview', () => import('../pages/FeesInvoicesPreview').then((m) => ({ default: m.FeesInvoicesPreview }))),
   entry('fees-payment', 'تسجيل دفعة', 'FeesPaymentPreview', () => import('../pages/FeesPaymentPreview').then((m) => ({ default: m.FeesPaymentPreview }))),
   entry('fees-arrears', 'المتأخرات', 'FeesArrearsPreview', () => import('../pages/FeesArrearsPreview').then((m) => ({ default: m.FeesArrearsPreview }))),

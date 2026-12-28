@@ -3866,8 +3866,7 @@
       "subscriptions": "Subscriptions",
       "invoices": "Invoices",
       "payment": "Record a payment",
-      "arrears": "Arrears",
-      "plans": "Plans"
+      "arrears": "Arrears"
     },
     "states": {
       "loading": "Loading…",

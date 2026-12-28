@@ -3866,8 +3866,7 @@
       "subscriptions": "الاشتراكات",
       "invoices": "الفواتير",
       "payment": "تسجيل دفعة",
-      "arrears": "المتأخرات",
-      "plans": "الخطط"
+      "arrears": "المتأخرات"
     },
     "states": {
       "loading": "بيتم التحميل…",
