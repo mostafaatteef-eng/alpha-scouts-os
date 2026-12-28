@@ -23,6 +23,9 @@ import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
  */
 export const CAPABILITY_KEYS = [
   'members', 'membersCreate', 'membersUpdate', 'guardians', 'appointments', 'organization', 'activation',
+  // The consent permission still exists in the database: the digital consent screens are gone, but the grant row is
+  // not, and the gate compares these two lists exactly. Removing it here without removing it there fails the gate.
+  'consents',
   'activities', 'announcements', 'media', 'calendar', 'activityFields',
   'progression',
   'inventory', 'inventoryMove',

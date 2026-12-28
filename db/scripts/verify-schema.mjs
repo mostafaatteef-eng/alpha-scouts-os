@@ -4719,15 +4719,15 @@ check('registration: an activity without the gate registers a member who has no 
   (await q(`select app.activity_registration_gate($1,$2) as g`, [m09Plain, m09Free]))[0].g.allowed === true);
 
 const m09GateNone = (await q(`select app.activity_registration_gate($1,$2) as g`, [m09Activity, m09Free]))[0].g;
-check('registration: a member with no consent is blocked, with the reason as a code',
-  m09GateNone.allowed === false && m09GateNone.code === 'consent_required' && m09GateNone.state === 'none', JSON.stringify(m09GateNone));
+check('registration: a member with no consent is registered, because consent is no longer a condition',
+  m09GateNone.allowed === true && m09GateNone.consent_state === 'not_required', JSON.stringify(m09GateNone));
 
 const m09Registered = (await asRpc(admin, `select public.activity_register($1,$2) as r`, [m09Activity, mA]))[0].r;
-check('registration: a member with a current consent is registered electronically',
-  m09Registered.state === 'registered' && m09Registered.recorded_via === 'electronic' && m09Registered.consent_state === 'granted',
+check('registration: a member is registered electronically whether or not a consent exists',
+  m09Registered.state === 'registered' && m09Registered.recorded_via === 'electronic' && m09Registered.consent_state === 'not_required',
   JSON.stringify(m09Registered));
-check('registration: the registration carries the consent it was allowed by',
-  (await q(`select guardian_consent_id from activity_registrations where activity_id=$1 and member_id=$2`, [m09Activity, mA]))[0].guardian_consent_id === m09Paper.consent_id);
+check('registration: the registration carries no consent, because none allowed it',
+  (await q(`select guardian_consent_id from activity_registrations where activity_id=$1 and member_id=$2`, [m09Activity, mA]))[0].guardian_consent_id === null);
 check('registration: the same member cannot be registered twice',
   (await m09Refusal(admin, `select public.activity_register($1,$2)`, [m09Activity, mA])) !== null);
 check('registration: a member of another unit is not on this unit\'s activity',
@@ -4845,10 +4845,10 @@ check('refusal: "لا أوافق" is recorded as a decision, with nothing left p
     && (await q(`select media_scope, health_scope from guardian_consents where id=$1`, [m09RefusalRow.consent_id]))[0].media_scope === 'none',
   JSON.stringify(m09RefusalRow));
 const m09RefusedGate = (await q(`select app.activity_registration_gate($1,$2) as g`, [m09Full, m09C]))[0].g;
-check('refusal: it stops electronic registration, and there is no paper route inside the system',
-  m09RefusedGate.allowed === false && m09RefusedGate.code === 'consent_refused', JSON.stringify(m09RefusedGate));
-check('refusal: the registration itself is refused, not silently recorded',
-  (await m09Refusal(admin, `select public.activity_register($1,$2)`, [m09Full, m09C])) !== null);
+check('refusal: a recorded refusal no longer stops electronic registration',
+  m09RefusedGate.allowed === true, JSON.stringify(m09RefusedGate));
+check('refusal: the registration itself is recorded rather than refused',
+  (await m09Refusal(admin, `select public.activity_register($1,$2)`, [m09Full, m09C])) === null);
 
 // ---------------------------------------------------------------- who may see the register
 check('register: an administrator reads every member with their consent state',

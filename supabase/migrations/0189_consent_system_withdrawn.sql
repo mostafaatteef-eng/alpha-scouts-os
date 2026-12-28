@@ -14,14 +14,25 @@
 create table if not exists consent_texts_archive_20261228 as select * from consent_texts;
 create table if not exists consent_settings_archive_20261228 as select * from consent_settings;
 
+-- The archive tables live in public, so they carry the same protection every public table here carries: RLS on, and a
+-- policy that lets an administrator read them and nobody write them. They are the record, not a working table.
+alter table consent_texts_archive_20261228 enable row level security;
+alter table consent_settings_archive_20261228 enable row level security;
+drop policy if exists consent_texts_archive_read on consent_texts_archive_20261228;
+create policy consent_texts_archive_read on consent_texts_archive_20261228 for select to authenticated
+  using (app.has_permission('configuration'));
+drop policy if exists consent_settings_archive_read on consent_settings_archive_20261228;
+create policy consent_settings_archive_read on consent_settings_archive_20261228 for select to authenticated
+  using (app.has_permission('configuration'));
+
 comment on table consent_texts_archive_20261228 is
   'Copy of consent_texts taken 2026-12-28 before the consent system was withdrawn by the owner''s decision. Kept as the record of the seeded legal text.';
 comment on table consent_settings_archive_20261228 is
   'Copy of consent_settings taken 2026-12-28 before the consent system was withdrawn by the owner''s decision.';
 
--- Withdrawn, not deleted: nothing reads a text that is not 'published', and the row survives as the record of what was
--- once shown to a guardian.
-update consent_texts set status = 'withdrawn' where status = 'published';
+-- Superseded, not deleted: the table's own trigger allows exactly one move for a published text, and this is it. Nothing
+-- reads a text that is not 'published', and the row survives as the record of what was once shown to a guardian.
+update consent_texts set status = 'superseded' where status = 'published';
 
 comment on table consent_texts is
   'Withdrawn 2026-12-28: the digital consent system was removed from the product by the owner''s decision. Rows are kept as the record of the legal text; nothing publishes from here.';
