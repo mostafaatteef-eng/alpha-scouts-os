@@ -69,4 +69,3 @@ would lose either the evidence rule or the pedagogy.
 
 `programme_objectives` and `member_competencies` belong to Phase 03's branch (0182, 0183). Until that branch merges, the
 objectives tree and the assessment state do not exist here, and nothing in this phase invents a second copy of them.
-

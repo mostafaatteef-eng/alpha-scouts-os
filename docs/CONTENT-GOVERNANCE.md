@@ -44,4 +44,3 @@ draft → technical_review → educational_review → approved → published →
 `curriculum.review` and `curriculum.approve` were in the catalogue since 0012 and held by nobody until 0201. The
 administrator holds them explicitly so the workflow is operable, and the `educational_reviewer` role exists so the
 separation — the technical reader is not the educational approver — is one assignment away.
-

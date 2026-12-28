@@ -26,4 +26,3 @@ A row cannot claim `leadership_transfer` while its assessment state is `not_star
 `app.competency_level_claim_allowed`, enforced by a trigger on `member_competencies` — a table that only exists once
 Phase 03's 0183 is merged. On a tree without it the guard is installed and dormant, which the schema checks assert as an
 invariant rather than as this tree's state.
-

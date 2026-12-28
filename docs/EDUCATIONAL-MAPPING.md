@@ -31,4 +31,3 @@ named person and an assessment state, and the two are joined by a row somebody w
   yet;
 - there is no table joining an activity to a competency, so coverage analytics cannot be computed;
 - both belong to the same missing piece: the mapping table, which is the next build in this track.
-
