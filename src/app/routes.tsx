@@ -112,6 +112,7 @@ export const router = createHashRouter([
         element: <MembersArea />,
         children: [
           { path: 'admin/members', lazy: async () => ({ Component: (await import('./pages/Members')).Members }) },
+      { path: 'admin/people', lazy: async () => ({ Component: (await import('./pages/People')).People }) },
           { path: 'admin/members/distribution', lazy: async () => ({ Component: (await import('./pages/UnitDistribution')).UnitDistribution }) },
           { path: 'admin/members/import', lazy: async () => ({ Component: (await import('./pages/MemberImport')).MemberImport }) },
                         ],

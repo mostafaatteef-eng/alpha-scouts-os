@@ -67,7 +67,9 @@ export const PORTALS: Record<PortalId, Portal> = {
       // screen reads `report_filters` (0160) to draw only the tabs the person holds.
       { key: 'reports', path: '/admin/reports', labelKey: 'nav.reports', icon: FileBarChart, screen: true, group: 'nav.group.oversight' },
       { key: 'organization', path: '/admin/organization', labelKey: 'nav.organization', capability: 'organization', icon: Network, screen: true, group: 'nav.group.people' },
-      { key: 'members', path: '/admin/members', labelKey: 'nav.members', capability: 'members', icon: Users, primary: 2, screen: true, group: 'nav.group.people' },
+      // One entry for people, replacing the register and the accounts entries (owner's decision 2026-12-28: merge
+      // the screen, not the data). The two screens stay reachable from a row and from the links at the bottom.
+      { key: 'people', path: '/admin/people', labelKey: 'nav.people', capability: 'members', icon: Users, primary: 2, screen: true, group: 'nav.group.people' },
       // The consent register: a screen that shipped with no way in is a screen nobody has. The parent portal keeps its
       // own «الموافقات» entry on `/parent/consents` — a different route for a different person, untouched here.
       // M17. The entry stands on an area the account already holds — the registry the record belongs to — because
@@ -101,7 +103,7 @@ export const PORTALS: Record<PortalId, Portal> = {
       { key: 'permissions', path: '/admin/permissions', labelKey: 'nav.permissions', capability: 'roles', icon: ShieldCheck, screen: true, group: 'nav.group.governance' },
       // Accounts an administrator creates (0171). Same area key as the permissions screen: whoever may decide what an
       // account can do is whoever may create it.
-      { key: 'accounts', path: '/admin/accounts', labelKey: 'nav.accounts', capability: 'roles', icon: UserPlus, screen: true, group: 'nav.group.governance' },
+
       // The money area: five screens behind one entry (0099 owns the `finance` key, M14 reads the same one).
       { key: 'settings', path: '/admin/settings', labelKey: 'nav.settings', icon: Settings, screen: false, group: 'nav.group.governance' },
       { key: 'finance', path: '/admin/finance', labelKey: 'nav.finance', capability: 'finance', icon: Wallet, screen: true, group: 'nav.group.money' },

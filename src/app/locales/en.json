@@ -58,7 +58,8 @@
     "expenses": "Finance and expenses",
     "certificates": "Certificates",
     "badges": "Badges and awards",
-    "reports": "Reports"
+    "reports": "Reports",
+    "people": "People"
   },
   "page": {
     "title": "Dashboard",
@@ -5174,5 +5175,35 @@
     "days_many": "{{count}} days",
     "days_other": "{{count}} days",
     "days": "{{count}} days"
+  },
+  "people": {
+    "title": "People",
+    "intro": "Everyone in one place: who has a member record, who has a login account, and who has both. The record and the account are different things, and this screen says which one each person has.",
+    "empty": "Nobody is registered yet.",
+    "cols": {
+      "name": "Name",
+      "has": "Has",
+      "identifier": "Identifier",
+      "action": "Action"
+    },
+    "kind": {
+      "record": "Record",
+      "account": "Account",
+      "both": "Both"
+    },
+    "actions": {
+      "openRecord": "Open the record",
+      "openAccounts": "Open the accounts"
+    },
+    "links": {
+      "register": "Member register",
+      "accounts": "Accounts"
+    },
+    "states": {
+      "loading": "Loading…",
+      "error": "We could not read the list.",
+      "notConfigured": "The list needs a server connection.",
+      "noSession": "Sign in first."
+    }
   }
 }
