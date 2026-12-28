@@ -9,11 +9,13 @@ import { defineConfig, devices } from '@playwright/test';
  */
 export default defineConfig({
   testDir: './e2e',
-  // The layout spec measures the shell's bars with an identity supplied by the development harness. The shipped
-  // build has no account, so the identity element is never drawn there. It runs in the same CI step, right after
-  // this one, through playwright.layout.config.ts (`npm run test:layout` chains both), at 320, 390 and 1440: this
-  // ignore moves the check to where it can actually measure, it does not drop it.
-  testIgnore: [/layout\.spec\.ts/, /production-smoke\.spec\.ts/],
+  // The layout, responsive and a11y specs measure the shell, its bars and the screens themselves. All three need an
+  // identity supplied by the development harness and the `/dev/*` routes that only a development build contains: the
+  // shipped bundle has no account, and its router answers `/dev/*` with the not-found screen, which draws no `main`.
+  // They run in the same CI step, right after this one, through playwright.layout.config.ts (`npm run test:e2e`
+  // chains both), against the development server at 320, 390 and 1440: this ignore moves the three checks to where
+  // they can actually measure, it does not drop them.
+  testIgnore: [/layout\.spec\.ts/, /responsive\.spec\.ts/, /a11y\.spec\.ts/, /production-smoke\.spec\.ts/],
   fullyParallel: true,
   forbidOnly: true,
   retries: 0,

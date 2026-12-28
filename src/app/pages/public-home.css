@@ -87,6 +87,7 @@
 .lp-hero__copy { max-width: 36rem; }
 .lp-kicker {
   display: inline-flex;
+  align-self: flex-start;
   align-items: center;
   gap: 10px;
   padding: 7px 14px 7px 12px;
@@ -98,7 +99,9 @@
   font-weight: 600;
 }
 .lp-kicker__dot { inline-size: 7px; block-size: 7px; border-radius: 50%; background: var(--as-gold); }
-.lp-title { margin: 22px 0 0; display: flex; flex-direction: column; gap: 14px; }
+/* The badge moved inside the heading, so the heading is now the first thing in the column: no top margin, and the
+   headline takes the exact place the badge used to hold. */
+.lp-title { margin: 0; display: flex; flex-direction: column; gap: 14px; }
 .lp-title__main {
   color: var(--as-petrol);
   font-size: clamp(34px, 5.4vw, 66px);
@@ -438,8 +441,42 @@
   .lp-areas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 900px) {
-  .lp-top { flex-wrap: wrap; gap: 14px; padding-block: 12px; }
-  .lp-nav { order: 3; width: 100%; gap: 18px; overflow-x: auto; margin-inline: 0; }
+  /* A real row on a phone: the logo at the start, the sign-in at the end, and the nav on its own line as single-line
+     chips that scroll sideways rather than wrapping into ragged pairs. The earlier version let the nav wrap and pushed
+     the logo off the edge of the screen the owner actually uses. */
+  .lp-top {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "brand . signin" "nav nav nav";
+    align-items: center;
+    gap: 10px 12px;
+    padding-block: 10px;
+    width: min(100% - 32px, 1240px);
+  }
+  .lp-brand { grid-area: brand; min-width: 0; }
+  .lp-logo { height: 30px; max-width: 42vw; }
+  .lp-signin { grid-area: signin; justify-self: end; align-self: center; min-height: 38px; padding-inline: 14px; font-size: var(--as-text-xs); white-space: nowrap; }
+  .lp-nav {
+    grid-area: nav;
+    margin: 0;
+    width: 100%;
+    gap: 8px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-block-end: 2px;
+  }
+  .lp-nav::-webkit-scrollbar { display: none; }
+  .lp-nav a {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    padding: 7px 13px;
+    border: 1px solid var(--as-line);
+    border-radius: var(--as-radius-pill);
+    background: var(--as-surface);
+    font-size: var(--as-text-xs);
+  }
   .lp-hero__grid, .lp-feature { grid-template-columns: minmax(0, 1fr); }
   .lp-hero__wash { inset-block-start: -120px; height: 520px; }
   .lp-rule { grid-template-columns: 40px minmax(0, 1fr); row-gap: 6px; }
@@ -448,9 +485,10 @@
 }
 @media (max-width: 560px) {
   .lp-top, .lp-hero, .lp-band, .lp-verify, .lp-foot { width: min(100% - 36px, 1240px); }
-  .lp-logo { height: 34px; }
-  .lp-signin { min-height: 38px; padding-inline: 14px; font-size: var(--as-text-xs); }
-  .lp-nav { gap: 14px; font-size: var(--as-text-xs); }
+  .lp-top { width: min(100% - 24px, 1240px); gap: 8px 10px; }
+  .lp-logo { height: 26px; max-width: 40vw; }
+  .lp-signin { min-height: 36px; padding-inline: 12px; }
+  .lp-nav a { padding: 6px 11px; }
   .lp-title__main { font-size: clamp(29px, 8.4vw, 38px); }
   .lp-cta { inline-size: 100%; justify-content: space-between; }
   .lp-actions .lp-quiet { margin-inline: auto; }
@@ -459,4 +497,28 @@
   .lp-gallery { grid-template-columns: minmax(0, 1fr); }
   .lp-verify { flex-direction: column; align-items: stretch; }
   .lp-foot { flex-direction: column; }
+}
+
+/* Phones, and the honest answer to four sections in one line.
+
+   At 320 a row of four chips needs 356px of a 296px row at the size the chips are set; squeezing them to fit means
+   10px Arabic, which is not readable. So below 420 the four sections are not a scroller and not a wrap: they are a
+   2x2 grid of equal cells, each chip filling its cell with its label on one line. Four sections, all four visible,
+   no gesture to find them. An odd last item (three sections, when nothing is published yet) spans the row instead of
+   sitting alone in a half-empty cell.
+
+   From 420 up the row is a single line again: the four chips measure 386px and the row has 388 or more. */
+@media (max-width: 420px) {
+  .lp-nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    overflow: visible;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .lp-nav a { justify-content: center; text-align: center; padding: 8px 8px; }
+  .lp-nav a:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .lp-signin { min-height: 34px; padding-inline: 11px; font-size: 11px; gap: 6px; }
+  .lp-logo { height: 24px; }
 }
