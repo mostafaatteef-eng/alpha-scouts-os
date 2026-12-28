@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { initI18n } from '../../src/app/i18n';
 import { RequireSession } from '../../src/app/RequireSession';
+import { Layout } from '../../src/app/Layout';
 import { setAuthProvider } from '../../src/core/auth';
 import type { AuthProvider, AuthSession } from '../../src/core/auth/provider';
 import { rememberReturnRoute } from '../../src/core/auth/urls';
@@ -36,6 +37,27 @@ afterEach(() => {
 describe('session gate', () => {
   beforeAll(async () => {
     await initI18n('ar');
+  });
+
+  it('draws the way in without the administration shell when there is no session', async () => {
+    setAuthProvider(provider({}));
+    render(
+      <MemoryRouter initialEntries={['/admin']}>
+        <Routes>
+          <Route
+            path="/admin"
+            element={
+              <RequireSession>
+                <Layout />
+              </RequireSession>
+            }
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(await screen.findByTestId('sign-in-required')).toBeInTheDocument();
+    // The menu is the session's, not the visitor's: no administration navigation next to the card.
+    expect(screen.queryByText('الإدارة والتنفيذيون')).toBeNull();
   });
 
   it('asks for sign-in instead of showing a 404', async () => {

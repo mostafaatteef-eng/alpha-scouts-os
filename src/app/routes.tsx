@@ -36,7 +36,15 @@ function RootShell() {
   // A provider return lands on the site root with a one-time code. The root is the public page, which
   // never asks the auth provider for anything, so the code would otherwise never be exchanged.
   if (isProviderReturn()) return <AuthReturn />;
-  return pathname === '/' ? <Suspense fallback={<div role="status" aria-label="Loading" />}><PublicHome /></Suspense> : <Layout />;
+  if (pathname === '/') return <Suspense fallback={<div role="status" aria-label="Loading" />}><PublicHome /></Suspense>;
+  // The shell belongs to a signed-in session. Without one, the gate draws the way in on its own: a visitor with no
+  // session must never be shown the administration menu, and a login card inside that chrome reads as if the menus
+  // were theirs. The gate is what decides, so a valid session sees exactly what it saw before.
+  return (
+    <RequireSession>
+      <Layout />
+    </RequireSession>
+  );
 }
 
 // A root route with no path of its own: it adds one thing to every route below it — the screen shown when a
