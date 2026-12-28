@@ -129,6 +129,7 @@ export function RequireSession({ children }: { children: ReactNode }) {
       <Link className="as-btn as-btn--primary" to="/login">
         {t('gate.action')}
       </Link>
+      <Link className="as-sm as-link" to="/" data-testid="gate-back-home">{t('gate.backHome')}</Link>
     </div>
   );
 }

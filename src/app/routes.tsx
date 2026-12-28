@@ -1,4 +1,4 @@
-import { createHashRouter, Navigate, useLocation } from 'react-router-dom';
+import { createHashRouter, Navigate, useLocation, useMatches } from 'react-router-dom';
 import { Layout } from './Layout';
 import { PortalHome } from './pages/PortalHome';
 import { NotFound } from './pages/NotFound';
@@ -33,10 +33,15 @@ const PublicHome = lazy(() => import('./pages/PublicHome').then((module) => ({ d
 
 function RootShell() {
   const { pathname } = useLocation();
+  const matches = useMatches();
+  // A route that does not exist is not a protected route. Telling a visitor who mistyped a URL that the page exists
+  // but needs a session is a lie, and it hides the one screen that says so honestly.
+  const unknown = matches.some((match) => (match.handle as { notFound?: boolean } | undefined)?.notFound);
   // A provider return lands on the site root with a one-time code. The root is the public page, which
   // never asks the auth provider for anything, so the code would otherwise never be exchanged.
   if (isProviderReturn()) return <AuthReturn />;
   if (pathname === '/') return <Suspense fallback={<div role="status" aria-label="Loading" />}><PublicHome /></Suspense>;
+  if (unknown) return <NotFound />;
   // The shell belongs to a signed-in session. Without one, the gate draws the way in on its own: a visitor with no
   // session must never be shown the administration menu, and a login card inside that chrome reads as if the menus
   // were theirs. The gate is what decides, so a valid session sees exactly what it saw before.
@@ -287,7 +292,7 @@ export const router = createHashRouter([
       ...(import.meta.env.DEV ? [{ path: 'dev/permissions', lazy: async () => ({ Component: (await import('./pages/PermissionsPreview')).PermissionsPreview }) }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/reports', lazy: async () => ({ Component: (await import('./pages/ReportsPreview')).ReportsPreview }) }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/signed-in', lazy: async () => ({ Component: (await import('./pages/DashboardPreview')).DashboardPreview }) }] : []),
-      { path: '*', element: <NotFound /> },
+      { path: '*', element: <NotFound />, handle: { notFound: true } },
     ],
   },
 ] },

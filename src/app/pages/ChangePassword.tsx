@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate , Link} from 'react-router-dom';
 import { getAuthProvider } from '../../core/auth';
 import { getAccountsRepository } from '../../core/accounts';
 import { resolveHomePath } from '../../core/member/portal';
@@ -96,6 +96,7 @@ export function ChangePassword() {
               {busy ? t('password.saving') : t('password.save')}
             </button>
           </form>
+          <Link className="as-sm as-link" to="/" data-testid="back-home">{t('auth.backHome')}</Link>
         </div>
       </div>
     </div>

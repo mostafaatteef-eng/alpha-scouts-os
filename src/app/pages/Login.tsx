@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import { getAuthProvider } from '../../core/auth';
 import { appBaseUrl, hasReturnRoute, rememberReturnRoute, takeReturnRoute, toRouterPath } from '../../core/auth/urls';
@@ -69,9 +69,9 @@ export function Login() {
     <div className="as-root" style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', padding: 'var(--as-6)' }}>
       <div className="as-card" style={{ width: 'min(420px, 100%)' }}>
         <div className="as-card__body as-stack">
-          <div className="as-brand" style={{ padding: 0 }}>
+          <Link className="as-brand" to="/" style={{ padding: 0, display: 'block' }} aria-label={t('auth.backHome')}>
             <img src={`${import.meta.env.BASE_URL}branding/logo-horizontal-teal.png`} alt="Alpha Scouts" />
-          </div>
+          </Link>
           <div>
             <h1 className="as-h2">{t('auth.title')}</h1>
             <p className="as-sm as-muted">{t('auth.subtitle')}</p>
@@ -153,6 +153,8 @@ export function Login() {
               <p className="as-xs as-faint">{t('auth.genericNotice')}</p>
             </div>
           </form>
+          {/* Signing in is not the only way out of this screen: the public page is one link away. */}
+          <Link className="as-sm as-link" to="/" data-testid="back-home">{t('auth.backHome')}</Link>
         </div>
       </div>
     </div>

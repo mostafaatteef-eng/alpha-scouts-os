@@ -130,7 +130,8 @@
       "generic": "Those credentials are not valid",
       "rateLimited": "Too many attempts. Try again in 15 minutes."
     },
-    "redirecting": "Redirecting…"
+    "redirecting": "Redirecting…",
+    "backHome": "Back to the home page"
   },
   "mfa": {
     "loading": "Checking your security level…",
@@ -636,7 +637,8 @@
     "checking": "Checking the session…",
     "title": "Sign-in required",
     "body": "This page is protected. The route exists; what is behind it needs a session and a permission. Sign in and you will land back here.",
-    "action": "Sign in"
+    "action": "Sign in",
+    "backHome": "Back to the home page"
   },
   "home": {
     "backendConnected": "Backend connected",
