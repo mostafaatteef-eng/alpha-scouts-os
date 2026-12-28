@@ -23,8 +23,17 @@ export function PortalGuard() {
       .portal()
       .then((result) => {
         if (!alive || !result.ok) return;
-        if (result.data === 'member' && (location.pathname.startsWith('/admin') || location.pathname.startsWith('/leader'))) {
+        const away = (areas: string[]) => areas.some((a) => location.pathname.startsWith(a));
+        // A portal keeps its own area. The check is the same shape the guard always had — only the administrative and
+        // leader areas were watched before, because they were the only two the server could name (0177 names four).
+        if (result.data === 'member' && away(['/admin', '/leader', '/parent'])) {
           setHome('/member');
+        }
+        if (result.data === 'leader' && away(['/admin', '/member', '/parent'])) {
+          setHome('/leader');
+        }
+        if (result.data === 'parent' && away(['/admin', '/leader'])) {
+          setHome('/parent');
         }
         // An account the server says holds nothing is not left in the administrative shell: the menu would be empty
         // and every screen would refuse, which reads as a broken product. It leaves the way a missing route does.

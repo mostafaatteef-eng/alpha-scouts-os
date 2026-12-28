@@ -17,7 +17,7 @@ export type MemberPortalFailure = 'not_configured' | 'no_session' | 'forbidden' 
  * The portal the server says this account belongs in. `null` is a real answer: the account holds no authority of
  * any kind, so it has no portal (0163). It is not the same as an error, and it must not fall back to `admin`.
  */
-export type PortalAnswer = 'member' | 'admin' | null;
+export type PortalAnswer = 'admin' | 'leader' | 'member' | 'parent' | null;
 
 export type MemberPortalRead<T> =
   | { ok: true; data: T }
@@ -352,8 +352,12 @@ export function setMemberPortalRepository(repository: MemberPortalRepository | n
 export async function resolveHomePath(): Promise<string> {
   const result = await getMemberPortalRepository().portal();
   if (!result.ok) return '/admin';
+  // The four portals are the server's answer, not the browser's guess (0177): a leader lands in the leader centre and a
+  // guardian in the parent portal, instead of everyone being dropped into the administrative shell.
   if (result.data === 'member') return '/member';
+  if (result.data === 'leader') return '/leader';
+  if (result.data === 'parent') return '/parent';
   if (result.data === 'admin') return '/admin';
-  // The server answered that this account holds no authority at all: it has no home to send it to.
+  // The server answered that this account holds nothing at all: it has no home to send it to.
   return '/no-access';
 }
