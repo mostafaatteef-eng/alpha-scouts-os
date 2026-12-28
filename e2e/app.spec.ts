@@ -69,6 +69,13 @@ const REAL_PORTALS = [
     state: 'الصفحة دي بتعرض بياناتك انت بس — مفيش أي عضو تاني بيظهر فيها.',
   },
   {
+    // The parent portal is a real screen now (Phase 02): «أولادي» is its own title and the eyebrow carries
+    // «بوابة ولي الأمر». In a build with no backend it reports that, the same way the member and leader screens do.
+    route: '/#/parent',
+    heading: 'أولادي',
+    state: 'النسخة دي مش متصلة بقاعدة البيانات.',
+  },
+  {
     route: '/#/leader',
     heading: 'مركز القائد',
     // This suite runs on a build with no backend, so the centre reports exactly that. A configured build shows the
@@ -84,9 +91,9 @@ const REAL_PORTALS = [
  * feed — so the guard is not "this portal has no links". It is that no visible link opens another placeholder, which
  * is what the loop below follows each one to check.
  */
-const STUB_PORTALS = [
-  ['/#/parent', 'أولادي'],
-] as const;
+// No portal is a landing page any more: the parent portal moved to the real list above when Phase 02 built it.
+// The loop below stays so the guard is here for the next portal that is built in two steps.
+const STUB_PORTALS = [] as const satisfies ReadonlyArray<readonly [string, string]>;
 
 for (const portal of REAL_PORTALS) {
   test(`the ${portal.route} portal is its real screen, with its own navigation`, async ({ page }) => {
