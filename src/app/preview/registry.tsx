@@ -77,8 +77,6 @@ export const PREVIEWS: PreviewEntry[] = [
   entry('member-activities', 'أنشطة العضو', 'MemberActivitiesPreview', () => import('../pages/MemberActivitiesPreview').then((m) => ({ default: m.MemberActivitiesPreview }))),
   entry('member-form', 'عضو جديد / تعديل', 'MemberFormPreview', () => import('../pages/MemberFormPreview').then((m) => ({ default: m.MemberFormPreview }))),
   entry('member-detail', 'ملف العضو الرقمي', 'MemberDetailPreview', () => import('../pages/MemberDetailPreview').then((m) => ({ default: m.MemberDetailPreview }))),
-  entry('consents', 'سجل الموافقات', 'ConsentsPreview', () => import('../pages/ConsentsPreview').then((m) => ({ default: m.ConsentsPreview }))),
-  entry('consent-form', 'نموذج موافقة ولي الأمر', 'ConsentFormPreview', () => import('../pages/ConsentFormPreview').then((m) => ({ default: m.ConsentFormPreview }))),
   entry('announcements', 'الإعلانات', 'AnnouncementsPreview', () => import('../pages/AnnouncementsPreview').then((m) => ({ default: m.AnnouncementsPreview }))),
   entry('member-progress', 'ترقي العضو', 'MemberProgressPreview', () => import('../pages/MemberProgressPreview').then((m) => ({ default: m.MemberProgressPreview }))),
   entry('progression', 'الترقي والشارات', 'ProgressionPreview', () => import('../pages/ProgressionPreview').then((m) => ({ default: m.ProgressionPreview }))),

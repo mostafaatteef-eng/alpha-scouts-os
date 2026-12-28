@@ -70,14 +70,11 @@ export const PORTALS: Record<PortalId, Portal> = {
       // One entry for people, replacing the register and the accounts entries (owner's decision 2026-12-28: merge
       // the screen, not the data). The two screens stay reachable from a row and from the links at the bottom.
       { key: 'people', path: '/admin/people', labelKey: 'nav.people', capability: 'members', icon: Users, primary: 2, screen: true, group: 'nav.group.people' },
-      // The consent register: a screen that shipped with no way in is a screen nobody has. The parent portal keeps its
-      // own «الموافقات» entry on `/parent/consents` — a different route for a different person, untouched here.
       // M17. The entry stands on an area the account already holds — the registry the record belongs to — because
       // this module adds no key of its own to the shell's answer (the owner's rule, 2026-12-27: one migration adds
       // every new key at the end). What the person may do inside is `app.health_capabilities` (0105), which the
       // screens read themselves.
       { key: 'health', path: '/admin/health', labelKey: 'nav.health', capability: 'members', icon: HeartPulse, screen: true, group: 'nav.group.people' },
-      { key: 'consents', path: '/admin/consents', labelKey: 'nav.consents', capability: 'consents', icon: ShieldCheck, screen: true, group: 'nav.group.people' },
       { key: 'activities', path: '/admin/activities', labelKey: 'nav.activities', capability: 'activities', icon: CalendarCheck, screen: true, group: 'nav.group.programme' },
       { key: 'badges', path: '/admin/badges', labelKey: 'nav.badges', capability: 'progression', icon: Medal, screen: true, group: 'nav.group.programme' },
       { key: 'media', path: '/admin/media', labelKey: 'nav.media', capability: 'media', icon: Images, screen: true, group: 'nav.group.programme' },
@@ -147,7 +144,6 @@ export const PORTALS: Record<PortalId, Portal> = {
     nav: [
       { key: 'dashboard', path: '/parent', labelKey: 'nav.myChildren', icon: LayoutDashboard, screen: false },
       { key: 'attendance', path: '/parent/attendance', labelKey: 'nav.childAttendance', icon: CalendarCheck, screen: true },
-      { key: 'consents', path: '/parent/consents', labelKey: 'nav.consents', icon: ShieldCheck, screen: false },
       // The guardian's feed has a screen and a route; without an entry it was reachable only by typing the URL.
       { key: 'announcements', path: '/parent/announcements', labelKey: 'nav.announcements', icon: Megaphone, screen: true },
       { key: 'fees', path: '/parent/fees', labelKey: 'nav.fees', icon: Wallet, screen: false },

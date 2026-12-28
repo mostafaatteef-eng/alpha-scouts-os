@@ -75,7 +75,6 @@ export const router = createHashRouter([
   // Public: a member activating an account has no session yet, so this route sits outside the gate.
   // The guardian's form: a link, no account, no session. It sits outside the gate for the same reason the
   // activation route does — the person opening it is not signed in and never will be.
-  { path: '/consent/:token', lazy: async () => ({ Component: (await import('./pages/ConsentForm')).ConsentForm }) },
   { path: '/activate', lazy: async () => ({ Component: (await import('./pages/Activate')).Activate }) },
   // Public: whoever holds a printed certificate checks it, and they have no account here. Same reason as the
   // activation route — the person opening it is not signed in and never will be.
@@ -157,7 +156,6 @@ export const router = createHashRouter([
       { path: 'admin/badges', lazy: async () => ({ Component: (await import('./pages/Badges')).Badges }) },
       { path: 'admin/configuration', lazy: async () => ({ Component: (await import('./pages/Configuration')).Configuration }) },
       { path: 'admin/roles', lazy: async () => ({ Component: (await import('./pages/Roles')).Roles }) },
-      { path: 'admin/consents', lazy: async () => ({ Component: (await import('./pages/Consents')).Consents }) },
       { path: 'admin/calendar', lazy: async () => ({ Component: (await import('./pages/Calendar')).Calendar }) },
       {
         // One menu entry, three screens (and the activity form under the first): the tab bar is a layout route, so
@@ -265,7 +263,6 @@ export const router = createHashRouter([
       { path: 'member/profile', lazy: async () => ({ Component: (await import('./pages/MemberProfile')).MemberProfile }) },
       { path: 'parent', element: <PortalHome portal="parent" /> },
       { path: 'parent/attendance', lazy: async () => ({ Component: (await import('./pages/ParentAttendance')).ParentAttendance }) },
-      { path: 'parent/consents', element: <PortalHome portal="parent" /> },
       { path: 'parent/fees', element: <PortalHome portal="parent" /> },
         ],
       },

@@ -28,7 +28,6 @@ export const CAPABILITY_KEYS = [
   'inventory', 'inventoryMove',
   'service', 'attendance',
   'configuration', 'roles', 'workflow',
-  'consents',
   // The money area: M13 (subscriptions, invoices, payments) owns the key; M14 reads the same one.
   'finance',
   'messaging.view', 'messaging.send', 'messaging.broadcast', 'messaging.read',

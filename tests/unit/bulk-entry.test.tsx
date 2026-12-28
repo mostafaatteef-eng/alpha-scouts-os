@@ -83,25 +83,26 @@ describe('the bulk entry screen', () => {
 
   it('shows the row the server refused, and does not claim success', async () => {
     stubMembersAndOrg();
-    const recordConsent = vi.fn(async () => ({
-      ok: false as const, code: 'bulk_member_no_guardian', row: 2, member: 'm-2', messageKey: 'bulk.problem.bulk_member_no_guardian',
+    const upsertHealth = vi.fn(async () => ({
+      ok: false as const, code: 'bulk_health_empty_row', row: 2, member: 'm-2', messageKey: 'bulk.problem.bulk_health_empty_row',
     }));
-    setBulkRepository(bulk({ recordConsent }));
+    setBulkRepository(bulk({ upsertHealth }));
     render(<MemoryRouter><BulkEntry /></MemoryRouter>);
     await waitFor(() => expect(screen.getByText('ياسين سالم')).toBeTruthy());
 
-    await userEvent.click(screen.getByRole('tab', { name: /موافقات/ }));
-    await userEvent.type(screen.getByRole('textbox'), 'نص-1');
+    // The health surface is the one that needs no extra value: select two members and send.
+    await userEvent.click(screen.getByRole('tab', { name: /سجل طبي/ }));
+    // The health surface needs one value before it will send: the field the server reads as the row's note.
+    await userEvent.type(screen.getByRole('textbox'), 'حساسية من الفول السوداني');
     const boxes = screen.getAllByRole('checkbox');
     await userEvent.click(boxes[0]);
     await userEvent.click(boxes[1]);
     await userEvent.click(screen.getByText('أرسل الدفعة'));
 
     await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/الصف 2/));
-    expect(screen.getByRole('alert').textContent).toMatch(/بلا ولي أمر/);
     expect(screen.queryByText(/طُبِّق على/)).toBeNull();
     // The batch went up whole: the screen did not drop the row it could not verify.
-    expect(recordConsent.mock.calls[0][0]).toHaveLength(2);
+    expect(upsertHealth.mock.calls[0][0]).toHaveLength(2);
   });
 
   it('lists the members with no guardian and can select them for the bulk link', async () => {

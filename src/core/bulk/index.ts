@@ -38,7 +38,6 @@ export interface BulkRepository {
   assignUnit(unit: string, members: string[]): Promise<BulkResult<BulkApplied>>;
   linkGuardian(guardian: string, members: string[], relation: string, primary: boolean): Promise<BulkResult<BulkApplied>>;
   createGuardians(rows: { member: string; name: string; phone?: string; relation?: string }[]): Promise<BulkResult<BulkApplied>>;
-  recordConsent(rows: { member: string; kind: string; textVersion: string; activity?: string }[]): Promise<BulkResult<BulkApplied>>;
   upsertHealth(rows: { member: string; allergies?: string; conditions?: string; medication?: string; emergencyContact?: string }[]): Promise<BulkResult<BulkApplied>>;
   subscribe(plan: string, members: string[]): Promise<BulkResult<BulkApplied>>;
 }
@@ -116,9 +115,6 @@ class SupabaseBulkRepository implements BulkRepository {
 
   createGuardians = (rows: { member: string; name: string; phone?: string; relation?: string }[]) =>
     this.call('bulk_create_guardians', { p_rows: rows }, applied);
-
-  recordConsent = (rows: { member: string; kind: string; textVersion: string; activity?: string }[]) =>
-    this.call('bulk_record_consent', { p_rows: rows }, applied);
 
   upsertHealth = (rows: { member: string; allergies?: string; conditions?: string; medication?: string; emergencyContact?: string }[]) =>
     this.call('bulk_upsert_health', { p_rows: rows }, applied);

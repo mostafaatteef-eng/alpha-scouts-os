@@ -19,15 +19,16 @@ import './bulk.css';
  *    which row and why, so the office fixes one line instead of re-entering forty.
  *  * **nothing says «تم» unless the server said so.** A failed batch leaves the selection as it was.
  *  * **a member with no guardian is a fact, not an error.** The list is on the screen, with the bulk link beside it,
- *    because a consent cannot be recorded for a member whose guardian is missing — the reason is shown, not guessed.
+ *    because a guardian link is what the missing-guardian panel is about — the reason is shown, not guessed.
+ *
+ * The consent surface was withdrawn on 2026-12-28 with the rest of the consent system: four surfaces, not five.
  */
-type Surface = 'guardians' | 'unit' | 'consent' | 'health' | 'subscription';
+type Surface = 'guardians' | 'unit' | 'health' | 'subscription';
 type Load<T> = { kind: 'loading' } | { kind: 'failed'; messageKey: string } | { kind: 'ready'; data: T };
 
-const SURFACES: { key: Surface; icon: ReactNode; labelKey: string; needs: 'unit' | 'guardian' | 'consent' | 'health' | 'plan' }[] = [
+const SURFACES: { key: Surface; icon: ReactNode; labelKey: string; needs: 'unit' | 'guardian' | 'health' | 'plan' }[] = [
   { key: 'guardians', icon: <UserPlus size={16} />, labelKey: 'bulk.surface.guardians', needs: 'guardian' },
   { key: 'unit', icon: <Layers size={16} />, labelKey: 'bulk.surface.unit', needs: 'unit' },
-  { key: 'consent', icon: <ShieldCheck size={16} />, labelKey: 'bulk.surface.consent', needs: 'consent' },
   { key: 'health', icon: <Stethoscope size={16} />, labelKey: 'bulk.surface.health', needs: 'health' },
   { key: 'subscription', icon: <Wallet size={16} />, labelKey: 'bulk.surface.subscription', needs: 'plan' },
 ];
@@ -97,7 +98,6 @@ export function BulkEntry() {
     try {
       if (surface === 'unit') show(await repo.assignUnit(unitId, picked));
       else if (surface === 'guardians') show(await repo.createGuardians(picked.map((member) => ({ member, name: guardianName, relation }))));
-      else if (surface === 'consent') show(await repo.recordConsent(picked.map((member) => ({ member, kind: 'participation', textVersion }))));
       else if (surface === 'health') show(await repo.upsertHealth(picked.map((member) => ({ member, allergies: textVersion }))));
       else show(await repo.subscribe(textVersion, picked));
     } catch {
@@ -111,7 +111,7 @@ export function BulkEntry() {
   const needs = SURFACES.find((s) => s.key === surface)?.needs;
   const ready = picked.length > 0
     && (needs !== 'guardian' || guardianName.trim() !== '')
-    && ((needs !== 'consent' && needs !== 'health' && needs !== 'plan') || textVersion.trim() !== '');
+    && ((needs !== 'health' && needs !== 'plan') || textVersion.trim() !== '');
 
   return (
     <div className="bulk">
@@ -152,7 +152,7 @@ export function BulkEntry() {
             <input className="as-input" value={guardianName} onChange={(event) => setGuardianName(event.target.value)} />
           </label>
         )}
-        {(needs === 'consent' || needs === 'health' || needs === 'plan') && (
+        {(needs === 'health' || needs === 'plan') && (
           <label className="bulk__field">
             <span>{t(`bulk.target.${needs}`)}</span>
             <input className="as-input" value={textVersion} onChange={(event) => setTextVersion(event.target.value)} />
