@@ -70,6 +70,36 @@
 **Numbering note for the merge queue:** this branch's migration is `0251_badge_required_count_in_reads.sql`. A parallel
 branch carries `0251_meetings_preparation_and_patrol_audience.sql`. Both are numbered 0251 and only one can win on
 merge; the queue renumbers this one.
+## 2026-12-28 — the leader enters the leader portal, and keeps the work that lives there
+
+- `0255`: approving or rejecting a badge now asks `progression.approve` and nothing else. `0155` wrote the guard as
+  `approve OR manage`, which undid the owner's own ruling recorded in the same file — a unit leader holds
+  `progression.manage`, so they could approve a badge while the certificate path refused them the same kind of act.
+  The door (`app.badge_capabilities`) answers the same expression, so the button and the function cannot disagree.
+  `revoke` is left on `progression.manage` and recorded as a question in `BLOCKERS.md`, not changed.
+- **Live defect fixed, found while auditing the portal:** the leader portal's «المحادثات» entry pointed at
+  `/leader/messages`, a route that did not exist. The menu drew it for every account holding `messaging.view` — a
+  leader, a group leader, a deputy — and the click landed on «not found». Found on a real account, not in a test:
+  nothing in the suite checks that a menu entry's path is a route, and that check is now on the list.
+- `0254` rewrites `app.my_portal()`: `leader`, `gsl`, `dgsl` and `unit_leader` are named the leader portal, and an
+  administrative role still wins over a leadership one. The roles are read from `user_roles` **and** from the post a
+  live appointment points at (`app.account_roles`), because a real leader is made by an appointment.
+- `0254` adds `app.portal_access()` (and its `public` wrapper): the home portal plus every area the account may enter.
+  A group leader may enter the administrative area — the structure, membership, finance and the stores are the group's
+  work — and a unit leader may not. Routing alone would have closed the group leader's governance screens.
+- **The deprecated `leader` role is left exactly as it was, and that is a measured decision.** Making it a synonym of
+  `unit_leader` by copying that role's grants was written, then reverted: three deliberate refusals in
+  `db/scripts/verify-schema.mjs` turned green the moment the grants landed — a `leader` who issues certificates,
+  approves a badge, or reads another unit's calendar. The role carries no post and no real person holds it; retiring it
+  is the owner's decision, with its four test accounts moved to `unit_leader`.
+- The leader portal gains the member registry (with its own tabs and the member's file), the activities, the transport,
+  the certificates and the reports, each mounted at a `/leader/...` address over the same component and the same
+  server call as the administrative copy. Every screen's own links read the base they are drawn in
+  (`src/app/portalBase.ts`), so no link inside the leader portal drops the person into the administrative shell.
+- `docs/phase-02/LEADER_PORTAL.md` records what each leadership role opens today, the screen-by-screen gap against the
+  leader portal, and what remains open (announcement composition for a unit leader; the organisation-wide dashboard and
+  reports on a unit leader's account; `/no-access` having no route).
+
 
 ## 2026-12-27 — M08 Activities: cancellation and fee release
 

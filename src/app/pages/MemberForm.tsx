@@ -14,6 +14,7 @@ import {
 import { formatDate, formatNumber } from '../../core/format';
 import { DateField } from '../components/DateField';
 import { getHealthRepository } from '../../core/health';
+import { useAreaBase } from '../portalBase';
 import './member-form.css';
 
 const STATUSES = ['applicant', 'active', 'suspended', 'alumni', 'withdrawn'] as const;
@@ -27,6 +28,7 @@ const STATUSES = ['applicant', 'active', 'suspended', 'alumni', 'withdrawn'] as 
  */
 export function MemberForm() {
   const { t } = useTranslation();
+  const base = useAreaBase();
   const { memberId = null } = useParams();
   const navigate = useNavigate();
   const repo = getMemberRepository();
@@ -145,7 +147,7 @@ export function MemberForm() {
           <AlertTriangle size={16} aria-hidden="true" />{' '}
           {t(memberId ? 'members.form.noUpdatePermission' : 'members.form.noCreatePermission')}
         </p>
-        <Link className="as-btn" to="/admin/members">
+        <Link className="as-btn" to={`${base}/members`}>
           {t('members.form.cancel')}
         </Link>
       </div>
@@ -363,7 +365,7 @@ export function MemberForm() {
         <button type="button" className="as-btn as-btn--primary" onClick={() => void submit()} disabled={busy}>
           {busy ? t('members.form.saving') : memberId ? t('members.form.save') : t('members.form.create')}
         </button>
-        <Link className="as-btn" to="/admin/members">
+        <Link className="as-btn" to={`${base}/members`}>
           {t('members.form.cancel')}
         </Link>
         {record && <span className="mf-stamp">{t('members.form.number', { code: record.scout_code })}</span>}

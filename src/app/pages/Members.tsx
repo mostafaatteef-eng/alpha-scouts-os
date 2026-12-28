@@ -10,6 +10,7 @@ import {
   type MembersPage,
 } from '../../core/members';
 import { getDistributionRepository } from '../../core/members/distribution';
+import { useAreaBase } from '../portalBase';
 import './members.css';
 
 type ViewState =
@@ -51,6 +52,9 @@ export function Members() {
   const [attempt, setAttempt] = useState(0);
   const pageSize = 50;
   const repo = getMembersRepository();
+  // The registry is mounted in the leader portal too (0254): a row opens the member's file at the address of the portal
+  // the person is already inside.
+  const base = useAreaBase();
 
   // The units this person may narrow by. A failed answer leaves the filter empty rather than drawing units that are
   // not there: the list itself still works, and the filter is an addition, not the screen.
@@ -114,7 +118,7 @@ export function Members() {
           />
         </svg>
       </div>
-      <Link className="as-btn as-btn--primary mb-head__action" to="/admin/members/new">
+      <Link className="as-btn as-btn--primary mb-head__action" to={`${base}/members/new`}>
         <UserPlus size={16} aria-hidden="true" /> {t('members.newMember')}
       </Link>
     </div>
@@ -253,7 +257,7 @@ export function Members() {
                         <span className={`mb-arch${member.status === 'active' ? '' : ' is-gold'}`} aria-hidden="true">
                           {member.nameAr.trim().replace(/^[أا]\.\s*/, '').slice(0, 1)}
                         </span>
-                        <Link className="mb-person__name mb-person__link" to={`/admin/members/${member.memberId}`}>{name(member.nameAr, member.nameEn)}</Link>
+                        <Link className="mb-person__name mb-person__link" to={`${base}/members/${member.memberId}`}>{name(member.nameAr, member.nameEn)}</Link>
                         {member.synthetic ? (
                           <span className="as-badge as-badge--warning">{t('members.synthetic')}</span>
                         ) : null}

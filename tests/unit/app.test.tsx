@@ -46,8 +46,11 @@ describe('application shell and portal routes', () => {
     const awards = screen.getAllByRole('link', { name: /الشارات والترقيات/ });
     expect(awards.length).toBeGreaterThan(0);
     for (const link of awards) expect(link).toHaveAttribute('href', '/leader/awards');
-    // The one leader screen that is not built yet stays out of the menu until it is.
-    expect(screen.queryAllByRole('link', { name: /أعضاء الفرقة/ })).toHaveLength(0);
+    // The unit's own people: a placeholder until 2026-12-28, a screen since (0254). The entry is in the menu and it
+    // points at the registry, not at a page that only says the portal exists.
+    const unitMembers = screen.getAllByRole('link', { name: /أعضاء الفرقة/ });
+    expect(unitMembers.length).toBeGreaterThan(0);
+    for (const link of unitMembers) expect(link).toHaveAttribute('href', '/leader/members');
   });
 
   it('lists exactly the admin screens that exist, and nothing else', () => {
@@ -128,7 +131,15 @@ describe('application shell and portal routes', () => {
     const tabPaths = new Set<string>();
     for (const file of readdirSync(path.join(srcDir, 'pages'))) {
       if (!file.endsWith('Tabs.tsx')) continue;
-      for (const m of readFileSync(path.join(srcDir, 'pages', file), 'utf8').matchAll(/to: '([^']+)'/g)) tabPaths.add(m[1]);
+      const source = readFileSync(path.join(srcDir, 'pages', file), 'utf8');
+      for (const m of source.matchAll(/to: '([^']+)'/g)) tabPaths.add(m[1]);
+      // A bar mounted in two portals writes its paths from the base it is drawn in (`to: `${base}/members``, 0254), so
+      // the same tab is reachable at both addresses. Reading only the literal form is how a tab bar that moved would
+      // read as no tab bar at all, and 26 screens would be reported as having no way in.
+      for (const m of source.matchAll(/to: `\$\{base\}([^`]*)`/g)) {
+        tabPaths.add(`/admin${m[1]}`);
+        tabPaths.add(`/leader${m[1]}`);
+      }
     }
     // The people list replaced two menu entries on 2026-12-28, so its own links are the way in those screens have now:
     // its rows open a record and its footer opens the accounts screen. A route it links to is reachable, exactly as a

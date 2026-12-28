@@ -7714,6 +7714,88 @@ check('0262: a leader cannot export the register, and the refusal is the server\
 const exportGrant = await q(`select count(*)::int n from role_permissions where role_code='admin' and permission_code='curriculum.export'`);
 check('0262: the administrator holds curriculum.export explicitly, so the button is not one that fails', exportGrant[0].n === 1, String(exportGrant[0].n));
 
+// ---------------------------------------------------------------- 0256 the leader's portal
+// The routing rule is the whole point of the migration, so it is measured per role rather than described: an account
+// holding one role and nothing else, asked the two questions the client asks (`my_portal`, `portal_access`).
+{
+  const gslUser = await makeUser('portal.gsl@asos.test');
+  const dgslUser = await makeUser('portal.dgsl@asos.test');
+  const ulUser = await makeUser('ul.portal@asos.test');
+  const legacyLeader = await makeUser('legacy.leader@asos.test');
+  await q(`insert into user_roles (user_id,role_code,scope_type) values ($1,'gsl','organization')`, [gslUser]);
+  await q(`insert into user_roles (user_id,role_code,scope_type) values ($1,'dgsl','organization')`, [dgslUser]);
+  await q(`insert into user_roles (user_id,role_code,scope_type,scope_id) values ($1,'unit_leader','unit',$2)`, [ulUser, uA]);
+  await q(`insert into user_roles (user_id,role_code,scope_type,scope_id) values ($1,'leader','unit',$2)`, [legacyLeader, uA]);
+
+  const portalOf = (u) => asUser(u, async () => (await q(`select app.my_portal() as p`))[0].p);
+  const areasOf = (u) => asUser(u, async () => (await q(`select app.portal_access() as a`))[0].a);
+
+  check('0256: a group leader is sent to the leader portal', (await portalOf(gslUser)) === 'leader', String(await portalOf(gslUser)));
+  check('0256: a deputy is sent to the leader portal', (await portalOf(dgslUser)) === 'leader');
+  check('0256: a unit leader is sent to the leader portal', (await portalOf(ulUser)) === 'leader');
+  check('0256: the deprecated leader role still lands in the leader portal', (await portalOf(legacyLeader)) === 'leader');
+  check('0256: an administrator is not moved out of the administrative portal', (await portalOf(admin)) === 'admin');
+  // A fresh guardian, holding the parent role and nothing else: the harness's own `parent` account also carries an
+  // allow override for another check, and an override is governance (`admin`) by 0177's rule, which this migration kept.
+  const freshParent = await makeUser('portal.parent@asos.test');
+  await q(`insert into user_roles (user_id,role_code,scope_type) values ($1,'parent','organization')`, [freshParent]);
+  check('0256: a guardian is still sent to the parent portal', (await portalOf(freshParent)) === 'parent');
+
+  const gslAreas = (await areasOf(gslUser)).areas;
+  const ulAreas = (await areasOf(ulUser)).areas;
+  check('0256: a group leader may still enter the administrative area', gslAreas.includes('admin'), JSON.stringify(gslAreas));
+  check('0256: a unit leader may not enter the administrative area', !ulAreas.includes('admin'), JSON.stringify(ulAreas));
+  check('0256: a unit leader may enter the leader area', ulAreas.includes('leader'), JSON.stringify(ulAreas));
+  check('0256: a guardian keeps the parent area it had', (await areasOf(parent)).areas.includes('parent'),
+    JSON.stringify((await areasOf(parent)).areas));
+
+  // The appointment path: a leader made by a post and no user_roles row. `position_definitions.role_code` is empty in a
+  // freshly seeded database (0039 ran before the seed created the posts), so this measures the branch and records the
+  // state of the data rather than assuming the link exists.
+  const postRole = await q(`select role_code from position_definitions where code = 'GSL'`);
+  check('0256: the GSL post carries no role yet, so an appointment grants nothing (the proposal is in docs/phase-02)',
+    postRole[0].role_code === null, String(postRole[0].role_code));
+
+  // The deprecated `leader` role keeps exactly the authority it had: the routing change moves where it lands, not what
+  // it may do. Copying `unit_leader`'s grants into it was tried and reverted — it turned three deliberate refusals
+  // green (certificate issue, badge approval, another unit's calendar), which is the reason the role is left alone and
+  // retiring it is the owner's decision.
+  const leaderWidened = await q(`select permission_code from role_permissions where role_code = 'leader'
+    and permission_code in ('progression.manage','progression.approve','service.view','calendar.view','attendance.manage','activities.manage')`);
+  check('0256: the deprecated leader role was not widened', leaderWidened.length === 0,
+    leaderWidened.map((r) => r.permission_code).join(', '));
+
+  // ---------------------------------------------------------------- 0257 approval is a decision
+  // The act that started this: a unit leader holds `progression.manage`, and until 0255 that was enough to approve a
+  // badge while the certificate path refused them the same kind of act.
+  const doorOf = (u) => asUser(u, async () => (await q(`select app.badge_capabilities() as c`))[0].c);
+  const ulDoor = await doorOf(ulUser);
+  const gslDoor = await doorOf(gslUser);
+  check('0257: a unit leader records badges and is not offered approval', ulDoor.grant === true && ulDoor.approve === false,
+    JSON.stringify({ grant: ulDoor.grant, approve: ulDoor.approve }));
+  check('0257: the group leader, who is accountable, is offered approval', gslDoor.approve === true,
+    JSON.stringify({ approve: gslDoor.approve }));
+
+  const unitMember = (await q(`select id from members where unit_id = $1 and status = 'active' limit 1`, [uA]))[0]?.id;
+  if (unitMember) {
+    const refused = await asUser(ulUser, async () => {
+      try {
+        await q(`select public.approve_badge($1, array[(select id from badges limit 1)])`, [unitMember]);
+        return null;
+      } catch (e) { return e.code ?? 'error'; }
+    });
+    check('0257: and the function refuses the same account, not only the screen', refused === '42501', String(refused));
+    const gslNotRefusedForPermission = await asUser(gslUser, async () => {
+      try {
+        await q(`select public.approve_badge($1, array[(select id from badges limit 1)])`, [unitMember]);
+        return null;
+      } catch (e) { return e.code ?? 'error'; }
+    });
+    check('0257: the group leader gets past the permission gate', gslNotRefusedForPermission !== '42501',
+      String(gslNotRefusedForPermission));
+  }
+}
+
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {
   console.log('\nFailures:');
