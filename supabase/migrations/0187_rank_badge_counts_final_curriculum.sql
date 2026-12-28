@@ -105,6 +105,11 @@ declare
   v_names text;
 begin
   select id into v_org from organizations where code = 'alpha-scouts';
+  -- No organisation, no ranks to prove anything about (see the note above).
+  if v_org is null then
+    raise notice '0187: no alpha-scouts organisation here; skipping the proof';
+    return;
+  end if;
 
   for v_lvl, v_expect in
     select * from (values

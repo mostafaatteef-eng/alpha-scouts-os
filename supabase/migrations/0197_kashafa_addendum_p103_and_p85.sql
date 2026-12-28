@@ -41,7 +41,12 @@ begin
   select count(*) into n from badges where code in ('kashafa-51','kashafa-80')
     and jsonb_array_length(coalesce(requirements->'items','[]'::jsonb)) >= 2
     and review_state = 'verified' and requirements_review = 'extraction_reviewed';
-  if n <> 2 then raise exception '0195: expected both addendum rows verified with items, found %', n; end if;
+  -- No badges here at all means a database built from these files alone; nothing to assert (see 0196).
+  if not exists (select 1 from badges where code in ('kashafa-51','kashafa-80')) then
+    raise notice '0197: addendum rows absent here; skipping';
+    return;
+  end if;
+  if n <> 2 then raise exception '0197: expected both addendum rows verified with items, found %', n; end if;
   raise notice '0195: % of 2 addendum rows verified', n;
 end $$;
 
