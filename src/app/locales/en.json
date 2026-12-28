@@ -1350,15 +1350,8 @@
       "kind": "Kind",
       "order": "Order",
       "status": "Status",
-      "consent": "Consent",
       "actions": "Action",
       "notPublicYet": "Not public yet"
-    },
-    "consent": {
-      "organization_owner": "Organisation decision (owner)",
-      "guardian_written": "Written guardian consent",
-      "staff_release": "Written leader release",
-      "missing": "No consent recorded"
     },
     "actions": {
       "publish": "Publish",
@@ -1374,9 +1367,6 @@
       "altAr": "Screen reader description",
       "kind": "Kind",
       "order": "Display order",
-      "consentBasis": "Consent basis",
-      "consentGivenBy": "Consent given by",
-      "consentRecordedOn": "Consent date",
       "stripHint": "The picture is decoded and re-encoded in the browser before upload, so camera metadata (place, time) never leaves the machine.",
       "save": "Upload and save as draft",
       "saving": "Uploading…",
@@ -5362,12 +5352,10 @@
     "surface": {
       "guardians": "Guardians",
       "unit": "Assign to a unit",
-      "consent": "Consents",
       "health": "Medical record",
       "subscription": "Subscriptions"
     },
     "target": {
-      "consent": "Consent text and version",
       "health": "Medical data (encrypted on the device)",
       "plan": "Subscription plan id"
     },

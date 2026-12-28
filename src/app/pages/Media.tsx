@@ -10,14 +10,15 @@ type State =
   | { kind: 'failed'; messageKey: string }
   | { kind: 'ready'; rows: MediaRow[]; canCreate: boolean; canApprove: boolean };
 
-const CONSENT_BASES = ['organization_owner', 'guardian_written', 'staff_release'] as const;
 const today = () => new Date().toISOString().slice(0, 10);
 
 /**
  * Media publications.
  *
- * The list is every picture the organisation has prepared for the public page, with the consent that
- * allows publishing it. A row is not public because it exists here: it is public because it is published,
+ * The list is every picture the organisation has prepared for the public page. Publishing asks for no consent
+ * basis by the owner's decision of 2026-12-28 (0240); the old basis columns still hold their historical values and
+ * the screen no longer shows or asks for them.
+ * Original:  * allows publishing it. A row is not public because it exists here: it is public because it is published,
  * and publishing is refused by the database until a consent is recorded. Unpublishing asks for a reason,
  * because a photograph taken down without one cannot be explained later.
  *
@@ -46,9 +47,6 @@ export function Media() {
     altAr: '',
     altEn: '',
     displayOrder: 100,
-    consentBasis: 'organization_owner',
-    consentGivenBy: '',
-    consentRecordedOn: today(),
   });
 
   const load = useCallback(() => {
@@ -226,30 +224,6 @@ export function Media() {
                 onChange={(e) => setDraft({ ...draft, displayOrder: Number(e.target.value) || 100 })}
               />
             </label>
-            <label className="md-field">
-              <span>{t('media.form.consentBasis')}</span>
-              <select value={draft.consentBasis} onChange={(e) => setDraft({ ...draft, consentBasis: e.target.value })}>
-                {CONSENT_BASES.map((basis) => (
-                  <option key={basis} value={basis}>
-                    {t(`media.consent.${basis}`)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="md-field">
-              <span>{t('media.form.consentGivenBy')}</span>
-              <input value={draft.consentGivenBy} onChange={(e) => setDraft({ ...draft, consentGivenBy: e.target.value })} />
-            </label>
-            <label className="md-field">
-              <span>{t('media.form.consentRecordedOn')}</span>
-              <input
-                dir="ltr"
-                value={draft.consentRecordedOn}
-                placeholder="2026-12-26"
-                pattern="\d{4}-\d{2}-\d{2}"
-                onChange={(e) => setDraft({ ...draft, consentRecordedOn: e.target.value })}
-              />
-            </label>
           </div>
           <div className="md-form__buttons">
             <button type="button" className="as-btn" onClick={() => setShowForm(false)}>
@@ -274,7 +248,6 @@ export function Media() {
                 <th>{t('media.table.kind')}</th>
                 <th>{t('media.table.order')}</th>
                 <th>{t('media.table.status')}</th>
-                <th>{t('media.table.consent')}</th>
                 <th className="md-table__action">{t('media.table.actions')}</th>
               </tr>
             </thead>
@@ -300,18 +273,6 @@ export function Media() {
                   <td className="md-table__num">{row.displayOrder}</td>
                   <td>
                     <span className={`md-chip md-chip--${row.status}`}>{t(`media.status.${row.status}`)}</span>
-                  </td>
-                  <td className="md-table__consent">
-                    {row.consentGivenBy ? (
-                      <>
-                        <span>{row.consentGivenBy}</span>
-                        <span className="md-table__date" dir="ltr">
-                          {row.consentRecordedOn}
-                        </span>
-                      </>
-                    ) : (
-                      <span className="md-table__missing">{t('media.consent.missing')}</span>
-                    )}
                   </td>
                   <td className="md-table__action">
                     {canApprove && row.status !== 'published' && (

@@ -1446,13 +1446,31 @@ const anonMediaWrite = await (async () => {
 })();
 check('media: an anonymous visitor cannot change a publication', anonMediaWrite === 'denied', anonMediaWrite);
 
-// a draft with no consent can be stored, and cannot be published: the constraint is the gate
+// The consent gate is off by the owner's decision of 2026-12-28 (0240): a draft with no basis publishes, and the
+// columns that used to be required are still there holding whatever history they hold. Both halves are checked,
+// because "the gate is gone" and "the record is gone" are different acts and only one of them was asked for.
 const draftMedia = (await q(`insert into media_publications (storage_path, kind, title_ar, alt_ar, status, display_order)
   values ('draft-no-consent.jpg','image','مسودة بلا موافقة','صورة','draft',900) returning id`))[0].id;
+const historicalBasis = (await q(`select consent_basis from media_publications where id=$1`, [draftMedia]))[0].consent_basis;
+// Publishing still requires the approved copy to exist (0046); what 0240 removed is the consent basis, so the gate
+// is measured where it lived: the constraint is gone, and a row with no basis can be marked published.
+const consentConstraint = await q(`select count(*)::int n from pg_constraint
+  where conrelid='media_publications'::regclass and conname='media_published_requires_consent'`);
+check('media: the consent gate constraint is gone from the table', consentConstraint[0].n === 0, String(consentConstraint[0].n));
 let publishRefused = 'published';
-try { await asUser(admin, async () => { await q(`select public.publish_media($1)`, [draftMedia]); }); }
-catch { publishRefused = 'refused'; }
-check('media: publishing without a recorded consent is refused by the database', publishRefused === 'refused', publishRefused);
+try { await q(`update media_publications set status='published', published_at=now() where id=$1`, [draftMedia]); }
+catch (e) { publishRefused = 'refused: ' + e.message; }
+check('media: a publication with no consent basis reaches published (owner decision 2026-12-28, 0240)', publishRefused === 'published', publishRefused);
+const mediaCreateSignature = await q(`
+  select p.proname, pg_get_function_identity_arguments(p.oid) args from pg_proc p
+  join pg_namespace n on n.oid = p.pronamespace
+  where n.nspname = 'app' and p.proname = 'create_media_publication'`);
+check('media: the create function no longer takes a consent basis, so a new row cannot record one',
+  mediaCreateSignature.length === 1 && !/consent/.test(mediaCreateSignature[0].args), JSON.stringify(mediaCreateSignature));
+const consentColumns = await q(`select column_name from information_schema.columns
+  where table_schema='public' and table_name='media_publications'
+    and column_name in ('consent_basis','consent_given_by','consent_recorded_on','consent_note')`);
+check('media: the four consent columns are kept, not dropped', consentColumns.length === 4, consentColumns.map((c) => c.column_name).join(','));
 
 const leaderPublish = await (async () => {
   try {
@@ -1507,12 +1525,12 @@ check('media: the public bucket stays public, because the page reads it without 
   buckets.find((b) => b.id === 'media-public')?.public === true, JSON.stringify(buckets));
 
 // A row whose file was never copied to the public bucket cannot be published: the copy is the publication.
-// The row is created through the same public RPC the screen calls, with the same 14 arguments — an INSERT here
-// would not prove that the call the screen makes still exists or still works.
+// The row is created through the same public RPC the screen calls, with the same 11 arguments the screen now sends
+// (0240 removed the three consent ones) — an INSERT here would not prove that the call the screen makes still exists.
 const withConsent = await asUser(admin, async () =>
   (await q(`select public.create_media_publication(
       'upload-a.jpg','image','بلا نسخة عامة',null,null,null,'صورة',null,910,
-      'organization_owner','Mostafa Atef','2026-12-26',4096,null) as id`))[0].id);
+      4096,null) as id`))[0].id);
 let noCopy = 'published';
 try { await asUser(admin, async () => { await q(`select public.publish_media($1)`, [withConsent]); }); }
 catch (e) { noCopy = e.code; }

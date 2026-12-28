@@ -38,9 +38,6 @@ export interface MediaItem {
 
 export interface MediaRow extends MediaItem {
   status: MediaStatus;
-  consentBasis: string | null;
-  consentGivenBy: string | null;
-  consentRecordedOn: string | null;
   publishedAt: string | null;
   unpublishedReason: string | null;
 }
@@ -57,9 +54,6 @@ export interface MediaDraft {
   altAr: string;
   altEn: string;
   displayOrder: number;
-  consentBasis: string;
-  consentGivenBy: string;
-  consentRecordedOn: string;
 }
 
 export type MediaFailure = 'not_configured' | 'no_session' | 'error' | 'forbidden';
@@ -248,9 +242,6 @@ export class SupabaseMediaRepository implements MediaRepository {
       rows: ((rows.data ?? []) as AdminRow[]).map((r) => ({
         ...toItem(r, this.baseUrl()),
         status: r.status as MediaStatus,
-        consentBasis: r.consent_basis,
-        consentGivenBy: r.consent_given_by,
-        consentRecordedOn: r.consent_recorded_on,
         publishedAt: r.published_at,
         unpublishedReason: r.unpublished_reason,
       })),
@@ -304,9 +295,6 @@ export class SupabaseMediaRepository implements MediaRepository {
       p_alt_ar: draft.altAr || draft.titleAr,
       p_alt_en: draft.altEn || null,
       p_display_order: draft.displayOrder,
-      p_consent_basis: draft.consentBasis || null,
-      p_consent_given_by: draft.consentGivenBy || null,
-      p_consent_recorded_on: draft.consentRecordedOn || null,
       p_byte_size: draft.byteSize ?? null,
       p_content_sha256: draft.contentSha256 ?? null,
     });
