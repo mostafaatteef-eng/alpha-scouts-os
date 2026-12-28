@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { BadgeCheck, ShieldAlert } from 'lucide-react';
 import { getCertificateRepository, type VerifyResult } from '../../core/certificates';
 import { formatDate } from '../../core/format';
@@ -22,9 +22,13 @@ export function VerifyCertificate() {
   const arabic = i18n.language !== 'en';
   const repo = getCertificateRepository();
 
-  const [serial, setSerial] = useState('');
-  const [code, setCode] = useState('');
+  // A printed certificate's QR carries the two numbers, so a scanner lands on the answer rather than on an empty form.
+  // The form stays editable: a number typed by hand is still the ordinary path, and a wrong scan is still correctable.
+  const [params] = useSearchParams();
+  const [serial, setSerial] = useState(() => params.get('s') ?? '');
+  const [code, setCode] = useState(() => params.get('c') ?? '');
   const [answer, setAnswer] = useState<Answer>({ kind: 'idle' });
+  const askedOnce = useRef(false);
 
   const ready = serial.trim() !== '' && code.trim() !== '';
 
@@ -33,6 +37,15 @@ export function VerifyCertificate() {
     const result = await repo.verify(serial.trim(), code.trim());
     setAnswer(result ? { kind: 'found', result } : { kind: 'none' });
   };
+
+  useEffect(() => {
+    if (askedOnce.current) return;
+    if (serial.trim() === '' || code.trim() === '') return;
+    askedOnce.current = true;
+    void check();
+    // Runs once, for a scan. A later edit is the visitor's own and must not re-ask behind their back.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <main className="vc-page" dir={arabic ? 'rtl' : 'ltr'}>

@@ -230,9 +230,9 @@
   background: url("/branding/emblem-ink.png") center / contain no-repeat;
 }
 .cs-sheet[data-template="alpha-illustrated"] .cs-seal::before {
-  inset: -0.6mm;
-  filter: blur(1.3px);
-  opacity: 0.26;
+  inset: -0.7mm;
+  filter: blur(1.5px);
+  opacity: 0.34;
 }
 .cs-sheet[data-template="alpha-illustrated"] .cs-seal::after { opacity: 1; }
 
@@ -256,8 +256,12 @@
   margin-block-end: 1.6mm;
   background: var(--cs-border);
 }
-/* the QR sits at the foot, inline-start, with the serial under it */
-.cs-qr {
+/* the QR sits at the foot, inline-start, with the serial under it. It is drawn by the sheet for the designs that place
+   it, and it is the verification URL with this certificate's own numbers in it — a decorative square on a paper that
+   claims to be checkable would be worse than no square at all. */
+.cs-qr { display: none; }
+.cs-sheet[data-template="alpha-illustrated"] .cs-qr {
+  display: block;
   position: absolute;
   inset-block-end: 16mm;
   inset-inline-start: 16mm;
@@ -266,7 +270,9 @@
   padding: 1mm;
   background: #fff;
   border: 0.25mm solid var(--cs-border);
+  color: var(--cs-border);
 }
+.cs-sheet[data-template="alpha-illustrated"] .cs-qr svg { display: block; inline-size: 100%; block-size: 100%; }
 
 /* ---- the illustrated design: type -----------------------------------------
    One family (IBM Plex Sans Arabic, the platform's own), so every step in the hierarchy is a measured one: size,
