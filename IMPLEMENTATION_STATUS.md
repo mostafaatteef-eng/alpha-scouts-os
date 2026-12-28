@@ -62,7 +62,7 @@ and 97 checks against a tree holding 45 and 396).
 
 | Fact | Value | Where it comes from |
 |---|---|---|
-| Migrations | **150**, highest `0172` (`0048`, `0072`, `0073`, `0087`-`0089`, `0101`-`0103`, `0119` and `0136`-`0150` name no file; `0142` is a recorded no-op that closes a production version with no file) | `ls supabase/migrations` |
+| Migrations | **152**, highest `0174` (`0048`, `0072`, `0073`, `0087`-`0089`, `0101`-`0103`, `0119` and `0136`-`0150` name no file; `0142` is a recorded no-op that closes a production version with no file) | `ls supabase/migrations` |
 | Database checks | **958 passed, 0 failed** (last recorded run, `e0c53b8`) | `node db/scripts/verify-schema.mjs` |
 | Unit tests (Vitest) | **381 passed, 0 failed**, 50 files (last recorded run, `e0c53b8`) | `npx vitest run` |
 | Type check | **0 errors**, application and functions | `tsc -p tsconfig.json --noEmit`, `tsc -p tsconfig.functions.json` |
