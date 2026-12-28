@@ -43,6 +43,19 @@ export function hasReturnRoute(): boolean {
   }
 }
 
+/**
+ * Forgets the remembered route. Signing out is the one moment it must go: it belongs to the session that was
+ * interrupted, not to the browser. Left behind, it sent the next person to sign in on that machine — the backup
+ * administrator, in the measurement — into the portal the previous account had been reading (measured 2026-12-28).
+ */
+export function forgetReturnRoute(): void {
+  try {
+    sessionStorage.removeItem(RETURN_KEY);
+  } catch {
+    /* storage can be unavailable; nothing to forget then */
+  }
+}
+
 /** Returns the remembered route as a router path, or null. Clears it as it reads. */
 export function takeReturnRoute(): string | null {
   try {

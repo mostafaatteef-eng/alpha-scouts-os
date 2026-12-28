@@ -2,6 +2,7 @@ import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { Grid2x2, Monitor, Moon, Sun } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { getAuthProvider } from '../core/auth';
+import { forgetReturnRoute } from '../core/auth/urls';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
@@ -145,6 +146,9 @@ export function Layout() {
 
   const signOut = useCallback(() => {
     void auth.signOut().then(() => {
+      // The remembered route belongs to the session that was interrupted, not to the browser: keeping it sent the
+      // next account to sign in here into the previous account's portal.
+      forgetReturnRoute();
       setAccount(null);
       navigate('/login', { replace: true });
     });
