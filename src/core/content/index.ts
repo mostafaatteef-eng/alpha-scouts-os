@@ -164,6 +164,9 @@ export interface ContentRepository {
   references(): Promise<ContentRead<ReferenceSource[]>>;
   saveReference(draft: ReferenceDraft): Promise<ContentRead<null>>;
   approveReference(id: string): Promise<ContentRead<null>>;
+  progression(): Promise<ContentRead<ProgressionBoard>>;
+  saveBehaviour(level: string, stage: string, behaviourAr: string): Promise<ContentRead<null>>;
+  approveBehaviour(level: string, stage: string, referenceId: string): Promise<ContentRead<null>>;
   saveText(itemId: string, textAr: string, note: string, changeReason: string): Promise<ContentRead<null>>;
   assignStages(itemId: string, stageIds: string[]): Promise<ContentRead<null>>;
   transition(versionId: string, to: ContentStatus, reason?: string): Promise<ContentRead<null>>;
@@ -179,6 +182,9 @@ class UnconfiguredContentRepository implements ContentRepository {
   references = async () => this.failed<ReferenceSource[]>();
   saveReference = async () => this.failed<null>();
   approveReference = async () => this.failed<null>();
+  progression = async () => this.failed<ProgressionBoard>();
+  saveBehaviour = async () => this.failed<null>();
+  approveBehaviour = async () => this.failed<null>();
   saveText = async () => this.failed<null>();
   assignStages = async () => this.failed<null>();
   transition = async () => this.failed<null>();
@@ -272,6 +278,14 @@ class SupabaseContentRepository implements ContentRepository {
 
   approveReference = (id: string) => this.call('approve_reference', { p_id: id }, () => null);
 
+  progression = () => this.call('competency_progression_board', { p_org: null }, (data) => toProgressionBoard((data ?? {}) as Row));
+
+  saveBehaviour = (level: string, stage: string, behaviourAr: string) =>
+    this.call('save_progression_behaviour', { p_level: level, p_stage: stage, p_behaviour_ar: behaviourAr }, () => null);
+
+  approveBehaviour = (level: string, stage: string, referenceId: string) =>
+    this.call('approve_progression_behaviour', { p_level: level, p_stage: stage, p_reference: referenceId }, () => null);
+
   saveText = (itemId: string, textAr: string, note: string, changeReason: string) =>
     this.call('save_content_item', {
       p_payload: {
@@ -350,4 +364,49 @@ export function toReferences(raw: unknown): ReferenceSource[] {
     citations: num(row.citations),
     stages: list(row.stages).map(toStage),
   }));
+}
+
+/** The pedagogical ladder's coverage: every level against every stage, and how much of it is written. */
+export interface ProgressionLevel {
+  code: string;
+  nameAr: string;
+  nameEn: string | null;
+  sortOrder: number;
+}
+
+export interface ProgressionCell {
+  levelCode: string;
+  stageId: string;
+  stageAr: string;
+  status: 'draft' | 'approved' | null;
+  behaviourAr: string | null;
+  hasSource: boolean;
+}
+
+export interface ProgressionBoard {
+  levels: ProgressionLevel[];
+  cells: ProgressionCell[];
+  cellsTotal: number;
+  cellsApproved: number;
+}
+
+export function toProgressionBoard(raw: Row): ProgressionBoard {
+  return {
+    levels: list(raw.levels).map((row) => ({
+      code: text(row.code),
+      nameAr: text(row.name_ar),
+      nameEn: textOrNull(row.name_en),
+      sortOrder: num(row.sort_order),
+    })),
+    cells: list(raw.cells).map((row) => ({
+      levelCode: text(row.level_code),
+      stageId: text(row.stage_id),
+      stageAr: text(row.stage_ar),
+      status: row.status === null || row.status === undefined ? null : (text(row.status) as 'draft' | 'approved'),
+      behaviourAr: textOrNull(row.behaviour_ar),
+      hasSource: bool(row.has_source),
+    })),
+    cellsTotal: num(raw.cells_total),
+    cellsApproved: num(raw.cells_approved),
+  };
 }

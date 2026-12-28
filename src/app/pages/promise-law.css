@@ -80,3 +80,11 @@
 .pl-promise h3 { margin: 14px 0 6px; font-size: 0.9rem; color: var(--color-text-muted, #5b6470); }
 .pl-promise-text { margin: 0; font-size: 1.1rem; line-height: 2; }
 .pl-promise-note { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: #f6f8fa; font-size: 0.9rem; line-height: 1.8; }
+
+/* The ladder page carries three counters, not four: let them fill the row they have instead of leaving a gap. */
+.pl-levels .pl-counters { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
+.pl-level { display: flex; flex-direction: column; gap: 8px; }
+.pl-level h2 { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; font-size: 1rem; }
+.pl-queue-main h3 { margin: 0 0 6px; font-size: 0.9rem; font-weight: 600; }
+.pl-approve { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pl-approve .pl-input { min-width: 160px; }

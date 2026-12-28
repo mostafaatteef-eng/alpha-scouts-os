@@ -144,7 +144,7 @@ end $$;
  * cells are still empty. The number is the point — a grid of empty cells that looks like a matrix is the failure mode
  * this whole phase is written against.
  */
-create or replace function app.competency_progression_board(p_org uuid)
+create or replace function app.competency_progression_board(p_org uuid default null)
 returns jsonb
 language plpgsql
 stable
@@ -156,12 +156,31 @@ declare
   v_cells jsonb;
   v_total int;
   v_written int;
+  v_org uuid := p_org;
 begin
   if app.current_user_id() is null then
     raise exception 'not signed in' using errcode = '42501';
   end if;
   if not (app.is_admin() or app.has_permission('curriculum.view') or app.has_permission('curriculum.manage')) then
     raise exception 'not allowed to read the competency progression' using errcode = '42501';
+  end if;
+
+  -- The screen carries no organisation id, the same way the promise board does not: a caller who names none reads the
+  -- group they belong to, and with more than one group and no name the board refuses rather than guessing.
+  if v_org is null then
+    select ur.scope_id into v_org
+      from user_roles ur
+     where ur.user_id = app.current_user_id() and ur.scope_type = 'organization' and ur.scope_id is not null
+     limit 1;
+  end if;
+  if v_org is null then
+    select m.organization_id into v_org from members m where m.user_id = app.current_user_id() limit 1;
+  end if;
+  if v_org is null then
+    select case when count(*) = 1 then min(o.id) end into v_org from organizations o;
+  end if;
+  if v_org is null then
+    perform app.save_problem('progression_org_required');
   end if;
 
   select coalesce(jsonb_agg(jsonb_build_object('code', l.code, 'name_ar', l.name_ar, 'name_en', l.name_en, 'sort_order', l.sort_order)
@@ -181,15 +200,15 @@ begin
     from competency_progression_levels l
     cross join scout_stages s
     left join progression_level_behaviour b on b.level_code = l.code and b.stage_id = s.id
-   where s.organization_id = p_org;
+   where s.organization_id = v_org;
 
   select count(*)::int into v_total
     from competency_progression_levels l cross join scout_stages s
-   where s.organization_id = p_org;
+   where s.organization_id = v_org;
 
   select count(*)::int into v_written
     from progression_level_behaviour b join scout_stages s on s.id = b.stage_id
-   where s.organization_id = p_org and b.status = 'approved';
+   where s.organization_id = v_org and b.status = 'approved';
 
   return jsonb_build_object('levels', v_levels, 'cells', v_cells, 'cells_total', v_total, 'cells_approved', v_written);
 end $$;
@@ -197,7 +216,7 @@ end $$;
 revoke all on function app.competency_progression_board(uuid) from public;
 grant execute on function app.competency_progression_board(uuid) to authenticated;
 
-create or replace function public.competency_progression_board(p_org uuid)
+create or replace function public.competency_progression_board(p_org uuid default null)
 returns jsonb language sql security definer set search_path = pg_catalog, public, app
 as $$ select app.competency_progression_board(p_org) $$;
 

@@ -63,7 +63,8 @@
     "promiseLaw": "Promise and law",
     "contentReview": "Content review",
     "myPromise": "My promise and law",
-    "references": "Official references"
+    "references": "Official references",
+    "progressionLevels": "Progression levels"
   },
   "page": {
     "title": "Dashboard",
@@ -5425,6 +5426,22 @@
       "citations_few": "cited {{count}} times",
       "citations_many": "cited {{count}} times",
       "citations_other": "cited {{count}} times"
+    },
+    "levels": {
+      "title": "Progression levels",
+      "lede": "What each level means for each stage: exploration, guided practice, independent practice, demonstrated competency, leadership and transfer. Every cell is content the educational reviewer writes and approves against a source — the grid starts empty and says how empty it is.",
+      "counterLevels": "levels",
+      "counterCells": "cells in the grid",
+      "counterApproved": "cells approved",
+      "placeholder": "The expected behaviour at this level for this stage…",
+      "chooseSource": "choose an approved source",
+      "approve": "Approve the cell",
+      "approved": "The cell was approved against its source.",
+      "state": {
+        "empty": "not written",
+        "draft": "draft",
+        "approved": "approved"
+      }
     }
   }
 }

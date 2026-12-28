@@ -1,7 +1,7 @@
 import {
   ArrowDownToLine, Award, Medal, CalendarCheck, CalendarDays, ClipboardList, FilePlus2, Images, KeyRound, LayoutDashboard, Network, Settings,
   BookOpen, FileBarChart,
-  BusFront, FileBadge, ClipboardCheck, Library, GitBranch, ListChecks, ShieldCheck, HandHeart, HeartPulse, Megaphone, MessageSquare, Package, Receipt, SlidersHorizontal, TriangleAlert, Upload, User, UserCog, UserPlus, Users, Wallet, type LucideIcon,
+  BusFront, FileBadge, ClipboardCheck, Library, Layers, GitBranch, ListChecks, ShieldCheck, HandHeart, HeartPulse, Megaphone, MessageSquare, Package, Receipt, SlidersHorizontal, TriangleAlert, Upload, User, UserCog, UserPlus, Users, Wallet, type LucideIcon,
 } from 'lucide-react';
 
 import type { Capability } from '../core/capabilities';
@@ -86,6 +86,7 @@ export const PORTALS: Record<PortalId, Portal> = {
       { key: 'promise-law', path: '/admin/promise-law', labelKey: 'nav.promiseLaw', capability: 'curriculum', icon: BookOpen, screen: true, group: 'nav.group.programme' },
       { key: 'content-review', path: '/admin/content-review', labelKey: 'nav.contentReview', capability: 'curriculum', icon: ClipboardCheck, screen: true, group: 'nav.group.programme' },
       { key: 'references', path: '/admin/references', labelKey: 'nav.references', capability: 'curriculum', icon: Library, screen: true, group: 'nav.group.programme' },
+      { key: 'progression-levels', path: '/admin/progression-levels', labelKey: 'nav.progressionLevels', capability: 'curriculum', icon: Layers, screen: true, group: 'nav.group.programme' },
       { key: 'media', path: '/admin/media', labelKey: 'nav.media', capability: 'media', icon: Images, screen: true, group: 'nav.group.programme' },
       // Transport rides on the programme's own key: M18 is planned per activity, and a leader who may run the
       // programme is the person who moves the children. The module answers its own door (0118); the menu reads the

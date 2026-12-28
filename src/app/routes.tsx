@@ -158,6 +158,7 @@ export const router = createHashRouter([
       { path: 'admin/promise-law', lazy: async () => ({ Component: (await import('./pages/PromiseLaw')).PromiseLaw }) },
       { path: 'admin/content-review', lazy: async () => ({ Component: (await import('./pages/ContentReview')).ContentReview }) },
       { path: 'admin/references', lazy: async () => ({ Component: (await import('./pages/References')).References }) },
+      { path: 'admin/progression-levels', lazy: async () => ({ Component: (await import('./pages/ProgressionLevels')).ProgressionLevels }) },
       { path: 'admin/configuration', lazy: async () => ({ Component: (await import('./pages/Configuration')).Configuration }) },
       { path: 'admin/roles', lazy: async () => ({ Component: (await import('./pages/Roles')).Roles }) },
       { path: 'admin/consents', lazy: async () => ({ Component: (await import('./pages/Consents')).Consents }) },
