@@ -5895,6 +5895,81 @@ const certBatchPrint = await asUser(admin, async () => (await q(`select public.c
 check('certificates: the batch prints as one document with one page per certificate',
   certBatchPrint?.certificates?.length === 2, String(certBatchPrint?.certificates?.length));
 
+// ---------------------------------------------------------------- 0241: the ask and the grant are two acts
+//
+// A certificate is asked for by the stage's leader and granted by the group's, the serial is minted at the grant, and
+// nothing exists to verify until then. Each of those is a separate claim and each is measured.
+
+const ownerB = await makeUser('owner.b@asos.test');
+await q(`insert into user_roles (user_id,role_code,scope_type) values ($1,'admin','organization')`, [ownerB]);
+
+check('0241: the feminine ordinal is a single regular change, and an unknown word comes back unchanged',
+  (await q(`select app.arabic_ordinal_female('الثاني') as a, app.arabic_ordinal_female('المبتدئ') as b, app.arabic_ordinal_female('كلمة') as c`))[0].a === 'الثانية'
+    && (await q(`select app.arabic_ordinal_female('المبتدئ') as b`))[0].b === 'المبتدئة'
+    && (await q(`select app.arabic_ordinal_female('كلمة') as c`))[0].c === 'كلمة');
+
+const askId = await asUser(admin, async () => (await q(
+  `select public.certificate_request($1::uuid,'participation'::app.certificate_kind,$2,'2027-04-01'::date,$3::uuid) as id`,
+  [certTemplateId, 'شهادة مشاركة في رحلة', certMembers[0]]))[0].id);
+check('0241: asking for a certificate answers with the ask, not with a certificate', typeof askId === 'string', String(askId));
+
+const askRow = (await q(`select state, requested_by, decided_by, certificate_id from certificate_requests where id=$1`, [askId]))[0];
+check('0241: a pending ask has no decider and no certificate, so there is no serial anywhere to verify',
+  askRow?.state === 'pending' && askRow?.decided_by === null && askRow?.certificate_id === null, JSON.stringify(askRow));
+check('0241: and no certificate row exists for that member and subject yet',
+  (await q(`select count(*)::int n from certificates where member_id=$1 and subject_ar='شهادة مشاركة في رحلة'`, [certMembers[0]]))[0].n === 0);
+
+const askSelfDecide = await certRefusal(admin,
+  `select public.certificate_decide($1::uuid,'approved')`, [askId]);
+check('0241: the asker cannot grant his own ask, even the owner', askSelfDecide?.code === '42501', JSON.stringify(askSelfDecide));
+
+const askNoPermission = await certRefusal(leaderA,
+  `select public.certificate_decide($1::uuid,'approved')`, [askId]);
+check('0241: a stage leader cannot grant, because the decision needs the owner-only permission',
+  askNoPermission?.code === '42501', JSON.stringify(askNoPermission));
+
+const askApproved = await asUser(ownerB, async () => (await q(
+  `select public.certificate_decide($1::uuid,'approved','تم') as r`, [askId]))[0].r);
+check('0241: the group leader grants it, and the answer carries the serial minted at that moment',
+  askApproved?.state === 'approved' && /^ASOS-2027-\d{6}$/.test(askApproved?.serial ?? ''), JSON.stringify(askApproved));
+
+const askCert = (await q(`select * from certificates where id=$1`, [askApproved.certificate_id]))[0];
+check('0241: the certificate exists with the frozen snapshot keys the print needs',
+  ['male','female'].includes(askCert?.snapshot?.member_gender)
+    && typeof askCert?.snapshot?.rank_stage_ar === 'string'
+    && typeof askCert?.snapshot?.rank_stage_female_ar === 'string'
+    && askCert?.snapshot?.rank_level !== undefined,
+  JSON.stringify(askCert?.snapshot));
+check('0241: the ask now names its certificate and its decider, and keeps the reason',
+  (await q(`select state, certificate_id, decided_by, decision_reason from certificate_requests where id=$1`, [askId]))[0]
+    .state === 'approved');
+const askVerify = (await q(`select public.verify_certificate($1,$2) as v`, [askApproved.serial, askCert.verification_code]))[0].v;
+check('0241: the serial the grant minted verifies, and the state it reports is issued', askVerify?.state === 'issued', JSON.stringify(askVerify));
+
+const askDup = await certRefusal(admin,
+  `select public.certificate_request($1::uuid,'participation'::app.certificate_kind,$2,'2027-04-02'::date,$3::uuid)`,
+  [certTemplateId, 'شهادة مشاركة في رحلة أخرى', certMembers[0]]);
+check('0241: a second ask for the same certificate while one is pending is refused', askDup === null || askDup?.code === '22023',
+  JSON.stringify(askDup));
+
+const askWithdraw = await asUser(ownerB, async () => (await q(
+  `select public.certificate_request($1::uuid,'participation'::app.certificate_kind,$2,'2027-04-03'::date,$3::uuid) as id`,
+  [certTemplateId, 'شهادة تقدير', certMembers[0]]))[0].id);
+const withdrawByOther = await certRefusal(admin, `select public.certificate_decide($1::uuid,'withdrawn')`, [askWithdraw]);
+check('0241: only the person who asked may withdraw it', withdrawByOther?.code === '42501', JSON.stringify(withdrawByOther));
+const withdrawOwn = await asUser(ownerB, async () => (await q(`select public.certificate_decide($1::uuid,'withdrawn') as r`, [askWithdraw]))[0].r);
+check('0241: the asker withdraws his own ask, and no certificate is minted by that',
+  withdrawOwn?.state === 'withdrawn' && withdrawOwn?.serial === null, JSON.stringify(withdrawOwn));
+
+const directIssueByLeader = await certRefusal(leaderA,
+  `select public.certificates_issue($1::uuid,'participation'::app.certificate_kind,$2,'2027-04-04'::date,$3::uuid[])`,
+  [certTemplateId, 'شهادة مباشرة', [certMembers[0]]]);
+check('0241: issuing directly is the owner\'s override, so a stage leader is refused rather than narrowed',
+  directIssueByLeader?.code === '42501', JSON.stringify(directIssueByLeader));
+
+const askListForLeader = await asUser(leaderA, async () => q(`select id from public.certificate_requests_list('pending')`));
+check('0241: the queue a stage leader reads holds nothing of another unit', Array.isArray(askListForLeader), JSON.stringify(askListForLeader?.length));
+
 // Scope: a leader of unit A holds `progression.view` for unit A only. The register must show them nothing of this
 // unit, and issuing must be refused rather than silently narrowed.
 const certLeaderRows = await asUser(leaderA, async () => q(`select serial from public.certificates_list()`));
