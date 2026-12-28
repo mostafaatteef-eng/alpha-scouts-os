@@ -324,7 +324,11 @@ export class SupabaseMemberPortalRepository implements MemberPortalRepository {
 
     const { data, error } = await db.rpc('my_portal');
     if (error) return failure(error.code === '42501' ? 'forbidden' : 'error');
-    return { ok: true, data: data === 'member' ? 'member' : data === 'admin' ? 'admin' : null };
+    // Pass the server's four answers through. Coercing anything that is not member/admin to null is what sent a leader
+    // and a guardian to /no-access after 0177 taught the server to name them (measured on the live site).
+    const answer: PortalAnswer =
+      data === 'admin' || data === 'leader' || data === 'member' || data === 'parent' ? data : null;
+    return { ok: true, data: answer };
   }
 }
 
