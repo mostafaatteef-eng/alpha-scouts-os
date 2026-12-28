@@ -85,7 +85,7 @@ const REAL_PORTALS = [
  * is what the loop below follows each one to check.
  */
 const STUB_PORTALS = [
-  ['/#/parent', 'بوابة الوالدين'],
+  ['/#/parent', 'أولادي'],
 ] as const;
 
 for (const portal of REAL_PORTALS) {
