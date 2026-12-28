@@ -17,19 +17,30 @@
 --
 -- Repair is limited to the accounts this routine owns (`staff_accounts`), so nothing else in `auth.users` is touched.
 
-update auth.users u
-   set confirmation_token = coalesce(u.confirmation_token, ''),
-       recovery_token = coalesce(u.recovery_token, ''),
-       email_change_token_new = coalesce(u.email_change_token_new, ''),
-       email_change = coalesce(u.email_change, ''),
-       email_change_token_current = coalesce(u.email_change_token_current, ''),
-       phone_change = coalesce(u.phone_change, ''),
-       phone_change_token = coalesce(u.phone_change_token, ''),
-       reauthentication_token = coalesce(u.reauthentication_token, ''),
-       email_change_confirm_status = coalesce(u.email_change_confirm_status, 0),
-       is_sso_user = coalesce(u.is_sso_user, false),
-       is_anonymous = coalesce(u.is_anonymous, false)
- where u.id in (select s.user_id from staff_accounts s);
+do $$
+begin
+  -- Guarded and dynamic on purpose: the columns are GoTrue's, and a database built only from this repository's
+  -- migrations (the PGlite harness the gate runs on) has a minimal `auth.users` without them. There the repair has
+  -- nothing to repair anyway; on Supabase it is what makes the accounts already created signable-in.
+  if exists (select 1 from information_schema.columns
+              where table_schema = 'auth' and table_name = 'users' and column_name = 'confirmation_token') then
+    execute $repair$
+      update auth.users u
+         set confirmation_token = coalesce(u.confirmation_token, ''),
+             recovery_token = coalesce(u.recovery_token, ''),
+             email_change_token_new = coalesce(u.email_change_token_new, ''),
+             email_change = coalesce(u.email_change, ''),
+             email_change_token_current = coalesce(u.email_change_token_current, ''),
+             phone_change = coalesce(u.phone_change, ''),
+             phone_change_token = coalesce(u.phone_change_token, ''),
+             reauthentication_token = coalesce(u.reauthentication_token, ''),
+             email_change_confirm_status = coalesce(u.email_change_confirm_status, 0),
+             is_sso_user = coalesce(u.is_sso_user, false),
+             is_anonymous = coalesce(u.is_anonymous, false)
+       where u.id in (select s.user_id from staff_accounts s)
+    $repair$;
+  end if;
+end $$;
 
 create or replace function app.admin_create_account(
   p_full_name text,
