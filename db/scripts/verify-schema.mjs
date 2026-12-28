@@ -6925,6 +6925,106 @@ const emptyBatch = await asUserError(admin, `select app.bulk_assign_unit($1::uui
 check('0179: an empty batch is refused rather than reported as success', /bulk_empty/.test(emptyBatch ?? ''), emptyBatch);
 
 
+// ---------------------------------------------------------------- 0180 the parent portal
+//
+// The case this section exists for is the one a naive query gets wrong: **a guardian with two children**. A `select
+// into` picks one row and silently drops the other; a plain join multiplies each child's invoices by the number of
+// children. So the guardian built here has two, one of them owes money and one does not, and every check is written
+// so that "one child, counted twice" and "one child, silently dropped" both fail.
+//
+// The second rule under test is isolation: the guardian already in the fixtures has one child (mA), and must never see
+// these two.
+
+const twoUser = await makeUser('guardian.two@asos.test');
+const twoGuardian = (await q(`insert into guardians (user_id, full_name, phone) values ($1,'ولي أمر بطفلين','+201000000002') returning id`, [twoUser]))[0].id;
+const childOne = (await q(`insert into members (organization_id,scout_code,first_name_ar,last_name_ar,gender,birth_date,stage_id,unit_id,status,is_synthetic)
+  values ($1,'S-0180-A','يوسف','الشريف','male','2015-04-04',$2,$3,'active',true) returning id`, [org, stM, uA]))[0].id;
+const childTwo = (await q(`insert into members (organization_id,scout_code,first_name_ar,last_name_ar,gender,birth_date,stage_id,unit_id,status,is_synthetic)
+  values ($1,'S-0180-B','آدم','الشريف','male','2015-05-05',$2,$3,'active',true) returning id`, [org, stM, uA]))[0].id;
+await q(`insert into member_guardians (member_id, guardian_id, relation, is_primary) values ($1,$2,'father',true)`, [childOne, twoGuardian]);
+await q(`insert into member_guardians (member_id, guardian_id, relation, is_primary) values ($1,$2,'father',true)`, [childTwo, twoGuardian]);
+
+const twoChildren = await asUser(twoUser, async () => (await q(`select app.my_children() as r`))[0].r);
+check('0180: a guardian with two children gets both of them', twoChildren?.children?.length === 2,
+  JSON.stringify(twoChildren?.children?.map((c) => c.scout_code)));
+check('0180: and is told they are linked', twoChildren?.linked === true, String(twoChildren?.linked));
+const twoCodes = (twoChildren?.children ?? []).map((c) => c.scout_code).sort();
+check('0180: the two are the two that were linked, not one of them twice', eq(twoCodes, ['S-0180-A', 'S-0180-B']), JSON.stringify(twoCodes));
+check('0180: each child carries its own unit and stage',
+  (twoChildren?.children ?? []).every((c) => c.unit_name_ar === 'فرقة أ' && c.stage_name_ar === 'شبل'),
+  JSON.stringify((twoChildren?.children ?? []).map((c) => [c.unit_name_ar, c.stage_name_ar])));
+
+const oneChild = await asUser(parent, async () => (await q(`select app.my_children() as r`))[0].r);
+// The fixture guardian is linked to mA by the fixtures and to the 0179 member by that section, so the expectation is
+// not "one child" — it is "not these two". What this proves is the isolation that matters: a second guardian's
+// children never appear on the first guardian's screen.
+const oneChildCodes = (oneChild?.children ?? []).map((c) => c.scout_code);
+check('0180: another guardian never sees these two children',
+  !oneChildCodes.includes('S-0180-A') && !oneChildCodes.includes('S-0180-B'), JSON.stringify(oneChildCodes));
+
+const noChildren = await asUser(childUser, async () => (await q(`select app.my_children() as r`))[0].r);
+check('0180: a signed-in account with no guardian link gets an empty answer, not an error',
+  noChildren?.linked === false && Array.isArray(noChildren?.children) && noChildren.children.length === 0,
+  JSON.stringify(noChildren));
+
+// `asUser` sets the JWT claims at session level and does not clear them, so "no session" has to be built here: an empty
+// claim set is what the gateway sends for a request with no token, and it is the case the refusal exists for.
+await db.exec(`reset role`);
+await q(`select set_config('request.jwt.claims', '{}', false)`);
+let ppNoSession = 'allowed';
+try { await q(`select app.my_children()`); } catch (e) { ppNoSession = String(e.message ?? e); }
+check('0180: a call with no session is refused', /not signed in/.test(ppNoSession), ppNoSession);
+
+const anonPrivilege = (await q(`select has_function_privilege('anon','public.my_child_fees()','execute') as n`))[0].n;
+check('0180: anon may not execute the fees read', anonPrivilege === false, String(anonPrivilege));
+
+// ---------------------------------------------------------------- the money, for a parent
+const ppYear = (await q(`insert into membership_years (organization_id, code, starts_on, ends_on, is_current)
+  values ($1,'PP-0180','2026-09-01','2027-08-31',false) returning id`, [org]))[0].id;
+const ppInvoice = (await q(`insert into invoices (organization_id, membership_year_id, member_id, serial, kind, total_minor, due_on, state)
+  values ($1,$2,$3,1,'subscription',50000,current_date + 10,'issued') returning id`, [org, ppYear, childOne]))[0].id;
+await q(`insert into invoice_credits (invoice_id, amount_minor, reason, approved_by) values ($1,5000,'خصم أخوة',$2)`, [ppInvoice, admin]);
+await q(`insert into payments (organization_id, invoice_id, membership_year_id, amount_minor, method, received_by, recorded_by)
+  values ($1,$2,$3,20000,'cash',$4,$4)`, [org, ppInvoice, ppYear, admin]);
+
+const feesForTwo = await asUser(twoUser, async () => (await q(`select app.my_child_fees() as r`))[0].r);
+const feesA = (feesForTwo?.children ?? []).find((c) => c.scout_code === 'S-0180-A');
+const feesB = (feesForTwo?.children ?? []).find((c) => c.scout_code === 'S-0180-B');
+check('0180: the child who owes is named with the balance the ledger holds',
+  feesA?.outstanding_minor === 25000 && feesA?.invoices?.[0]?.balance_minor === 25000,
+  JSON.stringify([feesA?.outstanding_minor, feesA?.invoices?.[0]?.balance_minor]));
+check('0180: credits and payments are both subtracted, not just one',
+  feesA?.invoices?.[0]?.credits_minor === 5000 && feesA?.invoices?.[0]?.paid_minor === 20000,
+  JSON.stringify([feesA?.invoices?.[0]?.credits_minor, feesA?.invoices?.[0]?.paid_minor]));
+check('0180: the other child has nothing to pay, and none of the sibling invoices',
+  feesB?.outstanding_minor === 0 && Array.isArray(feesB?.invoices) && feesB.invoices.length === 0,
+  JSON.stringify(feesB));
+check('0180: the total is the sum of the children', feesForTwo?.outstanding_minor === 25000, String(feesForTwo?.outstanding_minor));
+
+await q(`update invoices set state='void', void_reason='خطأ', voided_by=$2, voided_at=now() where id=$1`, [ppInvoice, admin]);
+const feesVoid = await asUser(twoUser, async () => (await q(`select app.my_child_fees() as r`))[0].r);
+check('0180: a void invoice stops being a debt on the parent screen', feesVoid?.outstanding_minor === 0, String(feesVoid?.outstanding_minor));
+await q(`update invoices set state='issued', void_reason=null, voided_by=null, voided_at=null where id=$1`, [ppInvoice]);
+
+// ---------------------------------------------------------------- the consent, for a parent
+const ppText = (await q(`select id, version, body_text from consent_texts where organization_id=$1 and status='published'`, [org]))[0];
+const ppHash = (await q(`select encode(sha256(convert_to($1,'UTF8')),'hex') as h`, [ppText.body_text]))[0].h;
+await q(`insert into guardian_consents (organization_id, member_id, guardian_id, text_id, text_version, text_hash, status,
+    data_processing, health_scope, media_scope, channel)
+  values ($1,$2,$3,$4,$5,$6,'granted',true,'essential','internal','link')`,
+  [org, childOne, twoGuardian, ppText.id, ppText.version, ppHash]);
+
+const consentsForTwo = await asUser(twoUser, async () => (await q(`select app.my_child_consents() as r`))[0].r);
+const consA = (consentsForTwo?.children ?? []).find((c) => c.scout_code === 'S-0180-A');
+const consB = (consentsForTwo?.children ?? []).find((c) => c.scout_code === 'S-0180-B');
+check('0180: the child whose family answered reads as granted, with what it allows',
+  consA?.state === 'granted' && consA?.media_scope === 'internal' && consA?.answered_version === ppText.version,
+  JSON.stringify([consA?.state, consA?.media_scope, consA?.answered_version]));
+check('0180: the child whose family has not answered reads as none', consB?.state === 'none', String(consB?.state));
+check('0180: the wording in force is named for both children, answered or not',
+  consA?.current_version === ppText.version && consB?.current_version === ppText.version,
+  JSON.stringify([consA?.current_version, consB?.current_version]));
+
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {
   console.log('\nFailures:');

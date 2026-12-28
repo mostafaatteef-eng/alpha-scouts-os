@@ -1,0 +1,127 @@
+/* The guardian's portal: three screens over one visual language.
+ *
+ * Deliberately plain. A parent opens this on a phone, in Arabic, usually once — so the type is large enough to read
+ * without zooming, the cards stack, and nothing is a table on a narrow screen: the invoice table becomes a definition
+ * list below 640px, because a six-column table at 320px is a horizontal scroll and the owner's rule is no horizontal
+ * overflow.
+ *
+ * Colours come from the design tokens (Phase 01) rather than literals, so a token change reaches these screens too.
+ */
+
+.pp-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1rem;
+  max-width: 48rem;
+  margin-inline: auto;
+}
+
+.pp-head { display: flex; flex-direction: column; gap: 0.25rem; }
+.pp-eyebrow { margin: 0; font-size: 0.75rem; letter-spacing: 0.04em; color: var(--muted-foreground, #5b6b6b); }
+.pp-title { margin: 0; font-size: 1.5rem; line-height: 1.3; color: var(--foreground, #202b33); }
+.pp-hint { margin: 0; font-size: 0.875rem; color: var(--muted-foreground, #5b6b6b); }
+
+.pp-state { margin: 0; font-size: 0.9rem; color: var(--muted-foreground, #5b6b6b); }
+.pp-state--card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1rem;
+  border: 1px solid var(--border, #d9d3c6);
+  border-radius: 0.75rem;
+  background: var(--card, #fffdf8);
+}
+.pp-state-title { margin: 0; font-weight: 600; color: var(--foreground, #202b33); }
+.pp-state-body { margin: 0; }
+
+.pp-children { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.75rem; }
+
+.pp-child {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--border, #d9d3c6);
+  border-radius: 0.75rem;
+  background: var(--card, #fffdf8);
+}
+
+.pp-child-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
+.pp-child-name { margin: 0; font-size: 1.125rem; font-weight: 600; color: var(--foreground, #202b33); }
+.pp-child-meta { margin: 0.25rem 0 0; display: flex; flex-wrap: wrap; gap: 0.5rem; font-size: 0.8125rem; color: var(--muted-foreground, #5b6b6b); }
+
+.pp-code { font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+
+.pp-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+.pp-chip--good { background: #e8f3ee; color: #1d5c45; border-color: #bcdccd; }
+.pp-chip--warn { background: #fbf1dd; color: #7a5314; border-color: #ecd7a8; }
+.pp-chip--bad { background: #fbe9e7; color: #8a2c22; border-color: #edc3bd; }
+.pp-chip--muted, .pp-chip--applicant, .pp-chip--alumni, .pp-chip--withdrawn { background: #efeee9; color: #4a4a45; border-color: #dcdad1; }
+.pp-chip--active { background: #e8f3ee; color: #1d5c45; border-color: #bcdccd; }
+.pp-chip--suspended { background: #fbf1dd; color: #7a5314; border-color: #ecd7a8; }
+
+.pp-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: 0.5rem 1rem; margin: 0; }
+.pp-facts dt { font-size: 0.75rem; color: var(--muted-foreground, #5b6b6b); }
+.pp-facts dd { margin: 0.125rem 0 0; font-size: 0.9375rem; color: var(--foreground, #202b33); }
+
+.pp-links { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.pp-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.375rem 0.75rem;
+  border: 1px solid var(--border, #d9d3c6);
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  text-decoration: none;
+  color: var(--foreground, #202b33);
+}
+.pp-links a:hover { background: var(--accent, #f2ede1); }
+
+.pp-note { margin: 0; font-size: 0.8125rem; color: var(--muted-foreground, #5b6b6b); }
+
+.pp-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-radius: 0.75rem;
+  background: var(--accent, #f2ede1);
+  font-size: 0.9375rem;
+}
+.pp-total strong { font-size: 1.125rem; font-variant-numeric: tabular-nums; }
+
+.pp-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+.pp-table th, .pp-table td { text-align: start; padding: 0.375rem 0.25rem; border-bottom: 1px solid var(--border, #d9d3c6); }
+.pp-table th { font-weight: 600; font-size: 0.75rem; color: var(--muted-foreground, #5b6b6b); }
+.pp-owed { font-weight: 600; color: #8a2c22; }
+
+.pp-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* A six-column table at 320px is a horizontal scroll, so below 640 it becomes a list of label/value pairs. */
+@media (max-width: 40rem) {
+  .pp-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .pp-table, .pp-table tbody, .pp-table tr, .pp-table td { display: block; width: 100%; }
+  .pp-table tr { padding: 0.5rem 0; border-bottom: 1px solid var(--border, #d9d3c6); }
+  .pp-table td { border: 0; padding: 0.125rem 0; display: flex; justify-content: space-between; gap: 1rem; }
+  .pp-table td::before { content: attr(data-label); color: var(--muted-foreground, #5b6b6b); font-size: 0.75rem; }
+}

@@ -139,11 +139,11 @@ export const PORTALS: Record<PortalId, Portal> = {
     labelKey: 'portal.parent',
     home: '/parent',
     nav: [
-      { key: 'dashboard', path: '/parent', labelKey: 'nav.myChildren', icon: LayoutDashboard, screen: false },
+      { key: 'dashboard', path: '/parent', labelKey: 'nav.myChildren', icon: LayoutDashboard, primary: 1, screen: true },
       { key: 'attendance', path: '/parent/attendance', labelKey: 'nav.childAttendance', icon: CalendarCheck, screen: true },
       // The guardian's feed has a screen and a route; without an entry it was reachable only by typing the URL.
       { key: 'announcements', path: '/parent/announcements', labelKey: 'nav.announcements', icon: Megaphone, screen: true },
-      { key: 'fees', path: '/parent/fees', labelKey: 'nav.fees', icon: Wallet, screen: false },
+      { key: 'fees', path: '/parent/fees', labelKey: 'nav.fees', icon: Wallet, screen: true },
     ],
   },
 };

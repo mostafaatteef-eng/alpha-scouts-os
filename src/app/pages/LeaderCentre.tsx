@@ -5,6 +5,7 @@ import { CalendarPlus, Check, ClipboardList, MapPin } from 'lucide-react';
 import { getAttendanceRepository, type MeetingRow, type UnitRef } from '../../core/attendance';
 import { formatDateTime, formatNumber } from '../../core/format';
 import { DateField } from '../components/DateField';
+import { LeaderDashboard } from './leader/Dashboard';
 import './leader-centre.css';
 
 /**
@@ -145,6 +146,8 @@ export function LeaderCentre() {
 
       {problem && <p className="lc-problem">{problem}</p>}
       {notice && <p className="lc-notice">{notice}</p>}
+
+      <LeaderDashboard />
 
       <section className="lc-card" aria-label={t('centre.meetingsLabel')}>
         <div className="lc-card__head">

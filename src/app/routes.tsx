@@ -250,10 +250,11 @@ export const router = createHashRouter([
       // the call, so these screens cannot be pointed at somebody else.
       { path: 'member', lazy: async () => ({ Component: (await import('./pages/MemberHome')).MemberHome }) },
       { path: 'member/activities', lazy: async () => ({ Component: (await import('./pages/MemberActivities')).MemberActivities }) },
+      { path: 'member/activities/:activityId', lazy: async () => ({ Component: (await import('./pages/MemberActivityDetail')).MemberActivityDetail }) },
       { path: 'member/profile', lazy: async () => ({ Component: (await import('./pages/MemberProfile')).MemberProfile }) },
-      { path: 'parent', element: <PortalHome portal="parent" /> },
+      { path: 'parent', lazy: async () => ({ Component: (await import('./pages/ParentPortal')).ParentHome }) },
       { path: 'parent/attendance', lazy: async () => ({ Component: (await import('./pages/ParentAttendance')).ParentAttendance }) },
-      { path: 'parent/fees', element: <PortalHome portal="parent" /> },
+      { path: 'parent/fees', lazy: async () => ({ Component: (await import('./pages/ParentPortal')).ParentFees }) },
         ],
       },
       ...(import.meta.env.DEV ? [{ path: 'dev/shell', lazy: async () => ({ Component: (await import('./pages/ActivitiesPreview')).ActivitiesPreview }) }] : []),
