@@ -1,5 +1,10 @@
 # ALPHA Design System
 
+> **Rule zero — the references are structure, never colour.** Every visual reference the owner supplies is read for
+> rhythm, spacing, card composition, type scale, density and where the eye lands first. The palette is his five colours
+> and their two measured darker partners (§2), and nothing from a reference's palette enters the product, however good
+> it looks. If a reference's green, orange or pastel appears in the implementation, the work is wrong.
+
 **Status:** Phase 01, in progress on `design/phase-01-alpha-design-system` (PR #28). This document describes what is
 built and in the tree today. Anything not built is named in §9 rather than described as if it existed.
 
@@ -167,3 +172,31 @@ Changing the palette is one edit to `tokens.json`, one script run, one commit. T
 - Visual regression baselines, the eight-width responsive matrix and the accessibility spec are not committed yet.
 - `docs/UX-AUDIT.md`, `docs/COMPONENT-CATALOG.md`, `docs/ACCESSIBILITY-REPORT.md` and
   `docs/RESPONSIVE-TEST-REPORT.md` are the next documents; this one is the system they describe.
+
+---
+
+## 10. Motion
+
+The register is the owner's motion reference: short, low-amplitude, staggered, quiet. No bounce, no spring, no
+scale-up. Everything below is a token in `design-system/tokens.json`; `design-system/motion.css` consumes it, so a new
+screen inherits the behaviour instead of reinventing a duration.
+
+| Token | Value | Used for |
+|---|---|---|
+| `--as-dur-enter` | 180ms | a screen's content arriving |
+| `--as-dur-sheet` | 220ms | a detail sheet or drawer rising |
+| `--as-stagger` | 40ms | the delay between successive rows or cards |
+| `--as-rise` | 6px | the distance content travels; a sheet travels twice it |
+| `--as-ease-enter` | `cubic-bezier(0.22, 0.61, 0.36, 1)` | decelerating, no overshoot |
+
+**Rules.**
+
+- A screen's content rises once, on the **first** visit to that path in a session. `useEnterOnce()` answers that, and
+  the shell sets `data-enter="1"` on the content region only while it is true. A second visit is still, because content
+  that animates every time reads as a page that is still loading.
+- Rows and cards stagger in sequence (40ms apart, capped at the fifth), never all at once.
+- A sheet or drawer rises a little further than the page behind it, and nothing else moves.
+- Nothing takes longer than about 220ms: on a school laptop anything slower feels broken.
+- `prefers-reduced-motion: reduce` removes every one of them. The animation is never load-bearing: the content is
+  present and complete with it switched off.
+- A transition never runs between a screen and its own content: the animation is on arrival, not on every render.

@@ -1,0 +1,50 @@
+/* ============================================================================
+   motion.css — the product's one transition register
+   Short, low-amplitude, staggered, and gone when the person asked for no motion.
+   A screen's content rises once, on first paint; a sheet rises a little further.
+   Nothing bounces, nothing scales, nothing slides across the page.
+   ========================================================================== */
+
+@keyframes as-rise {
+  from { opacity: 0; transform: translateY(var(--as-rise)); }
+  to { opacity: 1; transform: none; }
+}
+
+/* The container opts in; its children arrive in sequence. `data-enter` is set by
+   the shell only the first time a path is opened in a session, so a second visit
+   to the same screen is still. */
+[data-enter="1"] > * {
+  animation: as-rise var(--as-dur-enter) var(--as-ease-enter) both;
+}
+[data-enter="1"] > *:nth-child(1) { animation-delay: 0ms; }
+[data-enter="1"] > *:nth-child(2) { animation-delay: calc(var(--as-stagger) * 1); }
+[data-enter="1"] > *:nth-child(3) { animation-delay: calc(var(--as-stagger) * 2); }
+[data-enter="1"] > *:nth-child(4) { animation-delay: calc(var(--as-stagger) * 3); }
+[data-enter="1"] > *:nth-child(5) { animation-delay: calc(var(--as-stagger) * 4); }
+[data-enter="1"] > *:nth-child(n+6) { animation-delay: calc(var(--as-stagger) * 5); }
+
+/* A list staggers row by row, not all at once: the eye follows the list down. */
+[data-enter="1"] .as-table tbody tr,
+[data-enter="1"] .as-metrics > * {
+  animation: as-rise var(--as-dur-enter) var(--as-ease-enter) both;
+}
+[data-enter="1"] .as-table tbody tr:nth-child(2),
+[data-enter="1"] .as-metrics > *:nth-child(2) { animation-delay: calc(var(--as-stagger) * 1); }
+[data-enter="1"] .as-table tbody tr:nth-child(3),
+[data-enter="1"] .as-metrics > *:nth-child(3) { animation-delay: calc(var(--as-stagger) * 2); }
+[data-enter="1"] .as-table tbody tr:nth-child(4),
+[data-enter="1"] .as-metrics > *:nth-child(4) { animation-delay: calc(var(--as-stagger) * 3); }
+[data-enter="1"] .as-table tbody tr:nth-child(n+5),
+[data-enter="1"] .as-metrics > *:nth-child(n+5) { animation-delay: calc(var(--as-stagger) * 4); }
+
+/* A detail sheet rises a little further than the page behind it. */
+@keyframes as-sheet-rise {
+  from { opacity: 0; transform: translateY(calc(var(--as-rise) * 2)); }
+  to { opacity: 1; transform: none; }
+}
+.as-sheet, .as-drawer { animation: as-sheet-rise var(--as-dur-sheet) var(--as-ease-enter) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-enter="1"] > *, [data-enter="1"] .as-table tbody tr, [data-enter="1"] .as-metrics > *,
+  .as-sheet, .as-drawer { animation: none !important; }
+}

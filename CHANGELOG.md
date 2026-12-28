@@ -1,5 +1,24 @@
 # Changelog
 
+## 2026-12-28 — Phase 01: the shell's visual language and the motion register
+
+- **Sidebar.** A panel (white on stone, one hairline) instead of a transparent column; sticky brand block; group
+  headings at the heaviest weight in the column with a rule that runs to the panel edge, and 16px of air above each
+  group. Measured before: the heading was 12px/600 in the muted colour against entries at 15px/500, so seven groups over
+  twenty-one rows read as one flat list. Entries are 40px rows at 14px/500, icons pinned to a 1.75px stroke so twenty
+  Lucide shapes read as one family, and the active row is a filled shape with a 3px inline-start bar rather than a tint
+  alone.
+- **Top bar.** The language and theme buttons step back to the quiet variant, the identity keeps its weight and is
+  separated by a hairline, and the bar is 60px. The phone bar's labels go from 10px to 11px with a 48px target.
+- **Content hierarchy.** Metric figures at 32px against 12px labels, card titles at 15px/700, table cells at 13.5px with
+  11.5px headers: the scale is deliberately uneven so a screen has one obvious focus instead of a wall of one density.
+- **Motion.** Five new tokens (`--as-dur-enter`, `--as-dur-sheet`, `--as-stagger`, `--as-rise`, `--as-ease-enter`) and
+  `design-system/motion.css`: content rises 6px and fades once per first visit, rows and cards stagger 40ms apart, a
+  sheet rises twice that far, and `prefers-reduced-motion` removes all of it. `useEnterOnce()` is the one line of shell
+  behaviour added.
+- No colour changed. No navigation structure changed: `portals.ts` and the menu data are untouched, so the six-group
+  restructure is free to land on its own.
+
 ## 2026-12-28 — Phase 01: ALPHA Design System foundation
 
 - **Palette.** Adopted the owner's Phase 01 palette as proposed — Deep Petrol `#123D40`, Primary Teal `#247B75`,
