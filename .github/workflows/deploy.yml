@@ -65,7 +65,8 @@ jobs:
       #   no exceptions: every file on this commit must be recorded in production.
       #   a file that genuinely must never be applied (a retired module) goes in the script's own allowlist with the
       #   reason beside it, reviewed like code — never as a silent skip here.
-      #   exit 2 (cannot reach production) also fails the job: a gate that cannot see is not a gate that passed.
+      #   exit 2 (cannot reach production) also fails the job: a gate that cannot see production has not passed,
+      #   it has only failed to look.
       - name: Every migration on this commit is applied to production
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
