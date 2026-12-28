@@ -95,9 +95,12 @@ export function PublicHome() {
         <div className="lp-hero__wash" aria-hidden="true" />
         <div className="lp-hero__grid">
           <div className="lp-hero__copy">
-            <span className="lp-kicker"><span className="lp-kicker__dot" aria-hidden="true" />{t('public.eyebrow')}</span>
+            {/* The owner placed the badge himself: under the headline and over the promise line, so the eye reads
+                the name of the movement first and the pill then qualifies it. It is part of the heading, between the
+                two lines, which is why it lives inside the h1 rather than being moved there with a CSS order. */}
             <h1 id="lp-title" className="lp-title">
               <span className="lp-title__main">{t('public.title')}</span>
+              <span className="lp-kicker"><span className="lp-kicker__dot" aria-hidden="true" />{t('public.eyebrow')}</span>
               <span className="lp-title__sub">{t('public.subtitle')}</span>
             </h1>
             <p className="lp-lead">{t('public.lead')}</p>

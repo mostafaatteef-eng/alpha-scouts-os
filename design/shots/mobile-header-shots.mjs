@@ -4,9 +4,9 @@
  *
  *   node design/shots/mobile-header-shots.mjs [outDir]
  *
- * It serves the production build and shoots four widths — 320, 360, 390, 430 — twice each: the top of the page (the
- * header row and the nav) and the hero (the headline, the action and the trust line). Every image is the built app,
- * not a mock and not the dev server.
+ * It serves the production build and shoots five widths — 320, 360, 390, 430, 1280 — twice each: the top of the page
+ * (the header row and the nav) and the hero (the headline, the badge, the promise line, the action). Every image is the
+ * built app, not a mock and not the dev server.
  *
  * The news section only appears once published media exists, and the built app has no database, so its chip is absent
  * from the preview. Where it is missing this adds the same anchor the component renders (same class, same label from
@@ -28,7 +28,7 @@ await new Promise((resolve) => setTimeout(resolve, 3500));
 
 const browser = await chromium.launch();
 try {
-  for (const width of [320, 360, 390, 430]) {
+  for (const width of [320, 360, 390, 430, 1280]) {
     const ctx = await browser.newContext({ viewport: { width, height: 720 }, deviceScaleFactor: 3, locale: 'ar-EG' });
     const p = await ctx.newPage();
     await p.goto('http://localhost:4187/#/', { waitUntil: 'load' });
