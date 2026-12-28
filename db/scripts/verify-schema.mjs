@@ -7116,9 +7116,12 @@ const cellApproved = await q(`select status, reviewed_by, source_reference_id fr
 check('0203: approving records the reviewer, the day and the source', cellApproved[0].status === 'approved' && cellApproved[0].reviewed_by === reviewer && cellApproved[0].source_reference_id === refDraft, JSON.stringify(cellApproved[0]));
 const pb1 = await asUser(contentEditor, async () => (await q(`select app.competency_progression_board($1) as b`, [org]))[0].b);
 check('0203: and the board counts that one ctCell as approved, out of the whole grid', pb1.cells_approved === 1 && pb1.cells_total === 5 * stageTotal, `${pb1.cells_approved}/${pb1.cells_total}`);
-const ctDormant = await q(`select to_regclass('public.member_competencies') is null as absent, (select count(*)::int from pg_proc p join pg_namespace ns on ns.oid=p.pronamespace where ns.nspname='app' and p.proname='competency_progression_guard') = 1 as fn`);
-check('0203: on a tree without 0183 the guard is installed but dormant, and it starts firing when the table lands',
-  ctDormant[0].absent === true && ctDormant[0].fn === true, JSON.stringify(ctDormant[0]));
+const ctGuard = await q(`select to_regclass('public.member_competencies') is null as absent,
+  (select count(*)::int from pg_proc p join pg_namespace ns on ns.oid=p.pronamespace where ns.nspname='app' and p.proname='competency_progression_guard') = 1 as fn,
+  (select count(*)::int from pg_trigger where tgname = 'member_competencies_progression') as trg`);
+check('0203: the guard is installed, and attached to the competency table exactly when 0183 is present',
+  ctGuard[0].fn === true && ((ctGuard[0].absent === true && ctGuard[0].trg === 0) || (ctGuard[0].absent === false && ctGuard[0].trg === 1)),
+  JSON.stringify(ctGuard[0]));
 
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {
