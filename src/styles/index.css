@@ -1,3 +1,17 @@
 @import "../../design-system/tokens.css";
 @import "../../design-system/app.css";
 @import "../../design-system/brand.css";
+
+/* A new build is live: a quiet bar above the content, not a modal — the person may be in the middle of something. */
+.as-newbuild {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--as-surface-2, #eef3f2);
+  border: 1px solid var(--as-border, #cfd8d6);
+  font-size: 14px;
+}

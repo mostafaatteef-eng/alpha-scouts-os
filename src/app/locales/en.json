@@ -104,6 +104,15 @@
     "parent": "Parent portal"
   },
   "shell": {
+    "newBuild": {
+      "message": "A newer version of the site is live — reload to continue on it.",
+      "action": "Reload"
+    },
+    "screenFailed": {
+      "title": "This screen failed",
+      "note": "Something went wrong while rendering this screen, so nothing is shown. Try again, and send us the message below if it keeps happening.",
+      "retry": "Try again"
+    },
     "staleTitle": "A newer version of the site is live",
     "staleBody": "The page you asked for changed after the last deploy. Reload to open it.",
     "staleAction": "Reload the page",

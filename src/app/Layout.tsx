@@ -6,6 +6,8 @@ import { forgetReturnRoute } from '../core/auth/urls';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
+import { BuildWatcher } from './BuildWatcher';
+import { ScreenBoundary } from './ScreenBoundary';
 import { applyDocumentLocale, type Locale } from './i18n';
 import { PORTALS, splitBar, type PortalId } from './portals';
 import { useCapabilities } from './useCapabilities';
@@ -241,8 +243,11 @@ export function Layout() {
             </span>
           )}
         </header>
+        <BuildWatcher />
         <main className="as-content">
-          <Outlet />
+          <ScreenBoundary>
+            <Outlet />
+          </ScreenBoundary>
         </main>
         <nav className="as-mobilebar" aria-label={t(portal.labelKey)}>
           {/* Four areas in the bar, the rest behind «المزيد». The bar used to carry every item and scroll sideways,
