@@ -28,6 +28,14 @@ export type AuthResult =
   | { ok: true; session: AuthSession }
   | { ok: false; reason: AuthFailureReason; messageKey: string };
 
+/**
+ * The answer to a password change. It is not an `AuthResult` on purpose: the session is not replaced by a password
+ * change, and returning one would mean inventing a session this call does not create.
+ */
+export type PasswordChangeResult =
+  | { ok: true }
+  | { ok: false; reason: AuthFailureReason; messageKey: string };
+
 export interface MembershipSignInInput {
   membershipNumber: string;
   password: string;
@@ -58,7 +66,7 @@ export interface AuthProvider {
   signInWithGoogle(redirectTo: string): Promise<AuthResult>;
   signInWithMembershipNumber(input: MembershipSignInInput): Promise<AuthResult>;
   /** Replaces the signed-in account's password. Used only by the forced change after a temporary one (0176). */
-  updatePassword(password: string): Promise<AuthResult>;
+  updatePassword(password: string): Promise<PasswordChangeResult>;
   signOut(): Promise<void>;
   getSession(): Promise<AuthSession | null>;
   /** Server-side role check; true for administrators and active finance-authorised accounts. */

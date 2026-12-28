@@ -31,7 +31,7 @@ const STUB: AuthProvider = {
     return { ok: true, session: SESSION };
   },
   async updatePassword() {
-    return { ok: true, session: SESSION };
+    return { ok: true as const };
   },
   async signOut() {},
   async getSession() {

@@ -4,6 +4,7 @@ import type { AuthEnv } from './env';
 import type {
   AuthProvider,
   AuthResult,
+  PasswordChangeResult,
   AuthSession,
   MembershipSignInInput,
   MfaEnrollment,
@@ -166,22 +167,14 @@ export class SupabaseAuthProvider implements AuthProvider {
 
   /**
    * Replaces the password of the session in hand. GoTrue keeps the session valid across a password change, so the
-   * answer is the same session the caller already had; the caller then records the change (0176).
+   * answer says only whether the password was replaced: asking for a session afterwards and reporting "failed" when it
+   * is not there would tell the person to try again with a password that no longer works. That is what happened on the
+   * live site before this shape: the change had gone through, and the screen still said it had not.
    */
-  async updatePassword(password: string): Promise<AuthResult> {
-    const { error } = await this.client.auth.updateUser({ password });
-    if (error) return { ok: false, reason: 'provider_error', messageKey: 'auth.errors.generic' };
-    const { data } = await this.client.auth.getSession();
-    const session = data.session;
-    if (!session) return { ok: false, reason: 'provider_error', messageKey: 'auth.errors.generic' };
-    return {
-      ok: true,
-      session: {
-        userId: session.user.id,
-        expiresAt: new Date((session.expires_at ?? 0) * 1000).toISOString(),
-        verified: true,
-      },
-    };
+  async updatePassword(password: string): Promise<PasswordChangeResult> {
+    const { data, error } = await this.client.auth.updateUser({ password });
+    if (error || !data.user) return { ok: false, reason: 'provider_error', messageKey: 'auth.errors.generic' };
+    return { ok: true };
   }
 
   async signOut(): Promise<void> {

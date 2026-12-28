@@ -1,4 +1,4 @@
-import type { AuthProvider, AuthResult, AuthSession, MfaStatus } from './provider';
+import type { AuthProvider, AuthResult, AuthSession, MfaStatus, PasswordChangeResult } from './provider';
 
 const refusal = (): AuthResult => ({
   ok: false,
@@ -22,8 +22,8 @@ export class UnconfiguredAuthProvider implements AuthProvider {
     return refusal();
   }
 
-  async updatePassword(): Promise<AuthResult> {
-    return refusal();
+  async updatePassword(): Promise<PasswordChangeResult> {
+    return { ok: false, reason: 'not_configured', messageKey: 'auth.notConfigured' };
   }
 
   async signOut(): Promise<void> {
