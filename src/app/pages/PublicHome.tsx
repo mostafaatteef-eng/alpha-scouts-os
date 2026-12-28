@@ -70,8 +70,11 @@ export function PublicHome() {
           <img className="ph-logo" src={`${import.meta.env.BASE_URL}branding/logo-horizontal-teal.png`} alt={t('public.orgName')} />
         </Link>
         <nav className="ph-nav" aria-label={t('public.orgName')}>
-          <a href="#values" onClick={(event) => { event.preventDefault(); scrollToSection('values'); }}>{t('public.values.title')}</a>
+          <a href="#stages" onClick={(event) => { event.preventDefault(); scrollToSection('stages'); }}>{t('public.stages.title')}</a>
+          <a href="#programme" onClick={(event) => { event.preventDefault(); scrollToSection('programme'); }}>{t('public.programme.title')}</a>
           {media.length > 0 && <a href="#news" onClick={(event) => { event.preventDefault(); scrollToSection('news'); }}>{t('public.news.title')}</a>}
+          <a href="#faq" onClick={(event) => { event.preventDefault(); scrollToSection('faq'); }}>{t('public.faq.title')}</a>
+          <a href="#join" onClick={(event) => { event.preventDefault(); scrollToSection('join'); }}>{t('public.join.title')}</a>
         </nav>
         <Link className="ph-signin" to={signedIn ? '/admin' : '/login'}>
           <span>{signedIn ? t('public.enterSystem') : t('public.signIn')}</span>
@@ -195,6 +198,104 @@ export function PublicHome() {
           )}
         </section>
       )}
+
+
+      {/* The stages: the ladder itself, named. Ages and the approved number of stages are the group's decision and
+          are not printed as numbers here — a public page that states them would be stating something nobody approved. */}
+      <section className="ph-block" id="stages" aria-labelledby="ph-stages-title">
+        <div className="ph-section-head">
+          <div>
+            <span className="ph-section-kicker">{t('public.eyebrow')}</span>
+            <h2 id="ph-stages-title">{t('public.stages.title')}</h2>
+            <p className="ph-block__sub">{t('public.stages.subtitle')}</p>
+          </div>
+        </div>
+        <ol className="ph-ladder">
+          {(['cubs', 'scouts', 'seniors', 'rovers', 'leaders'] as const).map((key, index) => (
+            <li className="ph-ladder__step" key={key}>
+              <span className="ph-ladder__index as-num">{String(index + 1).padStart(2, '0')}</span>
+              <h3>{t(`public.stages.${key}.name`)}</h3>
+              <p>{t(`public.stages.${key}.body`)}</p>
+            </li>
+          ))}
+        </ol>
+        <p className="ph-block__note">{t('public.stages.note')}</p>
+      </section>
+
+      <section className="ph-block" id="programme" aria-labelledby="ph-programme-title">
+        <div className="ph-section-head">
+          <div>
+            <span className="ph-section-kicker">{t('public.eyebrow')}</span>
+            <h2 id="ph-programme-title">{t('public.programme.title')}</h2>
+            <p className="ph-block__sub">{t('public.programme.subtitle')}</p>
+          </div>
+          <p>{t('public.programme.lead')}</p>
+        </div>
+        <div className="ph-areas">
+          {(['outdoor', 'skills', 'service', 'citizenship'] as const).map((key) => (
+            <article className="ph-area" key={key}>
+              <h3>{t(`public.programme.${key}.title`)}</h3>
+              <p>{t(`public.programme.${key}.body`)}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="ph-band" id="verify" aria-labelledby="ph-verify-title">
+        <div className="ph-band__text">
+          <h2 id="ph-verify-title">{t('public.verify.title')}</h2>
+          <p>{t('public.verify.body')}</p>
+        </div>
+        <Link className="ph-primary" to="/verify">
+          <span>{t('public.verify.action')}</span>
+          <ShieldCheck size={17} aria-hidden="true" />
+        </Link>
+      </section>
+
+      <section className="ph-block" id="faq" aria-labelledby="ph-faq-title">
+        <div className="ph-section-head">
+          <div>
+            <span className="ph-section-kicker">{t('public.eyebrow')}</span>
+            <h2 id="ph-faq-title">{t('public.faq.title')}</h2>
+          </div>
+        </div>
+        <div className="ph-faq">
+          {(['q1', 'q2', 'q3', 'q4'] as const).map((key) => (
+            <details className="ph-faq__item" key={key}>
+              <summary>{t(`public.faq.${key}.q`)}</summary>
+              <p>{t(`public.faq.${key}.a`)}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+
+      <section className="ph-block" id="join" aria-labelledby="ph-join-title">
+        <div className="ph-section-head">
+          <div>
+            <span className="ph-section-kicker">{t('public.eyebrow')}</span>
+            <h2 id="ph-join-title">{t('public.join.title')}</h2>
+            <p className="ph-block__sub">{t('public.join.subtitle')}</p>
+          </div>
+        </div>
+        <ol className="ph-steps">
+          {(['s1', 's2', 's3'] as const).map((key, index) => (
+            <li className="ph-step" key={key}>
+              <span className="ph-step__dot as-num">{index + 1}</span>
+              <div>
+                <h3>{t(`public.join.${key}.title`)}</h3>
+                <p>{t(`public.join.${key}.body`)}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+        <div className="ph-join__actions">
+          <Link className="ph-primary" to={signedIn ? '/admin' : '/login'}>
+            <span>{signedIn ? t('public.enterSystem') : t('public.signIn')}</span>
+            <Forward size={17} aria-hidden="true" />
+          </Link>
+          <Link className="ph-secondary" to="/activate">{t('public.join.contact')}</Link>
+        </div>
+      </section>
 
       <footer className="ph-foot">
         <img src={`${import.meta.env.BASE_URL}branding/logo-horizontal-teal.png`} alt="" aria-hidden="true" />
