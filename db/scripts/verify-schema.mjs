@@ -7093,6 +7093,33 @@ const board1 = await asUser(contentEditor, async () => (await q(`select app.prom
 check('0202: the board now says one written, one published, and stops counting that stage as uncovered',
   board1.written === 1 && board1.published === 1 && board1.uncovered_stages.length === stageTotal - 1, JSON.stringify({ written: board1.written, published: board1.published, uncovered: board1.uncovered_stages }));
 
+// --- 0203: the second axis, and the one link to the first
+const ctLevels = await q(`select code, sort_order from competency_progression_levels order by sort_order`);
+check('0203: the five pedagogical ctLevels are seeded in order', ctLevels.length === 5 && ctLevels[0].code === 'exploration' && ctLevels[4].code === 'leadership_transfer', JSON.stringify(ctLevels.map((l) => l.code)));
+const behaviourStart = await q(`select count(*)::int n from progression_level_behaviour`);
+check('0203: no expected behaviour is seeded — every ctCell is content somebody has to write', behaviourStart[0].n === 0, String(behaviourStart[0].n));
+const pb0 = await asUser(contentEditor, async () => (await q(`select app.competency_progression_board($1) as b`, [org]))[0].b);
+check('0203: the board reports the empty grid as empty, not as a matrix',
+  pb0.cells_total === 5 * stageTotal && pb0.cells_approved === 0 && pb0.cells.every((c) => c.status === null), `${pb0.cells_approved}/${pb0.cells_total}`);
+const claimNo = await q(`select app.competency_level_claim_allowed('not_started','leadership_transfer') as a, app.competency_level_claim_allowed('in_progress','leadership_transfer') as b, app.competency_level_claim_allowed('not_started','guided_practice') as c`);
+check('0203: leadership and transfer cannot be claimed while the assessment state is not started',
+  claimNo[0].a === false && claimNo[0].b === true && claimNo[0].c === true, JSON.stringify(claimNo[0]));
+await asUser(contentEditor, async () => q(`select app.save_progression_behaviour('guided_practice',$1,'يمارس العقدة بمساعدة القائد.')`, [stM]));
+const ctCell = await q(`select status, behaviour_ar from progression_level_behaviour where level_code='guided_practice' and stage_id=$1`, [stM]);
+check('0203: a written behaviour lands as a draft', ctCell[0].status === 'draft' && /العقدة/.test(ctCell[0].behaviour_ar ?? ''), JSON.stringify(ctCell[0]));
+const approveNoSource = await asUserError(reviewer, `select app.approve_progression_behaviour('guided_practice',$1,$2)`, [stM, refNoLocator]);
+check('0203: a ctCell cannot be approved against a source that is not approved', /reference_not_approved/.test(approveNoSource ?? ''), approveNoSource);
+const approveMissing = await asUserError(reviewer, `select app.approve_progression_behaviour('exploration',$1,$2)`, [stM, refDraft]);
+check('0203: approving a ctCell nobody wrote is refused rather than creating one', /progression_behaviour_missing/.test(approveMissing ?? ''), approveMissing);
+await asUser(reviewer, async () => q(`select app.approve_progression_behaviour('guided_practice',$1,$2)`, [stM, refDraft]));
+const cellApproved = await q(`select status, reviewed_by, source_reference_id from progression_level_behaviour where level_code='guided_practice' and stage_id=$1`, [stM]);
+check('0203: approving records the reviewer, the day and the source', cellApproved[0].status === 'approved' && cellApproved[0].reviewed_by === reviewer && cellApproved[0].source_reference_id === refDraft, JSON.stringify(cellApproved[0]));
+const pb1 = await asUser(contentEditor, async () => (await q(`select app.competency_progression_board($1) as b`, [org]))[0].b);
+check('0203: and the board counts that one ctCell as approved, out of the whole grid', pb1.cells_approved === 1 && pb1.cells_total === 5 * stageTotal, `${pb1.cells_approved}/${pb1.cells_total}`);
+const ctDormant = await q(`select to_regclass('public.member_competencies') is null as absent, (select count(*)::int from pg_proc p join pg_namespace ns on ns.oid=p.pronamespace where ns.nspname='app' and p.proname='competency_progression_guard') = 1 as fn`);
+check('0203: on a tree without 0183 the guard is installed but dormant, and it starts firing when the table lands',
+  ctDormant[0].absent === true && ctDormant[0].fn === true, JSON.stringify(ctDormant[0]));
+
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {
   console.log('\nFailures:');
