@@ -98,10 +98,40 @@ try {
 const tables = await q(`select tablename from pg_tables where schemaname='public' order by 1`);
 check('public tables created', tables.length >= 35, `${tables.length} tables`);
 
+// A table in the public schema without RLS is reachable through PostgREST by whatever role holds a
+// SELECT grant on it, and nothing in a green test run says so. That is how `member_field_policy`
+// shipped without RLS in 0232 and was caught here rather than in production (2026-12-28). The
+// allowlist exists for tables that genuinely should not carry RLS; it starts empty and adding a name
+// to it is a decision that has to be argued in review, not a way to quiet the check.
+const RLS_ALLOWLIST = [];
 const noRls = await q(`
   select c.relname from pg_class c join pg_namespace n on n.oid=c.relnamespace
   where n.nspname='public' and c.relkind='r' and not c.relrowsecurity order by 1`);
-check('RLS enabled on every public table', noRls.length === 0, noRls.map((r) => r.relname).join(', '));
+const noRlsUnexpected = noRls.filter((r) => !RLS_ALLOWLIST.includes(r.relname));
+check('RLS enabled on every public table', noRlsUnexpected.length === 0, noRlsUnexpected.map((r) => r.relname).join(', '));
+
+// And the rule that keeps the check from being the only thing standing between a migration and an
+// exposure: a migration that creates a table enables RLS on that table in the same file, so the two
+// can never be separated by a run.
+{
+  // The rule applies from 0236 on, the first migration written after it was made (2026-12-28). Two earlier shapes
+  // are exempt and both are named rather than silently tolerated: 0001-0008 create the tables and 0009_rls.sql turns
+  // RLS on for all of them, and 0232 created member_field_policy with its RLS arriving in 0235 — the defect that
+  // produced this rule (a table live for three and a half minutes with RLS off). From 0236 the table and its RLS are
+  // in the same file, so the two cannot be separated by a run.
+  const dir = new URL('../../supabase/migrations/', import.meta.url);
+  const files = (await readdir(dir)).filter((f) => f.endsWith('.sql') && Number(f.slice(0, 4)) >= 236).sort();
+  const offenders = [];
+  for (const f of files) {
+    const sql = await readFile(new URL(f, dir), 'utf8');
+    const created = [...sql.matchAll(/create\s+table\s+(?:if\s+not\s+exists\s+)?(?:public\.)?"?([a-z0-9_]+)"?/gi)].map((m) => m[1]);
+    for (const t of created) {
+      const enables = new RegExp(`alter\\s+table\\s+(?:public\\.)?"?${t}"?\\s+enable\\s+row\\s+level\\s+security`, 'i').test(sql);
+      if (!enables) offenders.push(`${f}:${t}`);
+    }
+  }
+  check('every migration that creates a table enables RLS on it in the same file', offenders.length === 0, offenders.join(', '));
+}
 
 const noPolicy = await q(`
   select c.relname from pg_class c join pg_namespace n on n.oid=c.relnamespace
