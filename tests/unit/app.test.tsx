@@ -53,8 +53,9 @@ describe('application shell and portal routes', () => {
   it('lists exactly the admin screens that exist, and nothing else', () => {
     renderAt('/admin', 'admin');
     const labels = screen.getAllByRole('link').map((link) => link.textContent?.trim());
-    // One entry per subject now: the members screens are tabs behind «الأعضاء», so their labels are not menu links.
-    for (const built of ['الهيكل التنظيمي', 'الأعضاء', 'الأنشطة', 'المالية', 'الصلاحيات']) {
+    // One entry per subject now: the register and the accounts screen are behind «الأشخاص» (2026-12-28), so their
+    // own labels are not menu links.
+    for (const built of ['الهيكل التنظيمي', 'الأشخاص', 'الأنشطة', 'المالية', 'الصلاحيات']) {
       expect(labels).toContain(built);
     }
     // A path with no screen behind it is not a link in the menu. «الصلاحيات» moved to the list above when M23 built
@@ -93,7 +94,7 @@ describe('application shell and portal routes', () => {
     if (!bar) throw new Error('the phone bar is not on the page');
     await userEvent.click(within(bar).getByTestId('mobile-more'));
     const sheet = await screen.findByTestId('mobile-more-sheet');
-    for (const label of ['لوحة المتابعة', 'الهيكل التنظيمي', 'الأعضاء', 'الأنشطة']) {
+    for (const label of ['لوحة المتابعة', 'الهيكل التنظيمي', 'الأشخاص', 'الأنشطة']) {
       const inPhoneMenu = within(bar).queryAllByRole('link', { name: label }).length
         + within(sheet).queryAllByRole('link', { name: label }).length;
       expect(inPhoneMenu, label).toBeGreaterThanOrEqual(1);
@@ -105,7 +106,7 @@ describe('application shell and portal routes', () => {
     // The defect this closes: `/admin/consents` shipped, worked, and had no menu entry — a screen nobody could reach.
     // A route counts as reachable when it is in the portal's nav, or a tab drawn by one of the area tab bars, or a
     // detail route that belongs to a screen already reachable (`/new`, `/edit`, `:id`, `/import`, `/low`, `/move`).
-    const { readFileSync, readdirSync } = await import('node:fs');
+    const { readFileSync, readdirSync, existsSync } = await import('node:fs');
     const { fileURLToPath } = await import('node:url');
     const path = await import('node:path');
     const here = path.dirname(fileURLToPath(import.meta.url));
@@ -118,6 +119,13 @@ describe('application shell and portal routes', () => {
     for (const file of readdirSync(path.join(srcDir, 'pages'))) {
       if (!file.endsWith('Tabs.tsx')) continue;
       for (const m of readFileSync(path.join(srcDir, 'pages', file), 'utf8').matchAll(/to: '([^']+)'/g)) tabPaths.add(m[1]);
+    }
+    // The people list replaced two menu entries on 2026-12-28, so its own links are the way in those screens have now:
+    // its rows open a record and its footer opens the accounts screen. A route it links to is reachable, exactly as a
+    // tab of an area is.
+    const peoplePath = path.join(srcDir, 'pages', 'People.tsx');
+    if (existsSync(peoplePath)) {
+      for (const m of readFileSync(peoplePath, 'utf8').matchAll(/to="([^"$]+)"/g)) tabPaths.add(m[1]);
     }
     const isDetail = (route: string) => route.includes(':') || /\/(new|edit|import|low|move|totals)$/.test(route);
 
