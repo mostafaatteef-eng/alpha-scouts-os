@@ -7088,6 +7088,234 @@ check('0180: the wording in force is named for both children, answered or not',
   consA?.current_version === ppText.version && consB?.current_version === ppText.version,
   JSON.stringify([consA?.current_version, consB?.current_version]));
 
+
+// ---------------------------------------------------------------- 0251: a prepared meeting, opened in one place
+// The owner's 3:17 and 2:24. What is checked is not that a column exists but that a leader can write a sheet, that
+// the timeline is derived rather than stored, that the parts are replaced rather than merged, and that the person
+// who may not open the unit's meetings is refused by the same function that draws them.
+
+const prepCols = await q(`select column_name from information_schema.columns
+  where table_schema='public' and table_name='meetings' and column_name in ('subunit_id','preparation_notes','prepared_by','prepared_at') order by 1`);
+check('0251: the meeting carries a preparation header and an audience',
+  prepCols.length === 4, prepCols.map((r) => r.column_name).join(','));
+
+const patrolType = (await q(`select id from subunit_types where organization_id=$1 and code='patrol'`, [org]))[0].id;
+const patrol1 = (await q(`insert into subunits (unit_id,subunit_type_id,code,name_ar) values ($1,$2,'PT-1','طليعة النور') returning id`, [uA, patrolType]))[0].id;
+const patrolB = (await q(`insert into subunits (unit_id,subunit_type_id,code,name_ar) values ($1,$2,'PT-B','طليعة الفرقة ب') returning id`, [uB, patrolType]))[0].id;
+await q(`update members set subunit_id=$1 where id=$2`, [patrol1, mA]);
+const prepMeeting = (await q(`insert into meetings (unit_id,subunit_id,title_ar,starts_at,ends_at,place)
+  values ($1,$2,'اجتماع طليعة النور','2026-12-20T16:00:00Z','2026-12-20T18:00:00Z','مقر المجموعة') returning id`, [uA, patrol1]))[0].id;
+
+check("0251: a patrol of another unit cannot be a meeting's audience", await (async () => {
+  try {
+    await q(`insert into meetings (unit_id,subunit_id,title_ar,starts_at) values ($1,$2,'خطأ','2026-12-21T16:00:00Z')`, [uA, patrolB]);
+    return false;
+  } catch { return true; }
+})());
+
+const saved = await asUser(leaderA, async () => (await q(`select app.meeting_preparation_save($1,$2::jsonb) as r`,
+  [prepMeeting, JSON.stringify({
+    notes: 'الهدف: الاستعداد للمعسكر',
+    items: [
+      { topic_ar: 'طابور الافتتاح', duration_minutes: 15, tools_ar: 'علم الطليعة' },
+      { topic_ar: 'تدريب العقد', duration_minutes: 45, tools_ar: 'حبال', responsible_member_id: mA },
+      { topic_ar: 'تقييم الأسبوع', duration_minutes: 10 },
+    ],
+  })]))[0].r);
+check('0251: a unit leader writes the preparation sheet', saved?.parts === 3, JSON.stringify(saved));
+
+const dossier = await asUser(leaderA, async () => (await q(`select app.meeting_dossier($1) as r`, [prepMeeting]))[0].r);
+check('0251: the dossier carries the meeting, the parts and the attendance in one answer',
+  dossier?.meeting?.id === prepMeeting && dossier?.agenda?.length === 3 && typeof dossier?.attendance?.members === 'number',
+  JSON.stringify([dossier?.agenda?.length, dossier?.attendance?.members]));
+check('0251: the timeline is derived from the meeting and the lengths before each part',
+  dossier?.agenda?.[1]?.starts_at === '2026-12-20T16:15:00+00:00' && dossier?.agenda?.[2]?.starts_at === '2026-12-20T17:00:00+00:00',
+  JSON.stringify(dossier?.agenda?.map((p) => p.starts_at)));
+check('0251: the responsible scout is named on the part that has one',
+  dossier?.agenda?.[1]?.responsible_kind === 'scout' && (dossier?.agenda?.[1]?.responsible_name ?? '').includes('أحمد'),
+  JSON.stringify([dossier?.agenda?.[1]?.responsible_kind, dossier?.agenda?.[1]?.responsible_name]));
+check('0251: the sheet names who prepared it and when', Boolean(dossier?.meeting?.prepared_by_name && dossier?.meeting?.prepared_at),
+  JSON.stringify([dossier?.meeting?.prepared_by_name, dossier?.meeting?.prepared_at]));
+check('0251: the leader may prepare this meeting and may record its register',
+  dossier?.can_prepare === true && dossier?.can_record === true,
+  JSON.stringify([dossier?.can_prepare, dossier?.can_record]));
+
+const replacedSheet = await asUser(leaderA, async () => (await q(`select app.meeting_preparation_save($1,$2::jsonb) as r`,
+  [prepMeeting, JSON.stringify({ notes: 'نسخة أخيرة', items: [{ topic_ar: 'مراجعة فقط', duration_minutes: 30 }] })]))[0].r);
+const afterReplace = await asUser(leaderA, async () => (await q(`select count(*)::int n from meeting_agenda_items where meeting_id=$1`, [prepMeeting]))[0].n);
+check('0251: a second save replaces the sheet instead of merging into it',
+  replacedSheet?.parts === 1 && afterReplace === 1, `${replacedSheet?.parts} saved, ${afterReplace} stored`);
+
+const refusedTopic = await asUser(leaderA, async () => {
+  try { await q(`select app.meeting_preparation_save($1,$2::jsonb)`, [prepMeeting, JSON.stringify({ items: [{ duration_minutes: 10 }] })]); return 'allowed'; }
+  catch (e) { return e.message; }
+});
+check('0251: a part with no topic is refused with a code the screen can name',
+  refusedTopic === 'preparation_topic_required', String(refusedTopic));
+
+const refusedOutsider = await asUser(leaderA, async () => {
+  try { await q(`select app.meeting_preparation_save($1,$2::jsonb)`, [prepMeeting, JSON.stringify({ items: [{ topic_ar: 'جزء', responsible_member_id: mB }] })]); return 'allowed'; }
+  catch (e) { return e.message; }
+});
+check('0251: a responsible scout from another unit is refused',
+  refusedOutsider === 'preparation_responsible_unknown', String(refusedOutsider));
+
+const refusedOutsiderWrite = await asUser(leaderB, async () => {
+  try { await q(`select app.meeting_preparation_save($1,$2::jsonb)`, [prepMeeting, JSON.stringify({ items: [] })]); return 'allowed'; }
+  catch { return 'denied'; }
+});
+check('0251: a leader of another unit cannot write this sheet', refusedOutsiderWrite === 'denied', refusedOutsiderWrite);
+
+const refusedOpen = await asUser(leaderB, async () => {
+  try { await q(`select app.meeting_dossier($1)`, [prepMeeting]); return 'allowed'; }
+  catch { return 'denied'; }
+});
+check('0251: a leader of another unit cannot open the meeting', refusedOpen === 'denied', refusedOpen);
+
+const listRows = await asUser(leaderA, async () => q(`select * from app.leader_meetings($1)`, [uA]));
+const listRow = listRows.find((r) => r.meeting_id === prepMeeting);
+check('0251: the meetings tab answers with the preparation state of each meeting',
+  Boolean(listRow) && listRow.has_preparation === true && listRow.agenda_count === 1 && listRow.subunit_name_ar === 'طليعة النور',
+  JSON.stringify([listRow?.agenda_count, listRow?.has_preparation, listRow?.subunit_name_ar]));
+check('0251: the tab counts the patrol audience, not the whole unit',
+  listRow?.member_count === 1, String(listRow?.member_count));
+const tabUnits = await asUser(leaderA, async () => q(`select unit_name_ar from app.my_meeting_units()`));
+check('0251: the tab offers the units whose meetings the person may open',
+  tabUnits.some((r) => r.unit_name_ar === 'فرقة أ') && !tabUnits.some((r) => r.unit_name_ar === 'فرقة ب'),
+  JSON.stringify(tabUnits.map((r) => r.unit_name_ar)));
+
+const projected = await q(`select subunit_id from calendar_entries where source='meeting' and source_id=$1`, [prepMeeting]);
+check('0251: the calendar row of the meeting carries the patrol audience',
+  projected[0]?.subunit_id === patrol1, String(projected[0]?.subunit_id));
+
+const rangeRows = await asUser(admin, async () => q(`select * from app.calendar_range('2026-12-20T00:00:00Z','2026-12-21T00:00:00Z')`));
+const rangeRow = rangeRows.find((r) => r.entry_id && r.title_ar === 'اجتماع طليعة النور');
+check('0251: the calendar read names the patrol an entry is for',
+  rangeRow?.subunit_name_ar === 'طليعة النور', String(rangeRow?.subunit_name_ar));
+
+const wrongPatrolSave = await asUser(admin, async () => {
+  try {
+    await q(`select app.calendar_save($1::jsonb)`, [JSON.stringify({
+      kind: 'event', title_ar: 'مناسبة', starts_at: '2026-12-22T10:00:00Z', ends_at: '2026-12-22T11:00:00Z',
+      unit_id: uA, subunit_id: patrolB })]);
+    return 'allowed';
+  } catch (e) { return e.message; }
+});
+check('0251: a calendar entry addressed to a patrol of another unit is refused',
+  wrongPatrolSave === 'subunit_not_in_unit', String(wrongPatrolSave));
+
+const patrolEvent = await asUser(admin, async () => (await q(`select app.calendar_save($1::jsonb) as r`, [JSON.stringify({
+  kind: 'event', title_ar: 'لقاء الطليعة', starts_at: '2026-12-23T10:00:00Z', ends_at: '2026-12-23T11:00:00Z',
+  unit_id: uA, subunit_id: patrol1 })]))[0].r);
+const patrolEventRow = await q(`select subunit_id from calendar_entries where id=$1`, [patrolEvent?.entry_id]);
+check('0251: a manual calendar entry can be addressed to a patrol',
+  patrolEventRow[0]?.subunit_id === patrol1, String(patrolEventRow[0]?.subunit_id));
+
+// ---------------------------------------------------------------- 0252: the patrol and its leader
+// The owner's 2:45. What is checked is the entity, the two rules the sentence carries (a leader from the patrol's own
+// stage, never an adult leader), and the one permission the patrol leader has: his own patrol's roll call.
+
+const patrolCols = await q(`select column_name from information_schema.columns
+  where table_schema='public' and ((table_name='members' and column_name='subunit_id')
+     or (table_name='subunits' and column_name='leader_member_id')) order by 1`);
+check('0252: a member belongs to a patrol and a patrol has a leader', patrolCols.length === 2,
+  patrolCols.map((r) => r.column_name).join(','));
+
+check('0252: a member cannot be placed in a patrol of another unit', await (async () => {
+  try { await q(`update members set subunit_id=$1 where id=$2`, [patrolB, mA]); return false; }
+  catch { return true; }
+})());
+
+// A scout of the same unit and stage, with an account: the patrol leader this file is about.
+const scoutLeader = (await q(`insert into members (organization_id,scout_code,user_id,first_name_ar,father_name_ar,grandfather_name_ar,last_name_ar,gender,birth_date,stage_id,unit_id,status,is_synthetic)
+  values ($1,'S-252-L',$2,'يوسف','سامي','حسن','كامل','male','2015-02-02',$3,$4,'active',true) returning id`,
+  [org, childUser, stM, uA]))[0].id;
+const scoutMate = (await q(`insert into members (organization_id,scout_code,first_name_ar,father_name_ar,grandfather_name_ar,last_name_ar,gender,birth_date,stage_id,unit_id,status,is_synthetic)
+  values ($1,'S-252-M','كريم','سامي','حسن','كامل','male','2015-03-03',$2,$3,'active',true) returning id`,
+  [org, stM, uA]))[0].id;
+await q(`update members set subunit_id=$1 where id in ($2,$3)`, [patrol1, scoutLeader, scoutMate]);
+
+const leadWrongUnit = await asUser(leaderA, async () => {
+  try { await q(`select app.patrol_set_leader($1,$2)`, [patrol1, mB]); return 'allowed'; }
+  catch (e) { return e.message; }
+});
+check('0252: a scout from another unit cannot lead this patrol',
+  leadWrongUnit === 'patrol_leader_not_in_unit', String(leadWrongUnit));
+
+// The fixture is written as the owner: `guard_member_insert` refuses a direct insert from the client role, which is
+// the whole point of the allocator, and a test that bypassed it would be testing a database nobody has.
+const inactive = (await q(`insert into members (organization_id,scout_code,first_name_ar,last_name_ar,gender,birth_date,stage_id,unit_id,status,is_synthetic)
+  values ($1,'S-252-S','سامر','كامل','male','2015-06-06',$2,$3,'suspended',true) returning id`, [org, stM, uA]))[0].id;
+const leadInactive = await asUser(leaderA, async () => {
+  try { await q(`select app.patrol_set_leader($1,$2)`, [patrol1, inactive]); return 'allowed'; }
+  catch (e) { return e.message; }
+});
+check('0252: a suspended scout cannot lead a patrol', leadInactive === 'patrol_leader_not_active', String(leadInactive));
+
+const leaderFk = await q(`select ccu.table_name as target
+  from information_schema.table_constraints tc
+  join information_schema.constraint_column_usage ccu on ccu.constraint_name = tc.constraint_name
+  where tc.table_name='subunits' and tc.constraint_type='FOREIGN KEY' and tc.constraint_name like '%leader_member_id%'`);
+check('0252: the leader seat points at a scout, never at a leader account',
+  leaderFk[0]?.target === 'members', String(leaderFk[0]?.target));
+
+const named = await asUser(leaderA, async () => (await q(`select app.patrol_set_leader($1,$2) as r`, [patrol1, scoutLeader]))[0].r);
+const leaderSeat = await q(`select leader_member_id from subunits where id=$1`, [patrol1]);
+check('0252: the unit leader names the patrol leader and the scout is placed in the patrol',
+  leaderSeat[0]?.leader_member_id === scoutLeader, JSON.stringify([named, leaderSeat[0]?.leader_member_id]));
+
+const patrolRead = await asUser(leaderA, async () => (await q(`select app.patrol_detail($1) as r`, [patrol1]))[0].r);
+check('0252: the patrol reads with its leader, its scouts and its stage',
+  patrolRead?.patrol?.leader_name?.includes('يوسف') && patrolRead?.member_count === 3
+    && patrolRead?.patrol?.stage_name_ar === 'شبل' && patrolRead?.needs_leader === false,
+  JSON.stringify([patrolRead?.patrol?.leader_name, patrolRead?.member_count, patrolRead?.patrol?.stage_name_ar]));
+check('0252: the leader is drawn first in the patrol list', patrolRead?.members?.[0]?.is_leader === true,
+  JSON.stringify(patrolRead?.members?.[0]));
+
+const patrolList = await asUser(leaderA, async () => q(`select * from app.unit_patrols($1)`, [uA]));
+const patrolRow = patrolList.find((r) => r.subunit_id === patrol1);
+check('0252: the unit lists its patrols with a leader and a count',
+  Boolean(patrolRow) && patrolRow.member_count === 3 && (patrolRow.leader_name ?? '').includes('يوسف'),
+  JSON.stringify([patrolRow?.member_count, patrolRow?.leader_name]));
+
+// The patrol leader's own view and his one permission.
+const ledPatrol = await asUser(childUser, async () => (await q(`select app.my_led_patrol() as p`))[0].p);
+check('0252: the scout who leads the patrol is the one the database names', ledPatrol === patrol1, String(ledPatrol));
+
+const patrolMeetings = await asUser(childUser, async () => q(`select * from app.my_patrol_meetings()`));
+check('0252: the patrol leader sees the meetings his patrol attends',
+  patrolMeetings.some((r) => r.meeting_id === prepMeeting), `${patrolMeetings.length} meetings`);
+
+const patrolRoll = await asUser(childUser, async () => (await q(`select app.patrol_attendance_save($1,$2::jsonb) as r`,
+  [prepMeeting, JSON.stringify([{ member_id: scoutMate, state: 'present' }])]))[0].r);
+const mateRow = await q(`select state, recorded_by from attendance where meeting_id=$1 and member_id=$2`, [prepMeeting, scoutMate]);
+check("0252: the patrol leader records his own patrol's attendance",
+  patrolRoll?.written === 1 && mateRow[0]?.state === 'present' && mateRow[0]?.recorded_by === childUser,
+  JSON.stringify([patrolRoll, mateRow[0]]));
+
+const patrolOutsider = await asUser(childUser, async () => {
+  try { await q(`select app.patrol_attendance_save($1,$2::jsonb)`, [prepMeeting, JSON.stringify([{ member_id: mB, state: 'absent' }])]); return 'allowed'; }
+  catch (e) { return e.message.split('\n')[0]; }
+});
+check('0252: he cannot record a scout who is not in his patrol', patrolOutsider !== 'allowed', String(patrolOutsider));
+
+const notALeader = await asUser(leaderA, async () => {
+  try { await q(`select app.patrol_attendance_save($1,$2::jsonb)`, [prepMeeting, JSON.stringify([{ member_id: scoutMate, state: 'present' }])]); return 'allowed'; }
+  catch (e) { return e.code ?? 'denied'; }
+});
+check('0252: an account that leads no patrol cannot use that write at all', notALeader !== 'allowed', String(notALeader));
+
+const placed = await asUser(leaderA, async () => (await q(`select app.patrol_place_member($1,null) as r`, [scoutLeader]))[0].r);
+const seatAfterMove = await q(`select leader_member_id from subunits where id=$1`, [patrol1]);
+check('0252: taking the leader out of his patrol empties the leader seat',
+  placed?.subunit_id === null && seatAfterMove[0]?.leader_member_id === null, JSON.stringify([placed, seatAfterMove[0]]));
+
+const needsLeader = await asUser(leaderA, async () => (await q(`select app.patrol_detail($1) as r`, [patrol1]))[0].r);
+check('0252: a patrol without a leader says so instead of drawing an empty field',
+  needsLeader?.needs_leader === true, String(needsLeader?.needs_leader));
+
+await asUser(leaderA, async () => { await q(`select app.patrol_set_leader($1,$2)`, [patrol1, scoutLeader]); });
+
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {
   console.log('\nFailures:');
