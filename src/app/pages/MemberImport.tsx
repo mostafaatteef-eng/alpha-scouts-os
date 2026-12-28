@@ -15,6 +15,7 @@ import {
   type ParsedFile,
 } from '../../core/import';
 import { formatDateTime, formatNumber } from '../../core/format';
+import { useAreaBase } from '../portalBase';
 import './member-import.css';
 
 /**
@@ -32,6 +33,7 @@ type Stage = 'choose' | 'preview' | 'done';
 
 export function MemberImport() {
   const { t, i18n } = useTranslation();
+  const base = useAreaBase();
   const arabic = i18n.language !== 'en';
   const repo = getImportRepository();
 
@@ -264,7 +266,7 @@ export function MemberImport() {
             <button type="button" className="as-btn" onClick={() => { setStage('choose'); setFile(null); setPreview(null); setResult(null); }}>
               {t('import.anotherFile')}
             </button>
-            <Link className="as-btn as-btn--primary" to="/admin/members">
+            <Link className="as-btn as-btn--primary" to={`${base}/members`}>
               {t('import.goToRegistry')}
             </Link>
           </div>
@@ -297,7 +299,7 @@ export function MemberImport() {
       </section>
 
       <p className="mi-hint">
-        <Link className="mi-link" to="/admin/members">{t('import.backToRegistry')}</Link>
+        <Link className="mi-link" to={`${base}/members`}>{t('import.backToRegistry')}</Link>
       </p>
     </div>
   );

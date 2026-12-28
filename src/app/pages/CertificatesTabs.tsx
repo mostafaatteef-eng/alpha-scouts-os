@@ -1,6 +1,7 @@
 import { NavLink, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useCertificateCapabilities } from '../useCertificateCapabilities';
+import { areaBase } from '../portalBase';
 import './certificates.css';
 
 /**
@@ -10,25 +11,26 @@ import './certificates.css';
  * here — a tab the server would refuse is absent from the DOM rather than shown and refused. The paths are the paths:
  * a bookmarked link still lands where it did.
  */
-const TABS = [
-  { key: 'register', to: '/admin/certificates', labelKey: 'certificates.tabs.register', capability: 'view' as const },
-  { key: 'issue', to: '/admin/certificates/new', labelKey: 'certificates.tabs.issue', capability: 'issue' as const },
-  { key: 'designs', to: '/admin/certificates/templates', labelKey: 'certificates.tabs.designs', capability: 'design' as const },
+const tabsFor = (base: string) => [
+  { key: 'register', to: `${base}/certificates`, labelKey: 'certificates.tabs.register', capability: 'view' as const },
+  { key: 'issue', to: `${base}/certificates/new`, labelKey: 'certificates.tabs.issue', capability: 'issue' as const },
+  { key: 'designs', to: `${base}/certificates/templates`, labelKey: 'certificates.tabs.designs', capability: 'design' as const },
 ];
 
 export function CertificatesTabs() {
   const { t } = useTranslation();
   const { pathname } = useLocation();
+  const base = areaBase(pathname);
   const capabilities = useCertificateCapabilities();
-  const active = pathname.startsWith('/admin/certificates/new')
+  const active = pathname.startsWith(`${base}/certificates/new`)
     ? 'issue'
-    : pathname.startsWith('/admin/certificates/templates')
+    : pathname.startsWith(`${base}/certificates/templates`)
       ? 'designs'
       : 'register';
 
   return (
     <nav className="cr-tabs" aria-label={t('certificates.tabs.label')}>
-      {TABS.filter((tab) => capabilities[tab.capability]).map((tab) => (
+      {tabsFor(base).filter((tab) => capabilities[tab.capability]).map((tab) => (
         <NavLink
           key={tab.key}
           to={tab.to}

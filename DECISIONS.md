@@ -1050,3 +1050,39 @@ product will ask for a second factor. The owner was told this and chose it anywa
 
 **Way back.** A new migration that restores the `aal2` condition and re-enrols a factor through `auth.mfa.enroll`.
 Nothing in `0162` needs reverting to do it; it is additive again.
+
+
+## 2026-12-28 — the leader's portal, and the area a leader may still enter
+
+**Decision.** The owner's instruction: «القائد يدخل بوابة القائد، مش بوابة الإدارة». The roles that lead — `gsl`,
+`dgsl`, `unit_leader`, and the deprecated `leader` — are named the leader portal by `app.my_portal()` (`0254`). An
+administrative role wins over a leadership one, so an account that governs keeps the administrative portal.
+
+**Why a second function was needed.** The home portal and the areas an account may enter are two different questions.
+The group leader's home is the leader portal and the group's structure, membership, finance and stores are still their
+work; a unit leader's are not. Moving the group leader without the second answer would have closed every governance
+screen they hold, which is a function removed by a routing change — the one thing the brief forbids. `app.portal_access()`
+answers both in one call, so the guard asks whether the area is in the list instead of interpreting a role or a
+permission code itself.
+
+**Why the appointments are read.** A real leader is made by an appointment: `position_definitions.role_code` is the
+role the post acts in (`0039`), and a group leader or unit leader may hold no row in `user_roles` at all. A routing rule
+that reads only `user_roles` routes the real people by accident and the test accounts by design.
+
+**The deprecated `leader` role: left alone.** The first version of this change made it a synonym of `unit_leader` by
+copying that role's grants — additive, and defensible on paper. The database harness refused it: three checks that
+exist to protect the owner's own rulings turned green at once (a `leader` issuing certificates, approving a badge,
+reading another unit's calendar), because `unit_leader` carries `progression.manage` and `attendance.manage` that
+`leader` deliberately does not. A role that quietly widens is worse than a role that is narrow, so the grants are not
+copied. The role carries no post (`0039` mapped none to it) and the four holders on production are test accounts
+(measured 2026-12-28). Retiring it — and moving those accounts to `unit_leader` — is the owner's decision, and the
+recommendation here is yes: it is a name with no post behind it.
+
+**Cost accepted.** A group leader now lands in the leader portal and reaches the organisation's screens through one
+menu entry rather than by default. Two administrative areas stop being reachable from a unit leader's account: the
+organisation-wide dashboard and the organisation-wide reports. Neither is scoped to a unit today, so what they showed a
+unit leader was other units' numbers; the honest state is that they are no longer opened, and the fix is a unit scope on
+those screens, not a routing exception.
+
+**Way back.** One migration that restores `0177`'s body of `app.my_portal()` and drops `app.portal_access()`; the
+front-end guard falls back to the home answer alone when the function is absent, which is the behaviour before `0254`.

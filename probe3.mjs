@@ -1,0 +1,15 @@
+import { PGlite } from '@electric-sql/pglite';
+import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
+import { readdir, readFile } from 'node:fs/promises';
+import path from 'node:path';
+const root = process.cwd();
+const db = new PGlite({ extensions: { pgcrypto } });
+const q = async (s, p) => (await db.query(s, p)).rows;
+await db.exec(`create schema if not exists storage;
+  create table if not exists storage.buckets (id text primary key, name text not null, public boolean not null default false, file_size_limit bigint, allowed_mime_types text[]);
+  create table if not exists storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text not null references storage.buckets(id), name text not null, metadata jsonb, unique (bucket_id, name));
+  alter table storage.objects enable row level security;`);
+await db.exec(await readFile('tests/db/support/00-auth-shim.sql','utf8'));
+for (const f of (await readdir('supabase/migrations')).filter(f=>f.endsWith('.sql')).sort()) await db.exec(await readFile(path.join('supabase/migrations',f),'utf8'));
+await db.exec(await readFile('supabase/seed.sql','utf8'));
+console.log(await q(`select code, role_code from position_definitions order by code`));

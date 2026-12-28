@@ -7227,6 +7227,58 @@ check('0180: the wording in force is named for both children, answered or not',
   consA?.current_version === ppText.version && consB?.current_version === ppText.version,
   JSON.stringify([consA?.current_version, consB?.current_version]));
 
+// ---------------------------------------------------------------- 0254 the leader's portal
+// The routing rule is the whole point of the migration, so it is measured per role rather than described: an account
+// holding one role and nothing else, asked the two questions the client asks (`my_portal`, `portal_access`).
+{
+  const gslUser = await makeUser('portal.gsl@asos.test');
+  const dgslUser = await makeUser('portal.dgsl@asos.test');
+  const ulUser = await makeUser('ul.portal@asos.test');
+  const legacyLeader = await makeUser('legacy.leader@asos.test');
+  await q(`insert into user_roles (user_id,role_code,scope_type) values ($1,'gsl','organization')`, [gslUser]);
+  await q(`insert into user_roles (user_id,role_code,scope_type) values ($1,'dgsl','organization')`, [dgslUser]);
+  await q(`insert into user_roles (user_id,role_code,scope_type,scope_id) values ($1,'unit_leader','unit',$2)`, [ulUser, uA]);
+  await q(`insert into user_roles (user_id,role_code,scope_type,scope_id) values ($1,'leader','unit',$2)`, [legacyLeader, uA]);
+
+  const portalOf = (u) => asUser(u, async () => (await q(`select app.my_portal() as p`))[0].p);
+  const areasOf = (u) => asUser(u, async () => (await q(`select app.portal_access() as a`))[0].a);
+
+  check('0254: a group leader is sent to the leader portal', (await portalOf(gslUser)) === 'leader', String(await portalOf(gslUser)));
+  check('0254: a deputy is sent to the leader portal', (await portalOf(dgslUser)) === 'leader');
+  check('0254: a unit leader is sent to the leader portal', (await portalOf(ulUser)) === 'leader');
+  check('0254: the deprecated leader role still lands in the leader portal', (await portalOf(legacyLeader)) === 'leader');
+  check('0254: an administrator is not moved out of the administrative portal', (await portalOf(admin)) === 'admin');
+  // A fresh guardian, holding the parent role and nothing else: the harness's own `parent` account also carries an
+  // allow override for another check, and an override is governance (`admin`) by 0177's rule, which this migration kept.
+  const freshParent = await makeUser('portal.parent@asos.test');
+  await q(`insert into user_roles (user_id,role_code,scope_type) values ($1,'parent','organization')`, [freshParent]);
+  check('0254: a guardian is still sent to the parent portal', (await portalOf(freshParent)) === 'parent');
+
+  const gslAreas = (await areasOf(gslUser)).areas;
+  const ulAreas = (await areasOf(ulUser)).areas;
+  check('0254: a group leader may still enter the administrative area', gslAreas.includes('admin'), JSON.stringify(gslAreas));
+  check('0254: a unit leader may not enter the administrative area', !ulAreas.includes('admin'), JSON.stringify(ulAreas));
+  check('0254: a unit leader may enter the leader area', ulAreas.includes('leader'), JSON.stringify(ulAreas));
+  check('0254: a guardian keeps the parent area it had', (await areasOf(parent)).areas.includes('parent'),
+    JSON.stringify((await areasOf(parent)).areas));
+
+  // The appointment path: a leader made by a post and no user_roles row. `position_definitions.role_code` is empty in a
+  // freshly seeded database (0039 ran before the seed created the posts), so this measures the branch and records the
+  // state of the data rather than assuming the link exists.
+  const postRole = await q(`select role_code from position_definitions where code = 'GSL'`);
+  check('0254: the GSL post carries no role yet, so an appointment grants nothing (the proposal is in docs/phase-02)',
+    postRole[0].role_code === null, String(postRole[0].role_code));
+
+  // The deprecated `leader` role keeps exactly the authority it had: the routing change moves where it lands, not what
+  // it may do. Copying `unit_leader`'s grants into it was tried and reverted — it turned three deliberate refusals
+  // green (certificate issue, badge approval, another unit's calendar), which is the reason the role is left alone and
+  // retiring it is the owner's decision.
+  const leaderWidened = await q(`select permission_code from role_permissions where role_code = 'leader'
+    and permission_code in ('progression.manage','progression.approve','service.view','calendar.view','attendance.manage','activities.manage')`);
+  check('0254: the deprecated leader role was not widened', leaderWidened.length === 0,
+    leaderWidened.map((r) => r.permission_code).join(', '));
+}
+
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {
   console.log('\nFailures:');

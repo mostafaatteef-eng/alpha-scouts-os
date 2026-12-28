@@ -1,14 +1,28 @@
 import { useEffect, useState } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
-import { getMemberPortalRepository } from '../core/member/portal';
+import { getMemberPortalRepository, portalHomePath, type PortalArea } from '../core/member/portal';
+
+/** The area a path belongs to, or null for a path outside every portal. */
+function areaOf(pathname: string): PortalArea | null {
+  if (pathname.startsWith('/admin')) return 'admin';
+  if (pathname.startsWith('/leader')) return 'leader';
+  if (pathname.startsWith('/member')) return 'member';
+  if (pathname.startsWith('/parent')) return 'parent';
+  return null;
+}
 
 /**
- * Keeps a scout out of the administrative area.
+ * Keeps each person inside the portals that are theirs.
  *
- * Signing in sends a scout to `/member`, but a bookmarked `/admin` link, a message someone forwarded, and the back
- * button all reach the administrative routes directly. The server refuses the data those screens ask for, so nothing
- * is disclosed either way — but a scout landing on an empty administrative shell reads it as a broken product. This
- * asks the server which area the account belongs in, once per path, and moves a scout to their own portal.
+ * Signing in sends an account to its home portal, but a bookmarked link, a forwarded message and the back button all
+ * reach other areas directly. The server refuses the data those screens ask for, so nothing is disclosed either way —
+ * but a scout landing on an empty administrative shell reads it as a broken product, and a leader who is shown the
+ * administrative menu reads it as a product that does not know what their job is.
+ *
+ * The answer is the server's, in one call (`app.portal_access`, 0254): the home portal, and the areas the account may
+ * enter. That second half is what lets a group leader keep the organisation's own screens while a unit leader is sent
+ * to their own portal: both lead, only one governs. The guard does not interpret a role or a permission code — it asks
+ * whether this area is in the list.
  *
  * It fails open on purpose: an unconfigured build, a missing session or a refused call leaves the route exactly as it
  * was. A guard that guesses would be a second, weaker copy of the database's answer.
@@ -20,26 +34,13 @@ export function PortalGuard() {
   useEffect(() => {
     let alive = true;
     void getMemberPortalRepository()
-      .portal()
+      .portalAccess()
       .then((result) => {
         if (!alive || !result.ok) return;
-        const away = (areas: string[]) => areas.some((a) => location.pathname.startsWith(a));
-        // A portal keeps its own area. The check is the same shape the guard always had — only the administrative and
-        // leader areas were watched before, because they were the only two the server could name (0177 names four).
-        if (result.data === 'member' && away(['/admin', '/leader', '/parent'])) {
-          setHome('/member');
-        }
-        if (result.data === 'leader' && away(['/admin', '/member', '/parent'])) {
-          setHome('/leader');
-        }
-        if (result.data === 'parent' && away(['/admin', '/leader'])) {
-          setHome('/parent');
-        }
-        // An account the server says holds nothing is not left in the administrative shell: the menu would be empty
-        // and every screen would refuse, which reads as a broken product. It leaves the way a missing route does.
-        if (result.data === null && (location.pathname.startsWith('/admin') || location.pathname.startsWith('/leader'))) {
-          setHome('/no-access');
-        }
+        const here = areaOf(location.pathname);
+        if (here === null) return;
+        if (result.data.areas.includes(here)) return;
+        setHome(portalHomePath(result.data.home));
       });
     return () => {
       alive = false;
