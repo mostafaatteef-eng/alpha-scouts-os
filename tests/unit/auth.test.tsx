@@ -23,9 +23,7 @@ describe('authentication provider contract', () => {
   it('refuses every sign-in when nothing is configured, and never invents a session', async () => {
     const provider = new UnconfiguredAuthProvider();
     const password = await provider.signInWithMembershipNumber({ membershipNumber: 'S-001', password: 'correct horse' });
-    const google = await provider.signInWithGoogle('/admin');
     expect(password).toEqual({ ok: false, reason: 'not_configured', messageKey: 'auth.notConfigured' });
-    expect(google.ok).toBe(false);
     expect(await provider.getSession()).toBeNull();
     expect(provider.isConfigured).toBe(false);
   });
@@ -83,23 +81,6 @@ describe('membership-number sign-in form', () => {
     expect(alerts.length).toBeGreaterThan(0);
   });
 
-  it('keeps the Google button disabled while no provider exists', () => {
-    setAuthProvider(new UnconfiguredAuthProvider());
-    render(<Login />);
-    expect(screen.getByRole('button', { name: 'الدخول بحساب Google' })).toBeDisabled();
-  });
-
-  it('enables Google sign-in once Supabase is configured', () => {
-    const provider = new SupabaseAuthProvider({
-      VITE_SUPABASE_URL: 'https://example.supabase.co',
-      VITE_SUPABASE_ANON_KEY: 'anon-key-placeholder-value-123456',
-    });
-    setAuthProvider(provider);
-    render(<Login />);
-    expect(screen.getByRole('button', { name: 'الدخول بحساب Google' })).toBeEnabled();
-    expect(screen.queryByText(/غير مفعّل في هذه النسخة/)).not.toBeInTheDocument();
-    setAuthProvider(null);
-  });
 });
 
 describe('sign-in failure recovery', () => {
@@ -119,19 +100,4 @@ describe('sign-in failure recovery', () => {
     expect(screen.getByRole('button', { name: 'تسجيل الدخول' })).toBeEnabled();
   });
 
-  it('keeps the original return route and reports Google provider failure', async () => {
-    const provider = new SupabaseAuthProvider({
-      VITE_SUPABASE_URL: 'https://example.supabase.co',
-      VITE_SUPABASE_ANON_KEY: 'anon-key-placeholder-value-123456',
-    });
-    vi.spyOn(provider, 'signInWithGoogle').mockRejectedValue(new Error('network'));
-    setAuthProvider(provider);
-    sessionStorage.setItem('asos.returnTo', '#/admin/members');
-    const user = userEvent.setup();
-    render(<Login />);
-    await user.click(screen.getByRole('button', { name: 'الدخول بحساب Google' }));
-    expect(await screen.findByRole('alert')).toBeInTheDocument();
-    expect(sessionStorage.getItem('asos.returnTo')).toBe('#/admin/members');
-    expect(screen.getByRole('button', { name: 'الدخول بحساب Google' })).toBeEnabled();
-  });
 });

@@ -12,15 +12,6 @@ export function appBaseUrl(): string {
 
 const RETURN_KEY = 'asos.returnTo';
 
-/**
- * True when the page was loaded by the identity provider coming back: PKCE returns `?code=`, the
- * implicit flow returns tokens in the fragment. On that load the gate must NOT overwrite the
- * remembered route with wherever the router happened to land first.
- */
-export function isProviderReturn(search = window.location.search, hash = window.location.hash): boolean {
-  return /(?:^|[?&])code=/.test(search) || /access_token=|error_description=/.test(hash);
-}
-
 /** Remembers the route the visitor was on, so the gate can put them back after sign-in. */
 export function rememberReturnRoute(route: string): void {
   try {

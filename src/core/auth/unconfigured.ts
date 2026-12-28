@@ -14,10 +14,6 @@ export class UnconfiguredAuthProvider implements AuthProvider {
   readonly id = 'unconfigured' as const;
   readonly isConfigured = false;
 
-  async signInWithGoogle(): Promise<AuthResult> {
-    return refusal();
-  }
-
   async signInWithMembershipNumber(): Promise<AuthResult> {
     return refusal();
   }

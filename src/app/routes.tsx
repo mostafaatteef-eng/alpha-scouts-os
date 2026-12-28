@@ -4,8 +4,6 @@ import { PortalHome } from './pages/PortalHome';
 import { NotFound } from './pages/NotFound';
 import { RouteError } from './pages/RouteError';
 import { lazy, Suspense } from 'react';
-import { AuthReturn } from './AuthReturn';
-import { isProviderReturn } from '../core/auth/urls';
 import { RequireSession } from './RequireSession';
 import { MembersArea } from './pages/MembersArea';
 import { InventoryArea } from './pages/InventoryArea';
@@ -42,9 +40,6 @@ function RootShell() {
   // A route that does not exist is not a protected route. Telling a visitor who mistyped a URL that the page exists
   // but needs a session is a lie, and it hides the one screen that says so honestly.
   const unknown = matches.some((match) => (match.handle as { notFound?: boolean } | undefined)?.notFound);
-  // A provider return lands on the site root with a one-time code. The root is the public page, which
-  // never asks the auth provider for anything, so the code would otherwise never be exchanged.
-  if (isProviderReturn()) return <AuthReturn />;
   if (pathname === '/') return <Suspense fallback={<div role="status" aria-label="Loading" />}><PublicHome /></Suspense>;
   if (unknown) return <NotFound />;
   // The shell belongs to a signed-in session. Without one, the gate draws the way in on its own: a visitor with no

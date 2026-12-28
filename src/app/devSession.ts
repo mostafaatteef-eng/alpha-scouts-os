@@ -24,9 +24,6 @@ const SESSION: AuthSession = {
 const STUB: AuthProvider = {
   id: 'unconfigured',
   isConfigured: true,
-  async signInWithGoogle() {
-    return { ok: true, session: SESSION };
-  },
   async signInWithMembershipNumber() {
     return { ok: true, session: SESSION };
   },

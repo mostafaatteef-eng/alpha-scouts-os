@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import { getAuthProvider } from '../../core/auth';
-import { appBaseUrl, hasReturnRoute, rememberReturnRoute, takeReturnRoute, toRouterPath } from '../../core/auth/urls';
+import { takeReturnRoute, toRouterPath } from '../../core/auth/urls';
 import { resolveHomePath } from '../../core/member/portal';
 import type { AuthFailureReason } from '../../core/auth/provider';
 
@@ -127,28 +127,6 @@ export function Login() {
 
               <button className="as-btn as-btn--primary as-btn--block" type="submit" disabled={busy}>
                 {busy ? t('auth.signingIn') : t('auth.signIn')}
-              </button>
-              <button
-                className="as-btn as-btn--block"
-                type="button"
-                disabled={!provider.isConfigured || busy}
-                onClick={async () => {
-                  if (busy) return;
-                  setFailure(null);
-                  setBusy(true);
-                  if (!hasReturnRoute()) rememberReturnRoute('#/admin');
-                  try {
-                    const result = await provider.signInWithGoogle(appBaseUrl());
-                    // The provider reports an initiated redirect separately from a failure.
-                    if (!result.ok && result.messageKey !== 'auth.redirecting') setFailure(result.reason);
-                  } catch {
-                    setFailure('provider_error');
-                  } finally {
-                    setBusy(false);
-                  }
-                }}
-              >
-                {t('auth.google')}
               </button>
               <p className="as-xs as-faint">{t('auth.genericNotice')}</p>
             </div>

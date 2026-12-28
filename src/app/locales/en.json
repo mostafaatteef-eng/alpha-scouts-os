@@ -121,7 +121,6 @@
     "password": "Password",
     "signIn": "Sign in",
     "signingIn": "Checking…",
-    "google": "Continue with Google",
     "notConfigured": "Sign-in is not active in this build: no identity provider is connected yet. No placeholder session is created.",
     "genericNotice": "The failure message is always the same and never reveals whether a membership number exists.",
     "errors": {
@@ -130,7 +129,6 @@
       "generic": "Those credentials are not valid",
       "rateLimited": "Too many attempts. Try again in 15 minutes."
     },
-    "redirecting": "Redirecting…",
     "backHome": "Back to the home page"
   },
   "mfa": {

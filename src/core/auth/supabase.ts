@@ -43,16 +43,6 @@ export class SupabaseAuthProvider implements AuthProvider {
     return this.client;
   }
 
-  async signInWithGoogle(redirectTo: string): Promise<AuthResult> {
-    const { error } = await this.client.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo },
-    });
-    if (error) return { ok: false, reason: 'provider_error', messageKey: 'auth.errors.generic' };
-    // The browser is redirected to Google; no session exists yet.
-    return { ok: false, reason: 'provider_error', messageKey: 'auth.redirecting' };
-  }
-
   async signInWithMembershipNumber(input: MembershipSignInInput): Promise<AuthResult> {
     const { data, error } = await this.client.functions.invoke('membership-signin', {
       body: { membershipNumber: input.membershipNumber, password: input.password },

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { LockKeyhole } from 'lucide-react';
 import { getAuthProvider } from '../core/auth';
 import { getAccountsRepository } from '../core/accounts';
-import { hasReturnRoute, isProviderReturn, rememberReturnRoute, takeReturnRoute } from '../core/auth/urls';
+import { hasReturnRoute, rememberReturnRoute, takeReturnRoute } from '../core/auth/urls';
 
 type Gate = 'checking' | 'open' | 'signed_out' | 'mfa_required' | 'mfa_error' | 'password_change_required';
 
@@ -46,10 +46,9 @@ export function RequireSession({ children }: { children: ReactNode }) {
       return;
     }
     let alive = true;
-    const returning = isProviderReturn();
     let generation = 0;
     const signedOut = () => {
-      if (!returning && !hasReturnRoute()) rememberReturnRoute(`#${openedAt.current}`);
+      if (!hasReturnRoute()) rememberReturnRoute(`#${openedAt.current}`);
       setGate('signed_out');
     };
 
