@@ -8,7 +8,6 @@ import { lazy, Suspense } from 'react';
 import { RequireSession } from './RequireSession';
 import { MembersArea } from './pages/MembersArea';
 import { InventoryArea } from './pages/InventoryArea';
-import { LibraryArea } from './pages/LibraryArea';
 import { FinanceArea } from './pages/FinanceArea';
 import { ExpensesArea } from './pages/ExpensesArea';
 import { ActivitiesArea } from './pages/ActivitiesArea';
@@ -181,17 +180,6 @@ export const router = createHashRouter([
         ],
       },
       {
-        // One menu entry, four screens: the shelf, lending, the returns desk and what is late. A layout route of its
-        // own, a sibling of the other areas — nested inside another area it would draw that area's tab bar above its own.
-        element: <LibraryArea />,
-        children: [
-          { path: 'admin/library', lazy: async () => ({ Component: (await import('./pages/Library')).Library }) },
-          { path: 'admin/library/lend', lazy: async () => ({ Component: (await import('./pages/LibraryLoan')).LibraryLoan }) },
-          { path: 'admin/library/returns', lazy: async () => ({ Component: (await import('./pages/LibraryReturns')).LibraryReturns }) },
-          { path: 'admin/library/overdue', lazy: async () => ({ Component: (await import('./pages/LibraryOverdue')).LibraryOverdue }) },
-        ],
-      },
-      {
         // One menu entry, five screens: the plans, the members' subscriptions, the invoices, recording a payment, and
         // the arrears. The tab bar is a layout route, so each path below is a path the menu or the bar can name.
         element: <FinanceArea />,
@@ -244,7 +232,6 @@ export const router = createHashRouter([
           { path: 'admin/reports/fees', lazy: async () => ({ Component: (await import('./pages/Reports')).ReportsFees }) },
           { path: 'admin/reports/progression', lazy: async () => ({ Component: (await import('./pages/Reports')).ReportsProgression }) },
           { path: 'admin/reports/activities', lazy: async () => ({ Component: (await import('./pages/Reports')).ReportsActivities }) },
-          { path: 'admin/reports/library', lazy: async () => ({ Component: (await import('./pages/Reports')).ReportsLibrary }) },
         ],
       },
       { path: 'admin/permissions', lazy: async () => ({ Component: (await import('./pages/Permissions')).Permissions }) },
@@ -276,7 +263,6 @@ export const router = createHashRouter([
       ...(import.meta.env.DEV ? [{ path: 'dev/trip-participants', lazy: async () => ({ Component: (await import('./pages/TripParticipantsPreview')).TripParticipantsPreview }) }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/vehicles', lazy: async () => ({ Component: (await import('./pages/VehiclesPreview')).VehiclesPreview }) }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/transport-routes', lazy: async () => ({ Component: (await import('./pages/TransportRoutesPreview')).TransportRoutesPreview }) }] : []),
-      ...(import.meta.env.DEV ? [{ path: 'dev/library', lazy: async () => ({ Component: (await import('./pages/LibraryPreview')).LibraryPreview }) }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/announcements', lazy: async () => ({ Component: (await import('./pages/AnnouncementsPreview')).AnnouncementsPreview }) }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/dashboard', lazy: async () => ({ Component: (await import('./pages/DashboardPreview')).DashboardPreview }) }] : []),
       ...(import.meta.env.DEV ? [{ path: 'dev/members', lazy: async () => ({ Component: (await import('./pages/MembersPreview')).MembersPreview }) }] : []),

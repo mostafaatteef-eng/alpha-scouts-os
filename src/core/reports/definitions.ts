@@ -230,47 +230,6 @@ export const REPORTS: Record<ReportKind, ReportDefinition> = {
     },
     usesYear: false, usesStage: true, usesUnit: true,
   },
-  library: {
-    kind: 'library',
-    titleKey: 'reports.kinds.library.title',
-    subKey: 'reports.kinds.library.sub',
-    periodNoteKey: 'reports.kinds.library.periodNote',
-    totals: [
-      { key: 'items', labelKey: 'reports.totals.items', format: 'count' },
-      { key: 'onLoan', labelKey: 'reports.totals.onLoan', format: 'count' },
-      { key: 'overdueNow', labelKey: 'reports.totals.overdueNow', format: 'count' },
-      { key: 'loansInPeriod', labelKey: 'reports.totals.loansInPeriod', format: 'count' },
-      { key: 'returnsInPeriod', labelKey: 'reports.totals.returnsInPeriod', format: 'count' },
-      { key: 'onTimePercent', labelKey: 'reports.totals.onTime', format: 'percent' },
-    ],
-    groups: {
-      titleKey: 'reports.kinds.library.byKind',
-      source: 'groups',
-      columns: [
-        { key: 'kind', labelKey: 'reports.columns.kind', format: 'text', width: 14 },
-        { key: 'items', labelKey: 'reports.columns.items', format: 'count' },
-        { key: 'onLoan', labelKey: 'reports.columns.onLoan', format: 'count' },
-        { key: 'overdue', labelKey: 'reports.columns.overdue', format: 'count' },
-        { key: 'loansInPeriod', labelKey: 'reports.columns.loansInPeriod', format: 'count' },
-      ],
-    },
-    rows: {
-      titleKey: 'reports.kinds.library.loans',
-      source: 'rows',
-      columns: [
-        { key: 'itemNameAr', labelKey: 'reports.columns.item', format: 'text', width: 24 },
-        { key: 'daysOverdue', labelKey: 'reports.columns.daysOverdue', format: 'days' },
-        { key: 'code', labelKey: 'reports.columns.itemCode', format: 'code', width: 14 },
-        { key: 'memberName', labelKey: 'reports.columns.member', format: 'text', width: 22 },
-        { key: 'unitNameAr', labelKey: 'reports.columns.unit', format: 'text', width: 18 },
-        { key: 'lentOn', labelKey: 'reports.columns.lentOn', format: 'date', width: 14 },
-        { key: 'dueOn', labelKey: 'reports.columns.dueOn', format: 'date', width: 14 },
-        { key: 'returnedOn', labelKey: 'reports.columns.returnedOn', format: 'date', width: 14 },
-        { key: 'state', labelKey: 'reports.columns.state', format: 'loanState', width: 14 },
-      ],
-    },
-    usesYear: false, usesStage: true, usesUnit: true,
-  },
 };
 
 /** The tables of one report, in the order the screen draws them: the breakdown, then the detail. */

@@ -423,4 +423,3 @@ export const ReportsAttendance = screen('attendance');
 export const ReportsFees = screen('fees');
 export const ReportsProgression = screen('progression');
 export const ReportsActivities = screen('activities');
-export const ReportsLibrary = screen('library');

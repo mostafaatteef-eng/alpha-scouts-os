@@ -32,7 +32,7 @@ describe('application shell and portal routes', () => {
   it('defaults to Arabic and RTL', () => {
     renderAt('/admin', 'admin');
     expect(document.documentElement.getAttribute('dir')).toBe('rtl');
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('الإدارة والتنفيذيون');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('الإدارة');
   });
 
   it('renders the leader portal, and lists only the sections that exist', () => {

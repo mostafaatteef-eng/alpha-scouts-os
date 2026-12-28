@@ -7,14 +7,13 @@
 import { useState, type ComponentType } from 'react';
 import { setReportsRepository, type ReportKind } from '../../core/reports';
 import { makeReportsRepository } from '../preview/reportFixtures';
-import { ReportsAttendance, ReportsActivities, ReportsFees, ReportsLibrary, ReportsProgression } from './Reports';
+import { ReportsAttendance, ReportsActivities, ReportsFees, ReportsProgression } from './Reports';
 
 const SCREENS: { kind: ReportKind; label: string; Screen: ComponentType }[] = [
   { kind: 'attendance', label: 'الحضور', Screen: ReportsAttendance },
   { kind: 'fees', label: 'الرسوم والمتأخرات', Screen: ReportsFees },
   { kind: 'progression', label: 'الترقيات', Screen: ReportsProgression },
   { kind: 'activities', label: 'الأنشطة', Screen: ReportsActivities },
-  { kind: 'library', label: 'المكتبة', Screen: ReportsLibrary },
 ];
 
 export function ReportsPreview() {
@@ -22,7 +21,7 @@ export function ReportsPreview() {
   // the one nobody can reach by accident in a database with an administrator in it, and it still has to be looked at.
   const noPermissions = typeof window !== 'undefined' && window.location.hash.includes('noPermissions=1');
   setReportsRepository(makeReportsRepository(noPermissions
-    ? { can: { attendance: false, fees: false, progression: false, activities: false, library: false } }
+    ? { can: { attendance: false, fees: false, progression: false, activities: false } }
     : {}));
   const [index, setIndex] = useState(0);
   const Current = SCREENS[index].Screen;

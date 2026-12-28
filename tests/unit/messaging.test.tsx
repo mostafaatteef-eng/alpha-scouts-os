@@ -184,7 +184,7 @@ describe('the inbox', () => {
     await userEvent.type(screen.getByRole('textbox', { name: /نص الرسالة/ }), 'رسالة');
     await userEvent.click(screen.getByRole('button', { name: /إرسال/ }));
 
-    expect(await screen.findByText(/المراسلات الداخلية للموظفين بس/)).toBeTruthy();
+    expect(await screen.findByText(/المراسلات الداخلية للمستخدمين بس/)).toBeTruthy();
     // A refusal is not a navigation: the person stays on the form with their words.
     expect(screen.queryByText('المحادثة')).toBeNull();
   });

@@ -19,7 +19,7 @@ const daysLateFrom = (oldestDue: string): number => {
 };
 
 export const FIXTURE_FILTERS: ReportFilters = {
-  can: { attendance: true, fees: true, progression: true, activities: true, library: true },
+  can: { attendance: true, fees: true, progression: true, activities: true },
   today,
   stages: [
     { id: 'stage-ashbal', nameAr: 'الأشبال', nameEn: 'Cubs' },
@@ -104,21 +104,6 @@ export const FIXTURE_PAYLOADS: Record<ReportKind, ReportPayload> = {
       { id: 'a1', titleAr: 'معسكر النور', status: 'closed', startsAt: '2026-11-14T08:00:00Z', unitNameAr: 'فرقة النور', stageNameAr: 'الأشبال', capacity: 20, registered: 22, attended: 18, waitlisted: 4, noShow: 2, cancelled: 0, fillPercent: 110 },
       { id: 'a2', titleAr: 'رحلة الفجر', status: 'closed', startsAt: '2026-10-20T07:00:00Z', unitNameAr: 'فرقة الفجر', stageNameAr: 'الكشافة', capacity: 10, registered: 12, attended: 10, waitlisted: 0, noShow: 0, cancelled: 0, fillPercent: 120 },
       { id: 'a3', titleAr: 'يوم الخدمة', status: 'open', startsAt: '2026-12-05T09:00:00Z', unitNameAr: 'فرقة النور', stageNameAr: 'الأشبال', capacity: null, registered: 0, attended: 0, waitlisted: 0, noShow: 0, cancelled: 0, fillPercent: null },
-    ],
-  },
-  library: {
-    ...base,
-    kind: 'library',
-    totals: { items: 12, onLoan: 3, overdueNow: 1, loansInPeriod: 5, returnsInPeriod: 2, lateReturnsInPeriod: 1, onTimePercent: 50 },
-    groups: [
-      { kind: 'book', items: 8, onLoan: 2, overdue: 1, loansInPeriod: 4 },
-      { kind: 'tool', items: 3, onLoan: 1, overdue: 0, loansInPeriod: 1 },
-      { kind: 'device', items: 1, onLoan: 0, overdue: 0, loansInPeriod: 0 },
-    ],
-    rows: [
-      { id: 'l1', code: 'BK-001', itemNameAr: 'دليل الكشاف', kind: 'book', memberName: 'سالم أحمد', scoutCode: 'AS-2026-0142', unitNameAr: 'فرقة النور', stageNameAr: 'الأشبال', lentOn: '2026-12-01', dueOn: '2026-12-15', returnedOn: null, daysOverdue: 12, state: 'out' },
-      { id: 'l2', code: 'TL-011', itemNameAr: 'حبل تسلق', kind: 'tool', memberName: 'يوسف إبراهيم', scoutCode: 'AS-2026-0144', unitNameAr: 'فرقة الفجر', stageNameAr: 'الكشافة', lentOn: '2026-11-10', dueOn: '2026-11-20', returnedOn: '2026-11-25', daysOverdue: 5, state: 'late_return' },
-      { id: 'l3', code: 'BK-014', itemNameAr: 'أطلس مصر', kind: 'book', memberName: 'نور محمود', scoutCode: 'AS-2026-0143', unitNameAr: 'فرقة النور', stageNameAr: 'الأشبال', lentOn: '2026-11-02', dueOn: '2026-11-16', returnedOn: '2026-11-15', daysOverdue: null, state: 'on_time' },
     ],
   },
 };

@@ -209,8 +209,9 @@ export function Layout() {
             className="as-btn as-btn--sm as-theme-btn"
             type="button"
             onClick={toggleTheme}
-            // The accessible name starts with the visible text: a label that replaces what the button says
-            // ("ليلي" read as "تغيير الوضع") is a label that does not match its own control.
+            // The button is an icon: the owner asked for no label in the bar. The icon says which mode is in force
+            // and the accessible name says both what it is and what pressing it does, so nothing is lost to a screen
+            // reader - and `title` keeps it readable on hover.
             aria-label={`${t(THEME_LABEL[preference])} — ${t('actions.themeChange')}`}
             data-theme-preference={preference}
             title={t('actions.themeChange')}
@@ -218,7 +219,6 @@ export function Layout() {
             {preference === 'system' ? <Monitor size={14} aria-hidden="true" /> : null}
             {preference === 'light' ? <Sun size={14} aria-hidden="true" /> : null}
             {preference === 'dark' ? <Moon size={14} aria-hidden="true" /> : null}
-            <span className="as-btn__label">{t(THEME_LABEL[preference])}</span>
           </button>
           {shownAccount ? (
             <div className="as-account" data-testid="account">
