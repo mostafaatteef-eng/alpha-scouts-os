@@ -84,7 +84,11 @@
     "themeDark": "ليلي",
     "themeSystem": "حسب الجهاز",
     "themeChange": "تغيير الوضع: نهاري، ليلي، أو حسب الجهاز",
-    "close": "إغلاق"
+    "close": "إغلاق",
+    "cancel": "إلغاء",
+    "previous": "السابق",
+    "next": "التالي",
+    "page": "صفحة"
   },
   "table": {
     "member": "العضو",

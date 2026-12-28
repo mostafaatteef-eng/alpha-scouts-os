@@ -84,7 +84,11 @@
     "themeDark": "Dark",
     "themeSystem": "System",
     "themeChange": "Change theme: light, dark, or follow the device",
-    "close": "Close"
+    "close": "Close",
+    "cancel": "Cancel",
+    "previous": "Previous",
+    "next": "Next",
+    "page": "Page"
   },
   "table": {
     "member": "Member",
