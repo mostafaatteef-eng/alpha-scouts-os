@@ -5425,7 +5425,8 @@
       "citations_two": "cited twice",
       "citations_few": "cited {{count}} times",
       "citations_many": "cited {{count}} times",
-      "citations_other": "cited {{count}} times"
+      "citations_other": "cited {{count}} times",
+      "export": "Export CSV"
     },
     "levels": {
       "title": "Progression levels",

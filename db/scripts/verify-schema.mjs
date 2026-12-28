@@ -7125,6 +7125,32 @@ check('0203: the guard is installed, and attached to the competency table exactl
   ctGuard[0].fn === true && ((ctGuard[0].absent === true && ctGuard[0].trg === 0) || (ctGuard[0].absent === false && ctGuard[0].trg === 1)),
   JSON.stringify(ctGuard[0]));
 
+// --- 0204: the export leaves the screen, under the caller's own permissions
+const csvQuote = await q(`select app.csv_field('a,b') as comma, app.csv_field('he said "yes"') as quote, app.csv_field(null) as empty`);
+check('0204: a field with a comma or a quote is quoted properly, and a null is an empty cell',
+  csvQuote[0].comma === '"a,b"' && csvQuote[0].quote === '"he said ""yes"""' && csvQuote[0].empty === '',
+  JSON.stringify(csvQuote[0]));
+const refsCsv = await asUser(contentEditor, async () => (await q(`select app.export_content_csv('references', $1) as c`, [org]))[0].c);
+const refsLines = refsCsv.trim().split('\n');
+check('0204: the references export has a header and one row per source',
+  refsLines[0].startsWith('body,title_ar') && refsLines.length >= 3 && refsCsv.includes('الدليل التربوي'),
+  `${refsLines.length} lines`);
+const plCsv = await asUser(contentEditor, async () => (await q(`select app.export_content_csv('promise_law', $1) as c`, [org]))[0].c);
+const plLines = plCsv.trim().split('\n');
+check('0204: the promise export carries the four texts, including the one that is published',
+  plLines.length === 5 && plCsv.includes('الوعد الكشفي'), `${plLines.length} lines`);
+check('0204: and the published row says it has words and a source', /published/.test(plCsv) && plCsv.includes('yes'), 'published row present');
+const progCsv = await asUser(contentEditor, async () => (await q(`select app.export_content_csv('progression', $1) as c`, [org]))[0].c);
+const progLines = progCsv.trim().split('\n');
+check('0204: the progression export is the whole grid — five levels against every stage',
+  progLines.length === 1 + 5 * stageTotal, `${progLines.length} lines for ${stageTotal} stages`);
+const exportUnknown = await asUserError(contentEditor, `select app.export_content_csv('invoices', $1)`, [org]);
+check('0204: an export kind the product does not write is refused', /export_kind_unknown/.test(exportUnknown ?? ''), exportUnknown);
+const exportDenied = await asUserError(leaderA, `select app.export_content_csv('references', $1)`, [org]);
+check('0204: a leader cannot export the register, and the refusal is the server\'s', /not allowed/.test(exportDenied ?? ''), exportDenied);
+const exportGrant = await q(`select count(*)::int n from role_permissions where role_code='admin' and permission_code='curriculum.export'`);
+check('0204: the administrator holds curriculum.export explicitly, so the button is not one that fails', exportGrant[0].n === 1, String(exportGrant[0].n));
+
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {
   console.log('\nFailures:');

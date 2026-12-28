@@ -63,6 +63,7 @@ const repository: ContentRepository = {
   progression: async () => ok(board),
   saveBehaviour: async () => ok(null),
   approveBehaviour: async () => ok(null),
+  exportCsv: async () => ok(""),
   saveText: async () => ok(null),
   assignStages: async () => ok(null),
   transition: async () => ok(null),

@@ -167,6 +167,7 @@ export interface ContentRepository {
   progression(): Promise<ContentRead<ProgressionBoard>>;
   saveBehaviour(level: string, stage: string, behaviourAr: string): Promise<ContentRead<null>>;
   approveBehaviour(level: string, stage: string, referenceId: string): Promise<ContentRead<null>>;
+  exportCsv(kind: 'references' | 'promise_law' | 'progression'): Promise<ContentRead<string>>;
   saveText(itemId: string, textAr: string, note: string, changeReason: string): Promise<ContentRead<null>>;
   assignStages(itemId: string, stageIds: string[]): Promise<ContentRead<null>>;
   transition(versionId: string, to: ContentStatus, reason?: string): Promise<ContentRead<null>>;
@@ -185,6 +186,7 @@ class UnconfiguredContentRepository implements ContentRepository {
   progression = async () => this.failed<ProgressionBoard>();
   saveBehaviour = async () => this.failed<null>();
   approveBehaviour = async () => this.failed<null>();
+  exportCsv = async () => this.failed<string>();
   saveText = async () => this.failed<null>();
   assignStages = async () => this.failed<null>();
   transition = async () => this.failed<null>();
@@ -297,6 +299,9 @@ class SupabaseContentRepository implements ContentRepository {
 
   assignStages = (itemId: string, stageIds: string[]) =>
     this.call('set_promise_law_stages', { p_item: itemId, p_stages: stageIds }, () => null);
+
+  exportCsv = (kind: 'references' | 'promise_law' | 'progression') =>
+    this.call('export_content_csv', { p_kind: kind, p_org: null }, (data) => (typeof data === 'string' ? data : ''));
 
   transition = (versionId: string, to: ContentStatus, reason?: string) =>
     this.call('transition_content', { p_version: versionId, p_to: to, p_reason: reason ?? null }, () => null);

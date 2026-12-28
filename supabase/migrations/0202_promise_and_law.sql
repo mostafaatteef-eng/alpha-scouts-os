@@ -180,8 +180,8 @@ begin
   if v_org is null then
     select m.organization_id into v_org from members m where m.user_id = app.current_user_id() limit 1;
   end if;
-  if v_org is null then
-    select case when count(*) = 1 then min(o.id) end into v_org from organizations o;
+  if v_org is null and (select count(*) from organizations) = 1 then
+    select o.id into v_org from organizations o;
   end if;
   if v_org is null then
     perform app.save_problem('promise_law_org_required');

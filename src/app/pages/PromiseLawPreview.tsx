@@ -44,6 +44,7 @@ const repository: ContentRepository = {
   progression: async () => ok({ levels: [], cells: [], cellsTotal: 0, cellsApproved: 0 }),
   saveBehaviour: async () => ok(null),
   approveBehaviour: async () => ok(null),
+  exportCsv: async () => ok(''),
   saveText: async () => ok(null),
   assignStages: async () => ok(null),
   transition: async () => ok(null),

@@ -5425,7 +5425,8 @@
       "citations_two": "مُستند إليه مرتان",
       "citations_few": "مُستند إليه {{count}} مرات",
       "citations_many": "مُستند إليه {{count}} مرة",
-      "citations_other": "مُستند إليه {{count}} مرة"
+      "citations_other": "مُستند إليه {{count}} مرة",
+      "export": "تصدير CSV"
     },
     "levels": {
       "title": "مستويات التقدم",

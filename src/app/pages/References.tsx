@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, BadgeCheck, Link2, Plus, RefreshCw } from 'lucide-react';
+import { AlertTriangle, BadgeCheck, Download, Link2, Plus, RefreshCw } from 'lucide-react';
 import {
   ALL_CONTENT_CAPABILITIES,
   getContentRepository,
@@ -60,6 +60,25 @@ export function References() {
     await load();
   };
 
+  const exportCsv = async () => {
+    setBusy(true);
+    setError(null);
+    const answer = await repo.exportCsv('references');
+    setBusy(false);
+    if (!answer.ok) {
+      setError(answer.messageKey);
+      return;
+    }
+    // The file is built by the server under the caller's permissions; the screen only hands it to the browser.
+    const blob = new Blob([answer.data], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'official-references.csv';
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
   const approve = async (row: ReferenceSource) => {
     setBusy(true);
     setError(null);
@@ -81,6 +100,9 @@ export function References() {
         <div className="pl-actions">
           <button type="button" className="pl-ghost pl-btn" onClick={() => void load()} disabled={busy}>
             <RefreshCw size={16} aria-hidden /> {t('content.board.refresh')}
+          </button>
+          <button type="button" className="pl-ghost pl-btn" onClick={() => void exportCsv()} disabled={busy}>
+            <Download size={16} aria-hidden /> {t('content.references.export')}
           </button>
           {caps.manage && (
             <button type="button" className="pl-btn" onClick={() => setOpen((v) => !v)} disabled={busy}>
