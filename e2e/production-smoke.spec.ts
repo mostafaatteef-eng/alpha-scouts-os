@@ -46,5 +46,10 @@ test('anonymous visitors are stopped at the session gate on every protected port
     // Two ways out of the gate now: the way in, and the way home. Each must be there.
     await expect(gate.getByTestId('gate-back-home')).toBeVisible();
     await expect(gate.getByRole('link', { name: 'تسجيل الدخول' })).toBeVisible();
+    // The shell is the session's, not the visitor's. This is the guard for the regression that came back once
+    // already: a gate card drawn inside the administration menu. If the menu is on the page, this fails here
+    // rather than on his screen.
+    await expect(page.getByText('الإدارة والتنفيذيون')).toHaveCount(0);
+    await expect(page.getByRole('navigation')).toHaveCount(0);
   }
 });
