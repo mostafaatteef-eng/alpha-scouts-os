@@ -14,6 +14,7 @@ import {
   type MemberDocumentKind,
   type MemberDocumentInput,
 } from '../../core/members/documents';
+import { useAreaBase } from '../portalBase';
 import './member-detail.css';
 
 type State =
@@ -28,6 +29,7 @@ const KINDS: MemberDocumentKind[] = [
 
 export function MemberDetail({ previewMemberId }: { previewMemberId?: string } = {}) {
   const { t, i18n } = useTranslation();
+  const base = useAreaBase();
   const route = useParams();
   const memberId = route.memberId ?? previewMemberId ?? '';
   const arabic = i18n.language !== 'en';
@@ -99,7 +101,7 @@ export function MemberDetail({ previewMemberId }: { previewMemberId?: string } =
     <section className="md-state md-state--card">
       <ShieldAlert size={26} />
       <h1>{t(state.message)}</h1>
-      <Link className="as-btn" to="/admin/members">{t('members.detail.back')}</Link>
+      <Link className="as-btn" to={`${base}/members`}>{t('members.detail.back')}</Link>
     </section>
   );
 
@@ -121,8 +123,8 @@ export function MemberDetail({ previewMemberId }: { previewMemberId?: string } =
           <p>{t('members.detail.subtitle')}</p>
         </div>
         <div className="md-head__actions">
-          <Link className="as-btn" to="/admin/members"><ArrowRight size={15} />{t('members.detail.back')}</Link>
-          {state.canUpdate && <Link className="as-btn as-btn--primary" to={`/admin/members/${memberId}/edit`}><Pencil size={15}/>{t('members.detail.edit')}</Link>}
+          <Link className="as-btn" to={`${base}/members`}><ArrowRight size={15} />{t('members.detail.back')}</Link>
+          {state.canUpdate && <Link className="as-btn as-btn--primary" to={`${base}/members/${memberId}/edit`}><Pencil size={15}/>{t('members.detail.edit')}</Link>}
         </div>
       </header>
 

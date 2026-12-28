@@ -1,6 +1,7 @@
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { ReportKind } from '../../core/reports';
+import { areaBase } from '../portalBase';
 import './reports.css';
 
 /**
@@ -10,18 +11,19 @@ import './reports.css';
  * tab is never shown to a person the function behind it would refuse. The paths are written out here rather than built
  * from the kind, because a route the product cannot name is a route nothing can link to.
  */
-export const REPORT_TABS: { kind: ReportKind; to: string; labelKey: string }[] = [
-  { kind: 'attendance', to: '/admin/reports', labelKey: 'reports.tabs.attendance' },
-  { kind: 'fees', to: '/admin/reports/fees', labelKey: 'reports.tabs.fees' },
-  { kind: 'progression', to: '/admin/reports/progression', labelKey: 'reports.tabs.progression' },
-  { kind: 'activities', to: '/admin/reports/activities', labelKey: 'reports.tabs.activities' },
+export const reportTabs = (base: string): { kind: ReportKind; to: string; labelKey: string }[] => [
+  { kind: 'attendance', to: `${base}/reports`, labelKey: 'reports.tabs.attendance' },
+  { kind: 'fees', to: `${base}/reports/fees`, labelKey: 'reports.tabs.fees' },
+  { kind: 'progression', to: `${base}/reports/progression`, labelKey: 'reports.tabs.progression' },
+  { kind: 'activities', to: `${base}/reports/activities`, labelKey: 'reports.tabs.activities' },
 ];
 
 export function ReportsTabs({ open }: { open: ReportKind[] }) {
   const { t } = useTranslation();
+  const base = areaBase(useLocation().pathname);
   return (
     <nav className="rp-tabs" aria-label={t('reports.tabs.label')}>
-      {REPORT_TABS.filter((tab) => open.includes(tab.kind)).map((tab) => (
+      {reportTabs(base).filter((tab) => open.includes(tab.kind)).map((tab) => (
         <NavLink
           key={tab.kind}
           to={tab.to}

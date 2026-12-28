@@ -25,6 +25,7 @@ import { getActivityWriter, type ActivityDraftInput, type UnitOption } from '../
 import type { ActivityStatus } from '../../core/activities';
 import { ActivityFieldsSection } from './ActivityFieldsSection';
 import { DateField } from '../components/DateField';
+import { useAreaBase } from '../portalBase';
 import './activity-form.css';
 
 /**
@@ -164,6 +165,7 @@ function Field({
 export function ActivityForm() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
+  const base = useAreaBase();
   const writer = getActivityWriter();
   const arabic = i18n.language !== 'en';
   const [step, setStep] = useState(0);
@@ -307,7 +309,7 @@ export function ActivityForm() {
           </dl>
           <p className="af-done__next">{t('activities.form.done.next')}</p>
           <div className="af-done__actions">
-            <button type="button" className="as-btn as-btn--primary" onClick={() => navigate('/admin/activities')}>
+            <button type="button" className="as-btn as-btn--primary" onClick={() => navigate(`${base}/activities`)}>
               {t('activities.form.actions.toList')}
             </button>
             <button type="button" className="as-btn as-btn--ghost" onClick={() => setCreated(null)}>

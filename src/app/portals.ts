@@ -1,7 +1,7 @@
 import {
   ArrowDownToLine, Award, Medal, CalendarCheck, CalendarDays, ClipboardList, FilePlus2, Images, KeyRound, LayoutDashboard, Network, Settings,
   BookOpen, FileBarChart,
-  FileBadge, GitBranch, ListChecks, ShieldCheck, HandHeart, HeartPulse, Megaphone, MessageSquare, Package, Receipt, SlidersHorizontal, Tent, TriangleAlert, Upload, User, UserCog, UserPlus, Users, Wallet, type LucideIcon,
+  BusFront, FileBadge, GitBranch, ListChecks, ShieldCheck, HandHeart, HeartPulse, Megaphone, MessageSquare, Package, Receipt, SlidersHorizontal, Tent, TriangleAlert, Upload, User, UserCog, UserPlus, Users, Wallet, type LucideIcon,
 } from 'lucide-react';
 
 import type { Capability } from '../core/capabilities';
@@ -113,16 +113,37 @@ export const PORTALS: Record<PortalId, Portal> = {
     id: 'leader',
     labelKey: 'portal.leader',
     home: '/leader',
+    // The leader's own portal, ordered by what a leader does on a meeting night and then by the work around it: the
+    // centre, the register, the unit's own people, the activities, the paper (certificates, awards, badges), the
+    // service hours, the calendar, the messages and the feed. Every entry stands on an area the account holds, and an
+    // entry whose area it does not hold is not rendered at all (0075).
     nav: [
       { key: 'centre', path: '/leader', labelKey: 'nav.centre', capability: 'attendance', icon: ClipboardList, primary: 1, screen: true },
       { key: 'attendance', path: '/leader/attendance', labelKey: 'nav.attendance', capability: 'attendance', icon: ClipboardList, primary: 2, screen: true },
-      { key: 'service', path: '/leader/service', labelKey: 'nav.service', capability: 'service', icon: HandHeart, primary: 3, screen: true },
-      { key: 'messages', path: '/leader/messages', labelKey: 'nav.messages', capability: 'messaging.view', icon: MessageSquare, screen: true },
-      { key: 'calendar', path: '/leader/calendar', labelKey: 'nav.calendar', capability: 'calendar', icon: CalendarDays, screen: true },
-      { key: 'members', path: '/leader/members', labelKey: 'nav.unitMembers', icon: Users, screen: false },
+      // The unit's own people. `screen: false` until the registry was mounted here: a leader who may see their scouts
+      // and their guardians had no screen for them in their own portal (measured 2026-12-28).
+      // No `primary` rank: the leader's three one-tap destinations are the centre, the register and the service hours
+      // (`tests/unit/nav-primary.test.ts`), and the registry follows them in the sheet.
+      { key: 'members', path: '/leader/members', labelKey: 'nav.unitMembers', capability: 'members', icon: Users, screen: true },
+      { key: 'activities', path: '/leader/activities', labelKey: 'nav.activities', capability: 'activities', icon: CalendarCheck, screen: true },
+      // Transport rides on the programme's own key, exactly as in the administrative portal: M18 is planned per
+      // activity, and the person who runs the programme is the person who moves the children.
+      { key: 'transport', path: '/leader/transport', labelKey: 'nav.transport', capability: 'activities', icon: BusFront, screen: true },
+      { key: 'certificates', path: '/leader/certificates', labelKey: 'nav.certificates', capability: 'progression', icon: FileBadge, screen: true },
       { key: 'awards', path: '/leader/awards', labelKey: 'nav.progression', capability: 'progression', icon: Award, screen: true },
       { key: 'badges', path: '/leader/badges', labelKey: 'nav.badges', capability: 'progression', icon: Medal, screen: true },
+      { key: 'service', path: '/leader/service', labelKey: 'nav.service', capability: 'service', icon: HandHeart, primary: 3, screen: true },
+      { key: 'calendar', path: '/leader/calendar', labelKey: 'nav.calendar', capability: 'calendar', icon: CalendarDays, screen: true },
+      { key: 'messages', path: '/leader/messages', labelKey: 'nav.messages', capability: 'messaging.view', icon: MessageSquare, screen: true },
       { key: 'announcements', path: '/leader/announcements', labelKey: 'nav.announcements', capability: 'announcements', icon: Megaphone, screen: true },
+      // Reports carry no capability key, exactly as in the administrative portal: the truth is "any one of five
+      // report areas", and the area screen reads `report_filters` (0139) to draw only the tabs the person holds.
+      { key: 'reports', path: '/leader/reports', labelKey: 'nav.reports', icon: FileBarChart, screen: true },
+      // The bridge back to the organisation. A group leader's home is this portal, and the group's structure,
+      // membership and money are still their work; `app.portal_access` (0254) is what lets them through the guard, and
+      // this entry is what tells them the door exists. `organization` is the key every account that governs holds, and
+      // a unit leader holds none of it, so the entry is absent from a unit leader's menu rather than shown and refused.
+      { key: 'governance', path: '/admin', labelKey: 'nav.governance', capability: 'organization', icon: Network, screen: true },
     ],
   },
   member: {
