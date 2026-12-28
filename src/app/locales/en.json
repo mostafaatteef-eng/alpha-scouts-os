@@ -5447,5 +5447,32 @@
       },
       "paidAndCredited": "Paid and credited"
     }
+  },
+  "leaderCentre": {
+    "states": {
+      "loading": "Loading…",
+      "not_configured": "This build is not connected to a database.",
+      "no_session": "Please sign in again.",
+      "forbidden": "This account is not allowed to read the unit's data.",
+      "error": "The unit's figures could not be loaded."
+    },
+    "dash": {
+      "members": "Active members",
+      "lastRate": "Last meeting attendance",
+      "rate6": "Attendance over the last 6 meetings",
+      "badgesMonth": "Badges this month",
+      "needsYou": "Needs you",
+      "nothingWaiting": "Nothing is waiting on your decision.",
+      "pendingBadges": "{{count}} badges awaiting approval",
+      "pendingService": "{{count}} service hours awaiting a decision",
+      "followUp": "Follow-up",
+      "whyAbsent": "Absent from the last meeting",
+      "whyRate": "{{rate}} attendance over the last 6 meetings",
+      "nextMeeting": "Next meeting",
+      "prepare": "Prepare the meeting",
+      "noNext": "No upcoming meeting is recorded.",
+      "noUnitTitle": "No unit assigned to you",
+      "noUnitBody": "This account holds no authority over a unit right now. If you are meant to lead one, ask the system administrator to assign you to it."
+    }
   }
 }
