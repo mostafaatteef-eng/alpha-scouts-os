@@ -17,6 +17,10 @@ import { classifyFailure, type FailureKind } from '../errors';
 import { getSupabaseClient, getOrganizationInFlight } from '../supabase/client';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 import { formatDate } from '../format';
+import { resolveWording, type MemberGender } from './wording';
+
+export { certificateVerb, resolveWording, VERB_FORMS } from './wording';
+export type { CertificateVerb, MemberGender } from './wording';
 
 export type CertificateKind = 'rank' | 'badge' | 'activity' | 'service' | 'participation' | 'appreciation';
 
@@ -84,6 +88,8 @@ export interface CertificateSnapshot {
   templateNameAr: string;
   subjectAr: string;
   issuedOn: string;
+  /** The member's gender as it stood at issue, or null when the record carries none. Only ever chooses wording. */
+  memberGender?: MemberGender | null;
 }
 
 export interface CertificateRow {
@@ -696,7 +702,8 @@ export function fieldValue(field: TemplateField, sheet: SheetData, locale: 'ar' 
     case 'footer':
     case 'signature':
     case 'custom':
-      return (arabic ? field.labelAr : field.labelEn ?? field.labelAr) ?? '';
+      // A design's own line may carry `{verb:…}`; the person's form fills it. Nothing gendered is typed into a design.
+      return resolveWording((arabic ? field.labelAr : field.labelEn ?? field.labelAr) ?? '', snapshot.memberGender);
     default:
       return '';
   }

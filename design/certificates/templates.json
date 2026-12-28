@@ -522,7 +522,7 @@
       },
       {
         "fieldKey": "custom",
-        "labelAr": "قد أتم بنجاح متطلبات",
+        "labelAr": "{verb:completed} بنجاح متطلبات",
         "labelEn": null,
         "xPct": "14",
         "yPct": 44.5,

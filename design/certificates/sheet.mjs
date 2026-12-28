@@ -11,6 +11,7 @@ import { readFileSync, mkdirSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 import QRCode from 'qrcode';
 import path from 'node:path';
+import { resolveWording } from './wording.mjs';
 
 const here = path.dirname(new URL(import.meta.url).pathname);
 const root = path.resolve(here, '../..');
@@ -55,10 +56,12 @@ const LABEL_BACKED = ['header', 'footer', 'signature', 'custom'];
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-function fieldHtml(field, sample) {
+function fieldHtml(field, sample, gender) {
   // The product prints a field's own label for these keys (fieldValue in src/core/certificates); the preview does the
   // same, otherwise every sentence line would show the same sample value.
-  const value = LABEL_BACKED.includes(field.fieldKey) ? (field.labelAr ?? '') : (sample[field.fieldKey] ?? '');
+  const value = LABEL_BACKED.includes(field.fieldKey)
+    ? resolveWording(field.labelAr ?? '', gender)
+    : (sample[field.fieldKey] ?? '');
   if (!String(value).trim()) return '';
   const style = [
     `inset-inline-start:${field.xPct}%`,
@@ -79,13 +82,8 @@ function sealHtml() {
   return `<div class="cs-seal" aria-hidden="true"><span>ختم المجموعة</span></div>`;
 }
 
-export function pageHtml(template, sample = SAMPLE) {
-  const qrSvg = QRCodeSync(sample.serial, sample.verification_code);
-  return `<!doctype html>
-<html lang="ar" dir="rtl">
-<head>
-<meta charset="utf-8" />
-<style>${fontsCss}</style>
+function stylesHtml() {
+  return `<style>${fontsCss}</style>
 <style>${tokensCss}</style>
 <style>${sheetCss.replace(/url\("\/branding\/emblem-ink\.png"\)/g, `url("${EMBLEM}")`)}</style>
 <style>
@@ -97,18 +95,82 @@ export function pageHtml(template, sample = SAMPLE) {
     background-image: url("${FRAME}"); background-size: 100% 100%; background-repeat: no-repeat;
   }
   .cs-qr svg { inline-size: 100%; block-size: 100%; display: block; }
-</style>
-</head>
-<body>
-<article class="cs-sheet cs-sheet--${template.orientation}" data-template="${template.code}" dir="rtl" lang="ar"
+</style>`;
+}
+
+/** One sheet, as markup. Shared by the single-page render and the comparison render. */
+export function sheetMarkup(template, sample = SAMPLE, gender = sample.memberGender ?? null) {
+  const qrSvg = QRCodeSync(sample.serial, sample.verification_code);
+  return `<article class="cs-sheet cs-sheet--${template.orientation}" data-template="${template.code}" dir="rtl" lang="ar"
   style="width:297mm;height:210mm;background-color:${template.backgroundColor};--cs-border:${template.borderColor};--cs-accent:${template.accentColor}">
   ${template.borderStyle !== 'none' ? `<div class="cs-frame cs-frame--${template.borderStyle}" aria-hidden="true"></div>` : ''}
   ${template.logo ? `<img class="cs-logo" src="${LOGO}" alt="" />` : ''}
   ${template.seal ? sealHtml() : ''}
   ${template.code === 'alpha-illustrated' ? `<div class="cs-qr" aria-hidden="true">${qrSvg}</div>` : ''}
-  ${template.fields.map((f) => fieldHtml(f, sample)).join('\n  ')}
-</article>
+  ${template.fields.map((f) => fieldHtml(f, sample, gender)).join('\n  ')}
+</article>`;
+}
+
+export function pageHtml(template, sample = SAMPLE, gender = sample.memberGender ?? null) {
+  return `<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+${stylesHtml()}
+</head>
+<body>
+${sheetMarkup(template, sample, gender)}
 </body></html>`;
+}
+
+/**
+ * Two sheets in one image, each captioned, for a judgement that is only possible when both are in front of you: does
+ * the female verb sit correctly in the line, and does the type hold its position. The sheets are stacked rather than
+ * placed left to right because a landscape A4 sheet is already wider than any screen.
+ */
+export async function renderComparison(jobs, out, file) {
+  mkdirSync(out, { recursive: true });
+  const body = jobs
+    .map(
+      (job) => `<section class="cmp">
+  <p class="cmp-cap">${esc(job.caption)}</p>
+  <div class="cmp-sheet">${sheetMarkup(job.template, job.sample ?? SAMPLE, job.gender ?? null)}</div>
+</section>`,
+    )
+    .join('\n');
+  const html = `<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+${stylesHtml()}
+<style>
+  /* The sheet is a physical A4 and never re-flows, so the comparison scales it rather than laying it out again: the
+     box is the scaled size and the sheet is transformed inside it; CSS zoom clipped the frame. */
+  html, body { margin: 0; padding: 0; background: #F4F1EA; width: 194mm; }
+  .cmp { padding: 5mm 8mm 3mm; }
+  .cmp-cap { margin: 0 0 3mm; font-family: 'IBM Plex Sans Arabic', sans-serif; font-size: 12pt; font-weight: 600; color: #123D40; }
+  .cmp-sheet { position: relative; inline-size: 178.2mm; block-size: 126mm; overflow: hidden; box-shadow: 0 0 0 0.3mm #C7A15C; }
+  .cmp-sheet > .cs-sheet { position: absolute; left: 0; top: 0; transform: scale(0.6) !important; transform-origin: top left; }
+</style>
+</head>
+<body>
+${body}
+</body></html>`;
+
+  const browser = await chromium.launch();
+  try {
+    // The viewport is the comparison's own width (194mm at 96dpi), so the image has no empty margin beside it.
+    const ctx = await browser.newContext({ viewport: { width: 734, height: 900 }, deviceScaleFactor: 2, locale: 'ar-EG' });
+    const p = await ctx.newPage();
+    await p.setContent(html, { waitUntil: 'load' });
+    await p.evaluate(() => document.fonts.ready);
+    await p.waitForTimeout(300);
+    const target = path.join(out, `${file}.png`);
+    await p.screenshot({ path: target, fullPage: true });
+    console.log(`rendered ${target}`);
+  } finally {
+    await browser.close();
+  }
 }
 
 /**
