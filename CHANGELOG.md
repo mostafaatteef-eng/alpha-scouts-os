@@ -1,5 +1,25 @@
 # Changelog
 
+## 2026-12-28 — Phase 01: ALPHA Design System foundation
+
+- **Palette.** Adopted the owner's Phase 01 palette as proposed — Deep Petrol `#123D40`, Primary Teal `#247B75`,
+  Scout Gold `#C7A15C`, Stone `#F4F1EA`, Dark Text `#202B33` — and corrected only where measurement failed: teal is
+  4.47:1 on Stone, so teal *text* uses `--as-primary-ink` `#1D6A65` (5.64:1) while `#247B75` stays the fill (white on
+  it is 5.04:1); gold is 2.14:1 on Stone, so it is an accent fill only and gold text is `--as-gold-ink` `#6E5518`
+  (6.26:1). Full table in `docs/DESIGN-SYSTEM.md`.
+- **Type.** Self-hosted IBM Plex Sans Arabic (400/500/600/700) and Inter (variable 400–600), `design-system/fonts.css`.
+  No request leaves the product for a font. Arabic is tuned on its own leading (1.75 body, 1.3 headings), zero
+  letter-spacing, and figures get their own leading so a number never floats in a 1.75 line box.
+- **Tokens.** `design-system/tokens.json` is rebuilt: colour, type, space, radius, elevation, motion, z-index, and a
+  dark theme derived from the same petrol hue. `tokens.css` regenerated (`node scripts/build-tokens.mjs --check`
+  passes).
+- **Components.** `design-system/app.css` gains the Phase 01 layer: every state defined once (default, hover,
+  focus-visible, active, disabled, loading, error, success), 44px touch targets on coarse pointers, tabs, pagination,
+  stepper, toast, tooltip, uploader, chart frame, table-to-card list below 640px, two-column metrics on a phone, skip
+  link, and a global reduced-motion guard. Two undefined custom properties (`--as-shadow-lg`, `--as-fs-sm`) that
+  silently invalidated a shadow and a font size are fixed.
+- No screen, route, permission, migration or query is touched in this change.
+
 
 ## 2026-12-27 — M08 Activities: cancellation and fee release
 

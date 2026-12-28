@@ -1,5 +1,30 @@
 # DECISIONS.md — ALPHA SCOUTS OS (ASOS)
 
+## ADR-DS-01 — the Phase 01 palette, adopted with two measured corrections (2026-12-28)
+
+**Context.** The owner's Phase 01 prompt proposes five colours and asks that contrast and readability be verified
+before any of them is adopted. The palette confirmed on 2026-12-26 (`#0C5158` teal, `#FBC854` gold, `#E5DDD5` paper)
+came from the brand PNGs; the Phase 01 prompt is the owner's own instruction to evolve it.
+
+**Decision.** Adopt the proposed five as the base of the system. Two of them cannot carry the roles their names
+suggest, so each keeps the role it passes and gains a measured partner for the role it fails:
+
+| Role | Value | Measured | Verdict |
+|---|---|---|---|
+| Text | `#202B33` | 12.80 on Stone | adopted as proposed |
+| Dark surface / headings | `#123D40` | 10.53 on Stone, 11.88 with white | adopted as proposed |
+| Fill, white label | `#247B75` | white on it 5.04 | adopted as proposed |
+| Teal text on light | `#1D6A65` | 5.64 on Stone | correction: `#247B75` is 4.47, under AA 4.5 |
+| Accent fill | `#C7A15C` | 4.91 on Petrol | adopted as proposed |
+| Gold text on light | `#6E5518` | 6.26 on Stone | correction: `#C7A15C` is 2.14 |
+
+**Why not keep the December 26 values.** The owner asked for this palette in writing and asked for the measurement
+first; the older values were confirmed from the logo artwork, not chosen for a UI. The logo itself is untouched
+(rule 18).
+
+**Cost of reversing.** One file: `design-system/tokens.json`, then `node scripts/build-tokens.mjs`. No screen holds a
+literal colour, so the whole product follows in one commit.
+
 
 ## ADR-M08-01 — a cancellation returns the fees, and money is reversed, never deleted
 
