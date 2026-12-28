@@ -16,12 +16,14 @@
   font-size: 14px;
 }
 
-/* The signed-in person's name in the bar. It wraps instead of truncating: an Arabic name cut to an ellipsis is a name the
-   person cannot check, and the bar has room to give a line to it. */
+/* The signed-in person's name in the bar: one line, shortened with an ellipsis when the name is longer than the room.
+   Wrapping made the bar two lines tall on a four-part Arabic name, and the bar's height is the thing every screen below
+   it is measured against. The full name is the element's title, and the profile page carries it whole. */
 .as-account__id {
   max-width: 24ch;
-  white-space: normal;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   line-height: 1.25;
   text-align: end;
 }

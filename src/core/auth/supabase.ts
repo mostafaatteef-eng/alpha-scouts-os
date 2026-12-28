@@ -195,10 +195,16 @@ export class SupabaseAuthProvider implements AuthProvider {
     // `full_name_ar`. Reading only the second left every account without a name, and the bar fell back to the generated
     // address, which is the long string the owner objected to. Both keys are read, and the login code is the last
     // resort so the bar never shows an address as if it were a person.
-    const name = (meta.full_name_ar as string | undefined) ?? (meta.full_name as string | undefined) ?? null;
+    // A name that is an address is not a name. `app.admin_create_account` writes `full_name` into the metadata, and
+    // for an account created without one the value written was the generated login address — so the bar drew
+    // `cu7f37a@login.alpha-scouts.invalid` as if it were the person. An address-shaped value is treated as absent, and
+    // the login code is what the bar falls back to.
+    const candidates = [meta.full_name_ar, meta.full_name]
+      .map((value) => (typeof value === 'string' ? value.trim() : ''))
+      .filter((value) => value !== '' && !value.includes('@'));
     return {
       email: data.user.email ?? null,
-      name: name && name.trim() !== '' ? name : null,
+      name: candidates[0] ?? null,
       loginCode: (meta.login_code as string | undefined) ?? null,
     };
   }

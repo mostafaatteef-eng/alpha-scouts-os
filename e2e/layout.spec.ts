@@ -8,7 +8,8 @@ import { expect, test, type Page } from '@playwright/test';
  * development harness where the shell draws a real identity.
  */
 
-const ACCOUNT = 'mostafa.atteef@gmail.com';
+// The bar draws a person, never a login address: the harness supplies the long name that has to fit at 320.
+const ACCOUNT = 'مصطفى عاطف عبد الرحمن السيد';
 
 const SCREENS = [
   ['structure', '#/dev/organization'],
