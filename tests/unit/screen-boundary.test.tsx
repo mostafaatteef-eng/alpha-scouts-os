@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { initI18n } from '../../src/app/i18n';
-import { ScreenBoundary } from '../../src/app/ScreenBoundary';
+import { ScreenBoundary, ShellBoundary } from '../../src/app/ScreenBoundary';
 
 /**
  * The boundary, verified against a deliberate throw.
@@ -48,5 +48,25 @@ describe('a screen that throws', () => {
     );
     expect(screen.getByText('content-is-here')).toBeTruthy();
     expect(screen.queryByTestId('screen-failed')).toBeNull();
+  });
+});
+
+describe('the shell boundary', () => {
+  it('catches a throw from the layout itself, where the screen boundary cannot reach', () => {
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
+    function BrokenShell(): JSX.Element {
+      throw new Error('boom-from-the-shell');
+    }
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <ShellBoundary>
+          <BrokenShell />
+        </ShellBoundary>
+      </MemoryRouter>,
+    );
+    const card = screen.getByTestId('screen-failed');
+    expect(card.getAttribute('role')).toBe('alert');
+    expect(card.textContent).toContain('boom-from-the-shell');
+    quiet.mockRestore();
   });
 });

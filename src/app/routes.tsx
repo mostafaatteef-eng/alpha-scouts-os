@@ -1,5 +1,6 @@
 import { createHashRouter, Navigate, useLocation, useMatches } from 'react-router-dom';
 import { Layout } from './Layout';
+import { ShellBoundary } from './ScreenBoundary';
 import { PortalHome } from './pages/PortalHome';
 import { NotFound } from './pages/NotFound';
 import { RouteError } from './pages/RouteError';
@@ -47,7 +48,9 @@ function RootShell() {
   // were theirs. The gate is what decides, so a valid session sees exactly what it saw before.
   return (
     <RequireSession>
-      <Layout />
+      <ShellBoundary>
+        <Layout />
+      </ShellBoundary>
     </RequireSession>
   );
 }

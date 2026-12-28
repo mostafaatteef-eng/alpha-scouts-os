@@ -108,6 +108,10 @@
       "message": "A newer version of the site is live — reload to continue on it.",
       "action": "Reload"
     },
+    "shellFailed": {
+      "title": "The site failed to load",
+      "note": "Something went wrong in the page shell itself, so nothing could be shown. Try again, or go back to the home page."
+    },
     "screenFailed": {
       "title": "This screen failed",
       "note": "Something went wrong while rendering this screen, so nothing is shown. Try again, and send us the message below if it keeps happening.",

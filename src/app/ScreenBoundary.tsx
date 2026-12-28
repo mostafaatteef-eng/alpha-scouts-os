@@ -59,3 +59,26 @@ export function ScreenBoundary({ children }: { children: ReactNode }) {
     </Boundary>
   );
 }
+
+/**
+ * The shell's own boundary, one level up.
+ *
+ * `ScreenBoundary` sits inside the layout, so it catches a screen that throws and nothing else. A throw in the header, the
+ * nav or the new-build bar happens above it and would blank every portal — the same «الشاشة فاضية» the screen boundary
+ * exists to prevent. This wraps the layout itself, and its fallback is deliberately plain: a way home and a retry, drawn
+ * without the shell it just lost.
+ */
+export function ShellBoundary({ children }: { children: ReactNode }) {
+  const { t } = useTranslation();
+  return (
+    <Boundary
+      routeKey="shell"
+      title={t('shell.shellFailed.title')}
+      note={t('shell.shellFailed.note')}
+      retryLabel={t('shell.screenFailed.retry')}
+      onRetry={() => window.location.reload()}
+    >
+      {children}
+    </Boundary>
+  );
+}
