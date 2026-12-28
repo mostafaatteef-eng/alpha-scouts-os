@@ -31,14 +31,14 @@
   </g>
 
   <!-- compass rose, centred behind the title -->
-  <g transform="translate(148.5 95)" stroke="#123D40" stroke-opacity=".045" stroke-width=".3">
-    <circle r="33"/><circle r="27" stroke-opacity=".03"/><circle r="3.4"/>
-    <path d="M0 -31 L3.1 -5.5 L0 0 L-3.1 -5.5 Z" fill="#123D40" fill-opacity=".03" stroke="none"/>
-    <path d="M0 31 L3.1 5.5 L0 0 L-3.1 5.5 Z" fill="#123D40" fill-opacity=".018" stroke="none"/>
-    <path d="M-31 0 L-5.5 3.1 L0 0 L-5.5 -3.1 Z" fill="#123D40" fill-opacity=".018" stroke="none"/>
-    <path d="M31 0 L5.5 3.1 L0 0 L5.5 -3.1 Z" fill="#123D40" fill-opacity=".018" stroke="none"/>
-    <path d="M0 -31 L0 31 M-31 0 L31 0" stroke-opacity=".03"/>
-    <path d="M-22 -22 L22 22 M22 -22 L-22 22" stroke-opacity=".02"/>
+  <g transform="translate(148.5 108)" stroke="#123D40" stroke-opacity=".07" stroke-width=".3">
+    <circle r="8.4"/><circle r="6.7" stroke-opacity=".045"/><circle r="1.1"/>
+    <path d="M0 -8 L1 -1.5 L0 0 L-1 -1.5 Z" fill="#123D40" fill-opacity=".05" stroke="none"/>
+    <path d="M0 8 L1 1.5 L0 0 L-1 1.5 Z" fill="#123D40" fill-opacity=".03" stroke="none"/>
+    <path d="M-8 0 L-1.5 1 L0 0 L-1.5 -1 Z" fill="#123D40" fill-opacity=".03" stroke="none"/>
+    <path d="M8 0 L1.5 1 L0 0 L1.5 -1 Z" fill="#123D40" fill-opacity=".03" stroke="none"/>
+    <path d="M0 -8 L0 8 M-8 0 L8 0" stroke-opacity=".045"/>
+    <path d="M-5.7 -5.7 L5.7 5.7 M5.7 -5.7 L-5.7 5.7" stroke-opacity=".03"/>
   </g>
 
   <!-- the frame: a petrol rule, a gold hairline inside it, and a rope line with a knot at each corner -->
@@ -53,8 +53,8 @@
 
   <!-- the logo's own shapes, in the foot margin: a small camp, line art only, clear of the seal, the signatures and
        the verification block -->
-  <path d="M135 190.5 H162" stroke="#123D40" stroke-opacity=".22" stroke-width=".35"/>
-  <g stroke="#123D40" stroke-opacity=".5" transform="translate(148.5 180.4) scale(.42)"><use href="#tent"/></g>
-  <g stroke="#123D40" stroke-opacity=".36" transform="translate(139 177.7) scale(.4)"><use href="#pine"/></g>
-  <g stroke="#123D40" stroke-opacity=".36" transform="translate(158 176.6) scale(.43)"><use href="#pine"/></g>
+  <path d="M136 183.2 H161" stroke="#123D40" stroke-opacity=".22" stroke-width=".35"/>
+  <g stroke="#123D40" stroke-opacity=".5" transform="translate(148.5 173.1) scale(.42)"><use href="#tent"/></g>
+  <g stroke="#123D40" stroke-opacity=".36" transform="translate(140 170.4) scale(.4)"><use href="#pine"/></g>
+  <g stroke="#123D40" stroke-opacity=".36" transform="translate(157 169.4) scale(.43)"><use href="#pine"/></g>
 </svg>
