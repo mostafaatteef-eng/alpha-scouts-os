@@ -2826,6 +2826,13 @@
         "closed": "Closed",
         "cancelled": "Cancelled"
       }
+    },
+    "requirements": {
+      "title": "Badge requirements",
+      "hint": "Every badge in your stage and the requirements written for it. Your progression committee approves them after seeing your work.",
+      "empty": "No badges in your stage yet.",
+      "underReview": "Requirements under review",
+      "earned": "Earned"
     }
   },
   "calendar": {

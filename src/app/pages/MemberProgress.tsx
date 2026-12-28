@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { BadgeRequirements } from './member/BadgeRequirements';
 import { useTranslation } from 'react-i18next';
 import { Award, Footprints, Medal, Route } from 'lucide-react';
 import {
@@ -176,6 +177,8 @@ export function MemberProgress() {
           </section>
         </>
       )}
+
+      <BadgeRequirements />
 
       <p className="mg-note">
         <Footprints size={14} aria-hidden="true" /> {t('progression.portal.indicatorNote')}

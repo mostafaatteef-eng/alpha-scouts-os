@@ -177,3 +177,16 @@
 @media (max-width: 26rem) {
   .mp-chart__bars { grid-template-columns: repeat(3, 1fr); }
 }
+
+/* badge requirements: a list to read, never a checklist to tick */
+.mp-reqs { display: flex; flex-direction: column; gap: 0.6rem; padding: 0.9rem 1rem; border-radius: 0.9rem;
+  border: 1px solid var(--border, #d9d3c6); background: var(--card, #fffdf8); }
+.mp-reqs__list { list-style: none; display: flex; flex-direction: column; gap: 0.6rem; margin: 0; padding: 0; }
+.mp-req { padding: 0.6rem 0.75rem; border-radius: 0.7rem; background: var(--accent, #f2ede1); }
+.mp-req__head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.mp-req__name { margin: 0; display: flex; align-items: center; gap: 0.35rem; font-weight: 600; font-size: 0.9rem; }
+.mp-req__earned { color: #247b75; }
+.mp-req__items { margin: 0.4rem 0 0; padding-inline-start: 1.1rem; font-size: 0.82rem; line-height: 1.7;
+  color: var(--foreground, #202b33); }
+.mp-req__review { margin: 0.35rem 0 0; display: flex; align-items: center; gap: 0.35rem; font-size: 0.82rem;
+  color: var(--muted-foreground, #5b6b6b); font-style: italic; }
