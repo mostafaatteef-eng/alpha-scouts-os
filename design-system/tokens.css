@@ -40,6 +40,7 @@
   --as-ink-3: #556460;
   --as-on-dark: #f2f6f5;
   --as-line: #d6cec5;
+  --as-hairline: var(--as-line);
   --as-line-strong: #bfb5aa;
   --as-field-line: #847a6e;
   --as-line-soft: #e8e1da;
@@ -140,6 +141,7 @@
   --as-ink-3: #869795;
   --as-on-dark: #f2f6f5;
   --as-line: #2a3b3d;
+  --as-hairline: var(--as-line);
   --as-line-strong: #3a4f51;
   --as-field-line: #5d7476;
   --as-line-soft: #223335;
