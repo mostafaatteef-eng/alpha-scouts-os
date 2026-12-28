@@ -161,29 +161,6 @@ export function PublicHome() {
         </ul>
       </section>
 
-      {/* ---- the paper: the design work, at an angle, the way a printed set is photographed -------------------- */}
-      <section className="lp-stage-band" aria-labelledby="lp-paper-title">
-        <div className="lp-stage-band__text">
-          <h2 id="lp-paper-title" className="lp-headline lp-headline--start">
-            <span>{arabic ? 'الشهادة تخرج من النظام' : 'The certificate comes out of the system'}</span>{' '}
-            <mark className="lp-mark">{arabic ? 'مطبوعة' : 'printed'}</mark>
-          </h2>
-          <p>
-            {arabic
-              ? 'بتصميم واحد معتمد، واسم صاحبها ورتبته بصيغته هو، ورقم تحقق على كل ورقة.'
-              : 'One approved design, the holder’s own name and rank in their own form, and a verification number on every sheet.'}
-          </p>
-          <Link className="lp-quiet" to="/verify">
-            {t('public.verifyCertificate')}
-            <ArrowUpLeft size={15} aria-hidden="true" />
-          </Link>
-        </div>
-        <div className="lp-papers" aria-hidden="true">
-          <img className="lp-paper lp-paper--back" src={`${base}branding/screens/certificate-illustrated.jpg`} alt="" loading="lazy" width={1200} height={848} />
-          <img className="lp-paper lp-paper--front" src={`${base}branding/screens/certificate-band.jpg`} alt="" loading="lazy" width={1200} height={848} />
-        </div>
-      </section>
-
       {media.length > 0 && (
         <section className="lp-band" id="news" aria-labelledby="lp-news-title">
           <h2 id="lp-news-title" className="lp-headline">

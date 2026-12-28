@@ -4,65 +4,61 @@
    Components must never contain a literal colour. Change a value here and the
    whole system follows, including the four portals and both directions.
 
-   Palette: the owner's Phase 01 palette (2026-12-28), adopted as proposed and
-   corrected only where measurement failed:
-     Deep Petrol #123D40 · Primary Teal #247B75 · Scout Gold #C7A15C
-     Stone #F4F1EA · Dark Text #202B33
-   Measured corrections (see docs/DESIGN-SYSTEM.md):
-     · Teal 4.47:1 on Stone fails AA for small text → --as-primary-ink #1D6A65
-       (5.64:1) is the teal used as text; #247B75 stays the fill (white 5.04:1).
-     · Gold 2.14:1 on Stone → accent fill only; gold text is --as-gold-ink
-       #6E5518 (6.26:1).
+   Palette: the owner's confirmed palette (2026-12-26), measured from the brand PNGs:
+     primary #0C5158 · gold accent #FBC854 · paper background #E5DDD5
+
+   The Phase 01 prompt's own palette was adopted on 2026-12-28 and reverted the same
+   day at the owner's instruction «ماغيير الالوان». Do not re-adopt it from the prompt.
    ========================================================================== */
 
 :root {
   /* ---- brand ------------------------------------------------------------ */
-  /* --as-primary is a FILL. Teal TEXT on a light ground uses --as-primary-ink:
-     #247B75 measures 4.47:1 on Stone, under AA for small text. */
-  --as-petrol: #123D40;
-  --as-primary: #247B75;
-  --as-primary-hover: #1D6A65;
-  --as-primary-press: #17534F;
-  --as-primary-ink: #1D6A65;
-  --as-primary-soft: #E2EDEA;
-  --as-primary-soft-2: #CFE3DE;
-  --as-on-primary: #FFFFFF;
-  --as-gold: #C7A15C;
-  --as-gold-soft: #F6EEDD;
-  --as-gold-ink: #6E5518;
-  --as-on-gold: #33260A;
-  --as-paper: #F4F1EA;
-  --as-paper-2: #EDE8DE;
-  --as-canvas: #F4F1EA;
-  --as-canvas-2: #EFEBE2;
-  --as-surface: #FFFFFF;
-  --as-surface-2: #FBFAF6;
-  --as-surface-3: #F2EEE4;
-  --as-overlay: rgba(18, 61, 64, 0.44);
-  --as-ink: #202B33;
-  --as-ink-2: #4A5A63;
-  --as-ink-3: #5A6B73;
-  --as-on-dark: #F4F1EA;
-  --as-line: #DCD5C7;
-  --as-line-strong: #C4BBAA;
-  --as-field-line: #7A7266;
-  --as-line-soft: #E7E1D4;
-  --as-elev-1: 0 1px 2px rgba(18, 61, 64, 0.06);
-  --as-elev-2: 0 4px 12px rgba(18, 61, 64, 0.10);
-  --as-elev-3: 0 12px 32px rgba(18, 61, 64, 0.16);
-  --as-shadow-1: 0 1px 2px rgba(18, 61, 64, 0.07);
-  --as-shadow-2: 0 1px 3px rgba(18, 61, 64, 0.08), 0 8px 20px -10px rgba(18, 61, 64, 0.18);
-  --as-shadow-3: 0 14px 36px -14px rgba(18, 61, 64, 0.28);
-  --as-success: #16714C;
-  --as-success-soft: #E4F0E8;
-  --as-warning: #7A4E0E;
-  --as-warning-soft: #F7EDD8;
-  --as-danger: #9B3232;
-  --as-danger-soft: #F8E6E4;
-  --as-info: #1D6A65;
-  --as-info-soft: #E2EDEA;
-  --as-focus: #1D6A65;
-  --as-focus-ring: rgba(29, 106, 101, 0.35);
+  /* --as-primary is the brand fill and measures 6.94:1 on paper, so teal TEXT uses
+     the same value through --as-primary-ink. Gold is an accent: gold TEXT is --as-gold-ink. */
+  --as-petrol: #0c5158;
+  --as-primary: #0c5158;
+  --as-primary-hover: #0a444a;
+  --as-primary-press: #08373c;
+  --as-primary-ink: #0c5158;
+  --as-primary-soft: #e2edec;
+  --as-primary-soft-2: #cfe0df;
+  --as-on-primary: #ffffff;
+  --as-gold: #fbc854;
+  --as-gold-soft: #fdf1d2;
+  --as-gold-ink: #6d5309;
+  --as-on-gold: #3a2c05;
+  --as-paper: #e5ddd5;
+  --as-paper-2: #ded5cc;
+  --as-canvas: #f7f3ef;
+  --as-canvas-2: #f2ece6;
+  --as-surface: #ffffff;
+  --as-surface-2: #faf7f3;
+  --as-surface-3: #f3ede7;
+  --as-overlay: rgba(14, 26, 27, 0.44);
+  --as-ink: #16282a;
+  --as-ink-2: #4f5f5d;
+  --as-ink-3: #556460;
+  --as-on-dark: #f2f6f5;
+  --as-line: #d6cec5;
+  --as-line-strong: #bfb5aa;
+  --as-field-line: #847a6e;
+  --as-line-soft: #e8e1da;
+  --as-elev-1: 0 1px 2px rgba(16, 40, 42, 0.06);
+  --as-elev-2: 0 4px 12px rgba(16, 40, 42, 0.10);
+  --as-elev-3: 0 12px 32px rgba(16, 40, 42, 0.16);
+  --as-shadow-1: 0 1px 2px rgba(22, 40, 42, 0.06);
+  --as-shadow-2: 0 1px 3px rgba(22, 40, 42, 0.08), 0 6px 16px -8px rgba(22, 40, 42, 0.14);
+  --as-shadow-3: 0 12px 32px -12px rgba(22, 40, 42, 0.28);
+  --as-success: #1f7a54;
+  --as-success-soft: #e3f1ea;
+  --as-warning: #8a5a12;
+  --as-warning-soft: #fbeed6;
+  --as-danger: #a83b3b;
+  --as-danger-soft: #f7e3e3;
+  --as-info: #0c5158;
+  --as-info-soft: #e2edec;
+  --as-focus: #0c5158;
+  --as-focus-ring: rgba(12, 81, 88, 0.3);
   --as-font-ar: "IBM Plex Sans Arabic", "Noto Sans Arabic", "Segoe UI", system-ui, sans-serif;
   --as-font-en: "Inter", "IBM Plex Sans Arabic", system-ui, sans-serif;
   --as-font: var(--as-font-ar);
@@ -119,48 +115,48 @@
 
 /* ---- dark theme -------------------------------------------------------- */
 [data-theme="dark"] {
-  --as-petrol: #0B1618;
-  --as-primary: #6FB3B0;
-  --as-primary-hover: #85C3C0;
-  --as-primary-press: #5AA3A0;
-  --as-primary-ink: #8FC9C6;
-  --as-primary-soft: #16393A;
-  --as-primary-soft-2: #1D4749;
-  --as-on-primary: #08272A;
-  --as-gold: #C7A15C;
-  --as-gold-soft: #32290F;
-  --as-gold-ink: #E8C88A;
-  --as-on-gold: #2A2004;
-  --as-paper: #0C1416;
-  --as-paper-2: #0A1113;
-  --as-canvas: #0C1416;
-  --as-canvas-2: #101B1D;
-  --as-surface: #14211F;
-  --as-surface-2: #182725;
-  --as-surface-3: #1D2F2C;
+  --as-petrol: #6fb3b0;
+  --as-primary: #6fb3b0;
+  --as-primary-hover: #85c3c0;
+  --as-primary-press: #5aa3a0;
+  --as-primary-ink: #6fb3b0;
+  --as-primary-soft: #17393a;
+  --as-primary-soft-2: #1d4749;
+  --as-on-primary: #08272a;
+  --as-gold: #fbc854;
+  --as-gold-soft: #3a2f12;
+  --as-gold-ink: #f7d488;
+  --as-on-gold: #2a2004;
+  --as-paper: #0e1819;
+  --as-paper-2: #0a1213;
+  --as-canvas: #0b1415;
+  --as-canvas-2: #0e1a1b;
+  --as-surface: #142123;
+  --as-surface-2: #18282a;
+  --as-surface-3: #1e3032;
   --as-overlay: rgba(2, 8, 9, 0.62);
-  --as-ink: #E8EEEC;
-  --as-ink-2: #A7B6B4;
-  --as-ink-3: #8A9A98;
-  --as-on-dark: #F4F1EA;
-  --as-line: #263936;
-  --as-line-strong: #3A4F4C;
-  --as-field-line: #5D7476;
-  --as-line-soft: #223330;
+  --as-ink: #e9efee;
+  --as-ink-2: #a9b8b6;
+  --as-ink-3: #869795;
+  --as-on-dark: #f2f6f5;
+  --as-line: #2a3b3d;
+  --as-line-strong: #3a4f51;
+  --as-field-line: #5d7476;
+  --as-line-soft: #223335;
   --as-elev-1: 0 1px 2px rgba(0, 0, 0, 0.45);
   --as-elev-2: 0 4px 12px rgba(0, 0, 0, 0.55);
   --as-elev-3: 0 12px 32px rgba(0, 0, 0, 0.65);
   --as-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
   --as-shadow-2: 0 1px 3px rgba(0, 0, 0, 0.5), 0 8px 20px -10px rgba(0, 0, 0, 0.6);
   --as-shadow-3: 0 16px 40px -16px rgba(0, 0, 0, 0.7);
-  --as-success: #5FBF92;
-  --as-success-soft: #12332A;
-  --as-warning: #E0AC5C;
-  --as-warning-soft: #32260F;
-  --as-danger: #E08A8A;
-  --as-danger-soft: #341D1D;
-  --as-info: #6FB3B0;
-  --as-info-soft: #16393A;
-  --as-focus: #9FD6D2;
+  --as-success: #5fbf92;
+  --as-success-soft: #14332a;
+  --as-warning: #e0ac5c;
+  --as-warning-soft: #33260f;
+  --as-danger: #e08a8a;
+  --as-danger-soft: #351d1d;
+  --as-info: #6fb3b0;
+  --as-info-soft: #17393a;
+  --as-focus: #9fd6d2;
   --as-focus-ring: rgba(159, 214, 210, 0.35);
 }

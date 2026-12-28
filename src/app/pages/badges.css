@@ -5,7 +5,7 @@
 .bd-page { display: flex; flex-direction: column; gap: 18px; max-width: 1180px; margin-inline: auto; width: 100%; }
 
 .bd-eyebrow { margin: 0 0 6px; font-size: var(--as-text-xs); font-weight: 600; letter-spacing: 0.06em; color: var(--as-ink-3); }
-/* Gold is an accent, never a heading: #6E5518 passes AA but a gold title reads as decoration and takes the
+/* Gold is an accent, never a heading: --as-gold-ink passes AA but a gold title reads as decoration and takes the
    screen's first focus away from the thing the person came to do. The title is ink; gold stays on the mark. */
 .bd-title { margin: 0; font-size: clamp(24px, 2.4vw, 32px); line-height: 1.25; font-weight: 700; color: var(--as-ink); letter-spacing: -0.01em; }
 .bd-sub { margin: 8px 0 0; font-size: var(--as-text-sm); color: var(--as-ink-2); overflow-wrap: anywhere; }

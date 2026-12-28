@@ -267,33 +267,6 @@
 .lp-rule h3 { margin: 0; color: var(--as-petrol); font-size: var(--as-text-h3); font-weight: 700; }
 .lp-rule p { margin: 0; color: var(--as-ink-3); font-size: var(--as-text-sm); line-height: 1.9; }
 
-/* ---- the papers, at an angle ---------------------------------------------------------------------------- */
-.lp-stage-band {
-  width: min(1080px, 100% - 64px);
-  margin-inline: auto;
-  padding-block: clamp(56px, 7vw, 96px);
-  display: grid;
-  grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr);
-  align-items: center;
-  gap: clamp(30px, 5vw, 64px);
-  border-block-start: 1px solid var(--as-line);
-}
-.lp-stage-band__text p { max-width: 30rem; margin: 0 0 18px; color: var(--as-ink-3); font-size: var(--as-text-sm); line-height: 1.95; }
-.lp-papers { position: relative; aspect-ratio: 1.42 / 1; }
-.lp-paper {
-  position: absolute;
-  inline-size: 76%;
-  /* The width/height attributes on the <img> are a presentational hint: without this the sheet keeps its intrinsic
-     height and stretches. */
-  block-size: auto;
-  border-radius: 4px;
-  border: 1px solid var(--as-line);
-  box-shadow: var(--as-shadow-3);
-  background: var(--as-surface);
-}
-.lp-paper--back { inset-block-start: 0; inset-inline-end: 0; transform: rotate(4deg); opacity: .92; }
-.lp-paper--front { inset-block-start: 12%; inset-inline-start: 0; transform: rotate(-3deg); }
-
 /* ---- news ----------------------------------------------------------------------------------------------- */
 .lp-feature {
   display: grid;
@@ -467,15 +440,14 @@
 @media (max-width: 900px) {
   .lp-top { flex-wrap: wrap; gap: 14px; padding-block: 12px; }
   .lp-nav { order: 3; width: 100%; gap: 18px; overflow-x: auto; margin-inline: 0; }
-  .lp-hero__grid, .lp-stage-band, .lp-feature { grid-template-columns: minmax(0, 1fr); }
+  .lp-hero__grid, .lp-feature { grid-template-columns: minmax(0, 1fr); }
   .lp-hero__wash { inset-block-start: -120px; height: 520px; }
-  .lp-papers { aspect-ratio: 1.7 / 1; }
   .lp-rule { grid-template-columns: 40px minmax(0, 1fr); row-gap: 6px; }
   .lp-rule p { grid-column: 2; }
   .lp-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 560px) {
-  .lp-top, .lp-hero, .lp-band, .lp-stage-band, .lp-verify, .lp-foot { width: min(100% - 36px, 1240px); }
+  .lp-top, .lp-hero, .lp-band, .lp-verify, .lp-foot { width: min(100% - 36px, 1240px); }
   .lp-logo { height: 34px; }
   .lp-signin { min-height: 38px; padding-inline: 14px; font-size: var(--as-text-xs); }
   .lp-nav { gap: 14px; font-size: var(--as-text-xs); }
@@ -485,8 +457,6 @@
   .lp-ladder, .lp-areas { grid-template-columns: minmax(0, 1fr); }
   .lp-ladder__step { padding-block: 16px; border-block-end: 1px solid var(--as-line); }
   .lp-gallery { grid-template-columns: minmax(0, 1fr); }
-  .lp-paper { inline-size: 88%; }
-  .lp-papers { aspect-ratio: 1.9 / 1; }
   .lp-verify { flex-direction: column; align-items: stretch; }
   .lp-foot { flex-direction: column; }
 }
