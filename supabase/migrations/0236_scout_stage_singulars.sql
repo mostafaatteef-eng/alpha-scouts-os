@@ -1,4 +1,4 @@
--- 0236_scout_stage_singulars_and_member_gender.sql — the words a certificate needs, and the field it reads.
+-- 0236_scout_stage_singulars.sql — the words a certificate needs.
 --
 -- Two additive, nullable changes. Nothing existing changes shape and no screen reads either of them yet.
 --
@@ -16,9 +16,10 @@
 --    The rows for the female stages that already exist (zahrat, murshidat, murshidat-motaqademat, jawalat) are left
 --    null on both columns: he named five stages, and inventing singulars for the other four is not mine to do.
 --
--- 2. members.gender, nullable, 'male' or 'female'. Nullable on purpose: nobody in the database has one and none will
---    be invented, backfilled or derived from a name. The member form requires it for members created or edited from
---    now on; existing rows stay null until someone fills them.
+-- 2. members.gender: NOT added here, because it already exists and always has. Measured on production 2026-12-28:
+--    type app.gender (enum male,female, from 0001_core.sql), attnotnull = true, and all 42 members carry a value
+--    (21 female, 21 male). 0004_members.sql declares it. The certificate reads it directly; nothing is backfilled,
+--    derived or invented, and the member form already requires it.
 --
 -- The certificate snapshot keys (member_gender, rank_stage_ar, rank_stage_female_ar, rank_level) are NOT added here.
 -- They live inside app.certificates_issue, and the approval workflow rewrites that function end to end (issue and
@@ -44,14 +45,6 @@ update scout_stages set name_singular_ar = v.s, name_singular_female_ar = v.f
     ('jawala', 'جوال', 'جوالة')
   ) as v(code, s, f)
  where scout_stages.code = v.code;
-
-alter table members add column if not exists gender text;
-
-alter table members drop constraint if exists members_gender_check;
-alter table members add constraint members_gender_check check (gender is null or gender in ('male', 'female'));
-
-comment on column members.gender is
-  'male or female, for the certificate wording. Null means not recorded: never backfilled and never derived from a name.';
 
 -- ---------------------------------------------------------------- proof
 do $$
@@ -82,14 +75,7 @@ begin
      and (name_singular_ar is not null or name_singular_female_ar is not null);
   if n_bad <> 0 then raise exception '0236: % female stage rows were filled; the owner named five stages only', n_bad; end if;
 
-  if not exists (
-    select 1 from information_schema.columns
-     where table_schema='public' and table_name='members' and column_name='gender' and is_nullable='YES'
-  ) then
-    raise exception '0236: members.gender is missing or not nullable';
-  end if;
-
-  raise notice '0236: ok — 5 stage singulars, members.gender nullable';
+  raise notice '0236: ok — 5 stage singulars';
 end $$;
 
 commit;
