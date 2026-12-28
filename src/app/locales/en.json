@@ -1576,11 +1576,22 @@
     "roles": {
       "leader": "Leader",
       "parent": "Guardian",
-      "member": "Member",
       "admin": "Administrator"
+    },
+    "import": {
+      "title": "Import from a file",
+      "hint": "A CSV with the columns: name, role, phone (optional). The role is leader, parent or admin, or its Arabic label. A header row is skipped.",
+      "working": "Importing…",
+      "done": "{{created}} created, {{failed}} failed.",
+      "createdOnce": "These codes and passwords are shown once, here. Hand them over; nothing else is stored.",
+      "rowFailed": "Line {{line}} ({{name}}):",
+      "reasons": {
+        "name_required": "The line has no name.",
+        "role_required": "The line has no role.",
+        "role_unknown": "The role «{{role}}» is not one this screen creates."
+      }
     }
   },
-
   "roles": {
     "eyebrow": "Authority",
     "title": "Roles and permissions",

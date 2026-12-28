@@ -18,7 +18,80 @@ type State =
   | { kind: 'failed'; messageKey: string }
   | { kind: 'ready'; rows: StaffAccountRow[] };
 
-const ROLES = ['leader', 'parent', 'member', 'admin'] as const;
+// «عضو» is deliberately absent: a scout is a member record that signs in by membership number, not a staff
+// account. A member role with no member row produced an account that could do nothing (measured 2026-12-28).
+const ROLES = ['leader', 'parent', 'admin'] as const;
+
+/** One row of an import file: the three columns an administrator can supply, and where it came from. */
+interface ImportRow {
+  line: number;
+  fullName: string;
+  role: string;
+  phone: string | null;
+}
+
+interface ImportOutcome {
+  created: { fullName: string; loginCode: string; password: string }[];
+  failed: { line: number; fullName: string; reason: string }[];
+}
+
+/**
+ * Splits one CSV line on commas that are not inside quotes, and unquotes doubled quotes. A name like «سالم، الأكبر» is
+ * the reason this is not `line.split(',')`.
+ */
+function splitCsvLine(line: string): string[] {
+  const cells: string[] = [];
+  let cell = '';
+  let quoted = false;
+  for (let i = 0; i < line.length; i += 1) {
+    const ch = line[i];
+    if (quoted) {
+      if (ch === '"' && line[i + 1] === '"') {
+        cell += '"';
+        i += 1;
+      } else if (ch === '"') {
+        quoted = false;
+      } else {
+        cell += ch;
+      }
+      continue;
+    }
+    if (ch === '"') quoted = true;
+    else if (ch === ',') {
+      cells.push(cell);
+      cell = '';
+    } else cell += ch;
+  }
+  cells.push(cell);
+  return cells.map((c) => c.trim());
+}
+
+/**
+ * Reads the rows an administrator pasted or picked. The first line is a header and is skipped when it names the
+ * columns; role may be the code (`leader`) or the Arabic label the screen shows. A row that cannot be read is reported
+ * with its line number rather than dropped: an import that silently loses people is worse than one that refuses.
+ */
+function parseImport(text: string): { rows: ImportRow[]; errors: { line: number; fullName: string; reason: string }[] } {
+  const rows: ImportRow[] = [];
+  const errors: { line: number; fullName: string; reason: string }[] = [];
+  const lines = text.split(/\r?\n/).filter((l) => l.trim() !== '');
+  const header = lines[0] ? splitCsvLine(lines[0]).map((c) => c.toLowerCase()) : [];
+  const startsWithHeader = header.includes('name') || header.includes('الاسم');
+  lines.slice(startsWithHeader ? 1 : 0).forEach((line, index) => {
+    const lineNo = index + (startsWithHeader ? 2 : 1);
+    const [name, role, phone] = splitCsvLine(line);
+    if (!name) {
+      errors.push({ line: lineNo, fullName: '', reason: 'name_required' });
+      return;
+    }
+    if (!role) {
+      errors.push({ line: lineNo, fullName: name, reason: 'role_required' });
+      return;
+    }
+    rows.push({ line: lineNo, fullName: name, role, phone: phone || null });
+  });
+  return { rows, errors };
+}
 
 export function Accounts() {
   const { t } = useTranslation();
@@ -30,6 +103,8 @@ export function Accounts() {
   const [busy, setBusy] = useState(false);
   const [created, setCreated] = useState<CreatedAccount | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const [importOutcome, setImportOutcome] = useState<ImportOutcome | null>(null);
+  const [importBusy, setImportBusy] = useState(false);
 
   const load = useCallback(async () => {
     const result = await repo.list();
@@ -75,6 +150,42 @@ export function Accounts() {
     URL.revokeObjectURL(url);
   };
 
+  /**
+   * Creates one account per row, one at a time. Sequential on purpose: the database generates each code and each
+   * temporary password, and a burst of parallel calls would make the first refusal hard to attribute to its row.
+   */
+  const runImport = async (file: File) => {
+    setImportOutcome(null);
+    setImportBusy(true);
+    const outcome: ImportOutcome = { created: [], failed: [] };
+    try {
+      const text = await file.text();
+      const parsed = parseImport(text);
+      outcome.failed.push(...parsed.errors.map((e) => ({ ...e, reason: t(`accounts.import.reasons.${e.reason}`) })));
+      const roleOf = new Map<string, string>([
+        ['قائد', 'leader'], ['ولي أمر', 'parent'], ['مسؤول', 'admin'],
+        ['leader', 'leader'], ['parent', 'parent'], ['admin', 'admin'],
+      ]);
+      for (const row of parsed.rows) {
+        const role = roleOf.get(row.role.trim());
+        if (!role) {
+          outcome.failed.push({ line: row.line, fullName: row.fullName, reason: t('accounts.import.reasons.role_unknown', { role: row.role }) });
+          continue;
+        }
+        const result = await repo.create({ fullName: row.fullName, role, phone: row.phone });
+        if (!result.ok) {
+          outcome.failed.push({ line: row.line, fullName: row.fullName, reason: result.reason });
+          continue;
+        }
+        outcome.created.push({ fullName: row.fullName, loginCode: result.value.loginCode, password: result.value.password });
+      }
+      setImportOutcome(outcome);
+      await load();
+    } finally {
+      setImportBusy(false);
+    }
+  };
+
   return (
     <div className="as-stack">
       <h1 className="as-h1">{t('accounts.title')}</h1>
@@ -113,6 +224,64 @@ export function Accounts() {
                 <p className="as-sm" dir="ltr"><b>{t('accounts.created.code')}:</b> {created.loginCode}</p>
                 <p className="as-sm" dir="ltr"><b>{t('accounts.created.password')}:</b> {created.password}</p>
               </div>
+            </div>
+          ) : null}
+        </div>
+      </section>
+
+      <section className="as-card">
+        <div className="as-card__body as-stack">
+          <h2 className="as-h2">{t('accounts.import.title')}</h2>
+          <p className="as-sm as-muted">{t('accounts.import.hint')}</p>
+          <input
+            className="as-input"
+            type="file"
+            accept=".csv,text/csv"
+            disabled={importBusy}
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) void runImport(file);
+              e.target.value = '';
+            }}
+          />
+          {importBusy ? <p className="as-sm">{t('accounts.import.working')}</p> : null}
+          {importOutcome ? (
+            <div className="as-stack" role="status">
+              <p className="as-sm">
+                {t('accounts.import.done', { created: importOutcome.created.length, failed: importOutcome.failed.length })}
+              </p>
+              {importOutcome.created.length > 0 ? (
+                <div className="as-stack">
+                  <p className="as-sm">{t('accounts.import.createdOnce')}</p>
+                  <table className="as-table">
+                    <thead>
+                      <tr>
+                        <th>{t('accounts.list.name')}</th>
+                        <th>{t('accounts.list.code')}</th>
+                        <th>{t('accounts.created.password')}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {importOutcome.created.map((row) => (
+                        <tr key={row.loginCode}>
+                          <td>{row.fullName}</td>
+                          <td dir="ltr">{row.loginCode}</td>
+                          <td dir="ltr">{row.password}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : null}
+              {importOutcome.failed.length > 0 ? (
+                <ul className="as-stack">
+                  {importOutcome.failed.map((row) => (
+                    <li key={`${row.line}-${row.fullName}`} className="as-sm">
+                      {t('accounts.import.rowFailed', { line: row.line, name: row.fullName || '—' })} {row.reason}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
             </div>
           ) : null}
         </div>
