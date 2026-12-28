@@ -30,20 +30,22 @@
   border-radius: 1mm;
 }
 
-.cs-logo { position: absolute; inset-block-start: 5mm; inset-inline-end: 9mm; height: 13mm; width: auto; }
+/* The frame is drawn at 7mm, so a logo at 5mm sat on top of the rule. It now clears the frame by 3mm on both axes:
+   a mark printed over the border reads as a printing error, not as a mark. */
+.cs-logo { position: absolute; inset-block-start: 10mm; inset-inline-end: 10mm; height: 12mm; width: auto; }
 
 .cs-seal {
   position: absolute;
-  /* Bottom-start corner, clear of the serial line (89%) and the footer (93%): a seal printed over a serial number is
-     a seal that hides the one thing a verifier reads. */
-  inset-block-end: 30mm;
+  /* Bottom-start corner, clear of the serial line: a seal printed over a serial number is a seal that hides the one
+     thing a verifier reads. */
+  inset-block-end: 28mm;
   inset-inline-end: 12mm;
-  width: 23mm;
-  height: 23mm;
+  width: 26mm;
+  height: 26mm;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 3mm;
+  padding: 2mm;
   border: 0.7mm solid var(--cs-accent);
   border-radius: 50%;
   color: var(--cs-accent);
@@ -53,7 +55,17 @@
   text-align: center;
   overflow-wrap: anywhere;
   transform: rotate(-7deg);
-  opacity: 0.9;
+  opacity: 0.95;
+  /* Two rings and a hairline inner rule: a single bare circle reads as a placeholder, a struck seal reads as a seal. */
+  box-shadow: inset 0 0 0 1.2mm var(--cs-paper, #fff), inset 0 0 0 1.5mm var(--cs-accent);
+}
+.cs-seal::after {
+  content: "";
+  position: absolute;
+  inset: 4.5mm;
+  border: 0.25mm dashed var(--cs-accent);
+  border-radius: 50%;
+  opacity: .7;
 }
 
 .cs-field { position: absolute; line-height: 1.45; word-break: break-word; }
@@ -94,4 +106,192 @@
   .cs-sheet:last-child { break-after: auto; page-break-after: auto; }
   .cs-stage { width: auto !important; height: auto !important; overflow: visible; }
   .cs-viewport { width: auto; }
+}
+
+/* ---- ornament -----------------------------------------------------------
+   Three pieces drawn by the stylesheet, not by the data: a rule under the organisation line, a rule above the
+   signature block, and one decorative element per design. They are CSS so no migration is needed and every one of
+   them is reversible by deleting this block. All words on the paper stay editable fields. */
+
+.cs-frame::before,
+.cs-frame::after {
+  content: "";
+  position: absolute;
+  block-size: 0.3mm;
+  pointer-events: none;
+}
+
+/* the header lockup: a hairline under the organisation line, ending in a small mark */
+.cs-sheet[data-template="alpha-classic"] .cs-frame::before {
+  inset-block-start: 17.5%;
+  inset-inline-start: 30%;
+  inline-size: 40%;
+  background: var(--cs-accent);
+}
+.cs-sheet[data-template="alpha-band"] .cs-frame::before {
+  inset-block-start: 18%;
+  inset-inline-start: 4%;
+  inline-size: 26%;
+  background: var(--cs-border);
+}
+.cs-sheet[data-template="alpha-honours"] .cs-frame::before {
+  inset-block-start: 17%;
+  inset-inline-start: 33%;
+  inline-size: 34%;
+  background: var(--cs-accent);
+  box-shadow: 0 0.9mm 0 -0.1mm var(--cs-accent);
+}
+
+/* The signature rule belongs to the signature field itself: drawn above the field's own box, so the line and the
+   words share both edges at every page size. A rule positioned against the frame is a different coordinate system
+   (the frame is inset 7mm), which is why the text overhung the line by about 2mm on all three designs. */
+.cs-field[data-field="signature"]::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 100%;
+  block-size: 0.3mm;
+  margin-block-end: 1.6mm;
+  background: var(--cs-border);
+}
+
+/* the design's own element */
+.cs-sheet[data-template="alpha-classic"] .cs-sheet-band,
+.cs-sheet[data-template="alpha-band"] .cs-sheet-band,
+.cs-sheet[data-template="alpha-honours"] .cs-sheet-band { display: none; }
+
+/* classic: a gold rule pair across the foot of the paper, inside the frame */
+.cs-sheet[data-template="alpha-classic"]::before {
+  content: "";
+  position: absolute;
+  inset-block-end: 8mm;
+  inset-inline: 22mm;
+  block-size: 0.3mm;
+  background: var(--cs-accent);
+  opacity: .9;
+}
+
+/* band: a solid bar down the inline-start edge of the paper */
+.cs-sheet[data-template="alpha-band"]::before {
+  content: "";
+  position: absolute;
+  inset-block: 7mm;
+  inset-inline-start: 7mm;
+  inline-size: 3mm;
+  background: var(--cs-border);
+  opacity: .92;
+}
+
+/* honours: no extra ornament. Its ceremony is the gold ornament frame (outline plus offset rule) and the seal in
+   petrol; corner brackets at any inset landed under the frame's own outline, where they could not be seen, and an
+   ornament nobody can see is decoration that costs a review round. */
+
+/* ---- the illustrated design ---------------------------------------------
+   The frame is drawn, not ruled: contours, a compass rose, a rope line with a knot at each corner, and the tent and
+   pine the logo is built from (public/branding/certificate-frame.svg). The art is a background on the frame element,
+   so it needs no markup of its own and no data model change. Every word stays a field. */
+.cs-sheet[data-template="alpha-illustrated"] .cs-frame {
+  inset: 0;
+  border: 0;
+  outline: 0;
+  background-image: url("/branding/certificate-frame.svg");
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+/* the mark is the header, centred and large, not a corner ornament */
+.cs-sheet[data-template="alpha-illustrated"] .cs-logo {
+  inset-inline: 0;
+  margin-inline: auto;
+  inset-block-start: 15mm;
+  height: 21mm;
+}
+/* The seal is the group's own emblem, stamped: a single ink, a degree and a half off true, ink that has bled a
+   little at the edges and not quite covered everywhere. The words of the seal do not survive at 27mm, so the emblem
+   carries it alone. The halo is a blurred copy underneath, drawn first so it sits behind the mark. */
+.cs-sheet[data-template="alpha-illustrated"] .cs-seal {
+  inset-block-end: 14mm;
+  inset-inline-end: 14mm;
+  width: 29mm;
+  height: 29mm;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: none;
+  transform: rotate(-1.6deg);
+}
+.cs-sheet[data-template="alpha-illustrated"] .cs-seal span { display: none; }
+.cs-sheet[data-template="alpha-illustrated"] .cs-seal::before,
+.cs-sheet[data-template="alpha-illustrated"] .cs-seal::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 0;
+  border-radius: 0;
+  background: url("/branding/emblem-ink.png") center / contain no-repeat;
+}
+.cs-sheet[data-template="alpha-illustrated"] .cs-seal::before {
+  inset: -0.7mm;
+  filter: blur(1.5px);
+  opacity: 0.34;
+}
+.cs-sheet[data-template="alpha-illustrated"] .cs-seal::after { opacity: 1; }
+
+/* The watermark: the same emblem, large and almost gone, centred behind the middle column. It reads as the paper
+   stock, not as a second logo, so it stays under 4% and never touches the type's contrast. */
+.cs-sheet[data-template="alpha-illustrated"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("/branding/emblem-ink.png") center 45% / 128mm auto no-repeat;
+  opacity: 0.035;
+  pointer-events: none;
+}
+/* the second signature block carries the same rule as the first */
+.cs-field[data-field="footer"]::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 100%;
+  block-size: 0.3mm;
+  margin-block-end: 1.6mm;
+  background: var(--cs-border);
+}
+/* the QR sits at the foot, inline-start, with the serial under it. It is drawn by the sheet for the designs that place
+   it, and it is the verification URL with this certificate's own numbers in it — a decorative square on a paper that
+   claims to be checkable would be worse than no square at all. */
+.cs-qr { display: none; }
+.cs-sheet[data-template="alpha-illustrated"] .cs-qr {
+  display: block;
+  position: absolute;
+  inset-block-end: 16mm;
+  inset-inline-start: 16mm;
+  inline-size: 22mm;
+  block-size: 22mm;
+  padding: 1mm;
+  background: #fff;
+  border: 0.25mm solid var(--cs-border);
+  color: var(--cs-border);
+}
+.cs-sheet[data-template="alpha-illustrated"] .cs-qr svg { display: block; inline-size: 100%; block-size: 100%; }
+
+/* ---- the illustrated design: type -----------------------------------------
+   One family (IBM Plex Sans Arabic, the platform's own), so every step in the hierarchy is a measured one: size,
+   weight, leading and tracking. Arabic is never letterspaced in body text; only the reference matter, which is
+   Latin and digits, is opened up so it reads as a serial rather than as content. */
+.cs-sheet[data-template="alpha-illustrated"] .cs-field { line-height: 1.5; }
+.cs-sheet[data-template="alpha-illustrated"] .cs-field[data-field="header"] {
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+}
+.cs-sheet[data-template="alpha-illustrated"] .cs-field[data-field="member_name"] {
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+.cs-sheet[data-template="alpha-illustrated"] .cs-field[data-field="subject"] { letter-spacing: -0.01em; }
+.cs-sheet[data-template="alpha-illustrated"] .cs-field[data-field="custom"] { line-height: 1.95; }
+.cs-sheet[data-template="alpha-illustrated"] .cs-field[data-field="serial"],
+.cs-sheet[data-template="alpha-illustrated"] .cs-field[data-field="verification_code"] { line-height: 1.6; }
+.cs-sheet[data-template="alpha-illustrated"] .cs-field[data-field="serial"] .cs-field__value,
+.cs-sheet[data-template="alpha-illustrated"] .cs-field[data-field="verification_code"] .cs-field__value {
+  letter-spacing: 0.16em;
 }

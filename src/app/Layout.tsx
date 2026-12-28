@@ -11,6 +11,7 @@ import { ScreenBoundary } from './ScreenBoundary';
 import { applyDocumentLocale, type Locale } from './i18n';
 import { PORTALS, splitBar, type PortalId } from './portals';
 import { useCapabilities } from './useCapabilities';
+import { useEnterOnce } from './useEnterOnce';
 import {
   applyTheme,
   nextPreference,
@@ -78,6 +79,8 @@ export function Layout() {
   const portal = PORTALS[portalForPath(location.pathname)];
   // One answer from the server decides what the menu offers (0075): a link the person cannot use is not rendered.
   const capabilities = useCapabilities();
+  // The content rises once per screen, on the first visit in this session (motion.css).
+  const enter = useEnterOnce();
   const hasCapability = (capability?: string) => Boolean(capability && capabilities[capability]);
   const visible = portal.nav.filter((item) => item.screen && (!item.capability || hasCapability(item.capability)));
   const { bar: barItems, overflow } = splitBar(portal.nav, hasCapability);
@@ -257,7 +260,7 @@ export function Layout() {
           )}
         </header>
         <BuildWatcher />
-        <main className="as-content">
+        <main className="as-content" data-enter={enter ? '1' : undefined}>
           <ScreenBoundary>
             <Outlet />
           </ScreenBoundary>

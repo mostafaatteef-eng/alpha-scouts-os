@@ -14,8 +14,9 @@
 
 .rp-page { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .rp-eyebrow { margin: 0 0 4px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: var(--as-ink-3); }
-.rp-title { margin: 0; font-size: 26px; line-height: 34px; font-weight: 600; color: var(--as-gold-ink); }
-[data-theme="dark"] .rp-title { color: var(--as-gold); }
+/* Same rule as the badges screen: the screen's title is ink, gold is the accent. */
+.rp-title { margin: 0; font-size: 28px; line-height: 36px; font-weight: 700; color: var(--as-ink); }
+[data-theme="dark"] .rp-title { color: var(--as-ink); }
 .rp-sub { margin: 4px 0 0; font-size: 13px; color: var(--as-ink-2); }
 
 .rp-card {
@@ -23,7 +24,7 @@
   box-shadow: var(--as-elev-1); min-width: 0;
 }
 .rp-card__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-block-end: 8px; }
-.rp-card__title { margin: 0; font-size: 14px; font-weight: 600; color: var(--as-ink); }
+.rp-card__title { margin: 0; font-size: 15px; font-weight: 700; color: var(--as-ink); }
 .rp-card__meta { font-size: 12px; color: var(--as-ink-3); font-variant-numeric: tabular-nums; }
 
 .rp-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 12px; }
@@ -38,11 +39,13 @@
 .rp-actions--end { justify-content: flex-end; }
 
 .rp-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 10px; }
-.rp-figure { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 10px; background: var(--as-surface-2); min-width: 0; }
-.rp-figure__label { font-size: 11px; font-weight: 600; color: var(--as-ink-3); }
-.rp-figure__value { font-size: 18px; font-weight: 600; color: var(--as-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.rp-figure__value--money { color: var(--as-gold-ink); }
-[data-theme="dark"] .rp-figure__value--money { color: var(--as-gold); }
+/* A figure is the reason the card exists: 18px against an 11px label put it 7px above its own caption, so a card of
+   four figures read as four equal grey lines. The value is 24px/700 now, the label 12px in the second text colour. */
+.rp-figure { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 10px; background: var(--as-surface-2); min-width: 0; }
+.rp-figure__label { font-size: 12px; font-weight: 500; color: var(--as-ink-2); }
+.rp-figure__value { font-size: 24px; font-weight: 700; line-height: 1.2; color: var(--as-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rp-figure__value--money { color: var(--as-ink); }
+[data-theme="dark"] .rp-figure__value--money { color: var(--as-ink); }
 .rp-figure__value--unknown { color: var(--as-ink-3); font-size: 14px; font-weight: 500; }
 
 /* A wide table scrolls inside its card, and the card says so: the padding keeps the first and the last cell off the

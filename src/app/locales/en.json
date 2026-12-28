@@ -84,7 +84,11 @@
     "themeDark": "Dark",
     "themeSystem": "System",
     "themeChange": "Change theme: light, dark, or follow the device",
-    "close": "Close"
+    "close": "Close",
+    "cancel": "Cancel",
+    "previous": "Previous",
+    "next": "Next",
+    "page": "Page"
   },
   "table": {
     "member": "Member",
@@ -1317,7 +1321,94 @@
     },
     "footer": "Alpha Scouts and Guides — a public page. Sign in for the system.",
     "enterSystem": "Open the system",
-    "verifyCertificate": "Verify a certificate"
+    "verifyCertificate": "Verify a certificate",
+    "stages": {
+      "title": "Scout stages",
+      "subtitle": "One path from the first cub to a leader: every stage builds on the one before it.",
+      "note": "Age bands and the approved number of stages are set by the group and are not published here as numbers.",
+      "cubs": {
+        "name": "Cubs",
+        "body": "The beginning: organised play, life outdoors, and the first promise."
+      },
+      "scouts": {
+        "name": "Scouts",
+        "body": "Skill and patrol work, and progress through badges."
+      },
+      "seniors": {
+        "name": "Seniors",
+        "body": "Projects and service, and responsibility for younger members."
+      },
+      "rovers": {
+        "name": "Rovers",
+        "body": "Leading activities, community service, and preparation to lead."
+      },
+      "leaders": {
+        "name": "Leaders",
+        "body": "Leader training and mentoring, and running units and the programme."
+      }
+    },
+    "programme": {
+      "title": "The scout programme",
+      "subtitle": "Four areas make up the programme, and every activity sits in one of them.",
+      "lead": "The programme is built per unit and approved before it runs.",
+      "outdoor": {
+        "title": "Outdoors",
+        "body": "Camping, hikes, and scout skills."
+      },
+      "skills": {
+        "title": "Skills",
+        "body": "First aid, navigation, communication, and crafts."
+      },
+      "service": {
+        "title": "Service",
+        "body": "Projects that serve the local community, led by members."
+      },
+      "citizenship": {
+        "title": "Citizenship",
+        "body": "Rights and duties, teamwork, and decisions."
+      }
+    },
+    "verify": {
+      "title": "Verify a certificate",
+      "body": "Every certificate the group issues carries a verification number. Enter it here to see whether it was issued, and to whom.",
+      "action": "Open the verification page"
+    },
+    "faq": {
+      "title": "Frequently asked",
+      "q1": {
+        "q": "How do I join?",
+        "a": "Joining starts with the group: your leader issues an activation code, and you activate your account with it. There is no self-registration."
+      },
+      "q2": {
+        "q": "I forgot my password.",
+        "a": "Use «forgot password» on the sign-in page. If you do not have your code or membership number, ask your unit leader."
+      },
+      "q3": {
+        "q": "Is member data shown here?",
+        "a": "No. The public page shows only what a guardian has approved for publication. Member, health and financial records never appear here."
+      },
+      "q4": {
+        "q": "Can certificates be verified?",
+        "a": "Yes. Every certificate carries a verification number, and the public verification page says whether it was issued and to whom."
+      }
+    },
+    "join": {
+      "title": "How to join",
+      "subtitle": "Three steps, and all of them start with your unit leader.",
+      "s1": {
+        "title": "Activation code",
+        "body": "Your leader issues an activation code to the guardian or the member."
+      },
+      "s2": {
+        "title": "Activate",
+        "body": "On the activation page you enter the code and your details, and choose a password."
+      },
+      "s3": {
+        "title": "Sign in",
+        "body": "After activation you sign in with your membership number or Google, and land on your portal."
+      },
+      "contact": "Cannot reach your unit leader? Contact us on the group's pages."
+    }
   },
   "media": {
     "eyebrow": "Public content",

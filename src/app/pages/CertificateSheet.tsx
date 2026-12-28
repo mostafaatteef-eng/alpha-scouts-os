@@ -6,6 +6,7 @@ import {
   type SheetData,
   type TemplateField,
 } from '../../core/certificates';
+import { CertificateQr } from './CertificateQr';
 import './certificate-sheet.css';
 
 /**
@@ -32,6 +33,15 @@ const PAGE_MM = {
 const PX_PER_MM = 96 / 25.4;
 
 const LABELLED: TemplateField['fieldKey'][] = ['serial', 'verification_code'];
+
+/**
+ * The designs whose paper carries a printed verification QR.
+ *
+ * A design that wants the QR is a design whose stylesheet places it (`.cs-qr`); the list lives here, not in the
+ * database, because a template flag would be a migration and the merge queue owns those. When the design editor can
+ * carry the flag, this list goes away.
+ */
+const DESIGNS_WITH_QR = ['alpha-illustrated'];
 
 export interface CertificateSheetProps {
   template: CertificateTemplate;
@@ -81,6 +91,7 @@ export function CertificateSheet({ template, sheet, backgroundUrl, scale }: Cert
           dir={locale === 'ar' ? 'rtl' : 'ltr'}
           lang={locale}
           data-state={sheet.state}
+          data-template={template.code}
           data-revoked-label={sheet.state === 'revoked' ? t('certificates.revokedStamp') : undefined}
           style={{
             width: `${page.w}mm`,
@@ -106,6 +117,12 @@ export function CertificateSheet({ template, sheet, backgroundUrl, scale }: Cert
             />
           )}
 
+          {DESIGNS_WITH_QR.includes(template.code) && (
+            <div className="cs-qr">
+              <CertificateQr serial={sheet.serial} code={sheet.verificationCode} />
+            </div>
+          )}
+
           {template.seal && (
             <div className="cs-seal" aria-hidden="true">
               <span>{t('certificates.seal')}</span>
@@ -120,6 +137,7 @@ export function CertificateSheet({ template, sheet, backgroundUrl, scale }: Cert
               <div
                 key={`${field.fieldKey}-${field.sortOrder}-${field.labelAr ?? ''}`}
                 className="cs-field"
+                data-field={field.fieldKey}
                 style={{
                   insetInlineStart: `${field.xPct}%`,
                   top: `${field.yPct}%`,

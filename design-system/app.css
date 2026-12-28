@@ -17,7 +17,16 @@ body {
   color: var(--as-ink);
   background: var(--as-paper);
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
+
+/* Arabic has no case and no letter-spacing: tracking a word breaks the joins, and
+   the script needs more leading than Latin at the same size. Both are set here,
+   once, so no screen has to remember them. */
+:root[lang="ar"], :root[lang="ar"] body { letter-spacing: 0; }
+:root[lang="ar"] h1, :root[lang="ar"] h2, :root[lang="ar"] h3, :root[lang="ar"] h4 { line-height: var(--as-leading-tight); }
+/* Figures never inherit the body's leading: a number in a 1.75 line box floats in the middle of its card. */
+.as-metric__value, .as-figure, .as-table td.as-num { line-height: var(--as-leading-figure); }
 
 h1, h2, h3, h4, p, figure { margin: 0; }
 button, input, select, textarea { font: inherit; color: inherit; }
@@ -35,7 +44,8 @@ a { color: var(--as-primary); text-underline-offset: 3px; }
 }
 
 /* ---- typography --------------------------------------------------------- */
-.as-display { font-size: var(--as-text-display); line-height: var(--as-leading-tight); font-weight: 700; letter-spacing: -0.01em; }
+.as-display { font-size: var(--as-text-display); line-height: var(--as-leading-tight); font-weight: 700; }
+:root[lang="en"] .as-display { letter-spacing: -0.02em; }
 .as-h1 { font-size: var(--as-text-h1); line-height: var(--as-leading-tight); font-weight: 600; }
 .as-h2 { font-size: var(--as-text-h2); line-height: var(--as-leading-tight); font-weight: 600; }
 .as-h3 { font-size: var(--as-text-h3); font-weight: 600; }
@@ -67,7 +77,7 @@ a { color: var(--as-primary); text-underline-offset: 3px; }
 .as-btn--gold { --btn-bg: var(--as-gold); --btn-fg: var(--as-on-gold); --btn-line: var(--as-gold); font-weight: 600; }
 .as-btn--ghost { --btn-bg: transparent; --btn-line: transparent; }
 .as-btn--ghost:hover { background: var(--as-primary-soft); }
-.as-btn--danger { --btn-bg: var(--as-danger); --btn-fg: #fff; --btn-line: var(--as-danger); }
+.as-btn--danger { --btn-bg: var(--as-danger); --btn-fg: var(--as-on-primary); --btn-line: var(--as-danger); }
 .as-btn--sm { min-height: 32px; padding-inline: var(--as-3); font-size: var(--as-text-sm); }
 .as-btn--icon { min-height: 36px; width: 36px; padding: 0; }
 .as-btn--block { width: 100%; }
@@ -328,7 +338,7 @@ a { color: var(--as-primary); text-underline-offset: 3px; }
   /* Room under the last card, so a full list ends above the edge instead of being clipped by it. */
   padding-block-end: calc(var(--as-6) + env(safe-area-inset-bottom, 0px));
   background: var(--as-surface); border-start-start-radius: var(--as-radius-lg);
-  border-start-end-radius: var(--as-radius-lg); box-shadow: var(--as-shadow-lg);
+  border-start-end-radius: var(--as-radius-lg); box-shadow: var(--as-shadow-3);
   padding: var(--as-4) var(--as-3) var(--as-5);
 }
 /* The sheet is taller than the screen: the last card is still below the fold, and the fade is what says so. Sticky to
@@ -343,7 +353,224 @@ a { color: var(--as-primary); text-underline-offset: 3px; }
 .as-sheet__grid a {
   display: flex; align-items: center; gap: var(--as-2); min-block-size: 48px; padding: var(--as-2) var(--as-3);
   border: 1px solid var(--as-line); border-radius: var(--as-radius-sm);
-  color: var(--as-ink); text-decoration: none; font-size: var(--as-fs-sm);
+  color: var(--as-ink); text-decoration: none; font-size: var(--as-text-sm);
 }
 .as-sheet__grid a[aria-current="page"] { color: var(--as-primary); border-color: var(--as-primary); background: var(--as-primary-soft); }
 @media (max-width: 360px) { .as-sheet__grid { grid-template-columns: 1fr; } }
+
+/* ============================================================================
+   PHASE 01 — ALPHA Design System component layer
+   Everything below extends the component set above without renaming a class, so
+   every existing screen inherits the upgrade. States are defined once, here:
+   default, hover, focus-visible, active, disabled, loading, error, success.
+   ========================================================================== */
+
+/* ---- interaction baseline ------------------------------------------------ */
+/* A pointer that is a finger gets a target it can hit: 44px is the floor WCAG 2.2
+   asks of a control, and it applies to the phone, not to a desktop mouse. */
+@media (pointer: coarse) {
+  .as-btn, .as-btn--sm, .as-iconbtn, .as-input, .as-select, .as-chip, .as-tab { min-height: 44px; }
+  .as-btn--icon, .as-btn--sm.as-btn--icon { min-width: 44px; }
+}
+
+/* Every interactive element animates with the system's own timing, and never at all
+   when the person asked the system to stop moving things. */
+.as-btn, .as-input, .as-select, .as-chip, .as-tab, .as-card, .as-nav__item, .as-toast, .as-dialog, .as-sheet {
+  transition-duration: var(--as-dur-fast);
+  transition-timing-function: var(--as-ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* A keyboard user lands here first and can leave the navigation in one press. */
+.as-skip {
+  position: absolute; inset-block-start: -100px; inset-inline-start: var(--as-3); z-index: 100;
+  padding: var(--as-2) var(--as-4); border-radius: var(--as-radius);
+  background: var(--as-primary); color: var(--as-on-primary); font-weight: 600; text-decoration: none;
+}
+.as-skip:focus-visible { inset-block-start: var(--as-3); }
+
+/* ---- buttons ------------------------------------------------------------ */
+.as-btn { min-height: 40px; border-radius: var(--as-radius); }
+.as-btn:focus-visible { outline: 2px solid var(--as-focus); outline-offset: 2px; }
+.as-btn--primary { font-weight: 600; }
+.as-btn--primary:hover { box-shadow: var(--as-shadow-2); }
+.as-btn--secondary { --btn-bg: var(--as-surface); --btn-fg: var(--as-primary-ink); --btn-line: var(--as-primary-soft-2); }
+.as-btn--secondary:hover { background: var(--as-primary-soft); }
+.as-btn--quiet { --btn-bg: transparent; --btn-line: transparent; --btn-fg: var(--as-ink-2); }
+.as-btn--quiet:hover { background: var(--as-surface-2); color: var(--as-ink); }
+.as-btn--danger { font-weight: 600; }
+.as-btn--danger:hover { background: var(--as-danger); filter: brightness(0.94); }
+.as-btn--loading { position: relative; color: transparent !important; }
+.as-btn--loading::after {
+  content: ""; position: absolute; inline-size: 16px; block-size: 16px;
+  border-radius: 50%; border: 2px solid currentColor; border-block-start-color: transparent;
+  color: var(--as-on-primary); animation: as-spin 700ms linear infinite;
+}
+.as-btn--secondary.as-btn--loading::after, .as-btn--ghost.as-btn--loading::after { color: var(--as-primary-ink); }
+@keyframes as-spin { to { transform: rotate(1turn); } }
+
+/* ---- fields ------------------------------------------------------------- */
+.as-input, .as-select, .as-textarea { min-height: 42px; border-radius: var(--as-radius); }
+.as-input:hover:not(:disabled), .as-select:hover:not(:disabled), .as-textarea:hover:not(:disabled) { border-color: var(--as-ink-3); }
+.as-input:focus-visible, .as-select:focus-visible, .as-textarea:focus-visible {
+  outline: 2px solid var(--as-focus); outline-offset: 1px; border-color: var(--as-focus);
+}
+.as-input[aria-invalid="true"], .as-select[aria-invalid="true"] { border-color: var(--as-danger); }
+.as-input[aria-invalid="true"]:focus-visible { outline-color: var(--as-danger); }
+.as-field--success .as-input { border-color: var(--as-success); }
+.as-required { color: var(--as-danger); margin-inline-start: 2px; }
+.as-field__row { display: flex; align-items: center; justify-content: space-between; gap: var(--as-2); }
+
+/* ---- tabs --------------------------------------------------------------- */
+.as-tabs { display: flex; align-items: center; gap: var(--as-1); border-block-end: 1px solid var(--as-line); overflow-x: auto; scrollbar-width: none; }
+.as-tabs::-webkit-scrollbar { display: none; }
+.as-tab {
+  display: inline-flex; align-items: center; gap: var(--as-2); flex: none;
+  padding-inline: var(--as-3); padding-block: var(--as-3);
+  border: 0; border-block-end: 2px solid transparent; background: none;
+  color: var(--as-ink-2); font-size: var(--as-text-sm); font-weight: 500; text-decoration: none;
+  cursor: pointer; white-space: nowrap;
+}
+.as-tab:hover { color: var(--as-ink); }
+.as-tab[aria-selected="true"], .as-tab[aria-current="page"] { color: var(--as-primary-ink); border-block-end-color: var(--as-primary); font-weight: 600; }
+.as-tab__count { font-size: var(--as-text-xs); color: var(--as-ink-3); background: var(--as-surface-3); border-radius: var(--as-radius-pill); padding-inline: 6px; }
+
+/* ---- data tables: one table, two presentations --------------------------- */
+.as-table th { background: var(--as-surface-2); color: var(--as-ink-2); border-block-end: 1px solid var(--as-line); }
+.as-table td { border-block-end: 1px solid var(--as-line-soft); }
+.as-table tbody tr:hover { background: var(--as-primary-soft); }
+.as-table--dense th, .as-table--dense td { padding-block: var(--as-2); }
+
+/* Under 640 a row becomes a card: each cell keeps its label from `data-label`, so the
+   value is never orphaned from its meaning, and nothing scrolls sideways. */
+@media (max-width: 640px) {
+  .as-table--cards { display: block; }
+  .as-table--cards thead { display: none; }
+  .as-table--cards tbody, .as-table--cards tr, .as-table--cards td { display: block; width: auto; }
+  .as-table--cards tr {
+    border: 1px solid var(--as-line); border-radius: var(--as-radius-md);
+    background: var(--as-surface); padding: var(--as-3); margin-block-end: var(--as-2);
+    box-shadow: var(--as-shadow-1);
+  }
+  .as-table--cards td {
+    display: flex; align-items: center; justify-content: space-between; gap: var(--as-3);
+    border: 0; padding: var(--as-1) 0; white-space: normal; text-align: end;
+  }
+  .as-table--cards td::before {
+    content: attr(data-label); color: var(--as-ink-3); font-size: var(--as-text-xs); font-weight: 500; text-align: start;
+  }
+  .as-table--cards td:first-child { border-block-end: 1px solid var(--as-line-soft); padding-block-end: var(--as-2); margin-block-end: var(--as-1); }
+  .as-table--cards td:first-child::before { content: none; }
+  .as-table--cards td[data-primary] { font-weight: 600; font-size: var(--as-text-body); }
+  .as-tablewrap--cards { border: 0; background: none; overflow: visible; }
+}
+
+/* ---- metrics ------------------------------------------------------------ */
+.as-metrics { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+.as-metric { padding: var(--as-4); gap: var(--as-2); border-radius: var(--as-radius-md); }
+.as-metric__value { font-size: 1.75rem; font-weight: 700; color: var(--as-ink); }
+.as-metric__label { font-size: var(--as-text-xs); color: var(--as-ink-3); }
+.as-metric--accent { border-inline-start: 3px solid var(--as-gold); }
+.as-metric--link { cursor: pointer; transition: box-shadow var(--as-dur-fast) var(--as-ease-out), transform var(--as-dur-fast) var(--as-ease-out); }
+.as-metric--link:hover { box-shadow: var(--as-shadow-2); }
+.as-metric--link:focus-visible { outline: 2px solid var(--as-focus); outline-offset: 2px; }
+@media (max-width: 640px) {
+  /* Two columns on a phone: a leader scans four numbers in one screen instead of scrolling one card at a time. */
+  .as-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--as-2); }
+  .as-metric { padding: var(--as-3); }
+  .as-metric__value { font-size: 1.5rem; }
+}
+
+/* ---- page & section headers -------------------------------------------- */
+.as-pagehead { align-items: flex-end; }
+.as-pagehead__text { gap: var(--as-2); }
+.as-pagehead__title { font-size: var(--as-text-h1); font-weight: 700; line-height: var(--as-leading-tight); color: var(--as-ink); }
+.as-pagehead__sub { font-size: var(--as-text-sm); color: var(--as-ink-2); max-width: 68ch; }
+.as-section__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--as-3); margin-block-end: var(--as-3); }
+.as-section__title { font-size: var(--as-text-h3); font-weight: 600; }
+.as-section__link { font-size: var(--as-text-sm); color: var(--as-primary-ink); text-decoration: none; font-weight: 500; }
+.as-section__link:hover { text-decoration: underline; }
+
+/* ---- filters, pagination, stepper -------------------------------------- */
+.as-filterbar { display: flex; align-items: center; gap: var(--as-2); flex-wrap: wrap; }
+.as-filterbar .as-input, .as-filterbar .as-select { min-height: 38px; }
+@media (max-width: 640px) { .as-filterbar > * { flex: 1 1 100%; } }
+
+.as-pagination { display: flex; align-items: center; justify-content: space-between; gap: var(--as-3); flex-wrap: wrap; padding-block: var(--as-3); }
+.as-pagination__pages { display: flex; align-items: center; gap: var(--as-1); }
+.as-pagination__page {
+  min-inline-size: 36px; min-block-size: 36px; display: grid; place-items: center;
+  border: 1px solid var(--as-line); border-radius: var(--as-radius-sm); background: var(--as-surface);
+  color: var(--as-ink-2); font-size: var(--as-text-sm); text-decoration: none;
+}
+.as-pagination__page[aria-current="page"] { background: var(--as-primary); border-color: var(--as-primary); color: var(--as-on-primary); font-weight: 600; }
+
+.as-steps { display: flex; align-items: center; gap: var(--as-2); flex-wrap: wrap; }
+.as-step { display: inline-flex; align-items: center; gap: var(--as-2); font-size: var(--as-text-sm); color: var(--as-ink-3); }
+.as-step__dot { inline-size: 24px; block-size: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--as-surface-3); color: var(--as-ink-2); font-size: var(--as-text-xs); font-weight: 600; }
+.as-step[aria-current="step"] { color: var(--as-ink); font-weight: 600; }
+.as-step[aria-current="step"] .as-step__dot { background: var(--as-primary); color: var(--as-on-primary); }
+.as-step--done .as-step__dot { background: var(--as-primary-soft-2); color: var(--as-primary-ink); }
+.as-step__line { inline-size: 24px; block-size: 1px; background: var(--as-line-strong); }
+
+/* ---- toast, tooltip ---------------------------------------------------- */
+.as-toaster { position: fixed; inset-block-end: var(--as-6); inset-inline-end: var(--as-6); z-index: var(--as-z-toast); display: flex; flex-direction: column; gap: var(--as-2); max-inline-size: min(380px, calc(100vw - 2rem)); }
+.as-toast {
+  display: flex; align-items: flex-start; gap: var(--as-3); padding: var(--as-3) var(--as-4);
+  background: var(--as-surface); color: var(--as-ink); border: 1px solid var(--as-line);
+  border-inline-start: 3px solid var(--as-primary); border-radius: var(--as-radius-md); box-shadow: var(--as-shadow-3);
+  font-size: var(--as-text-sm);
+}
+.as-toast--success { border-inline-start-color: var(--as-success); }
+.as-toast--danger { border-inline-start-color: var(--as-danger); }
+.as-toast--warning { border-inline-start-color: var(--as-warning); }
+.as-toast__title { font-weight: 600; }
+.as-toast__close { margin-inline-start: auto; background: none; border: 0; color: var(--as-ink-3); cursor: pointer; padding: 0 2px; }
+@media (max-width: 640px) { .as-toaster { inset-inline: var(--as-3); inset-block-end: calc(var(--as-6) + 56px); } }
+
+.as-tip { position: relative; display: inline-flex; }
+.as-tip__bubble {
+  position: absolute; inset-block-end: calc(100% + 6px); inset-inline-start: 50%; transform: translateX(-50%);
+  padding: 4px 8px; border-radius: var(--as-radius-sm); background: var(--as-petrol); color: var(--as-on-dark);
+  font-size: var(--as-text-xs); white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity var(--as-dur-fast) var(--as-ease-out);
+}
+.as-tip:hover .as-tip__bubble, .as-tip:focus-within .as-tip__bubble { opacity: 1; }
+:root[dir="rtl"] .as-tip__bubble { transform: translateX(50%); }
+
+/* ---- dialog & drawer, with a real scrim --------------------------------- */
+.as-scrim { position: fixed; inset: 0; z-index: var(--as-z-sheet); background: var(--as-overlay); display: grid; place-items: center; padding: var(--as-4); }
+.as-dialog, .as-drawer { max-block-size: calc(100dvh - 2 * var(--as-4)); overflow-y: auto; }
+.as-dialog__sub { color: var(--as-ink-2); font-size: var(--as-text-sm); }
+.as-dialog--confirm { inline-size: min(420px, 100%); }
+
+/* ---- empty, error, loading -------------------------------------------- */
+.as-state { padding: var(--as-10) var(--as-4); }
+.as-state__title { font-size: var(--as-text-h3); }
+.as-state__actions { display: flex; gap: var(--as-2); flex-wrap: wrap; justify-content: center; }
+.as-skel--row { height: 44px; }
+.as-skel--card { height: 96px; border-radius: var(--as-radius-md); }
+
+/* ---- uploader ---------------------------------------------------------- */
+.as-uploader {
+  display: flex; flex-direction: column; align-items: center; gap: var(--as-2);
+  padding: var(--as-6) var(--as-4); border: 1px dashed var(--as-line-strong); border-radius: var(--as-radius-md);
+  background: var(--as-surface-2); color: var(--as-ink-2); text-align: center; font-size: var(--as-text-sm); cursor: pointer;
+}
+.as-uploader:hover, .as-uploader:focus-within { border-color: var(--as-primary); background: var(--as-primary-soft); color: var(--as-primary-ink); }
+
+/* ---- breadcrumbs ------------------------------------------------------- */
+.as-breadcrumbs { flex-wrap: wrap; }
+.as-breadcrumbs [aria-current="page"] { color: var(--as-ink); font-weight: 500; }
+.as-breadcrumbs__sep { color: var(--as-line-strong); }
+
+/* ---- charts ------------------------------------------------------------ */
+.as-chart { inline-size: 100%; min-block-size: 220px; }
+.as-chart__legend { display: flex; gap: var(--as-3); flex-wrap: wrap; font-size: var(--as-text-xs); color: var(--as-ink-2); }
+.as-chart__swatch { inline-size: 10px; block-size: 10px; border-radius: 3px; display: inline-block; margin-inline-end: 4px; }

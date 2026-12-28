@@ -10,7 +10,7 @@ import { defineConfig } from '@playwright/test';
  */
 export default defineConfig({
   testDir: './e2e',
-  testMatch: /layout\.spec\.ts/,
+  testMatch: /(layout|responsive|a11y)\.spec\.ts/,
   // Outside the project: a run that writes into the tree puts its own screenshots where the dev server can pick them
   // up as source files, and a failed run then fails for the wrong reason.
   outputDir: '/tmp/pw-layout-results',

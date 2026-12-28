@@ -5,12 +5,13 @@
 .as-shell {
   background-color: var(--brand-paper);
   background-image:
-    radial-gradient(1100px 520px at 18% -12%, rgba(255, 255, 255, 0.5), transparent 62%),
+    radial-gradient(1100px 520px at 18% -12%, rgba(255, 255, 255, 0.42), transparent 62%),
     url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4'/><feColorMatrix type='saturate' values='0'/></filter><rect width='220' height='220' filter='url(%23n)' opacity='0.13'/></svg>"),
     url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='90' height='90'><filter id='m'><feTurbulence type='fractalNoise' baseFrequency='0.32' numOctaves='2'/><feColorMatrix type='saturate' values='0'/></filter><rect width='90' height='90' filter='url(%23m)' opacity='0.05'/></svg>");
 }
 
-:root { --brand-paper: #efe9dc; }
+/* the stone ground from the Phase 01 palette; the paper is a tone of it, not a separate colour */
+:root { --brand-paper: var(--as-paper); }
 /* In dark the same white highlight that gives the paper its light reads as a grey haze, so it
    drops to a trace: the noise alone carries the texture. */
 [data-theme="dark"] .as-shell {
@@ -19,7 +20,7 @@
     url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4'/><feColorMatrix type='saturate' values='0'/></filter><rect width='220' height='220' filter='url(%23n)' opacity='0.10'/></svg>"),
     url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='90' height='90'><filter id='m'><feTurbulence type='fractalNoise' baseFrequency='0.32' numOctaves='2'/><feColorMatrix type='saturate' values='0'/></filter><rect width='90' height='90' filter='url(%23m)' opacity='0.04'/></svg>");
 }
-[data-theme="dark"] { --brand-paper: #0b1516; }
+[data-theme="dark"] { --brand-paper: var(--as-paper); }
 
 /* the sidebar is paper, and the active destination is a solid teal chip like the kit's badge */
 .as-sidebar {

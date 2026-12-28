@@ -15,6 +15,9 @@ import { CertificateGenerate } from '../../src/app/pages/CertificateGenerate';
 import { CertificatePrint } from '../../src/app/pages/CertificatePrint';
 import { VerifyCertificate } from '../../src/app/pages/VerifyCertificate';
 import { CertificateSheet } from '../../src/app/pages/CertificateSheet';
+import { verifyUrl } from '../../src/app/pages/CertificateQr';
+import { certificateVerb, ordinal, rankLabel, rankName, resolveWording, ORDINALS, VERB_FORMS } from '../../src/core/certificates';
+import { ORDINALS as PREVIEW_ORDINALS, VERB_FORMS as PREVIEW_VERB_FORMS } from '../../design/certificates/wording.mjs';
 
 /**
  * The certificate screens, and the four things they must not do: claim a serial the server has not issued, draw a
@@ -232,5 +235,158 @@ describe('the sheet', () => {
     );
     expect(document.querySelectorAll('.cs-field').length).toBe(0);
     expect(getCertificateRepository().isConfigured).toBe(true);
+  });
+});
+
+describe('the printed verification QR', () => {
+  it('carries the public check page and this certificate\'s own two numbers', () => {
+    const url = verifyUrl('ASOS-2027-000042', 'K7M2PQ9XRT');
+    expect(url).toContain('#/verify');
+    expect(url).toContain('s=ASOS-2027-000042');
+    expect(url).toContain('c=K7M2PQ9XRT');
+  });
+
+  it('draws a real code on a design that places one, and nothing on a design that does not', async () => {
+    const sheet = {
+      snapshot: {
+        memberName: 'أحمد محمود',
+        scoutCode: 'AS-0042',
+        stageNameAr: null,
+        unitNameAr: null,
+        rankNameAr: null,
+        badgeNameAr: null,
+        activityTitleAr: null,
+        orgNameAr: 'مجموعات ألفا',
+        templateNameAr: 'شهادة',
+        subjectAr: 'شهادة مشاركة',
+        issuedOn: '2027-02-14',
+      },
+      serial: 'ASOS-2027-000042',
+      verificationCode: 'K7M2PQ9XRT',
+      state: 'issued' as const,
+    };
+    const { unmount } = render(
+      <MemoryRouter>
+        <CertificateSheet template={{ ...FIXTURE_TEMPLATE, code: 'alpha-illustrated' }} sheet={sheet} />
+      </MemoryRouter>,
+    );
+    const path = document.querySelector('.cs-qr svg path');
+    expect(path).not.toBeNull();
+    expect((path?.getAttribute('d') ?? '').length).toBeGreaterThan(200);
+    unmount();
+
+    render(
+      <MemoryRouter>
+        <CertificateSheet template={FIXTURE_TEMPLATE} sheet={sheet} />
+      </MemoryRouter>,
+    );
+    expect(document.querySelector('.cs-qr')).toBeNull();
+  });
+
+  it('answers the check when a scan opens the page with both numbers', async () => {
+    setCertificateRepository(makeCertificateFixture());
+    at(<VerifyCertificate />, '/verify?s=ASOS-2027-000042&c=K7M2PQ9XRT');
+    expect(await screen.findByText('الشهادة سارية')).toBeInTheDocument();
+    expect(screen.getByText('أحمد محمود عبد الرحمن')).toBeInTheDocument();
+  });
+});
+
+describe('the gendered wording', () => {
+  it('decides each verb in one place, for the person it prints for', () => {
+    expect(certificateVerb('completed', 'male')).toBe('قد أتم');
+    expect(certificateVerb('completed', 'female')).toBe('قد أتمّت');
+    expect(certificateVerb('performed', 'female')).toBe('قد أدّت');
+    expect(certificateVerb('participated', 'female')).toBe('قد شاركت');
+  });
+
+  it('prints the masculine form for a record with no gender, which is what the paper always did', () => {
+    expect(certificateVerb('completed', null)).toBe('قد أتم');
+    expect(certificateVerb('completed', undefined)).toBe('قد أتم');
+    expect(resolveWording('{verb:completed} بنجاح متطلبات', null)).toBe('قد أتم بنجاح متطلبات');
+  });
+
+  it('fills a design\'s token and leaves the rest of the line alone', () => {
+    expect(resolveWording('{verb:completed} بنجاح متطلبات', 'female')).toBe('قد أتمّت بنجاح متطلبات');
+    expect(resolveWording('{verb:participated} في', 'female')).toBe('قد شاركت في');
+    expect(resolveWording('على الإسهام في', 'female')).toBe('على الإسهام في');
+  });
+
+  it('agrees with the design preview, so the approved sheet is the printed sheet', () => {
+    expect(PREVIEW_VERB_FORMS).toEqual(VERB_FORMS);
+  });
+
+  it('draws the female form on the paper when the snapshot carries it', async () => {
+    const sheet = {
+      snapshot: {
+        memberName: 'ملك سامي',
+        scoutCode: 'AS-0043',
+        stageNameAr: null,
+        unitNameAr: null,
+        rankNameAr: null,
+        badgeNameAr: null,
+        activityTitleAr: null,
+        orgNameAr: 'مجموعات ألفا',
+        templateNameAr: 'شهادة',
+        subjectAr: 'رتبة كشاف ثانٍ',
+        issuedOn: '2027-02-14',
+        memberGender: 'female' as const,
+      },
+      serial: 'ASOS-2027-000043',
+      verificationCode: 'Q4TR8WXZK2',
+      state: 'issued' as const,
+    };
+    render(
+      <MemoryRouter>
+        <CertificateSheet
+          template={{
+            ...FIXTURE_TEMPLATE,
+            fields: [{ ...FIXTURE_TEMPLATE.fields[0]!, fieldKey: 'custom', labelAr: '{verb:completed} بنجاح متطلبات' }],
+          }}
+          sheet={sheet}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText('قد أتمّت بنجاح متطلبات')).toBeInTheDocument();
+  });
+});
+
+describe('the gendered rank', () => {
+  // The pair the record carries: the member noun in both spellings, and the level. Which stage a female member belongs
+  // to is the organisation's vocabulary and comes from the rank table — this module only reads it.
+  const rank = { stageAr: 'كشاف', stageFemaleAr: 'مرشدة', level: 2 };
+
+  it('names the rank in the member\'s form', () => {
+    expect(rankLabel(rank, 'male')).toBe('رتبة كشاف ثانٍ');
+    expect(rankLabel(rank, 'female')).toBe('رتبة مرشدة ثانية');
+    expect(rankName(rank, 'female')).toBe('مرشدة ثانية');
+  });
+
+  it('feminises the ordinal with the stage', () => {
+    expect(ordinal(1, 'female')).toBe('أولى');
+    expect(ordinal(1, 'male')).toBe('أول');
+    expect(ordinal(3, 'female')).toBe('ثالثة');
+    expect(ordinal(null, 'female')).toBe('');
+  });
+
+  it('prints the masculine stage for a record with no feminine one, and never invents a word', () => {
+    expect(rankLabel({ stageAr: 'كشاف', stageFemaleAr: null, level: 2 }, 'female')).toBe('رتبة كشاف ثانية');
+    expect(rankLabel(rank, null)).toBe('رتبة كشاف ثانٍ');
+    expect(rankLabel(null, 'female')).toBe('');
+  });
+
+  it('prints nothing at all when the rank is missing, never a dangling «رتبة»', () => {
+    expect(rankLabel(null, 'male')).toBe('');
+    expect(rankLabel({ stageAr: '', stageFemaleAr: '', level: 2 }, 'male')).toBe('');
+    expect(rankLabel({ stageAr: '', stageFemaleAr: '', level: 2 }, 'female')).toBe('');
+  });
+
+  it('fills a design\'s {rank} token from the record', () => {
+    expect(resolveWording('{rank}', 'female', rank)).toBe('رتبة مرشدة ثانية');
+    expect(resolveWording('{rank}', 'female', null)).toBe('');
+  });
+
+  it('agrees with the design preview on both maps', () => {
+    expect(PREVIEW_VERB_FORMS).toEqual(VERB_FORMS);
+    expect(PREVIEW_ORDINALS).toEqual(ORDINALS);
   });
 });

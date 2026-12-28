@@ -1,63 +1,54 @@
 /* ============================================================================
-   ALPHA SCOUTS OS — design tokens
-   THE ONLY PLACE COLOUR, TYPE, SPACE, RADIUS AND ELEVATION ARE DEFINED.
+   ALPHA SCOUTS OS — design tokens (ALPHA Design System, Phase 01)
+   THE ONLY PLACE COLOUR, TYPE, SPACE, RADIUS, ELEVATION AND MOTION ARE DEFINED.
    Components must never contain a literal colour. Change a value here and the
    whole system follows, including the four portals and both directions.
 
-   Palette confirmed by the owner on 2026-12-26: measured from the brand PNGs.
+   Palette: the owner's confirmed palette (2026-12-26), measured from the brand PNGs:
      primary #0C5158 · gold accent #FBC854 · paper background #E5DDD5
+
+   The Phase 01 prompt's own palette was adopted on 2026-12-28 and reverted the same
+   day at the owner's instruction «ماغيير الالوان». Do not re-adopt it from the prompt.
    ========================================================================== */
 
 :root {
-  /* --as-ink-3 was #6f7d7a: measured 3.20 on paper and 4.29 on white, both
-     below AA for small text. #556460 measures 4.63 and 6.22. */
   /* ---- brand ------------------------------------------------------------ */
+  /* --as-primary is the brand fill and measures 6.94:1 on paper, so teal TEXT uses
+     the same value through --as-primary-ink. Gold is an accent: gold TEXT is --as-gold-ink. */
+  --as-petrol: #0c5158;
   --as-primary: #0c5158;
   --as-primary-hover: #0a444a;
   --as-primary-press: #08373c;
+  --as-primary-ink: #0c5158;
   --as-primary-soft: #e2edec;
   --as-primary-soft-2: #cfe0df;
   --as-on-primary: #ffffff;
-
-  /* Gold is an accent: one highlighted word or shape, never body text and
-     never a large surface. --as-gold-ink is the only gold allowed as text on
-     light backgrounds (it passes AA at small sizes; #FBC854 does not). */
   --as-gold: #fbc854;
   --as-gold-soft: #fdf1d2;
   --as-gold-ink: #6d5309;
   --as-on-gold: #3a2c05;
-
-  /* ---- surfaces --------------------------------------------------------- */
   --as-paper: #e5ddd5;
   --as-paper-2: #ded5cc;
-
-  /* ---- canvas, elevation, hairlines -------------------------------------- */
-  /* The canvas is not the paper: paper is an accent band, not the ground. */
   --as-canvas: #f7f3ef;
   --as-canvas-2: #f2ece6;
-  --as-hairline: #e3dad1;
-  --as-hairline-strong: #cfc5ba;
-  --as-elev-1: 0 1px 2px rgba(16, 40, 42, 0.06);
-  --as-elev-2: 0 4px 12px rgba(16, 40, 42, 0.10);
-  --as-elev-3: 0 12px 32px rgba(16, 40, 42, 0.16);
   --as-surface: #ffffff;
   --as-surface-2: #faf7f3;
   --as-surface-3: #f3ede7;
   --as-overlay: rgba(14, 26, 27, 0.44);
-
-  /* ---- text ------------------------------------------------------------- */
   --as-ink: #16282a;
   --as-ink-2: #4f5f5d;
   --as-ink-3: #556460;
   --as-on-dark: #f2f6f5;
-
-  /* ---- lines ------------------------------------------------------------ */
   --as-line: #d6cec5;
   --as-line-strong: #bfb5aa;
   --as-field-line: #847a6e;
   --as-line-soft: #e8e1da;
-
-  /* ---- state ------------------------------------------------------------ */
+  --as-elev-1: 0 1px 2px rgba(16, 40, 42, 0.06);
+  --as-elev-2: 0 4px 12px rgba(16, 40, 42, 0.10);
+  --as-elev-3: 0 12px 32px rgba(16, 40, 42, 0.16);
+  --as-shadow-1: 0 1px 2px rgba(22, 40, 42, 0.06);
+  --as-shadow-2: 0 1px 3px rgba(22, 40, 42, 0.08), 0 6px 16px -8px rgba(22, 40, 42, 0.14);
+  --as-shadow-3: 0 12px 32px -12px rgba(22, 40, 42, 0.28);
   --as-success: #1f7a54;
   --as-success-soft: #e3f1ea;
   --as-warning: #8a5a12;
@@ -68,24 +59,20 @@
   --as-info-soft: #e2edec;
   --as-focus: #0c5158;
   --as-focus-ring: rgba(12, 81, 88, 0.3);
-
-  /* ---- type ------------------------------------------------------------- */
   --as-font-ar: "IBM Plex Sans Arabic", "Noto Sans Arabic", "Segoe UI", system-ui, sans-serif;
-  --as-font-en: "Inter", "Noto Sans Arabic", system-ui, sans-serif;
+  --as-font-en: "Inter", "IBM Plex Sans Arabic", system-ui, sans-serif;
   --as-font: var(--as-font-ar);
   --as-mono: ui-monospace, "DejaVu Sans Mono", monospace;
-
-  --as-text-display: 2rem;      /* 32 */
-  --as-text-h1: 1.5rem;         /* 24 */
-  --as-text-h2: 1.125rem;       /* 18 */
-  --as-text-h3: 1rem;           /* 16 */
-  --as-text-body: 0.875rem;     /* 14 */
-  --as-text-sm: 0.8125rem;      /* 13 */
-  --as-text-xs: 0.75rem;        /* 12 */
-  --as-leading-tight: 1.25;
-  --as-leading: 1.55;
-
-  /* ---- space (4px base) ------------------------------------------------- */
+  --as-text-display: 2.5rem;
+  --as-text-h1: 1.75rem;
+  --as-text-h2: 1.375rem;
+  --as-text-h3: 1.125rem;
+  --as-text-body: 0.9375rem;
+  --as-text-sm: 0.875rem;
+  --as-text-xs: 0.75rem;
+  --as-leading-tight: 1.3;
+  --as-leading: 1.75;
+  --as-leading-figure: 1.15;
   --as-1: 0.25rem;
   --as-2: 0.5rem;
   --as-3: 0.75rem;
@@ -96,66 +83,72 @@
   --as-10: 2.5rem;
   --as-12: 3rem;
   --as-16: 4rem;
-
-  /* ---- shape ------------------------------------------------------------ */
-  --as-radius-sm: 6px;
-  --as-radius: 8px;
-  --as-radius-md: 10px;
-  --as-radius-lg: 14px;
+  --as-20: 5rem;
+  --as-radius-sm: 8px;
+  --as-radius: 10px;
+  --as-radius-md: 12px;
+  --as-radius-lg: 18px;
+  --as-radius-xl: 24px;
   --as-radius-pill: 999px;
-
-  --as-shadow-1: 0 1px 2px rgba(22, 40, 42, 0.06);
-  --as-shadow-2: 0 1px 3px rgba(22, 40, 42, 0.08), 0 6px 16px -8px rgba(22, 40, 42, 0.14);
-  --as-shadow-3: 0 12px 32px -12px rgba(22, 40, 42, 0.28);
-
-  --as-sidebar-w: 264px;
-  --as-sidebar-w-collapsed: 68px;
-  --as-topbar-h: 60px;
+  --as-dur-fast: 120ms;
+  --as-dur: 180ms;
+  --as-dur-slow: 240ms;
+  --as-ease-out: cubic-bezier(0.2, 0.7, 0.3, 1);
+  --as-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --as-dur-enter: 180ms;
+  --as-dur-sheet: 220ms;
+  --as-stagger: 40ms;
+  --as-rise: 6px;
+  --as-ease-enter: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --as-sidebar-w: 268px;
+  --as-sidebar-w-collapsed: 72px;
+  --as-topbar-h: 64px;
+  --as-content-max: 1280px;
+  --as-z-sticky: 20;
+  --as-z-bar: 30;
+  --as-z-sheet: 60;
+  --as-z-toast: 80;
 }
 
-/* ---- English direction ------------------------------------------------- */
+/* ---- direction --------------------------------------------------------- */
 [lang="en"] { --as-font: var(--as-font-en); }
 
 /* ---- dark theme -------------------------------------------------------- */
 [data-theme="dark"] {
+  --as-petrol: #6fb3b0;
   --as-primary: #6fb3b0;
   --as-primary-hover: #85c3c0;
   --as-primary-press: #5aa3a0;
+  --as-primary-ink: #6fb3b0;
   --as-primary-soft: #17393a;
   --as-primary-soft-2: #1d4749;
   --as-on-primary: #08272a;
-
   --as-gold: #fbc854;
   --as-gold-soft: #3a2f12;
   --as-gold-ink: #f7d488;
   --as-on-gold: #2a2004;
-
   --as-paper: #0e1819;
   --as-paper-2: #0a1213;
-
-  /* ---- canvas, elevation, hairlines -------------------------------------- */
   --as-canvas: #0b1415;
   --as-canvas-2: #0e1a1b;
-  --as-hairline: #243536;
-  --as-hairline-strong: #354a4c;
-  --as-elev-1: 0 1px 2px rgba(0, 0, 0, 0.45);
-  --as-elev-2: 0 4px 12px rgba(0, 0, 0, 0.55);
-  --as-elev-3: 0 12px 32px rgba(0, 0, 0, 0.65);
   --as-surface: #142123;
   --as-surface-2: #18282a;
   --as-surface-3: #1e3032;
   --as-overlay: rgba(2, 8, 9, 0.62);
-
   --as-ink: #e9efee;
   --as-ink-2: #a9b8b6;
   --as-ink-3: #869795;
   --as-on-dark: #f2f6f5;
-
   --as-line: #2a3b3d;
   --as-line-strong: #3a4f51;
   --as-field-line: #5d7476;
   --as-line-soft: #223335;
-
+  --as-elev-1: 0 1px 2px rgba(0, 0, 0, 0.45);
+  --as-elev-2: 0 4px 12px rgba(0, 0, 0, 0.55);
+  --as-elev-3: 0 12px 32px rgba(0, 0, 0, 0.65);
+  --as-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --as-shadow-2: 0 1px 3px rgba(0, 0, 0, 0.5), 0 8px 20px -10px rgba(0, 0, 0, 0.6);
+  --as-shadow-3: 0 16px 40px -16px rgba(0, 0, 0, 0.7);
   --as-success: #5fbf92;
   --as-success-soft: #14332a;
   --as-warning: #e0ac5c;
@@ -166,8 +159,4 @@
   --as-info-soft: #17393a;
   --as-focus: #9fd6d2;
   --as-focus-ring: rgba(159, 214, 210, 0.35);
-
-  --as-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --as-shadow-2: 0 1px 3px rgba(0, 0, 0, 0.5), 0 8px 20px -10px rgba(0, 0, 0, 0.6);
-  --as-shadow-3: 0 16px 40px -16px rgba(0, 0, 0, 0.7);
 }

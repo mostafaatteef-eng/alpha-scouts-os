@@ -1,5 +1,120 @@
 # DECISIONS.md — ALPHA SCOUTS OS (ASOS)
 
+## ADR-DS-03 — the certificate is one paper, and its words belong to the member (2026-12-28)
+
+**Context.** The owner rejected the first certificate set («الشهادات تصميمها ضعيف») and then approved, one round at a
+time, a single illustrated sheet: frame and knots, a stamped emblem, warm paper, a watermark, an organised contour
+field, a real QR, two signature blocks, and a sentence whose verb and rank follow the member's record. Five decisions
+in that work are worth keeping, and each one cost something.
+
+**1. The seal is the group emblem stamped in ink, not a ring with text.**
+
+- *Alternative:* the ring seal with «ختم المجموعة» inside it, which is what the first version drew.
+- *Chosen:* the emblem itself, cropped from `logo-horizontal-teal.png`, recoloured to `#123D40`, given uneven coverage,
+  starved patches, specks, a bleed halo and 1.6° of rotation — pressed ink, not a vector badge.
+- *Why:* a circle of type reads as a placeholder where a stamp reads as authority, and the emblem is the group's own
+  mark; the owner asked for it in those words.
+- *Cost:* `design/certificates/emblem-ink.png` is a derived file. If the emblem is ever redrawn, this must be
+  regenerated from it, or the seal keeps an old logo forever. The seal now carries no words at all, so it identifies the
+  group only to someone who knows the emblem. Below about 20mm the ink treatment stops reading as ink and starts reading
+  as noise, so it must not be shrunk.
+
+**2. Warm paper, a watermark of the emblem, and a contour field that stays out of the text.**
+
+- *Alternative:* flat white paper with the compass and the contour lines behind the type, as drawn first.
+- *Chosen:* a radial warm wash (`#FFFDF6` fading out), a grain at 6.8%, a 128mm watermark of the same emblem at 3.5%,
+  and evenly spaced sine waves in one direction, split clear of the logo and of the seal/QR bands. The compass is gone
+  from the background.
+- *Why:* the compass competed with the title and the contours wandered across the sentence. The brief was that nothing
+  may lower the contrast of the title, the name or the signature rules.
+- *Cost:* the watermark spends contrast — paper `#FFFDF6` becomes `#F7F6F0` at its darkest, so title and name fall from
+  11.68:1 to 10.97:1 and teal body text from 6.25:1 to 5.87:1. Still well clear of 4.5:1, but the headroom is now spent:
+  a darker watermark, a darker paper or a heavier grain is not free. The grain is a full-page SVG filter, so it costs
+  render time on every sheet, and above roughly 7% it reads as dirt rather than as stock.
+
+**3. The QR is real or it is absent.**
+
+- *Alternative:* no QR (the verification code alone), or the drawn square that the design preview had and the product
+  did not.
+- *Chosen:* `qrcode-generator` (MIT, no canvas, no DOM) encodes the public check page with this certificate's own two
+  numbers — `#/verify?s=…&c=…` — and the verify page reads both and answers on arrival. The rendered PNG was decoded to
+  prove the payload.
+- *Why:* a decorative square on a document that claims to be checkable is worse than no square: it invites a scan that
+  proves nothing.
+- *Cost:* a runtime dependency, 8.5 KB gzipped, in the lazy `CertificateSheet` chunk (the main bundle is byte-identical).
+  A 22mm code is at the edge of what a cheap camera reads off a wall, so it cannot shrink further. And which designs draw
+  it is a hard-coded list until a template flag can exist without a migration — a new design that wants a QR needs a code
+  change, not a setting.
+
+**4. One function decides a gendered verb.**
+
+- *Alternative:* a second template per gender, the issuer typing the verb, or deriving it from the member's name.
+- *Chosen:* `certificateVerb('completed'|'performed'|'participated', gender)` in `src/core/certificates/wording.ts`.
+  A design carries `{verb:completed}`; `resolveWording()` fills it from `snapshot.memberGender`, frozen at issue.
+- *Why:* a second template doubles every design and every field edit; a typed verb invites the wrong form on the paper;
+  a name is not evidence of a gender.
+- *Cost:* one more snapshot field for the issue function to write. A record with no gender prints the masculine form —
+  which is only "correct" in that it is what the paper did before. It is a compromise, not an answer, and it only
+  improves as records are filled in. A gender corrected later does not rewrite certificates already issued, by design.
+
+**5. One function decides the rank wording.**
+
+- *Alternative:* store the finished rank name twice per rank (masculine and feminine), or compose the label in the form.
+- *Chosen:* `rankName()`/`rankLabel()` compose the label from the stage in both spellings plus the level, feminising the
+  ordinal with the stage («كشاف ثانٍ» / «مرشدة ثانية»). The feminine stage is **read from the record**, never derived.
+- *Why:* the ordinal and the stage have to agree; composing from the parts means the feminine column holds one word, not
+  a sentence, and the two can never drift.
+- *Cost:* three snapshot keys instead of one name, and the record's stage must hold the member noun («كشاف»), not the
+  stage's collective name («كشافة»), or the masculine label is wrong. The feminine vocabulary is the organisation's; this
+  module reads it and cannot correct it. Past level ten the ordinal is dropped rather than guessed, and a rank with no
+  stage prints nothing at all rather than a bare «رتبة».
+
+**What a certificate now is.** One sheet that carries the group's own stamp, and every word on it that can change with a
+person — the verb, the rank, the ordinal — comes from that person's record through a single function, frozen at the
+moment of issue, with a code that scans to a page that answers whether the paper is genuine.
+
+## ADR-DS-02 — the certificate frame is one SVG, and the preview renders a real QR (2026-12-28)
+
+**Context.** The owner rejected the first certificate set as weak. The redesign draws the ornament (knotted rope
+corners, topographic contours, compass, camp) as a single landscape SVG rather than as CSS shapes or a bitmap, and
+the verification block needed a scannable code in the preview, not a drawn square.
+
+**Decision.** `design/certificates/frame.svg` (copied to `public/branding/certificate-frame.svg`) is the whole
+illustration: petrol line work, gold hairlines, the logo's own tent and pine shapes at the foot. It is applied as a
+background image by `.cs-sheet[data-template="alpha-illustrated"]`, so the field model, the editor and the print
+path are untouched and the ornament is reversible by deleting one stylesheet block. `qrcode` is a **devDependency**
+used only by `design/certificates/preview.mjs`; it never enters the app bundle (`check-bundle` scans `dist`, and the
+preview is not part of the build). The product keeps rendering its own verification code through the existing path.
+
+**Cost accepted.** Two files hold the same SVG (source and `public/`), so a change must be copied to both; the
+preview script does the copy with `cp`. A PNG export of the frame would have been smaller but would not scale to A4
+at print resolution.
+
+## ADR-DS-01 — the Phase 01 palette, adopted with two measured corrections (2026-12-28)
+
+**Context.** The owner's Phase 01 prompt proposes five colours and asks that contrast and readability be verified
+before any of them is adopted. The palette confirmed on 2026-12-26 (`#0C5158` teal, `#FBC854` gold, `#E5DDD5` paper)
+came from the brand PNGs; the Phase 01 prompt is the owner's own instruction to evolve it.
+
+**Decision.** Adopt the proposed five as the base of the system. Two of them cannot carry the roles their names
+suggest, so each keeps the role it passes and gains a measured partner for the role it fails:
+
+| Role | Value | Measured | Verdict |
+|---|---|---|---|
+| Text | `#202B33` | 12.80 on Stone | adopted as proposed |
+| Dark surface / headings | `#123D40` | 10.53 on Stone, 11.88 with white | adopted as proposed |
+| Fill, white label | `#247B75` | white on it 5.04 | adopted as proposed |
+| Teal text on light | `#1D6A65` | 5.64 on Stone | correction: `#247B75` is 4.47, under AA 4.5 |
+| Accent fill | `#C7A15C` | 4.91 on Petrol | adopted as proposed |
+| Gold text on light | `#6E5518` | 6.26 on Stone | correction: `#C7A15C` is 2.14 |
+
+**Why not keep the December 26 values.** The owner asked for this palette in writing and asked for the measurement
+first; the older values were confirmed from the logo artwork, not chosen for a UI. The logo itself is untouched
+(rule 18).
+
+**Cost of reversing.** One file: `design-system/tokens.json`, then `node scripts/build-tokens.mjs`. No screen holds a
+literal colour, so the whole product follows in one commit.
+
 
 ## ADR-M08-01 — a cancellation returns the fees, and money is reversed, never deleted
 

@@ -1,5 +1,44 @@
 # Changelog
 
+## 2026-12-28 — Phase 01: the shell's visual language and the motion register
+
+- **Sidebar.** A panel (white on stone, one hairline) instead of a transparent column; sticky brand block; group
+  headings at the heaviest weight in the column with a rule that runs to the panel edge, and 16px of air above each
+  group. Measured before: the heading was 12px/600 in the muted colour against entries at 15px/500, so seven groups over
+  twenty-one rows read as one flat list. Entries are 40px rows at 14px/500, icons pinned to a 1.75px stroke so twenty
+  Lucide shapes read as one family, and the active row is a filled shape with a 3px inline-start bar rather than a tint
+  alone.
+- **Top bar.** The language and theme buttons step back to the quiet variant, the identity keeps its weight and is
+  separated by a hairline, and the bar is 60px. The phone bar's labels go from 10px to 11px with a 48px target.
+- **Content hierarchy.** Metric figures at 32px against 12px labels, card titles at 15px/700, table cells at 13.5px with
+  11.5px headers: the scale is deliberately uneven so a screen has one obvious focus instead of a wall of one density.
+- **Motion.** Five new tokens (`--as-dur-enter`, `--as-dur-sheet`, `--as-stagger`, `--as-rise`, `--as-ease-enter`) and
+  `design-system/motion.css`: content rises 6px and fades once per first visit, rows and cards stagger 40ms apart, a
+  sheet rises twice that far, and `prefers-reduced-motion` removes all of it. `useEnterOnce()` is the one line of shell
+  behaviour added.
+- No colour changed. No navigation structure changed: `portals.ts` and the menu data are untouched, so the six-group
+  restructure is free to land on its own.
+
+## 2026-12-28 — Phase 01: ALPHA Design System foundation
+
+- **Palette.** Adopted the owner's Phase 01 palette as proposed — Deep Petrol `#123D40`, Primary Teal `#247B75`,
+  Scout Gold `#C7A15C`, Stone `#F4F1EA`, Dark Text `#202B33` — and corrected only where measurement failed: teal is
+  4.47:1 on Stone, so teal *text* uses `--as-primary-ink` `#1D6A65` (5.64:1) while `#247B75` stays the fill (white on
+  it is 5.04:1); gold is 2.14:1 on Stone, so it is an accent fill only and gold text is `--as-gold-ink` `#6E5518`
+  (6.26:1). Full table in `docs/DESIGN-SYSTEM.md`.
+- **Type.** Self-hosted IBM Plex Sans Arabic (400/500/600/700) and Inter (variable 400–600), `design-system/fonts.css`.
+  No request leaves the product for a font. Arabic is tuned on its own leading (1.75 body, 1.3 headings), zero
+  letter-spacing, and figures get their own leading so a number never floats in a 1.75 line box.
+- **Tokens.** `design-system/tokens.json` is rebuilt: colour, type, space, radius, elevation, motion, z-index, and a
+  dark theme derived from the same petrol hue. `tokens.css` regenerated (`node scripts/build-tokens.mjs --check`
+  passes).
+- **Components.** `design-system/app.css` gains the Phase 01 layer: every state defined once (default, hover,
+  focus-visible, active, disabled, loading, error, success), 44px touch targets on coarse pointers, tabs, pagination,
+  stepper, toast, tooltip, uploader, chart frame, table-to-card list below 640px, two-column metrics on a phone, skip
+  link, and a global reduced-motion guard. Two undefined custom properties (`--as-shadow-lg`, `--as-fs-sm`) that
+  silently invalidated a shadow and a font size are fixed.
+- No screen, route, permission, migration or query is touched in this change.
+
 
 
 ## 2026-12-28 — the owner's wording batch: camps, subscriptions, one access screen, an Arabic catalogue
