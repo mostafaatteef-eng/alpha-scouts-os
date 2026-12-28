@@ -119,7 +119,9 @@ export const PORTALS: Record<PortalId, Portal> = {
       { key: 'attendance', path: '/leader/attendance', labelKey: 'nav.attendance', capability: 'attendance', icon: ClipboardList, primary: 2, screen: true },
       // The unit's own people. `screen: false` until the registry was mounted here: a leader who may see their scouts
       // and their guardians had no screen for them in their own portal (measured 2026-12-28).
-      { key: 'members', path: '/leader/members', labelKey: 'nav.unitMembers', capability: 'members', icon: Users, primary: 3, screen: true },
+      // No `primary` rank: the leader's three one-tap destinations are the centre, the register and the service hours
+      // (`tests/unit/nav-primary.test.ts`), and the registry follows them in the sheet.
+      { key: 'members', path: '/leader/members', labelKey: 'nav.unitMembers', capability: 'members', icon: Users, screen: true },
       { key: 'activities', path: '/leader/activities', labelKey: 'nav.activities', capability: 'activities', icon: CalendarCheck, screen: true },
       // Transport rides on the programme's own key, exactly as in the administrative portal: M18 is planned per
       // activity, and the person who runs the programme is the person who moves the children.
@@ -127,7 +129,7 @@ export const PORTALS: Record<PortalId, Portal> = {
       { key: 'certificates', path: '/leader/certificates', labelKey: 'nav.certificates', capability: 'progression', icon: FileBadge, screen: true },
       { key: 'awards', path: '/leader/awards', labelKey: 'nav.progression', capability: 'progression', icon: Award, screen: true },
       { key: 'badges', path: '/leader/badges', labelKey: 'nav.badges', capability: 'progression', icon: Medal, screen: true },
-      { key: 'service', path: '/leader/service', labelKey: 'nav.service', capability: 'service', icon: HandHeart, screen: true },
+      { key: 'service', path: '/leader/service', labelKey: 'nav.service', capability: 'service', icon: HandHeart, primary: 3, screen: true },
       { key: 'calendar', path: '/leader/calendar', labelKey: 'nav.calendar', capability: 'calendar', icon: CalendarDays, screen: true },
       { key: 'messages', path: '/leader/messages', labelKey: 'nav.messages', capability: 'messaging.view', icon: MessageSquare, screen: true },
       { key: 'announcements', path: '/leader/announcements', labelKey: 'nav.announcements', capability: 'announcements', icon: Megaphone, screen: true },

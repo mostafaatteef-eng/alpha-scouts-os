@@ -1,3 +1,34 @@
+# Release verification update — 2026-12-28 (leader portal, 0254–0255)
+
+## 2026-12-28 — the leader enters the leader portal
+
+**Result: every gate below was run on this tree. Two gates were not run and are named as not run, not as passed.**
+
+| Gate | Result |
+|---|---|
+| TypeScript, application (`tsc -p tsconfig.json --noEmit`) | PASS — exit 0 |
+| TypeScript, edge functions (`tsc -p tsconfig.functions.json`) | PASS — exit 0 |
+| Vitest, default isolation | **NOT COMPLETED** — the run was cut by the 120-second command ceiling twice, at the same point. What ran passed; no failure was seen and no final count exists, so this is not a pass |
+| Vitest, `--no-isolate` (whole suite, one environment) | **570 passed, 0 failed (77 files)** |
+| The two files that failed under `--no-isolate` before the fix, re-run with default isolation | PASS — `app.test.tsx` 10/10, `nav-primary.test.ts` 6/6 |
+| Database / schema harness (`db/scripts/verify-schema.mjs`) | **1518 passed, 0 failed** |
+| Production build (`vite build`) | PASS — built in 3.96s |
+| Bundle guard (`scripts/check-bundle.mjs`) | PASS — 184 files in `dist`, no privileged credential, no development preview |
+| Whitespace (`scripts/check-whitespace.mjs`) | PASS — 705 files clean |
+| Browser suite (`playwright test`) | **NOT RUN** — the screenshots on real accounts are the next step and they need the accounts first |
+
+**Why `--no-isolate` is reported as a second number and not as the answer.** Sharing one jsdom across files is faster and
+is how the whole suite fits inside the command ceiling, but it lets one file's DOM leak into the next: `app.test.tsx`
+failed under it on a sheet that the previous file had unmounted, and passed alone. Both numbers are here so the next
+reader knows exactly which run produced which count.
+
+**What the new database checks assert** (17 of them): `app.my_portal()` answers `leader` for `gsl`, `dgsl`,
+`unit_leader` and the deprecated `leader`, `admin` for an administrator and `parent` for a guardian;
+`app.portal_access()` gives a group leader `["admin","leader"]` and a unit leader `["leader"]`; the GSL post carries no
+role yet (recorded, not assumed); the deprecated role was not widened; a unit leader's badge door answers
+`approve:false` while `grant:true`, and `app.approve_badge` refuses the same account with 42501 while the group leader
+gets past the permission gate.
+
 # Release verification update — 2026-12-27 (main e0c53b8)
 
 ## 2026-12-27 — M05 stage advancement (0125–0126)
