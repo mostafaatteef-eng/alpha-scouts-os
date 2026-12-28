@@ -99,8 +99,9 @@ describe('what the interface offers', () => {
     setCapabilityRepository(repository({ members: true }));
     renderShell('/admin/members');
 
-    // The members entry is there…
-    expect(await screen.findAllByRole('link', { name: /الأعضاء/ })).not.toHaveLength(0);
+    // The people entry is there — the one that replaced «الأعضاء» on 2026-12-28, still gated by the `members`
+    // capability it always carried.
+    expect(await screen.findAllByRole('link', { name: /الأشخاص/ })).not.toHaveLength(0);
     // …and the store, the calendar of roles and the governance screens are absent from the menu entirely.
     for (const label of ['المخزون', 'الصلاحيات', 'الإعداد']) {
       expect(screen.queryByRole('link', { name: label })).not.toBeInTheDocument();
