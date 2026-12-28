@@ -39,7 +39,9 @@ export function MemberActivities() {
     <li key={activity.id} className="mp-row">
       <div>
         <p className="mp-row__title">
-          <CalendarCheck size={13} aria-hidden="true" /> {arabic ? activity.titleAr : (activity.titleEn ?? activity.titleAr)}
+          <Link to={`/member/activities/${activity.id}`}>
+            <CalendarCheck size={13} aria-hidden="true" /> {arabic ? activity.titleAr : (activity.titleEn ?? activity.titleAr)}
+          </Link>
         </p>
         <p className="mp-row__meta">
           {formatDate(activity.startsAt, arabic ? 'ar' : 'en')}

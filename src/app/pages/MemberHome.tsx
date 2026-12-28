@@ -1,9 +1,12 @@
 import { Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, CalendarCheck, HandHeart, Megaphone, UserRound } from 'lucide-react';
 import { formatDate, formatNumber } from '../../core/format';
 import { usePortal } from './member/usePortal';
 import { BadgeCard, EmptyLine, SectionCard, StatCard, StatePill } from './member/Pieces';
+import { BadgeRings, MeetingChart, NearestStep, PromotionBar } from './member/Dashboard';
+import { getProgrammeRepository, type MemberProgramme } from '../../core/member/programme';
 import './member-portal.css';
 
 /**
@@ -18,6 +21,22 @@ export function MemberHome() {
   const { t, i18n } = useTranslation();
   const arabic = i18n.language !== 'en';
   const { state, reload } = usePortal();
+  // The rank is a second read on purpose: `my_member_home` answers who I am and what I attended, `my_programme`
+  // answers which rank I hold and what is left for the next one. Failing to load the second must not blank the first,
+  // so a programme that cannot be read simply draws nothing instead of an error over the whole page.
+  const [programme, setProgramme] = useState<MemberProgramme | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    void getProgrammeRepository()
+      .load()
+      .then((answer) => {
+        if (alive && answer.ok) setProgramme(answer.data);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   if (state.kind === 'loading') return <p className="mp-state">{t('memberPortal.states.loading')}</p>;
   if (state.kind === 'failed') {
@@ -64,6 +83,9 @@ export function MemberHome() {
         </Link>
       </header>
 
+      {programme && <NearestStep programme={programme} />}
+      {programme && <PromotionBar programme={programme} />}
+
       <div className="mp-stats">
         <StatCard
           label={t('memberPortal.home.stats.attendance')}
@@ -101,6 +123,9 @@ export function MemberHome() {
           ))}
         </div>
       </SectionCard>
+
+      <MeetingChart meetings={attendance.recent} title={t('memberPortal.sections.attendance')} />
+      <BadgeRings badges={badges} />
 
       <div className="mp-grid">
         <SectionCard

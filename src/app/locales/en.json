@@ -1600,10 +1600,10 @@
     "roles": {
       "leader": "Leader",
       "parent": "Guardian",
-      "admin": "Administrator"
-    ,
+      "admin": "Administrator",
       "member": "Member",
-      "finance": "Finance"},
+      "finance": "Finance"
+    },
     "import": {
       "title": "Import from a file",
       "hint": "A CSV with the columns: name, role, phone (optional). The role is leader, parent or admin, or its Arabic label. A header row is skipped.",
@@ -2752,6 +2752,80 @@
       "past": "Past",
       "pastSub": "Activities that have started",
       "pastEmpty": "No past activities."
+    },
+    "dash": {
+      "nearest": {
+        "label": "Nearest step",
+        "top": "You are at the top rank of your stage. The programme states when the next stage starts.",
+        "stageDue": "Your stage is complete by age; the next step is a move to another stage with your unit leader.",
+        "ready": "Every counted condition for {{rank}} is met — your unit leader approves it.",
+        "months": "{{count}} months left for {{rank}}.",
+        "badges": "{{count}} badges left for {{rank}}.",
+        "steps": "{{count}} journey steps left for {{rank}}."
+      },
+      "promo": {
+        "aria": "The way to the next rank",
+        "noRank": "No rank yet",
+        "lastRank": "You are at the last rank of the stage.",
+        "noCounted": "The next rank has no counted conditions in the system.",
+        "count": {
+          "months": "Time",
+          "badges": "Badges",
+          "steps": "Journey steps"
+        }
+      },
+      "chart": {
+        "empty": "No meetings recorded for your unit yet. The first one will appear here.",
+        "state": {
+          "present": "Attended",
+          "late": "Late",
+          "absent": "Absent",
+          "excused": "Excused",
+          "not_recorded": "Not recorded"
+        }
+      },
+      "rings": {
+        "title": "Your badge progress",
+        "empty": "No badges in your stage yet.",
+        "aria": "Badge {{code}}: {{percent}}%",
+        "earned": "Earned",
+        "left": "{{count}} {{unit}} left",
+        "underReview": "{{count}} badges have requirements under review; no text is shown before it is reviewed."
+      },
+      "unit": {
+        "meetings": "meetings",
+        "percent": "%",
+        "hours": "hours",
+        "activities": "activities"
+      }
+    },
+    "activity": {
+      "eyebrow": "Activity",
+      "notFoundTitle": "Activity not found",
+      "notFound": "This activity is not one of your unit's, or it is not published to you. Go back to the list.",
+      "starts": "Starts",
+      "ends": "Ends",
+      "place": "Place",
+      "placeUnset": "Not set yet",
+      "myPlace": "My state",
+      "upcoming": "Upcoming",
+      "registerWithLeader": "Registering for activities is done with your unit leader, who records your attendance afterwards.",
+      "kind": {
+        "activity": "Activity",
+        "camp": "Camp",
+        "trip": "Trip",
+        "meeting": "Meeting",
+        "service": "Community service",
+        "training": "Training",
+        "other": "Other"
+      },
+      "status": {
+        "draft": "Draft",
+        "approved": "Approved",
+        "open": "Open for registration",
+        "closed": "Closed",
+        "cancelled": "Cancelled"
+      }
     }
   },
   "calendar": {
@@ -5307,5 +5381,64 @@
     "applied_other": "applied to {{count}} members",
     "noUnit": "No unit (unassigned)",
     "noUnitNote": "Members enrolled without a unit stay in their stage’s unassigned pool until someone assigns them to a unit."
+  },
+  "parent": {
+    "states": {
+      "loading": "Loading…",
+      "failed": "The data could not be loaded.",
+      "error": "Something went wrong. Try again.",
+      "not_configured": "This build is not connected to a database.",
+      "no_session": "Please sign in again.",
+      "forbidden": "This account is not allowed to read this data."
+    },
+    "unlinked": {
+      "title": "Not linked to a scout yet",
+      "body": "This account is registered as a guardian, but no scout is linked to it in the register. Ask the membership officer in the unit to link your child to the account, and these screens will show their record."
+    },
+    "home": {
+      "eyebrow": "Guardian portal",
+      "title": "My children",
+      "hint": "Every scout linked to your account, and their status in the register.",
+      "relation": "Relation",
+      "joined": "Joined on",
+      "birth": "Date of birth",
+      "links": "Go to",
+      "attendance": "Attendance",
+      "fees": "Fees"
+    },
+    "status": {
+      "applicant": "Applicant",
+      "active": "Active",
+      "suspended": "Suspended",
+      "alumni": "Alumni",
+      "withdrawn": "Withdrawn"
+    },
+    "relation": {
+      "father": "Father",
+      "mother": "Mother",
+      "guardian": "Guardian"
+    },
+    "fees": {
+      "eyebrow": "Guardian portal",
+      "title": "Fees and balances",
+      "hint": "Every invoice on each scout, and what is still owed.",
+      "total": "Total outstanding",
+      "nothingDue": "Nothing due",
+      "noInvoices": "No invoices on this scout.",
+      "tableCaption": "Invoices for {{name}}",
+      "number": "Invoice",
+      "kind": "Kind",
+      "due": "Due",
+      "totalCol": "Total",
+      "balance": "Balance",
+      "howToPay": "Payment is recorded at the unit. This system is a register, not a payment gateway: it never debits your account and never stores card details.",
+      "kindName": {
+        "subscription": "Subscription",
+        "activity": "Activity",
+        "inventory": "Equipment",
+        "other": "Other"
+      },
+      "paidAndCredited": "Paid and credited"
+    }
   }
 }
