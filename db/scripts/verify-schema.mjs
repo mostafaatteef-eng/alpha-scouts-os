@@ -5919,6 +5919,13 @@ check('0241: a pending ask has no decider and no certificate, so there is no ser
 check('0241: and no certificate row exists for that member and subject yet',
   (await q(`select count(*)::int n from certificates where member_id=$1 and subject_ar='شهادة مشاركة في رحلة'`, [certMembers[0]]))[0].n === 0);
 
+// The approver the owner named is the group's leader, and the gate has to reach him (0242): `progression.approve` is
+// held by admin and gsl, `members.archive` by admin alone.
+const gslUser = await makeUser('gsl@asos.test');
+await q(`insert into user_roles (user_id,role_code,scope_type) values ($1,'gsl','organization')`, [gslUser]);
+check('0242: the permission the grant needs is one the group leader actually holds',
+  (await q(`select count(*)::int n from role_permissions where role_code='gsl' and permission_code='progression.approve'`))[0].n === 1);
+
 const askSelfDecide = await certRefusal(admin,
   `select public.certificate_decide($1::uuid,'approved')`, [askId]);
 check('0241: the asker cannot grant his own ask, even the owner', askSelfDecide?.code === '42501', JSON.stringify(askSelfDecide));
@@ -5928,7 +5935,7 @@ const askNoPermission = await certRefusal(leaderA,
 check('0241: a stage leader cannot grant, because the decision needs the owner-only permission',
   askNoPermission?.code === '42501', JSON.stringify(askNoPermission));
 
-const askApproved = await asUser(ownerB, async () => (await q(
+const askApproved = await asUser(gslUser, async () => (await q(
   `select public.certificate_decide($1::uuid,'approved','تم') as r`, [askId]))[0].r);
 check('0241: the group leader grants it, and the answer carries the serial minted at that moment',
   askApproved?.state === 'approved' && /^ASOS-2027-\d{6}$/.test(askApproved?.serial ?? ''), JSON.stringify(askApproved));
@@ -5969,6 +5976,9 @@ check('0241: issuing directly is the owner\'s override, so a stage leader is ref
 
 const askListForLeader = await asUser(leaderA, async () => q(`select id from public.certificate_requests_list('pending')`));
 check('0241: the queue a stage leader reads holds nothing of another unit', Array.isArray(askListForLeader), JSON.stringify(askListForLeader?.length));
+
+const askListForGsl = await asUser(gslUser, async () => q(`select id, state from public.certificate_requests_list('pending')`));
+check('0242: the group leader can read the queue he is asked to decide', Array.isArray(askListForGsl), JSON.stringify(askListForGsl?.length));
 
 // Scope: a leader of unit A holds `progression.view` for unit A only. The register must show them nothing of this
 // unit, and issuing must be refused rather than silently narrowed.
