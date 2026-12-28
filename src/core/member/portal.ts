@@ -161,7 +161,23 @@ export interface MemberPortalRepository {
   load(limit?: number): Promise<MemberPortalRead<MemberPortal>>;
   /** Which area this account belongs in: the server's answer, never a guess from the browser. */
   portal(): Promise<MemberPortalRead<PortalAnswer>>;
+  /**
+   * The home portal and every area the account may enter, in one answer (0254).
+   *
+   * The home alone is not enough once a leader has their own portal: a group leader's daily work is the leader portal,
+   * and the organisation's screens (structure, membership, finance) are their work too, while a unit leader's are not.
+   * The database decides which of those is true; the guard only obeys it.
+   */
+  portalAccess(): Promise<MemberPortalRead<PortalAccess>>;
 }
+
+/** The portal an account calls home, and the areas it may enter. `home` null means it holds nothing. */
+export interface PortalAccess {
+  home: PortalAnswer;
+  areas: PortalArea[];
+}
+
+export type PortalArea = 'admin' | 'leader' | 'member' | 'parent';
 
 type Row = Record<string, unknown>;
 const rows = (value: unknown): Row[] => (Array.isArray(value) ? (value as Row[]) : []);
@@ -301,6 +317,9 @@ export class UnconfiguredMemberPortalRepository implements MemberPortalRepositor
   async portal(): Promise<MemberPortalRead<PortalAnswer>> {
     return failure('not_configured');
   }
+  async portalAccess(): Promise<MemberPortalRead<PortalAccess>> {
+    return failure('not_configured');
+  }
 }
 
 export class SupabaseMemberPortalRepository implements MemberPortalRepository {
@@ -330,6 +349,26 @@ export class SupabaseMemberPortalRepository implements MemberPortalRepository {
       data === 'admin' || data === 'leader' || data === 'member' || data === 'parent' ? data : null;
     return { ok: true, data: answer };
   }
+
+  async portalAccess(): Promise<MemberPortalRead<PortalAccess>> {
+    const db = getSupabaseClient(this.env);
+    const { data: session } = await db.auth.getSession();
+    if (!session.session) return failure('no_session');
+
+    const { data, error } = await db.rpc('portal_access');
+    if (error) return failure(error.code === '42501' ? 'forbidden' : 'error');
+    const body = (data ?? {}) as Record<string, unknown>;
+    const home: PortalAnswer =
+      body.home === 'admin' || body.home === 'leader' || body.home === 'member' || body.home === 'parent'
+        ? body.home
+        : null;
+    const areas = Array.isArray(body.areas)
+      ? (body.areas.filter(
+          (a): a is PortalArea => a === 'admin' || a === 'leader' || a === 'member' || a === 'parent',
+        ) as PortalArea[])
+      : [];
+    return { ok: true, data: { home, areas } };
+  }
 }
 
 let cached: MemberPortalRepository | null = null;
@@ -353,15 +392,20 @@ export function setMemberPortalRepository(repository: MemberPortalRepository | n
  * they land in then shows the server's refusal, which is honest, and the guard below sends a scout back to their own
  * portal as soon as the server answers.
  */
+/** The address of a portal's home screen. The server names the portal; this only writes down where it lives. */
+export function portalHomePath(answer: PortalAnswer): string {
+  if (answer === 'member') return '/member';
+  if (answer === 'leader') return '/leader';
+  if (answer === 'parent') return '/parent';
+  if (answer === 'admin') return '/admin';
+  // The server answered that this account holds nothing at all: it has no home to send it to.
+  return '/no-access';
+}
+
 export async function resolveHomePath(): Promise<string> {
   const result = await getMemberPortalRepository().portal();
   if (!result.ok) return '/admin';
   // The four portals are the server's answer, not the browser's guess (0177): a leader lands in the leader centre and a
   // guardian in the parent portal, instead of everyone being dropped into the administrative shell.
-  if (result.data === 'member') return '/member';
-  if (result.data === 'leader') return '/leader';
-  if (result.data === 'parent') return '/parent';
-  if (result.data === 'admin') return '/admin';
-  // The server answered that this account holds nothing at all: it has no home to send it to.
-  return '/no-access';
+  return portalHomePath(result.data);
 }
