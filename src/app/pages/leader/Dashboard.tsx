@@ -101,14 +101,14 @@ export function LeaderDashboard() {
                   {unit.pending.badges > 0 && (
                     <li>
                       <Link to="/leader/badges">
-                        {t('leaderCentre.dash.pendingBadges', { count: formatNumber(unit.pending.badges) })}
+                        {t('leaderCentre.dash.pendingBadges', { count: unit.pending.badges })}
                       </Link>
                     </li>
                   )}
                   {unit.pending.service > 0 && (
                     <li>
                       <Link to="/leader/service">
-                        {t('leaderCentre.dash.pendingService', { count: formatNumber(unit.pending.service) })}
+                        {t('leaderCentre.dash.pendingService', { count: unit.pending.service })}
                       </Link>
                     </li>
                   )}

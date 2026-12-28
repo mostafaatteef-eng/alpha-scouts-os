@@ -77,7 +77,7 @@ export function NearestStep({ programme }: { programme: MemberProgramme }) {
         <p className="mp-nearest__label">{t('memberPortal.dash.nearest.label')}</p>
         <p className="mp-nearest__body">
           {t(`memberPortal.dash.nearest.${step.code}`, {
-            count: formatNumber(step.missing ?? 0),
+            count: step.missing ?? 0,
             rank: arabic ? next.nameAr : (next.nameEn ?? next.nameAr),
           })}
         </p>
@@ -264,7 +264,7 @@ export function BadgeRings({ badges }: { badges: MemberBadge[] }) {
                   {badge.earned
                     ? t('memberPortal.dash.rings.earned')
                     : t('memberPortal.dash.rings.left', {
-                        count: formatNumber(Math.max((weak?.need ?? 0) - (weak?.have ?? 0), 0)),
+                        count: Math.max((weak?.need ?? 0) - (weak?.have ?? 0), 0),
                         unit: t(`memberPortal.dash.unit.${weak?.unit ?? 'meetings'}`),
                       })}
                 </p>
@@ -276,7 +276,7 @@ export function BadgeRings({ badges }: { badges: MemberBadge[] }) {
 
       {without.length > 0 && (
         <div className="mp-rings__review">
-          <p className="mp-chart__note">{t('memberPortal.dash.rings.underReview', { count: formatNumber(without.length) })}</p>
+          <p className="mp-chart__note">{t('memberPortal.dash.rings.underReview', { count: without.length })}</p>
           <ul className="mp-rings__codes">
             {without.map((badge) => (
               <li key={badge.code} dir={arabic ? undefined : 'ltr'}>{badge.code}</li>
