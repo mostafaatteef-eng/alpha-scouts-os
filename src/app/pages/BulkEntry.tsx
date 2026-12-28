@@ -141,9 +141,14 @@ export function BulkEntry() {
           <span>{t('bulk.unit')}</span>
           <select className="as-input" value={unitId} onChange={(event) => { setUnitId(event.target.value); setPicked([]); setOutcome(null); }}>
             {units.map((unit) => (
-              <option key={unit.unitId} value={unit.unitId}>{arabic ? unit.unitNameAr : unit.unitNameEn}</option>
+              <option key={unit.unitId} value={unit.unitId}>
+                {unit.synthetic ? t('bulk.noUnit') : arabic ? unit.unitNameAr : unit.unitNameEn}
+              </option>
             ))}
           </select>
+          {/* The pool has a name of its own on this screen: the unit's own name says where a member is filed, not what
+              happens to them when nobody has filed them yet. */}
+          <span className="as-xs as-muted">{t('bulk.noUnitNote')}</span>
         </label>
 
         {needs === 'guardian' && (

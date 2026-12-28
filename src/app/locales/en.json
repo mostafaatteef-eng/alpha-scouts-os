@@ -5280,6 +5280,8 @@
     "applied_two": "applied to 2 members",
     "applied_few": "applied to {{count}} members",
     "applied_many": "applied to {{count}} members",
-    "applied_other": "applied to {{count}} members"
+    "applied_other": "applied to {{count}} members",
+    "noUnit": "No unit (unassigned)",
+    "noUnitNote": "Members enrolled without a unit stay in their stage’s unassigned pool until someone assigns them to a unit."
   }
 }
