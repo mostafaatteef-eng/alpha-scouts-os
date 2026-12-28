@@ -83,5 +83,5 @@ export interface AuthProvider {
    */
   onSessionChange(listener: (session: AuthSession | null) => void): () => void;
   /** The signed-in account, for the header. Absent when the provider cannot describe it. */
-  getAccount?(): Promise<{ email: string | null; name: string | null } | null>;
+  getAccount?(): Promise<{ email: string | null; name: string | null; loginCode?: string | null } | null>;
 }

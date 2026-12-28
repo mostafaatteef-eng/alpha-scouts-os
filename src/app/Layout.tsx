@@ -72,7 +72,7 @@ export function Layout() {
   const [deviceIsDark, setDeviceIsDark] = useState(() => systemPrefersDark(window));
   const theme = resolveTheme(preference, deviceIsDark);
   const navigate = useNavigate();
-  const [account, setAccount] = useState<{ email: string | null; name: string | null } | null>(null);
+  const [account, setAccount] = useState<{ email: string | null; name: string | null; loginCode?: string | null } | null>(null);
   const auth = getAuthProvider();
   const locale: Locale = i18n.language === 'en' ? 'en' : 'ar';
   const portal = PORTALS[portalForPath(location.pathname)];
@@ -89,7 +89,7 @@ export function Layout() {
   const reviewAccount = import.meta.env.DEV
     ? new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('account')
     : null;
-  const shownAccount = reviewAccount ? { email: reviewAccount, name: null } : account;
+  const shownAccount = reviewAccount ? { email: reviewAccount, name: null, loginCode: null } : account;
 
   // The document gets the resolved theme, and the browser's own chrome follows it, so a phone's address bar is not
   // white above a dark page.
@@ -170,7 +170,6 @@ export function Layout() {
           <img src={`${import.meta.env.BASE_URL}branding/logo-horizontal-teal.png`} alt={t('app.name')} />
           <div>
             <div className="as-brand__name">{t('app.name')}</div>
-            <div className="as-brand__sub">{t(portal.labelKey)}</div>
           </div>
         </div>
         <nav className="as-nav" aria-label={t(portal.labelKey)}>
@@ -226,9 +225,13 @@ export function Layout() {
               {/* The address is the first thing to give way: it truncates, and on a phone it steps out of the bar
                   entirely. The buttons never wrap and never shrink — a control that moved to its own line reads as a
                   second toolbar. */}
-              <bdi dir="ltr" className="as-xs as-muted as-account__id">
-                {shownAccount.name ?? shownAccount.email ?? ''}
-              </bdi>
+              {/* The bar carries the person, not their login address: the generated addresses are long, look alike, and
+                  are not something anyone reads as a name. The name comes from the session's own metadata; when an
+                  account has none, the login code is shown instead of the address, and the address lives on the account
+                  page where "which login am I on" is answered. A long Arabic name wraps rather than truncating. */}
+              <span className="as-xs as-account__id">
+                {shownAccount.name ?? shownAccount.loginCode ?? ''}
+              </span>
               <button className="as-btn as-btn--sm" type="button" onClick={signOut}>
                 {t('actions.signOut')}
               </button>

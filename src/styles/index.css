@@ -15,3 +15,13 @@
   border: 1px solid var(--as-border, #cfd8d6);
   font-size: 14px;
 }
+
+/* The signed-in person's name in the bar. It wraps instead of truncating: an Arabic name cut to an ellipsis is a name the
+   person cannot check, and the bar has room to give a line to it. */
+.as-account__id {
+  max-width: 24ch;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+  text-align: end;
+}
