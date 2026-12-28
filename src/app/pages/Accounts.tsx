@@ -101,7 +101,7 @@ export function Accounts() {
             <label className="as-label" htmlFor="account-phone">{t('accounts.form.phone')}</label>
             <input id="account-phone" className="as-input" dir="ltr" value={phone} onChange={(e) => setPhone(e.target.value)} />
           </div>
-          <button type="button" className="as-btn" disabled={busy || fullName.trim() === ''} onClick={() => void submit()}>
+          <button type="button" className="as-btn as-btn--primary" disabled={busy || fullName.trim() === ''} onClick={() => void submit()}>
             <Plus size={15} /> {busy ? t('accounts.form.creating') : t('accounts.form.submit')}
           </button>
           {problem ? <p className="as-error-text" role="alert">{problem}</p> : null}
