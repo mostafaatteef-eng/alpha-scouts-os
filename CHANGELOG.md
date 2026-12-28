@@ -1,6 +1,37 @@
 # Changelog
 
 
+
+## 2026-12-28 — the owner's wording batch: camps, subscriptions, one access screen, an Arabic catalogue
+
+- **«النقل والرحلات» is the camps area.** The menu entry, the area's tab bar and every `transport.*` sentence in
+  `ar.json` and `en.json` now read as camps (a camp with a start, an end, a place, a vehicle and a roster). No path, no
+  table, no function and no screen was removed: the vehicles-and-drivers screen and the routes screen are still there,
+  under the same paths, because a camp still needs them.
+- **The plans concept left the money area.** The «الخطط» tab, the `FeesPlans` screen and its development preview, and
+  the `fees.plans.*` texts are gone. The work stayed: `FeesTypes` edits the subscription types (monthly, activity) inside
+  the subscriptions screen, on the same `app.fees_plans` read and `fees_plan_save` write. `/admin/finance` is the
+  subscriptions screen now; `/admin/finance/plans` lands there instead of on a not-found page.
+- **Roles and permissions are one menu entry.** `AccessArea`/`AccessTabs` draw the two existing screens as tabs of one
+  subject; `/admin/roles` and `/admin/permissions` keep their paths, so every old link still lands on its screen.
+- **The permission catalogue reads in Arabic.** The permissions screen's picker, its module headings, its effective list
+  and its override rows, and the roles screen's matrix, print `permissionLabelAr` / `permissionModuleAr` instead of the
+  catalogue's English description. The code itself is unchanged and stays on the row as its title: it is what the
+  server checks.
+- **The import screen offers a template.** `public/templates/member-import-template.csv` carries exactly
+  `IMPORT_COLUMNS`, and the screen downloads it beside the file picker. A test reads the file through the same
+  `parseCsv`/`toRows` the upload uses and fails if the two lists ever drift apart.
+- **A badge says how many of its lines it asks for.** `0251` carries `badges.requirements_required_count` into
+  `app.member_badge_ledger` and `app.my_badge_requirements`; the scout's requirements screen prints «المطلوب 5 من 8» and
+  the leader's badge screen prints «5 من 8 مطلوبين», with a null count reading as every line.
+- **One name for badges and awards in the member portal:** `nav.myProgressRanks` and `progression.portal.title` are
+  «الشارات والأوسمة». The leader's progression screen keeps «الشارات والترقيات»: the two are different screens, and one
+  name for both would put two identical entries in one menu.
+
+**Numbering note for the merge queue:** this branch's migration is `0251_badge_required_count_in_reads.sql`. A parallel
+branch carries `0251_meetings_preparation_and_patrol_audience.sql`. Both are numbered 0251 and only one can win on
+merge; the queue renumbers this one.
+
 ## 2026-12-27 — M08 Activities: cancellation and fee release
 
 - `0127` adds the cancellation record (`cancelled_at` / `cancelled_by` / `cancellation_reason`, enforced by

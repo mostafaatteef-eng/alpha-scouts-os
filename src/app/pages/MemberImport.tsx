@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, Check, FileSpreadsheet, Undo2 } from 'lucide-react';
+import { AlertTriangle, Check, Download, FileSpreadsheet, Undo2 } from 'lucide-react';
 import {
   REQUIRED_COLUMNS,
   getImportRepository,
@@ -176,6 +176,23 @@ export function MemberImport() {
             ))}
           </div>
           <p className="mi-hint">{t('import.modeOverrides')}</p>
+
+          {/* The template the owner asked for (2026-12-28 2:19 PM): the column names the validator reads, in a file a
+              person can fill in. It is the same list `REQUIRED_COLUMNS`/`IMPORT_COLUMNS` holds — the file is generated
+              from nothing else, and a test fails if the two ever drift apart. */}
+          <div className="mi-template">
+            <div>
+              <h3 className="mi-card__title">{t('import.template.title')}</h3>
+              <p className="mi-hint">{t('import.template.hint')}</p>
+            </div>
+            <a
+              className="as-btn"
+              href={`${import.meta.env.BASE_URL}templates/member-import-template.csv`}
+              download={t('import.template.fileName')}
+            >
+              <Download size={14} aria-hidden="true" /> {t('import.template.download')}
+            </a>
+          </div>
 
           <label className="mi-file">
             <FileSpreadsheet size={16} aria-hidden="true" />

@@ -55,7 +55,7 @@ const PATH_TO_PREVIEW: Record<string, string> = {
   '/admin/permissions': 'permissions',
   '/admin/health': 'health-incidents',
   '/admin/health/coverage': 'health-coverage',
-  '/admin/finance': 'fees-plans',
+  '/admin/finance': 'fees-subscriptions',
   '/admin/finance/subscriptions': 'fees-subscriptions',
   '/admin/finance/invoices': 'fees-invoices',
   '/admin/finance/payment': 'fees-payment',

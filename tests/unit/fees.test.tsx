@@ -3,7 +3,9 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { initI18n } from '../../src/app/i18n';
-import { FeesPlans } from '../../src/app/pages/FeesPlans';
+import { FeesSubscriptions } from '../../src/app/pages/FeesSubscriptions';
+import { FeesTypes } from '../../src/app/pages/FeesTypes';
+import { FinanceTabs } from '../../src/app/pages/FinanceTabs';
 import { FeesArrears } from '../../src/app/pages/FeesArrears';
 import { FeesPayment } from '../../src/app/pages/FeesPayment';
 import { makeFeesRepository } from '../../src/app/preview/feesFixtures';
@@ -38,13 +40,20 @@ describe('money is piastres at the boundary', () => {
   });
 });
 
-describe('the plans screen', () => {
-  it('lists the plans of the current year with their fees', async () => {
+/**
+ * The subscription types live inside the subscriptions screen now: the owner's decision of 2026-12-28 removed the
+ * plans screen, its tab and its menu entry, and kept the work — the fee, the instalments and the due date are still
+ * set here, and the numbers under each type still come from the database.
+ */
+describe('the subscription types, inside the subscriptions screen', () => {
+  const atTypes = (yearId: string) => at(<FeesTypes yearId={yearId} />);
+
+  it('lists the types of the current year with their fees', async () => {
     setFeesRepository(makeFeesRepository());
-    at(<FeesPlans />);
+    atTypes('year-1');
     expect(await screen.findByText('اشتراك أشبال')).toBeInTheDocument();
     expect(screen.getByText('اشتراك كشافة')).toBeInTheDocument();
-    // The fee is the plan's piastres, formatted once: 120000 piastres is 1,200.00 EGP.
+    // The fee is the type's piastres, formatted once: 120000 piastres is 1,200.00 EGP.
     expect(screen.getAllByText(/1,200\.00/).length).toBeGreaterThan(0);
   });
 
@@ -57,11 +66,11 @@ describe('the plans screen', () => {
       },
     };
     setFeesRepository(refusing);
-    at(<FeesPlans />);
+    atTypes('year-1');
     await screen.findByText('اشتراك أشبال');
-    await userEvent.click(screen.getByRole('button', { name: /خطة جديدة/ }));
+    await userEvent.click(screen.getByRole('button', { name: /نوع جديد/ }));
     await userEvent.type(screen.getByLabelText('الكود'), 'SUB-CUB');
-    await userEvent.type(screen.getByLabelText('الاسم بالعربي'), 'خطة مكررة');
+    await userEvent.type(screen.getByLabelText('الاسم بالعربي'), 'نوع مكرر');
     await userEvent.type(screen.getByLabelText('المبلغ (جنيه)'), '100');
     await userEvent.click(screen.getByRole('button', { name: 'حفظ' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('SUB-CUB');
@@ -71,10 +80,24 @@ describe('the plans screen', () => {
     const base = makeFeesRepository();
     setFeesRepository({
       ...base,
-      async years() { return { ok: false, reason: 'forbidden', messageKey: 'fees.states.forbidden' }; },
+      async plans() { return { ok: false, reason: 'forbidden', messageKey: 'fees.states.forbidden' }; },
     });
-    at(<FeesPlans />);
+    atTypes('year-1');
     expect(await screen.findByText('مالكش صلاحية على الشاشة دي.')).toBeInTheDocument();
+  });
+
+  it('carries no «خطط» tab in the money area any more', () => {
+    setFeesRepository(makeFeesRepository());
+    at(<FinanceTabs />);
+    expect(screen.queryByRole('link', { name: 'الخطط' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'الاشتراكات' })).toBeInTheDocument();
+  });
+
+  it('offers the types on the subscriptions screen itself, so the fee has a way in', async () => {
+    setFeesRepository(makeFeesRepository());
+    at(<FeesSubscriptions />);
+    expect(await screen.findByText('أنواع الاشتراك')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'الخطط' })).toBeNull();
   });
 });
 

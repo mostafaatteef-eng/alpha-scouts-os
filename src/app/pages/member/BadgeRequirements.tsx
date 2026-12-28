@@ -74,13 +74,24 @@ export function BadgeRequirements() {
             </div>
 
             {badge.reviewed && badge.items.length > 0 ? (
-              <ol className="mp-req__items">
-                {badge.items.map((item, index) => (
-                  // The line is the guide's own text, so it is rendered as it came — no numbering added on top of a
-                  // text that already carries its own.
-                  <li key={`${badge.code}-${index}`}>{item}</li>
-                ))}
-              </ol>
+              <>
+                {/* What the badge actually asks for. 0247 gave one badge a required count of five out of its eight
+                    lines; every other badge has none, and then the count is the number of lines — which is what the
+                    owner asked for (2026-12-28 5:01 PM: «لو NULL اعرض العدد الكلي»). */}
+                <p className="mp-req__count">
+                  {t('memberPortal.requirements.required', {
+                    required: badge.requiredCount ?? badge.items.length,
+                    total: badge.items.length,
+                  })}
+                </p>
+                <ol className="mp-req__items">
+                  {badge.items.map((item, index) => (
+                    // The line is the guide's own text, so it is rendered as it came — no numbering added on top of a
+                    // text that already carries its own.
+                    <li key={`${badge.code}-${index}`}>{item}</li>
+                  ))}
+                </ol>
+              </>
             ) : (
               <p className="mp-req__review">
                 <Hourglass size={14} aria-hidden="true" /> {t('memberPortal.requirements.underReview')}

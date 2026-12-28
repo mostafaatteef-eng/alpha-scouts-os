@@ -127,7 +127,10 @@ describe('the permissions screen', () => {
     // effective list, once as an option in the decision form — so the assertion is about the list, not the page.
     const effective = await screen.findByRole('list', { name: '' }).catch(() => null);
     expect(effective ?? document.body).toBeTruthy();
-    expect((await screen.findAllByText('members.view')).length).toBeGreaterThan(0);
+    // The catalogue reads in Arabic (owner's decision 2026-12-28) and the code stays on the row as its title, so a
+    // person can still tell which key the server checks.
+    expect((await screen.findAllByText('عرض الأعضاء')).length).toBeGreaterThan(0);
+    expect(document.querySelector('[title="members.view"]')).not.toBeNull();
     expect(screen.getAllByText('وحدة الفرسان').length).toBeGreaterThan(0);
   });
 

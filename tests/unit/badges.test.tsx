@@ -39,7 +39,7 @@ const MEMBER: ProgrammeState = {
 
 const badge = (id: string, name: string, state: BadgeLedger['badges'][number]['state']) => ({
   id, code: `kashafa-${id}`, nameAr: name, page: 12, sourceRef: null, reviewState: 'verified' as const,
-  items: [], itemCount: 0, state, grantedOn: null, grantedBy: null, approvedOn: null, approvedBy: null,
+  items: [], itemCount: 0, requiredCount: null, state, grantedOn: null, grantedBy: null, approvedOn: null, approvedBy: null,
   revokedOn: null, revokeReason: null, rejectedOn: null, rejectReason: null, evidence: null,
   certificateDueOn: null, certificateOverdue: null,
 });
@@ -114,6 +114,26 @@ describe('the badge screen', () => {
     expect(within(panel).getAllByText('اعتماد').length).toBeGreaterThan(0);
     expect(within(panel).getAllByText('سحب').length).toBeGreaterThan(0);
     expect(screen.getByRole('tab', { name: /طابور الاعتماد/ })).toBeTruthy();
+  });
+
+  /**
+   * 0247 gave one badge a required count of five out of the eight lines its guide prints, and the owner asked on
+   * 2026-12-28 5:01 PM for the screen to say so. A null count means every line is required, and then the count printed
+   * is the number of lines.
+   */
+  it('says how many of the lines a badge asks for, and falls back to all of them', async () => {
+    const counted: BadgeLedger = {
+      ...LEDGER,
+      badges: [
+        { ...badge('01', 'شارة قارئ القرآن', 'none'), items: ['1', '2', '3', '4', '5', '6', '7', '8'], itemCount: 8, requiredCount: 5 },
+        { ...badge('02', 'شارة الطاقة', 'none'), items: ['1', '2', '3'], itemCount: 3, requiredCount: null },
+      ],
+    };
+    setBadgeRepository(repository(ADMIN, { ledger: () => Promise.resolve({ ok: true as const, data: counted }) }));
+    render(<MemoryRouter><Badges /></MemoryRouter>);
+    await waitFor(() => expect(screen.getByText('شارة قارئ القرآن')).toBeTruthy());
+    expect(screen.getByText(/5 من 8 مطلوبين/)).toBeTruthy();
+    expect(screen.getByText(/3 متطلب/)).toBeTruthy();
   });
 
   it('sends a grant with its evidence, and nothing else', async () => {

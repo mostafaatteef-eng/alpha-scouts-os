@@ -82,3 +82,10 @@
   .fz-table td::before { content: attr(data-label); font-size: 11px; font-weight: 600; color: var(--as-ink-3); }
   .fz-table td:empty { display: none; }
 }
+
+/* The subscription types, inside the subscriptions screen (the plans screen is gone — 2026-12-28). A folded section
+   keeps the daily screen short while the fee stays editable where the subscription is assigned. */
+.fz-types { border: 1px solid var(--as-line, #dcd6ca); border-radius: 0.9rem; padding: 0.6rem 0.9rem; display: flex;
+  flex-direction: column; gap: 0.6rem; }
+.fz-types__summary { cursor: pointer; font-weight: 600; font-size: 0.95rem; }
+.fz-types[open] .fz-types__summary { margin-bottom: 0.2rem; }

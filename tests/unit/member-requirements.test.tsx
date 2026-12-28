@@ -26,6 +26,7 @@ const badge = (over: Partial<BadgeRequirement> = {}): BadgeRequirement => ({
   reviewed: true,
   review: 'owner_approved',
   items: ['يعرف معنى الطاقة ويذكر من صورها خمسة', 'يذكر طريقة لتقطير الماء'],
+  requiredCount: null,
   ...over,
 });
 
@@ -58,6 +59,30 @@ describe('badge requirements', () => {
     expect(await screen.findByText('حصلت عليها')).toBeInTheDocument();
     // The lines are rendered as list items to read, never as checked controls.
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+  });
+
+  /**
+   * The owner's decision of 2026-12-28 5:01 PM: «اختر خمسة من ثمانية». The badge still prints all eight lines, and the
+   * screen says how many of them are asked for — otherwise a scout reads eight compulsory requirements where the owner
+   * decided five.
+   */
+  it('says how many of the lines the badge asks for, when the badge carries a count', async () => {
+    setBadgeRequirementsRepository(repo([badge({
+      code: 'ashbal-65',
+      nameAr: 'شارة قارئ القرآن',
+      requiredCount: 5,
+      items: ['1', '2', '3', '4', '5', '6', '7', '8'],
+    })]));
+    render(<BadgeRequirements />);
+    expect(await screen.findByText('المطلوب 5 من 8')).toBeInTheDocument();
+    // The eight lines stay: nothing is deleted to make the count fit.
+    expect(screen.getByText('8')).toBeInTheDocument();
+  });
+
+  it('treats a null count as every line being required', async () => {
+    setBadgeRequirementsRepository(repo([badge({ requiredCount: null })]));
+    render(<BadgeRequirements />);
+    expect(await screen.findByText('المطلوب 2 من 2')).toBeInTheDocument();
   });
 
   it('says there are no badges rather than drawing an empty list', async () => {

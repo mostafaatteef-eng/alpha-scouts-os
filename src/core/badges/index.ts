@@ -57,6 +57,12 @@ export interface LedgerBadge {
   reviewState: 'verified' | 'needs_visual_review' | 'incomplete';
   items: string[];
   itemCount: number;
+  /**
+   * How many of `items` the badge asks for. Null means every item is required — which is every badge except the one
+   * the owner ruled on («اختر خمسة من ثمانية», 0247). A screen that prints the item count as the requirement count
+   * would make that badge look harder than the owner decided it is.
+   */
+  requiredCount: number | null;
   state: BadgeState;
   grantedOn: string | null;
   grantedBy: string | null;
@@ -209,6 +215,7 @@ export function toBadgeLedger(raw: Row): BadgeLedger {
       reviewState: (textOrNull(badge.review_state) ?? 'incomplete') as LedgerBadge['reviewState'],
       items: Array.isArray(badge.items) ? (badge.items as unknown[]).map(text) : [],
       itemCount: Number(badge.item_count ?? 0),
+      requiredCount: badge.required_count === null || badge.required_count === undefined ? null : Number(badge.required_count),
       state: toState(badge.state),
       grantedOn: textOrNull(badge.granted_on)?.slice(0, 10) ?? null,
       grantedBy: textOrNull(badge.granted_by),

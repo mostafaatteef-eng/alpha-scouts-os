@@ -10,6 +10,7 @@ import {
   type RoleRow,
 } from '../../core/roles';
 import { formatNumber } from '../../core/format';
+import { permissionLabelAr, permissionModuleAr } from '../../core/permissions/labels';
 import './roles.css';
 
 type Load =
@@ -242,6 +243,7 @@ export function Roles() {
           (moduleFilter === 'all' || p.module === moduleFilter) &&
           (filter.trim() === '' ||
             p.code.toLowerCase().includes(filter.trim().toLowerCase()) ||
+            (permissionLabelAr(p.code) ?? '').includes(filter.trim()) ||
             (p.description ?? '').toLowerCase().includes(filter.trim().toLowerCase())),
       )
     : [];
@@ -448,8 +450,13 @@ export function Roles() {
                         <span className="rl-perm__code" dir="ltr">
                           {permission.code}
                         </span>
-                        <span className="rl-perm__module">{permission.module}</span>
-                        {permission.description && <span className="rl-perm__desc">{permission.description}</span>}
+                        <span className="rl-perm__module">{permissionModuleAr(permission.module) ?? permission.module}</span>
+                        {/* The catalogue reads in Arabic (owner's decision 2026-12-28) and the code stays as the database
+                            holds it: it is what the server checks, and the English description in 0012 stays beside it
+                            for the English screen. */}
+                        <span className="rl-perm__desc">
+                          {arabic ? (permissionLabelAr(permission.code) ?? permission.description ?? '') : (permission.description ?? '')}
+                        </span>
                       </label>
                     </li>
                   );

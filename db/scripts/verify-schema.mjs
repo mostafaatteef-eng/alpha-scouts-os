@@ -74,6 +74,21 @@ for (const f of files) {
   }
 }
 
+// 0251: the count a badge asks for has to reach the two reads that print it. The screens show «5 من 8» from this
+// key, so a later migration that redefines either function without it would put the eight back as compulsory —
+// silently, because both functions would still run.
+const ledgerDef = (await q(`select pg_get_functiondef('app.member_badge_ledger(uuid)'::regprocedure) as src`))[0].src;
+check('0251: the badge ledger carries the required count',
+  ledgerDef.includes("'required_count', b.requirements_required_count"));
+const requirementsDef = (await q(`select pg_get_functiondef('app.my_badge_requirements()'::regprocedure) as src`))[0].src;
+check('0251: the scout requirements read carries the required count',
+  requirementsDef.includes("'required_count', b.requirements_required_count"));
+const countColumn = await q(`select is_nullable, data_type from information_schema.columns
+  where table_schema = 'public' and table_name = 'badges' and column_name = 'requirements_required_count'`);
+check('0251: the count column is nullable, so "all of them" needs no value',
+  countColumn[0]?.is_nullable === 'YES' && countColumn[0]?.data_type === 'integer',
+  JSON.stringify(countColumn[0] ?? null));
+
 // Captured before any fixture exists: with no organisation, 0044 must create nothing. The branch is asserted
 // later, in the activity-types block, so the early return is tested as its own case.
 // The five publications that shipped before 0046 have their files in the public bucket. The storage stand-in
