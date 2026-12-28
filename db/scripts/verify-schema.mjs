@@ -1592,10 +1592,21 @@ await q(`insert into user_roles (user_id, role_code, scope_type) values ($1,'con
 const editorHolds = await asUser(configEditor, async () => (await q(`select
     app.has_permission('configuration.propose') as propose,
     app.has_permission('configuration.publish') as publish`))[0]);
-check('configuration: no leadership role carries a configuration permission',
-  (await q(`select count(*)::int n from role_permissions
-    where permission_code like 'configuration.%'
-      and role_code in ('admin','leader','member','parent','finance','safety','gsl','unit_leader','activity_lead')`))[0].n === 0);
+// The ruling changed on 2026-12-28 (0190): the administrator role carries the configuration permissions, because the
+// configuration screen asks for them and an administrator who is refused by the screen that granted them is a defect.
+// What is still worth protecting is the other half — that the authority is not spread around — so the check asserts
+// both: admin holds every configuration permission, and no role below admin holds any of them.
+const configByRole = await q(`select role_code, count(*)::int n from role_permissions
+    where permission_code like 'configuration.%' group by role_code order by role_code`);
+const adminConfigCount = (await q(`select count(*)::int n from permissions where code like 'configuration.%'`))[0].n;
+const adminHeld = configByRole.filter((r) => r.role_code === 'admin').reduce((n, r) => n + r.n, 0);
+const spreadBelow = configByRole
+  .filter((r) => r.role_code !== 'admin' && r.role_code !== 'config_admin' && r.role_code !== 'config_proposer')
+  .reduce((n, r) => n + r.n, 0);
+check('configuration: the admin role carries every configuration permission',
+  adminHeld === adminConfigCount && adminConfigCount > 0, `admin holds ${adminHeld} of ${adminConfigCount}`);
+check('configuration: no role below admin carries a configuration permission',
+  spreadBelow === 0, JSON.stringify(configByRole));
 check('configuration: the administrator holds the configuration role as an assignment, not as a permission of admin',
   (await q(`select count(*)::int n from user_roles where user_id = $1 and role_code = 'config_admin'`, [admin]))[0].n === 1);
 
@@ -1863,7 +1874,11 @@ check('activity types: the order in the payload is the order the form reads',
   seededItems.map((i) => i.sort).join(','));
 
 // Case 3: no holder of configuration.publish — the version is stored as validated, with no approver at all.
-await q(`delete from user_roles where user_id = $1 and role_code = 'config_admin'`, [admin]);
+// Since 0190 the admin role carries configuration.publish itself, so removing one assignment no longer empties the set of
+// holders. The permission is taken off every role for this case and put back afterwards, so the path is still exercised
+// by a real absence of the permission rather than by a test that quietly stopped testing anything.
+const publishHolders = await q(`select role_code from role_permissions where permission_code = 'configuration.publish'`);
+await q(`delete from role_permissions where permission_code = 'configuration.publish'`);
 await q(`delete from configuration_definitions where domain = 'activity' and config_key = 'activity_types'`);
 await db.exec(await readFile(path.join(migrationsDir, '0044_activity_types_configuration.sql'), 'utf8'));
 const noApprover = (await q(`select v.status::text as status, v.approved_by, v.published_at,
@@ -1878,6 +1893,9 @@ const unreadable = await asUser(admin, async () => (await q(`select public.confi
 check('activity types: a version waiting for an approver is not served to the form', unreadable === null, JSON.stringify(unreadable));
 
 // restore the production state for the rest of the file
+for (const holder of publishHolders) {
+  await q(`insert into role_permissions (role_code, permission_code) values ($1,'configuration.publish') on conflict do nothing`, [holder.role_code]);
+}
 await q(`insert into user_roles (user_id, role_code, scope_type) values ($1,'config_admin','organization') on conflict do nothing`, [admin]);
 await q(`delete from configuration_definitions where domain = 'activity' and config_key = 'activity_types'`);
 await db.exec(await readFile(path.join(migrationsDir, '0044_activity_types_configuration.sql'), 'utf8'));
