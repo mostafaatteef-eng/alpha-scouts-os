@@ -30,23 +30,19 @@ async function openAdminArea(page: Page): Promise<void> {
  * This suite runs on a deliberately unconfigured, isolated build; it does not certify RLS.
  */
 
-test('the login screen is Arabic, RTL, and offers Google', async ({ page }) => {
+test('the login screen is Arabic, RTL, and offers only the membership form', async ({ page }) => {
   await page.goto('/#/login');
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
   await expect(page.getByRole('heading', { name: 'تسجيل الدخول' })).toBeVisible();
   await expect(page.getByLabel('رقم العضوية')).toBeVisible();
   await expect(page.getByLabel('كلمة المرور')).toBeVisible();
-  const google = page.getByRole('button', { name: 'الدخول بحساب Google' });
-  await expect(google).toBeVisible();
-  // Whether the button is enabled depends on the build's environment, so the test
-  // asserts the honest relationship: enabled when a provider is configured, and the
-  // explicit "not enabled in this build" notice when it is not.
-  if (await google.isEnabled()) {
-    await expect(page.getByText('تسجيل الدخول غير مفعّل في هذه النسخة')).toHaveCount(0);
-  } else {
-    await expect(page.getByText('تسجيل الدخول غير مفعّل في هذه النسخة')).toBeVisible();
-  }
+  // The membership form is the only way in. Google was removed on the owner's instruction, and a button left behind
+  // would be a way in that the removal was supposed to close.
+  await expect(page.getByRole('button', { name: 'الدخول بحساب Google' })).toHaveCount(0);
+  await expect(page.getByText('تسجيل الدخول غير مفعّل في هذه النسخة')).toHaveCount(0);
+  // And a way home, so the screen is not a dead end.
+  await expect(page.getByTestId('back-home')).toBeVisible();
 });
 
 test('an empty sign-in attempt is refused by validation, not by the network', async ({ page }) => {
