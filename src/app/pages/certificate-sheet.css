@@ -30,20 +30,22 @@
   border-radius: 1mm;
 }
 
-.cs-logo { position: absolute; inset-block-start: 5mm; inset-inline-end: 9mm; height: 13mm; width: auto; }
+/* The frame is drawn at 7mm, so a logo at 5mm sat on top of the rule. It now clears the frame by 3mm on both axes:
+   a mark printed over the border reads as a printing error, not as a mark. */
+.cs-logo { position: absolute; inset-block-start: 10mm; inset-inline-end: 10mm; height: 12mm; width: auto; }
 
 .cs-seal {
   position: absolute;
-  /* Bottom-start corner, clear of the serial line (89%) and the footer (93%): a seal printed over a serial number is
-     a seal that hides the one thing a verifier reads. */
-  inset-block-end: 30mm;
+  /* Bottom-start corner, clear of the serial line: a seal printed over a serial number is a seal that hides the one
+     thing a verifier reads. */
+  inset-block-end: 28mm;
   inset-inline-end: 12mm;
-  width: 23mm;
-  height: 23mm;
+  width: 26mm;
+  height: 26mm;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 3mm;
+  padding: 2mm;
   border: 0.7mm solid var(--cs-accent);
   border-radius: 50%;
   color: var(--cs-accent);
@@ -53,7 +55,17 @@
   text-align: center;
   overflow-wrap: anywhere;
   transform: rotate(-7deg);
-  opacity: 0.9;
+  opacity: 0.95;
+  /* Two rings and a hairline inner rule: a single bare circle reads as a placeholder, a struck seal reads as a seal. */
+  box-shadow: inset 0 0 0 1.2mm var(--cs-paper, #fff), inset 0 0 0 1.5mm var(--cs-accent);
+}
+.cs-seal::after {
+  content: "";
+  position: absolute;
+  inset: 4.5mm;
+  border: 0.25mm dashed var(--cs-accent);
+  border-radius: 50%;
+  opacity: .7;
 }
 
 .cs-field { position: absolute; line-height: 1.45; word-break: break-word; }

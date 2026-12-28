@@ -23,7 +23,12 @@ const templates = JSON.parse(readFileSync(path.join(here, 'templates.json'), 'ut
 // organisation's own supplied file, unchanged (AGENTS.md rule 18).
 const LOGO = `data:image/png;base64,${readFileSync(path.join(root, 'public/branding/logo-horizontal-teal.png')).toString('base64')}`;
 const sheetCss = readFileSync(path.join(root, 'src/app/pages/certificate-sheet.css'), 'utf8');
-const fontsCss = readFileSync(path.join(root, 'design-system/fonts.css'), 'utf8');
+// The font files are inlined: setContent has no base URL, so a relative url() in @font-face never resolves and the
+// page silently falls back to a serif. That is why the first render's numerals looked like a different typeface.
+const fontsCss = readFileSync(path.join(root, 'design-system/fonts.css'), 'utf8').replace(
+  /url\("\.\/fonts\/([^"]+)"\)/g,
+  (_match, file) => `url("data:font/woff2;base64,${readFileSync(path.join(root, 'design-system/fonts', file)).toString('base64')}")`,
+);
 const tokensCss = readFileSync(path.join(root, 'design-system/tokens.css'), 'utf8');
 
 const SAMPLE = {
