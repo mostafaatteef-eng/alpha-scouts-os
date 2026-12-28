@@ -32,6 +32,8 @@ test('the published landing page and sign-in screen load with the expected Arabi
   await expect(page.getByRole('heading', { name: 'تسجيل الدخول' })).toBeVisible();
   await expect(page.getByLabel('رقم العضوية')).toBeVisible();
   await expect(page.getByLabel('كلمة المرور')).toBeVisible();
+  // Signing in is not the only way out: the public page is one link away.
+  await expect(page.getByTestId('back-home')).toBeVisible();
 });
 
 test('anonymous visitors are stopped at the session gate on every protected portal', async ({ page }) => {
@@ -41,6 +43,8 @@ test('anonymous visitors are stopped at the session gate on every protected port
     await expect(gate, `anonymous access to ${route} must show the sign-in gate`).toBeVisible({
       timeout: 30_000,
     });
-    await expect(gate.getByRole('link')).toBeVisible();
+    // Two ways out of the gate now: the way in, and the way home. Each must be there.
+    await expect(gate.getByTestId('gate-back-home')).toBeVisible();
+    await expect(gate.getByRole('link', { name: 'تسجيل الدخول' })).toBeVisible();
   }
 });
