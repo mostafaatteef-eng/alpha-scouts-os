@@ -121,6 +121,7 @@ export function CertificateSheet({ template, sheet, backgroundUrl, scale }: Cert
               <div
                 key={`${field.fieldKey}-${field.sortOrder}-${field.labelAr ?? ''}`}
                 className="cs-field"
+                data-field={field.fieldKey}
                 style={{
                   insetInlineStart: `${field.xPct}%`,
                   top: `${field.yPct}%`,

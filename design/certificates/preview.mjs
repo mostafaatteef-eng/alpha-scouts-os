@@ -64,7 +64,7 @@ function fieldHtml(field) {
   const inner = LABELLED.includes(field.fieldKey)
     ? `<span class="cs-field__pair"><span class="cs-field__label">${esc(field.labelAr ?? '')}</span><bdi dir="ltr" class="cs-field__value">${esc(value)}</bdi></span>`
     : esc(value);
-  return `<div class="cs-field" style="${style}">${inner}</div>`;
+  return `<div class="cs-field" data-field="${field.fieldKey}" style="${style}">${inner}</div>`;
 }
 
 function page(template) {

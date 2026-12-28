@@ -142,11 +142,16 @@
   box-shadow: 0 0.9mm 0 -0.1mm var(--cs-accent);
 }
 
-/* the signature rule: above the signer's title and name, at the block's own width */
-.cs-sheet .cs-frame::after {
-  inset-block-start: 71%;
-  inset-inline-start: 4%;
-  inline-size: 30%;
+/* The signature rule belongs to the signature field itself: drawn above the field's own box, so the line and the
+   words share both edges at every page size. A rule positioned against the frame is a different coordinate system
+   (the frame is inset 7mm), which is why the text overhung the line by about 2mm on all three designs. */
+.cs-field[data-field="signature"]::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 100%;
+  block-size: 0.3mm;
+  margin-block-end: 1.6mm;
   background: var(--cs-border);
 }
 
@@ -159,7 +164,7 @@
 .cs-sheet[data-template="alpha-classic"]::before {
   content: "";
   position: absolute;
-  inset-block-end: 12mm;
+  inset-block-end: 8mm;
   inset-inline: 22mm;
   block-size: 0.3mm;
   background: var(--cs-accent);
@@ -177,15 +182,6 @@
   opacity: .92;
 }
 
-/* honours: corner brackets, drawn with two gradients, no extra elements */
-.cs-sheet[data-template="alpha-honours"]::before {
-  content: "";
-  position: absolute;
-  inset: 11mm;
-  background:
-    linear-gradient(var(--cs-accent), var(--cs-accent)) top inline-start / 14mm 0.4mm no-repeat,
-    linear-gradient(var(--cs-accent), var(--cs-accent)) inline-start top / 0.4mm 14mm no-repeat,
-    linear-gradient(var(--cs-accent), var(--cs-accent)) bottom inline-end / 14mm 0.4mm no-repeat,
-    linear-gradient(var(--cs-accent), var(--cs-accent)) inline-end bottom / 0.4mm 14mm no-repeat;
-  pointer-events: none;
-}
+/* honours: no extra ornament. Its ceremony is the gold ornament frame (outline plus offset rule) and the seal in
+   petrol; corner brackets at any inset landed under the frame's own outline, where they could not be seen, and an
+   ornament nobody can see is decoration that costs a review round. */
