@@ -106,13 +106,15 @@ export const router = createHashRouter([
           { path: 'admin/certificates/print/certificate/:certificateId', lazy: async () => ({ Component: (await import('./pages/CertificatePrint')).CertificatePrint }) },
         ],
       },
+      // «الأشخاص» sits outside the members area on purpose: inside it, the area's tab bar drew above the people list
+      // with «الأعضاء» highlighted — a tab lit on a screen the person is not on (seen live, 2026-12-28).
+      { path: 'admin/people', lazy: async () => ({ Component: (await import('./pages/People')).People }) },
       {
         // One menu entry, five screens: the tab bar is a layout route, so the paths below are untouched and every old
         // link still lands on the screen it named.
         element: <MembersArea />,
         children: [
           { path: 'admin/members', lazy: async () => ({ Component: (await import('./pages/Members')).Members }) },
-      { path: 'admin/people', lazy: async () => ({ Component: (await import('./pages/People')).People }) },
           { path: 'admin/members/distribution', lazy: async () => ({ Component: (await import('./pages/UnitDistribution')).UnitDistribution }) },
           { path: 'admin/members/import', lazy: async () => ({ Component: (await import('./pages/MemberImport')).MemberImport }) },
                         ],
