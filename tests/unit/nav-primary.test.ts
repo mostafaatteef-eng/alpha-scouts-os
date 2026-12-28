@@ -38,12 +38,12 @@ describe('the phone bar, per role', () => {
     expect(taps('leader').bar).toEqual(['centre', 'attendance', 'service']);
   });
 
-  it('a parent has three destinations, so nothing is hidden from them; a member has five, so two are one tap away', () => {
+  it('a parent has three destinations, so nothing is hidden from them; a member has six, so three are one tap away', () => {
     const parent = taps('parent');
     expect(parent.sheet, 'parent hides nothing').toEqual([]);
     const member = taps('member');
     expect(member.bar.length).toBe(BAR_LIMIT);
-    expect(member.sheet).toEqual(['announcements', 'profile']);
+    expect(member.sheet).toEqual(['activities', 'announcements', 'profile']);
   });
 
   it('no screen in any portal is more than two taps away', () => {

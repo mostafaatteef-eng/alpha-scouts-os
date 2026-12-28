@@ -72,6 +72,38 @@ export interface PromiseLawBoard {
   published: number;
 }
 
+/** One version waiting for a human, as the queue answers it. */
+export interface ReviewQueueItem {
+  versionId: string;
+  itemId: string;
+  kind: string;
+  code: string;
+  titleAr: string;
+  stageAr: string | null;
+  status: ContentStatus;
+  revision: number;
+  changeReason: string | null;
+  author: string | null;
+  submittedAt: string | null;
+  hasReference: boolean;
+  daysWaiting: number;
+}
+
+/** One text as the member's own page reads it: published, assigned to their stage, and nothing else. */
+export interface MemberPromiseText {
+  itemId: string;
+  subkind: string;
+  titleAr: string;
+  titleEn: string | null;
+  textAr: string | null;
+  textEn: string | null;
+  educationalNote: string | null;
+  applications: string[];
+  revision: number;
+  effectiveFrom: string | null;
+  reference: string | null;
+}
+
 type Row = Record<string, unknown>;
 const text = (v: unknown): string => (v === null || v === undefined ? '' : String(v));
 const textOrNull = (v: unknown): string | null => (v === null || v === undefined || v === '' ? null : String(v));
@@ -111,8 +143,7 @@ export function toPromiseLawBoard(raw: Row): PromiseLawBoard {
   };
 }
 
-/** What the server refused, as a code. The screen turns it into a sentence. */
-export function contentProblem(error: { message?: string; details?: string; hint?: string }): ContentProblem {
+/** What the server refused, as a code. The screen turns it into a sentence. */export function contentProblem(error: { message?: string; details?: string; hint?: string }): ContentProblem {
   const message = error.message ?? '';
   const code = /^[a-z0-9_]{3,64}$/.test(message.trim()) ? message.trim() : 'unknown';
   let params: Record<string, unknown> = {};
@@ -128,6 +159,11 @@ export interface ContentRepository {
   readonly isConfigured: boolean;
   capabilities(): Promise<ContentRead<PromiseLawCapabilities>>;
   board(): Promise<ContentRead<PromiseLawBoard>>;
+  queue(): Promise<ContentRead<ReviewQueueItem[]>>;
+  myPromise(): Promise<ContentRead<MemberPromiseText[]>>;
+  references(): Promise<ContentRead<ReferenceSource[]>>;
+  saveReference(draft: ReferenceDraft): Promise<ContentRead<null>>;
+  approveReference(id: string): Promise<ContentRead<null>>;
   saveText(itemId: string, textAr: string, note: string, changeReason: string): Promise<ContentRead<null>>;
   assignStages(itemId: string, stageIds: string[]): Promise<ContentRead<null>>;
   transition(versionId: string, to: ContentStatus, reason?: string): Promise<ContentRead<null>>;
@@ -138,6 +174,11 @@ class UnconfiguredContentRepository implements ContentRepository {
   private readonly failed = <T>(): ContentRead<T> => ({ ok: false, reason: 'not_configured', messageKey: 'content.states.notConfigured' });
   capabilities = async () => this.failed<PromiseLawCapabilities>();
   board = async () => this.failed<PromiseLawBoard>();
+  queue = async () => this.failed<ReviewQueueItem[]>();
+  myPromise = async () => this.failed<MemberPromiseText[]>();
+  references = async () => this.failed<ReferenceSource[]>();
+  saveReference = async () => this.failed<null>();
+  approveReference = async () => this.failed<null>();
   saveText = async () => this.failed<null>();
   assignStages = async () => this.failed<null>();
   transition = async () => this.failed<null>();
@@ -176,6 +217,61 @@ class SupabaseContentRepository implements ContentRepository {
 
   board = () => this.call('promise_law_board', { p_org: null }, (data) => toPromiseLawBoard((data ?? {}) as Row));
 
+  queue = () =>
+    this.call('content_review_queue', {}, (data) =>
+      list(data).map((row) => ({
+        versionId: text(row.version_id),
+        itemId: text(row.item_id),
+        kind: text(row.kind),
+        code: text(row.code),
+        titleAr: text(row.title_ar),
+        stageAr: textOrNull(row.stage_ar),
+        status: toStatus(row.status),
+        revision: num(row.revision),
+        changeReason: textOrNull(row.change_reason),
+        author: textOrNull(row.author),
+        submittedAt: textOrNull(row.submitted_at),
+        hasReference: bool(row.has_reference),
+        daysWaiting: num(row.days_waiting),
+      })),
+    );
+
+  myPromise = () =>
+    this.call('my_promise_law', {}, (data) =>
+      list(data).map((row) => ({
+        itemId: text(row.item_id),
+        subkind: text(row.subkind),
+        titleAr: text(row.title_ar),
+        titleEn: textOrNull(row.title_en),
+        textAr: textOrNull(row.text_ar),
+        textEn: textOrNull(row.text_en),
+        educationalNote: textOrNull(row.educational_note),
+        applications: Array.isArray(row.behavioural_applications)
+          ? (row.behavioural_applications as unknown[]).map(text)
+          : [],
+        revision: num(row.revision),
+        effectiveFrom: textOrNull(row.effective_from)?.slice(0, 10) ?? null,
+        reference: textOrNull(row.reference),
+      })),
+    );
+
+  references = () => this.call('list_references', { p_body: null }, (data) => toReferences(data));
+
+  saveReference = (draft: ReferenceDraft) =>
+    this.call('save_reference', {
+      p_payload: {
+        body: draft.body,
+        title_ar: draft.titleAr,
+        title_en: draft.titleEn ?? null,
+        issued_on: draft.issuedOn ?? null,
+        version_label: draft.versionLabel ?? null,
+        source_url: draft.sourceUrl ?? null,
+        stage_ids: draft.stageIds ?? [],
+      },
+    }, () => null);
+
+  approveReference = (id: string) => this.call('approve_reference', { p_id: id }, () => null);
+
   saveText = (itemId: string, textAr: string, note: string, changeReason: string) =>
     this.call('save_content_item', {
       p_payload: {
@@ -211,4 +307,47 @@ export function nextSteps(status: ContentStatus): ContentStatus[] {
   if (status === 'educational_review') return ['approved', 'draft'];
   if (status === 'approved') return ['published'];
   return [];
+}
+
+/** One row of the reference register, as the library screen reads it. */
+export interface ReferenceSource {
+  id: string;
+  body: string;
+  titleAr: string;
+  titleEn: string | null;
+  issuedOn: string | null;
+  versionLabel: string | null;
+  sourceUrl: string | null;
+  documentPath: string | null;
+  status: 'draft' | 'approved' | 'retired';
+  reviewedOn: string | null;
+  citations: number;
+  stages: StageRef[];
+}
+
+export interface ReferenceDraft {
+  body: string;
+  titleAr: string;
+  titleEn?: string;
+  issuedOn?: string;
+  versionLabel?: string;
+  sourceUrl?: string;
+  stageIds?: string[];
+}
+
+export function toReferences(raw: unknown): ReferenceSource[] {
+  return list(raw).map((row) => ({
+    id: text(row.id),
+    body: text(row.body),
+    titleAr: text(row.title_ar),
+    titleEn: textOrNull(row.title_en),
+    issuedOn: textOrNull(row.issued_on)?.slice(0, 10) ?? null,
+    versionLabel: textOrNull(row.version_label),
+    sourceUrl: textOrNull(row.source_url),
+    documentPath: textOrNull(row.document_path),
+    status: (text(row.status) as ReferenceSource['status']) ?? 'draft',
+    reviewedOn: textOrNull(row.reviewed_on)?.slice(0, 10) ?? null,
+    citations: num(row.citations),
+    stages: list(row.stages).map(toStage),
+  }));
 }

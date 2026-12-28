@@ -156,6 +156,8 @@ export const router = createHashRouter([
       { path: 'admin/media', lazy: async () => ({ Component: (await import('./pages/Media')).Media }) },
       { path: 'admin/badges', lazy: async () => ({ Component: (await import('./pages/Badges')).Badges }) },
       { path: 'admin/promise-law', lazy: async () => ({ Component: (await import('./pages/PromiseLaw')).PromiseLaw }) },
+      { path: 'admin/content-review', lazy: async () => ({ Component: (await import('./pages/ContentReview')).ContentReview }) },
+      { path: 'admin/references', lazy: async () => ({ Component: (await import('./pages/References')).References }) },
       { path: 'admin/configuration', lazy: async () => ({ Component: (await import('./pages/Configuration')).Configuration }) },
       { path: 'admin/roles', lazy: async () => ({ Component: (await import('./pages/Roles')).Roles }) },
       { path: 'admin/consents', lazy: async () => ({ Component: (await import('./pages/Consents')).Consents }) },
@@ -257,6 +259,7 @@ export const router = createHashRouter([
       { path: 'leader/attendance', lazy: async () => ({ Component: (await import('./pages/MeetingRegister')).MeetingRegister }) },
       { path: 'leader/members', element: <PortalHome portal="leader" /> },
       { path: 'member/progress', lazy: async () => ({ Component: (await import('./pages/MemberProgress')).MemberProgress }) },
+      { path: 'member/promise', lazy: async () => ({ Component: (await import('./pages/MemberPromise')).MemberPromise }) },
       { path: 'leader/awards', lazy: async () => ({ Component: (await import('./pages/Progression')).Progression }) },
       { path: 'leader/badges', lazy: async () => ({ Component: (await import('./pages/Badges')).Badges }) },
       // The scout's own portal: three screens over one server read (0065). There is no member id in the path or in

@@ -57,3 +57,26 @@
   .pl-counters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pl-grid { grid-template-columns: 1fr; }
 }
+
+/* The review queue: one row per waiting version, the step it waits for, and whether it has a source. */
+
+.pl-empty { display: flex; align-items: center; gap: 8px; margin: 0; padding: 14px 16px; border-radius: 12px; background: #eaf6ee; color: #1f6b3a; }
+
+.pl-queue { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.pl-queue-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding: 14px 16px; border: 1px solid var(--color-border, #d8dee6); border-radius: 12px; background: var(--color-surface, #fff); }
+.pl-queue-main { min-width: 240px; flex: 1 1 320px; }
+.pl-queue-main h2 { margin: 0 0 4px; font-size: 1rem; }
+.pl-queue-side { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.pl-wait { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--color-text-muted, #5b6470); }
+.pl-flag { display: inline-flex; align-items: center; gap: 6px; margin: 6px 0 0; font-size: 0.8rem; }
+.pl-good-flag { color: #1f6b3a; }
+.pl-bad-flag { color: #8a2222; }
+
+/* The member's own page: the words, large enough to read, and nothing beside them. */
+
+.pl-member { max-width: 720px; }
+.pl-promise { padding: 18px 20px; border: 1px solid var(--color-border, #d8dee6); border-radius: 14px; background: var(--color-surface, #fff); }
+.pl-promise h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 1.05rem; }
+.pl-promise h3 { margin: 14px 0 6px; font-size: 0.9rem; color: var(--color-text-muted, #5b6470); }
+.pl-promise-text { margin: 0; font-size: 1.1rem; line-height: 2; }
+.pl-promise-note { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: #f6f8fa; font-size: 0.9rem; line-height: 1.8; }

@@ -60,7 +60,10 @@
     "badges": "Badges and awards",
     "reports": "Reports",
     "people": "People",
-    "promiseLaw": "Promise and law"
+    "promiseLaw": "Promise and law",
+    "contentReview": "Content review",
+    "myPromise": "My promise and law",
+    "references": "Reference library"
   },
   "page": {
     "title": "Dashboard",
@@ -5365,6 +5368,63 @@
       "reference_needs_locator": "The source has neither a link nor a document, so it cannot be approved.",
       "citation_subject_missing": "The citation names a row that does not exist.",
       "unknown": "The server refused the request without a known code."
+    },
+    "review": {
+      "title": "Content review",
+      "lede": "Every version waiting for a human, oldest first. The row says which step it waits for — technical or educational — and whether a source stands behind it, because a text with no source cannot be approved at all.",
+      "empty": "Nothing is waiting for review.",
+      "returnReason": "Why it goes back to draft",
+      "by": "sent by {{name}}",
+      "hasSource": "an approved source is cited",
+      "noSource": "no approved source — it cannot be approved until one is cited",
+      "waiting": "waiting {{count}} day(s)",
+      "waiting_zero": "arrived today",
+      "waiting_one": "waiting 1 day",
+      "waiting_two": "waiting 2 days",
+      "waiting_few": "waiting {{count}} days",
+      "waiting_many": "waiting {{count}} days",
+      "waiting_other": "waiting {{count}} days"
+    },
+    "member": {
+      "title": "My promise and law",
+      "lede": "The published text for your stage, as the educational reviewer approved it.",
+      "empty": "No text has been published for your stage yet. It appears here once it is approved, published and assigned to your stage.",
+      "applications": "What this looks like on an ordinary day",
+      "since": "in force since {{date}}"
+    },
+    "references": {
+      "title": "Reference library",
+      "lede": "The official documents a text is traced to: issuing body, issue date, version, the link or the document, and the reviewer who accepted it. A source is not cited before it is approved.",
+      "add": "Add a reference",
+      "save": "Save as draft",
+      "empty": "No reference is registered yet. The first text cannot be approved until its source is registered here.",
+      "body": "Issuing body",
+      "name": "Reference title",
+      "version": "Version",
+      "issuedOn": "Issue date",
+      "url": "Source URL",
+      "noLocator": "no link and no document — it cannot be approved",
+      "approve": "Approve the reference",
+      "citations": "cited {{count}} time(s)",
+      "status": {
+        "draft": "Draft",
+        "approved": "Approved",
+        "retired": "Retired"
+      },
+      "bodies": {
+        "egyptian_federation": "The Egyptian Scout and Guide Federation",
+        "egyptian_association": "The Egyptian scout and guide associations",
+        "wosm": "World Organization of the Scout Movement (WOSM)",
+        "wagggs": "World Association of Girl Guides and Girl Scouts (WAGGGS)",
+        "arab_region": "The Arab Scout Region",
+        "alpha_group": "Alpha group curricula and regulations"
+      },
+      "citations_zero": "not cited yet",
+      "citations_one": "cited once",
+      "citations_two": "cited twice",
+      "citations_few": "cited {{count}} times",
+      "citations_many": "cited {{count}} times",
+      "citations_other": "cited {{count}} times"
     }
   }
 }

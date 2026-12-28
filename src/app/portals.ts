@@ -1,7 +1,7 @@
 import {
   ArrowDownToLine, Award, Medal, CalendarCheck, CalendarDays, ClipboardList, FilePlus2, Images, KeyRound, LayoutDashboard, Network, Settings,
   BookOpen, FileBarChart,
-  BusFront, FileBadge, GitBranch, ListChecks, ShieldCheck, HandHeart, HeartPulse, Megaphone, MessageSquare, Package, Receipt, SlidersHorizontal, TriangleAlert, Upload, User, UserCog, UserPlus, Users, Wallet, type LucideIcon,
+  BusFront, FileBadge, ClipboardCheck, Library, GitBranch, ListChecks, ShieldCheck, HandHeart, HeartPulse, Megaphone, MessageSquare, Package, Receipt, SlidersHorizontal, TriangleAlert, Upload, User, UserCog, UserPlus, Users, Wallet, type LucideIcon,
 } from 'lucide-react';
 
 import type { Capability } from '../core/capabilities';
@@ -84,6 +84,8 @@ export const PORTALS: Record<PortalId, Portal> = {
       // answers the finer questions itself (`app.promise_law_capabilities`, 0202): writing the text, reviewing it and
       // approving it are three different authorities, and the menu does not pretend they are one.
       { key: 'promise-law', path: '/admin/promise-law', labelKey: 'nav.promiseLaw', capability: 'curriculum', icon: BookOpen, screen: true, group: 'nav.group.programme' },
+      { key: 'content-review', path: '/admin/content-review', labelKey: 'nav.contentReview', capability: 'curriculum', icon: ClipboardCheck, screen: true, group: 'nav.group.programme' },
+      { key: 'references', path: '/admin/references', labelKey: 'nav.references', capability: 'curriculum', icon: Library, screen: true, group: 'nav.group.programme' },
       { key: 'media', path: '/admin/media', labelKey: 'nav.media', capability: 'media', icon: Images, screen: true, group: 'nav.group.programme' },
       // Transport rides on the programme's own key: M18 is planned per activity, and a leader who may run the
       // programme is the person who moves the children. The module answers its own door (0118); the menu reads the
@@ -139,6 +141,7 @@ export const PORTALS: Record<PortalId, Portal> = {
     nav: [
       { key: 'dashboard', path: '/member', labelKey: 'nav.myProgress', icon: LayoutDashboard, screen: true },
       { key: 'progress', path: '/member/progress', labelKey: 'nav.myProgressRanks', icon: Award, screen: true },
+      { key: 'promise', path: '/member/promise', labelKey: 'nav.myPromise', icon: BookOpen, screen: true },
       { key: 'activities', path: '/member/activities', labelKey: 'nav.activities', icon: CalendarCheck, screen: true },
       { key: 'announcements', path: '/member/announcements', labelKey: 'nav.announcements', icon: Megaphone, screen: true },
       { key: 'profile', path: '/member/profile', labelKey: 'nav.profile', icon: User, screen: true },
