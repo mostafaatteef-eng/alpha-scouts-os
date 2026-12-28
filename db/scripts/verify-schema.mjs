@@ -94,6 +94,39 @@ try {
   check('seed applies on top of the migrations', false, e.message);
 }
 
+// ---------------------------------------------------------------- what the code calls
+// A screen that calls a function or reads a table the schema does not have fails at run time, in front of a user,
+// with a message that reads like a bug in the screen. It cannot fail here: the gate compares the names the client
+// code uses against the schema the migrations build. This is the same class of defect as a table without RLS — a
+// thing that exists in one place and not the other, invisible to every test that does not read both.
+{
+  const root = new URL('../../src/', import.meta.url);
+  const files = [];
+  const walk = async (dir) => {
+    for (const e of await readdir(dir, { withFileTypes: true })) {
+      const u = new URL(e.name + (e.isDirectory() ? '/' : ''), dir);
+      if (e.isDirectory()) await walk(u);
+      else if (/\.(ts|tsx)$/.test(e.name)) files.push(u);
+    }
+  };
+  await walk(root);
+  const rpcs = new Set();
+  const tables = new Set();
+  for (const f of files) {
+    const src = await readFile(f, 'utf8');
+    for (const m of src.matchAll(/\.rpc\(\s*['"]([a-z0-9_]+)['"]/g)) rpcs.add(m[1]);
+    for (const m of src.matchAll(/\.from\(\s*['"]([a-z0-9_]+)['"]/g)) tables.add(m[1]);
+  }
+  const fnRows = await q(`select p.proname as name from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','app')`);
+  const haveFns = new Set(fnRows.map((r) => r.name));
+  const missingRpcs = [...rpcs].filter((n) => !haveFns.has(n)).sort();
+  check('every rpc the client calls exists in the schema', missingRpcs.length === 0, missingRpcs.join(', '));
+
+  const haveTables = new Set((await q(`select tablename as name from pg_tables where schemaname='public'`)).map((r) => r.name));
+  const missingTables = [...tables].filter((n) => !haveTables.has(n)).sort();
+  check('every table the client reads exists in the schema', missingTables.length === 0, missingTables.join(', '));
+}
+
 // ---------------------------------------------------------------- structure
 const tables = await q(`select tablename from pg_tables where schemaname='public' order by 1`);
 check('public tables created', tables.length >= 35, `${tables.length} tables`);
