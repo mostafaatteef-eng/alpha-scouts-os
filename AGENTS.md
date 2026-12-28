@@ -262,3 +262,28 @@ The following are never acceptable, in any stage, for any reason:
 ## 14. Owner-approved strategic adoption policy
 
 Read [ASOS-STR-001](docs/TEMS_ADOPTION_STRATEGY.md) after this constitution. The seven owner-approved decisions SD-001–SD-007 apply to future work: centralized configuration, annual planning, RACI separate from authorization, no traditional academic grading model, competency assessment, extend existing engines first, and stability before expansion. The policy does not replace the 24 modules or relax the eighteen permanent execution rules. No new feature implementation is authorized until Phase 00 is independently verified and accepted.
+
+---
+
+## 12b. Applying a migration: measure the effect, never the toast
+
+A migration is applied when production shows its effect, not when the editor says so.
+
+The SQL editor's result panel is the last statement that *ran*, and it does not change when a
+dialog sits unanswered in front of the run. On 2026-12-28 `0252_patrols_and_their_leaders.sql`
+reported `Success. No rows returned` while the "destructive operations" dialog was still open and
+nothing had executed; the panel was showing the previous file's result. It was caught only because
+the next query asked production whether `subunits.leader_member_id` existed — it did not.
+
+So after every apply:
+
+1. Ask production for the object the file was supposed to create — the column, the table, the
+   function, the constraint, the row in `supabase_migrations.schema_migrations`.
+2. If the answer is no, the file did not run: answer the dialog («Run query», never «Run without
+   RLS»), run it again, and ask production again.
+3. Record the version in `schema_migrations` only after the effect is measured.
+4. Before pushing, run `node db/scripts/check-migrations-applied.mjs` — it is also the first step of
+   `push.sh`, so a push cannot skip it.
+
+A panel that says Success while a dialog is open is a false green in the one place this project
+cannot check locally.

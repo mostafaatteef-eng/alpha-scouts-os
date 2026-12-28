@@ -1,4 +1,4 @@
--- 0251_badge_required_count_in_reads.sql — the count a badge asks for, in the two reads that print it.
+-- 0253_badge_required_count_in_reads.sql — the count a badge asks for, in the two reads that print it.
 --
 -- Owner's instruction, 2026-12-28 5:01 PM: «اختر خمسة من ثمانية» is decided (0247 added
 -- `badges.requirements_required_count` and set it to 5 on ashbal-65) but no screen reads it, so a scout is shown eight
@@ -25,7 +25,7 @@ begin
      where table_schema = 'public' and table_name = 'badges'
        and column_name = 'requirements_required_count'
   ) then
-    raise exception '0251 needs badges.requirements_required_count (0247) to exist first';
+    raise exception '0253 needs badges.requirements_required_count (0247) to exist first';
   end if;
 end $$;
 
