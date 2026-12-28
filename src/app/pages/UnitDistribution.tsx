@@ -17,7 +17,6 @@ import {
 import type { MemberProblem } from '../../core/members/form';
 import { getAuthProvider } from '../../core/auth';
 import { useCapabilities } from '../useCapabilities';
-import { useAreaBase } from '../portalBase';
 import './unit-distribution.css';
 
 type Panel = 'waiting' | 'units' | 'moves';
@@ -57,7 +56,6 @@ interface Selection {
 export function UnitDistribution() {
   const { t, i18n } = useTranslation();
   const capabilities = useCapabilities();
-  const base = useAreaBase();
   const arabic = i18n.language !== 'en';
   const name = (ar: string, en: string | null) => (arabic ? ar : (en ?? ar));
 
@@ -279,7 +277,7 @@ export function UnitDistribution() {
           <span className="ud-title__sub">{t('members.distribution.subtitle')}</span>
         </h1>
       </div>
-      <Link className="as-btn ud-head__action" to={`${base}/members`}>
+      <Link className="as-btn ud-head__action" to="/admin/members">
         <Users size={16} aria-hidden="true" /> {t('members.distribution.toRegistry')}
       </Link>
     </div>
@@ -405,13 +403,9 @@ export function UnitDistribution() {
           <Inbox aria-hidden="true" className="as-state__icon" />
           <div className="as-state__title">{t('members.distribution.empty.title')}</div>
           <p className="as-state__body">{t('members.distribution.empty.body')}</p>
-          {/* The structure screen is the administrative portal's, and only an account that governs may open it: the
-              link is drawn from the same answer that screen's own gate reads. */}
-          {capabilities.organization && (
-            <Link className="as-btn as-btn--primary" to="/admin/organization">
-              {t('members.distribution.empty.action')}
-            </Link>
-          )}
+          <Link className="as-btn as-btn--primary" to="/admin/organization">
+            {t('members.distribution.empty.action')}
+          </Link>
         </div>
       ) : null}
 

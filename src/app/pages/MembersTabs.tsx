@@ -1,6 +1,5 @@
 import { useLocation } from 'react-router-dom';
 import { AreaTabs, type AreaTab } from './AreaTabs';
-import { areaBase } from '../portalBase';
 
 /**
  * One entry in the menu, five screens behind it.
@@ -10,38 +9,36 @@ import { areaBase } from '../portalBase';
  * path still works**: the tab bar is a way of moving between screens, not a new router. A link someone bookmarked, a
  * message someone sent, and the back button all keep landing where they did.
  */
-const tabsFor = (base: string): AreaTab[] => [
-  { key: 'list', to: `${base}/members`, labelKey: 'members.tabs.list', capability: null },
-  { key: 'distribution', to: `${base}/members/distribution`, labelKey: 'members.tabs.distribution', capability: 'members' },
-  { key: 'new', to: `${base}/members/new`, labelKey: 'members.tabs.new', capability: 'membersCreate' },
-  { key: 'import', to: `${base}/members/import`, labelKey: 'members.tabs.import', capability: 'membersCreate' },
-  { key: 'bulk', to: `${base}/members/bulk`, labelKey: 'members.tabs.bulk', capability: 'membersCreate' },
-  { key: 'appointments', to: `${base}/appointments`, labelKey: 'members.tabs.appointments', capability: 'appointments' },
-  { key: 'activation', to: `${base}/activation`, labelKey: 'members.tabs.activation', capability: 'activation' },
-  { key: 'guardians', to: `${base}/guardians`, labelKey: 'members.tabs.guardians', capability: 'guardians' },
+const TABS: AreaTab[] = [
+  { key: 'list', to: '/admin/members', labelKey: 'members.tabs.list', capability: null },
+  { key: 'distribution', to: '/admin/members/distribution', labelKey: 'members.tabs.distribution', capability: 'members' },
+  { key: 'new', to: '/admin/members/new', labelKey: 'members.tabs.new', capability: 'membersCreate' },
+  { key: 'import', to: '/admin/members/import', labelKey: 'members.tabs.import', capability: 'membersCreate' },
+  { key: 'bulk', to: '/admin/members/bulk', labelKey: 'members.tabs.bulk', capability: 'membersCreate' },
+  { key: 'appointments', to: '/admin/appointments', labelKey: 'members.tabs.appointments', capability: 'appointments' },
+  { key: 'activation', to: '/admin/activation', labelKey: 'members.tabs.activation', capability: 'activation' },
+  { key: 'guardians', to: '/admin/guardians', labelKey: 'members.tabs.guardians', capability: 'guardians' },
 ];
 
 export function MembersTabs() {
   const { pathname } = useLocation();
-  // The same five screens inside the leader portal, at the leader portal's own addresses (0254).
-  const base = areaBase(pathname);
 
   // The edit screen belongs to the registry tab: it is the same list, one row opened.
-  const active = pathname.startsWith(`${base}/members/distribution`)
+  const active = pathname.startsWith('/admin/members/distribution')
     ? 'distribution'
-    : pathname.startsWith(`${base}/members/new`)
+    : pathname.startsWith('/admin/members/new')
     ? 'new'
-    : pathname.startsWith(`${base}/members/bulk`)
+    : pathname.startsWith('/admin/members/bulk')
       ? 'bulk'
-      : pathname.startsWith(`${base}/members/import`)
+      : pathname.startsWith('/admin/members/import')
         ? 'import'
-      : pathname.startsWith(`${base}/appointments`)
+      : pathname.startsWith('/admin/appointments')
         ? 'appointments'
-        : pathname.startsWith(`${base}/activation`)
+        : pathname.startsWith('/admin/activation')
           ? 'activation'
-          : pathname.startsWith(`${base}/guardians`)
+          : pathname.startsWith('/admin/guardians')
             ? 'guardians'
             : 'list';
 
-  return <AreaTabs labelKey="members.tabs.label" tabs={tabsFor(base)} active={active} />;
+  return <AreaTabs labelKey="members.tabs.label" tabs={TABS} active={active} />;
 }

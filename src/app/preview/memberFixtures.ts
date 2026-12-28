@@ -1,4 +1,4 @@
-import type { MemberPortal, MemberPortalRepository, MemberPortalRead, PortalAccess } from '../../core/member/portal';
+import type { MemberPortal, MemberPortalRepository, MemberPortalRead } from '../../core/member/portal';
 
 /**
  * Fixed data for the member portal harness: one scout, five meetings, 105 approved hours, three activities, two
@@ -83,9 +83,5 @@ export const memberPortalFixture: MemberPortalRepository = {
   },
   async portal(): Promise<MemberPortalRead<'member' | 'admin'>> {
     return { ok: true, data: 'member' };
-  },
-  // The preview has no server to ask, so it answers the way a scout's account would: the member portal, and only it.
-  async portalAccess(): Promise<MemberPortalRead<PortalAccess>> {
-    return { ok: true, data: { home: 'member', areas: ['member'] } };
   },
 };

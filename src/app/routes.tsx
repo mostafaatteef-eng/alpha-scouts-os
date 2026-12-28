@@ -255,69 +255,7 @@ export const router = createHashRouter([
       { path: 'leader/service/totals', lazy: async () => ({ Component: (await import('./pages/ServiceTotals')).ServiceTotals }) },
       { path: 'leader/calendar', lazy: async () => ({ Component: (await import('./pages/Calendar')).Calendar }) },
       { path: 'leader/attendance', lazy: async () => ({ Component: (await import('./pages/MeetingRegister')).MeetingRegister }) },
-      // The leader's own copy of the areas that are their work as much as the administrator's (0254). One component and
-      // one server call per screen, mounted under both bases; the screens' own links read the base they are drawn in
-      // (`portalBase.ts`), so a leader is never sent into the administrative shell by a link inside their own portal.
-      {
-        // The unit's people: the registry, and the tabs the account's own areas open (a unit leader sees the list and
-        // the guardians; the form, the import and the appointments are the membership commissioner's).
-        element: <MembersArea />,
-        children: [
-          { path: 'leader/members', lazy: async () => ({ Component: (await import('./pages/Members')).Members }) },
-          { path: 'leader/members/distribution', lazy: async () => ({ Component: (await import('./pages/UnitDistribution')).UnitDistribution }) },
-          { path: 'leader/members/import', lazy: async () => ({ Component: (await import('./pages/MemberImport')).MemberImport }) },
-          { path: 'leader/members/bulk', lazy: async () => ({ Component: (await import('./pages/BulkEntry')).BulkEntry }) },
-          { path: 'leader/members/new', lazy: async () => ({ Component: (await import('./pages/MemberForm')).MemberForm }) },
-          { path: 'leader/appointments', lazy: async () => ({ Component: (await import('./pages/Appointments')).Appointments }) },
-          { path: 'leader/activation', lazy: async () => ({ Component: (await import('./pages/ActivationCodes')).ActivationCodes }) },
-          { path: 'leader/guardians', lazy: async () => ({ Component: (await import('./pages/Guardians')).Guardians }) },
-        ],
-      },
-      { path: 'leader/members/:memberId', lazy: async () => ({ Component: (await import('./pages/MemberDetail')).MemberDetail }) },
-      { path: 'leader/members/:memberId/edit', lazy: async () => ({ Component: (await import('./pages/MemberForm')).MemberForm }) },
-      {
-        element: <CertificatesArea />,
-        children: [
-          { path: 'leader/certificates', lazy: async () => ({ Component: (await import('./pages/Certificates')).Certificates }) },
-          { path: 'leader/certificates/new', lazy: async () => ({ Component: (await import('./pages/CertificateGenerate')).CertificateGenerate }) },
-          { path: 'leader/certificates/templates', lazy: async () => ({ Component: (await import('./pages/CertificateTemplates')).CertificateTemplates }) },
-          { path: 'leader/certificates/print/batch/:batchId', lazy: async () => ({ Component: (await import('./pages/CertificatePrint')).CertificatePrint }) },
-          { path: 'leader/certificates/print/certificate/:certificateId', lazy: async () => ({ Component: (await import('./pages/CertificatePrint')).CertificatePrint }) },
-        ],
-      },
-      {
-        element: <ActivitiesArea />,
-        children: [
-          { path: 'leader/activities', lazy: async () => ({ Component: (await import('./pages/Activities')).Activities }) },
-          { path: 'leader/activities/new', lazy: async () => ({ Component: (await import('./pages/ActivityForm')).ActivityForm }) },
-          { path: 'leader/activity-fields', lazy: async () => ({ Component: (await import('./pages/ActivityFields')).ActivityFields }) },
-          { path: 'leader/workflow', lazy: async () => ({ Component: (await import('./pages/WorkflowSettings')).WorkflowSettings }) },
-        ],
-      },
-      {
-        // The children are moved by the person who runs the programme: a unit leader holds `activities`, which is the
-        // key the transport module already stands on (0118), so the trips are mounted in their portal too.
-        element: <TransportArea />,
-        children: [
-          { path: 'leader/transport', lazy: async () => ({ Component: (await import('./pages/Trips')).Trips }) },
-          { path: 'leader/transport/trips/:tripId', lazy: async () => ({ Component: (await import('./pages/TripParticipants')).TripParticipants }) },
-          { path: 'leader/transport/vehicles', lazy: async () => ({ Component: (await import('./pages/Vehicles')).Vehicles }) },
-          { path: 'leader/transport/routes', lazy: async () => ({ Component: (await import('./pages/TransportRoutes')).TransportRoutes }) },
-        ],
-      },
-      {
-        element: <ReportsArea />,
-        children: [
-          { path: 'leader/reports', lazy: async () => ({ Component: (await import('./pages/Reports')).ReportsAttendance }) },
-          { path: 'leader/reports/fees', lazy: async () => ({ Component: (await import('./pages/Reports')).ReportsFees }) },
-          { path: 'leader/reports/progression', lazy: async () => ({ Component: (await import('./pages/Reports')).ReportsProgression }) },
-          { path: 'leader/reports/activities', lazy: async () => ({ Component: (await import('./pages/Reports')).ReportsActivities }) },
-        ],
-      },
-      // The leader portal's messages entry pointed at a route that did not exist: the menu drew it for every account
-      // holding `messaging.view` and the click landed on «not found» (found while auditing the portal, 2026-12-28).
-      { path: 'leader/messages', lazy: async () => ({ Component: (await import('./pages/Messages')).Messages }) },
-      { path: 'leader/messages/:conversationId', lazy: async () => ({ Component: (await import('./pages/MessageThread')).MessageThread }) },
+      { path: 'leader/members', element: <PortalHome portal="leader" /> },
       { path: 'member/progress', lazy: async () => ({ Component: (await import('./pages/MemberProgress')).MemberProgress }) },
       { path: 'leader/awards', lazy: async () => ({ Component: (await import('./pages/Progression')).Progression }) },
       { path: 'leader/badges', lazy: async () => ({ Component: (await import('./pages/Badges')).Badges }) },

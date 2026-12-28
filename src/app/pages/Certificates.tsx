@@ -14,7 +14,6 @@ import {
   type Problem,
 } from '../../core/certificates';
 import { formatDate } from '../../core/format';
-import { useAreaBase } from '../portalBase';
 import './certificates.css';
 
 /**
@@ -35,7 +34,6 @@ type Load =
 
 export function Certificates() {
   const { t, i18n } = useTranslation();
-  const base = useAreaBase();
   const arabic = i18n.language !== 'en';
   const repo = getCertificateRepository();
 
@@ -97,11 +95,11 @@ export function Certificates() {
         <h1 className="cr-title">{t('certificates.register.title')}</h1>
         <p className="cr-sub">{t('certificates.register.sub')}</p>
         <div className="cr-actions">
-          <Link className="as-btn as-btn--primary" to={`${base}/certificates/new`}>
+          <Link className="as-btn as-btn--primary" to="/admin/certificates/new">
             <Award size={16} aria-hidden="true" />
             {t('certificates.register.issue')}
           </Link>
-          <Link className="as-btn" to={`${base}/certificates/templates`}>
+          <Link className="as-btn" to="/admin/certificates/templates">
             {t('certificates.register.designs')}
           </Link>
         </div>
@@ -181,7 +179,7 @@ export function Certificates() {
         <div className="cr-state cr-state--card">
           <h2>{t('certificates.register.empty')}</h2>
           <p>{t('certificates.register.emptyHint')}</p>
-          <Link className="as-btn as-btn--primary" to={`${base}/certificates/new`}>
+          <Link className="as-btn as-btn--primary" to="/admin/certificates/new">
             {t('certificates.register.issue')}
           </Link>
         </div>

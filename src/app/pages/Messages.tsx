@@ -12,7 +12,6 @@ import {
   type Recipient,
 } from '../../core/messaging';
 import { formatDateTime, formatNumber } from '../../core/format';
-import { useAreaBase } from '../portalBase';
 import './messages.css';
 
 type State = { kind: 'loading' } | { kind: 'failed'; messageKey: string } | { kind: 'ready' };
@@ -51,7 +50,6 @@ const EMPTY_FORM = { to: '', subject: '', body: '', audience: '' };
  */
 export function Messages() {
   const { t, i18n } = useTranslation();
-  const base = useAreaBase();
   const locale = i18n.language === 'en' ? 'en' : 'ar';
   const repo = getMessagingRepository();
   const navigate = useNavigate();
@@ -170,7 +168,7 @@ export function Messages() {
 
   // No capability, no screen. Sending the account to the dashboard is honest: the module is not part of this account's
   // product, and a page that says "not allowed" would tell them it is.
-  if (caps && !caps.view) return <Navigate to={base} replace />;
+  if (caps && !caps.view) return <Navigate to="/admin" replace />;
 
   const filters: { key: Filter; labelKey: string; count: number }[] = [
     { key: 'all', labelKey: 'messaging.tabs.all', count: summary?.conversations ?? 0 },

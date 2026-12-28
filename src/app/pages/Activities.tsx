@@ -12,7 +12,6 @@ import {
   type ActivityStatus,
 } from '../../core/activities';
 import { ActivityTransitions } from './ActivityTransitions';
-import { useAreaBase } from '../portalBase';
 import './activities.css';
 
 type ViewState =
@@ -126,7 +125,6 @@ function Calendar({
 export function Activities() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
-  const base = useAreaBase();
   const [state, setState] = useState<ViewState>({ kind: 'loading' });
   const [status, setStatus] = useState<ActivityStatus | null>(null);
   const [view, setView] = useState<ViewMode>('list');
@@ -193,7 +191,7 @@ export function Activities() {
         </div>
         {canCreate && (
           <div className="atv-head__actions">
-            <button type="button" className="as-btn as-btn--primary" onClick={() => navigate(`${base}/activities/new`)}>
+            <button type="button" className="as-btn as-btn--primary" onClick={() => navigate('/admin/activities/new')}>
               <Plus size={16} aria-hidden="true" />
               {t('activities.form.actions.newActivity')}
             </button>
@@ -250,7 +248,7 @@ export function Activities() {
           <div className="atv-empty__title">{t('activities.states.empty')}</div>
           <p className="atv-empty__body">{t('activities.states.emptyBody')}</p>
           {canCreate && (
-            <button type="button" className="as-btn as-btn--primary" onClick={() => navigate(`${base}/activities/new`)}>
+            <button type="button" className="as-btn as-btn--primary" onClick={() => navigate('/admin/activities/new')}>
               <Plus size={16} aria-hidden="true" />
               {t('activities.form.actions.newActivity')}
             </button>

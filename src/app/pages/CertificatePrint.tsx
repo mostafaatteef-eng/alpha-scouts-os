@@ -4,7 +4,6 @@ import { Link, useParams } from 'react-router-dom';
 import { ArrowRight, Printer } from 'lucide-react';
 import { getCertificateRepository, type PrintDocument, type SheetData } from '../../core/certificates';
 import { CertificateSheet } from './CertificateSheet';
-import { useAreaBase } from '../portalBase';
 import './certificate-print.css';
 
 /**
@@ -22,7 +21,6 @@ type Load =
 
 export function CertificatePrint() {
   const { t } = useTranslation();
-  const base = useAreaBase();
   const params = useParams<{ batchId?: string; certificateId?: string }>();
   const repo = getCertificateRepository();
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
@@ -63,7 +61,7 @@ export function CertificatePrint() {
   return (
     <div className="cp-page">
       <div className="cp-bar">
-        <Link className="cp-back" to={`${base}/certificates`}>
+        <Link className="cp-back" to="/admin/certificates">
           <ArrowRight size={16} aria-hidden="true" />
           {t('certificates.print.back')}
         </Link>

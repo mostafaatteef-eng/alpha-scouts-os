@@ -9,7 +9,6 @@ import {
   type Thread,
 } from '../../core/messaging';
 import { formatDateTime } from '../../core/format';
-import { useAreaBase } from '../portalBase';
 import './messages.css';
 
 type State =
@@ -26,7 +25,6 @@ type State =
  */
 export function MessageThread({ conversationId: fixedId }: { conversationId?: string } = {}) {
   const { t, i18n } = useTranslation();
-  const base = useAreaBase();
   const locale = i18n.language === 'en' ? 'en' : 'ar';
   const params = useParams();
   // The route supplies the id in the product; the preview supplies it as a prop, because a preview has no route to
@@ -90,7 +88,7 @@ export function MessageThread({ conversationId: fixedId }: { conversationId?: st
     return (
       <div className="ms-state ms-state--card">
         <h1>{t(state.messageKey)}</h1>
-        <Link className="as-btn as-btn--ghost" to={`${base}/messages`}>
+        <Link className="as-btn as-btn--ghost" to="/admin/messages">
           {t('messaging.actions.backToInbox')}
         </Link>
       </div>
@@ -106,7 +104,7 @@ export function MessageThread({ conversationId: fixedId }: { conversationId?: st
   return (
     <div className="ms-page ms-page--thread">
       <header>
-        <Link className="ms-back" to={`${base}/messages`}>
+        <Link className="ms-back" to="/admin/messages">
           <ArrowRight aria-hidden="true" size={16} />
           {t('messaging.actions.backToInbox')}
         </Link>

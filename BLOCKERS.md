@@ -279,28 +279,3 @@ who is not an administrator, so the guard has to be designed against who actuall
 **What it needs when it is picked up:** a log or a read of the call sites on a live database, then one of: a guard on
 the function (admin / `audit.view` / self), or a narrow wrapper per screen with its own guard, keeping the general one
 revoked. Reversal cost: one `create or replace` and its grants — no data.
-
-
-## B-41 — Is withdrawing an approved badge a decision or a correction?
-
-**Open, 2026-12-28.** `app.revoke_badge` (`0155`) and the badge screen's `revoke` key (`0156`, `0255`) both ask
-`progression.manage`, which `unit_leader` holds. Approving and rejecting a badge now ask `progression.approve`
-(`0255`), because approval is a decision and the owner said so on 2026-12-27. Withdrawal is the same class of act on
-paper — it takes back something the group already told a scout they earned — but it is also the correction a unit leader
-makes when a badge was recorded against the wrong scout.
-
-**What is needed.** One sentence from the owner: a decision (then `revoke` moves to `progression.approve`, and a unit
-leader loses it) or a correction (then it stays on `progression.manage`, and the reason field is the control).
-
-**What was checked.** `0155`'s guard, `0156`'s door, `0255`'s replacement, and the harness: no check asserts either way
-today, so this is a decision and not a defect.
-
-## B-42 — A test account and a real account are separated only by the name somebody typed
-
-**Open, 2026-12-28.** `is_synthetic` exists on members, units and sections, and on no account table: `profiles`,
-`staff_accounts` and `user_roles` have no marker. The three test accounts created for the leadership roles
-(2026-12-28) carry the word «اختبار» in their name, and that word is the only thing separating them from a real person
-in a list of accounts, in an audit trail and in a report.
-
-**What is needed.** A decision on whether accounts get an `is_synthetic` flag (and what reads it), before the system
-holds real staff accounts beside test ones.

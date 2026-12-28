@@ -11,7 +11,6 @@ import {
   type TripDetail,
 } from '../../core/transport';
 import { formatDateTime, formatNumber } from '../../core/format';
-import { useAreaBase } from '../portalBase';
 import './transport.css';
 
 /**
@@ -28,7 +27,6 @@ type Load =
 
 export function TripParticipants() {
   const { t, i18n } = useTranslation();
-  const base = useAreaBase();
   const arabic = i18n.language !== 'en';
   const { tripId = '' } = useParams();
   const repo = getTransportRepository();
@@ -134,7 +132,7 @@ export function TripParticipants() {
     return (
       <div className="tr-page">
         <h1 className="tr-title">{t(load.messageKey)}</h1>
-        <Link className="as-btn" to={`${base}/transport`}>{t('transport.trips.back')}</Link>
+        <Link className="as-btn" to="/admin/transport">{t('transport.trips.back')}</Link>
       </div>
     );
   }
@@ -150,7 +148,7 @@ export function TripParticipants() {
   return (
     <div className="tr-page">
       <header>
-        <Link className="tr-link" to={`${base}/transport`}>
+        <Link className="tr-link" to="/admin/transport">
           <ArrowLeft size={14} aria-hidden="true" /> {t('transport.trips.back')}
         </Link>
         <h1 className="tr-title">{trip.title}</h1>

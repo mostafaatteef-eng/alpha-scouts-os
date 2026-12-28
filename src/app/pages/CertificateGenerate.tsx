@@ -17,7 +17,6 @@ import {
 } from '../../core/certificates';
 import { todayInCairo } from '../../core/service';
 import { DateField } from '../components/DateField';
-import { useAreaBase } from '../portalBase';
 import './certificate-generate.css';
 
 /**
@@ -34,7 +33,6 @@ type Load<T> = { kind: 'loading' } | { kind: 'failed'; messageKey: string } | { 
 
 export function CertificateGenerate() {
   const { t, i18n } = useTranslation();
-  const base = useAreaBase();
   const arabic = i18n.language !== 'en';
   const repo = getCertificateRepository();
 
@@ -174,11 +172,11 @@ export function CertificateGenerate() {
             </p>
           </div>
           <div className="cg-done__actions">
-            <Link className="as-btn as-btn--primary" to={`${base}/certificates/print/batch/${issued.batchId}`}>
+            <Link className="as-btn as-btn--primary" to={`/admin/certificates/print/batch/${issued.batchId}`}>
               <Printer size={16} aria-hidden="true" />
               {t('certificates.generate.printNow')}
             </Link>
-            <Link className="as-btn" to={`${base}/certificates`}>{t('certificates.generate.toRegister')}</Link>
+            <Link className="as-btn" to="/admin/certificates">{t('certificates.generate.toRegister')}</Link>
           </div>
         </div>
       )}
@@ -196,7 +194,7 @@ export function CertificateGenerate() {
         <div className="cg-state cg-state--card">
           <h2>{t('certificates.generate.noDesigns')}</h2>
           <p>{t('certificates.generate.noDesignsHint')}</p>
-          <Link className="as-btn as-btn--primary" to={`${base}/certificates/templates`}>
+          <Link className="as-btn as-btn--primary" to="/admin/certificates/templates">
             {t('certificates.generate.toDesigns')}
           </Link>
         </div>
