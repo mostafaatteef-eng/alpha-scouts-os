@@ -50,7 +50,7 @@ describe('transport screens', () => {
   it('shows the open-return alert on the list, with the number of people who have not come back', async () => {
     setTransportRepository(createTransportFixture());
     at('/admin/transport', <Trips />);
-    expect(await screen.findByText(/راكب واحد مستقلش رجوعه/)).toBeInTheDocument();
+    expect(await screen.findByText(/مشارك واحد لسه ما سجلش رجوعه/)).toBeInTheDocument();
   });
 
   it('marks an expired licence on the trip row rather than leaving it for the trip to discover', async () => {
@@ -106,6 +106,6 @@ describe('transport screens', () => {
       expect.stringContaining('شارع 9'),
       expect.stringContaining('ميدان الحرية'),
     ]);
-    expect(within(route).getAllByText(/ركاب/).length).toBeGreaterThan(0);
+    expect(within(route).getAllByText(/مشارك/).length).toBeGreaterThan(0);
   });
 });

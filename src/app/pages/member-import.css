@@ -49,3 +49,8 @@
   .mi-title { font-size: 24px; line-height: 30px; }
   .mi-file { width: 100%; flex-wrap: wrap; }
 }
+
+/* The downloadable template: the column names the validator reads, offered where the file is chosen. */
+.mi-template { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap;
+  padding: 0.7rem 0.85rem; border: 1px dashed var(--as-line, #dcd6ca); border-radius: 0.7rem; }
+.mi-template > div { display: flex; flex-direction: column; gap: 0.2rem; }

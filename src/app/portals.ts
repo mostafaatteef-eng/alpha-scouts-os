@@ -1,7 +1,7 @@
 import {
   ArrowDownToLine, Award, Medal, CalendarCheck, CalendarDays, ClipboardList, FilePlus2, Images, KeyRound, LayoutDashboard, Network, Settings,
   BookOpen, FileBarChart,
-  BusFront, FileBadge, GitBranch, ListChecks, ShieldCheck, HandHeart, HeartPulse, Megaphone, MessageSquare, Package, Receipt, SlidersHorizontal, TriangleAlert, Upload, User, UserCog, UserPlus, Users, Wallet, type LucideIcon,
+  FileBadge, GitBranch, ListChecks, ShieldCheck, HandHeart, HeartPulse, Megaphone, MessageSquare, Package, Receipt, SlidersHorizontal, Tent, TriangleAlert, Upload, User, UserCog, UserPlus, Users, Wallet, type LucideIcon,
 } from 'lucide-react';
 
 import type { Capability } from '../core/capabilities';
@@ -78,10 +78,12 @@ export const PORTALS: Record<PortalId, Portal> = {
       { key: 'activities', path: '/admin/activities', labelKey: 'nav.activities', capability: 'activities', icon: CalendarCheck, screen: true, group: 'nav.group.programme' },
       { key: 'badges', path: '/admin/badges', labelKey: 'nav.badges', capability: 'progression', icon: Medal, screen: true, group: 'nav.group.programme' },
       { key: 'media', path: '/admin/media', labelKey: 'nav.media', capability: 'media', icon: Images, screen: true, group: 'nav.group.programme' },
-      // Transport rides on the programme's own key: M18 is planned per activity, and a leader who may run the
-      // programme is the person who moves the children. The module answers its own door (0118); the menu reads the
-      // one area key that exists, because a key added for one module is a key every module's rebuild has to carry.
-      { key: 'transport', path: '/admin/transport', labelKey: 'nav.transport', capability: 'activities', icon: BusFront, screen: true, group: 'nav.group.programme' },
+      // The camps area rides on the programme's own key: a camp is planned per activity, and a leader who may run the
+      // programme is the person who takes the children to it. The module answers its own door (0118); the menu reads
+      // the one area key that exists, because a key added for one module is a key every module's rebuild has to carry.
+      // The path and the module key stay `transport`: the owner's decision of 2026-12-28 renamed what the area is
+      // about (camps, not transport), not the data behind it, and every trip, vehicle and route stays where it was.
+      { key: 'transport', path: '/admin/transport', labelKey: 'nav.transport', capability: 'activities', icon: Tent, screen: true, group: 'nav.group.programme' },
       // The certificate area stands on the programme key (`progression`), which M05/M06 already answer: a certificate
       // is the paper half of a rank or badge award. The module's own door answers the finer questions inside it
       // (`app.certificate_capabilities`, 0111) — no key was added to the shell's answer for this module.
@@ -93,8 +95,9 @@ export const PORTALS: Record<PortalId, Portal> = {
       { key: 'messages', path: '/admin/messages', labelKey: 'nav.messages', capability: 'messaging.view', icon: MessageSquare, primary: 3, screen: true, group: 'nav.group.communication' },
       { key: 'inventory', path: '/admin/inventory', labelKey: 'nav.inventory', capability: 'inventory', icon: Package, screen: true, group: 'nav.group.stores' },
       { key: 'configuration', path: '/admin/configuration', labelKey: 'nav.configuration', capability: 'configuration', icon: SlidersHorizontal, screen: true, group: 'nav.group.governance' },
+      // One entry, two screens behind a tab bar (owner's decision 2026-12-28: merge the screens, keep every function).
+      // The permissions screen keeps its own path, so every link that named it still lands on it.
       { key: 'roles', path: '/admin/roles', labelKey: 'nav.roles', capability: 'roles', icon: ShieldCheck, screen: true, group: 'nav.group.governance' },
-      { key: 'permissions', path: '/admin/permissions', labelKey: 'nav.permissions', capability: 'roles', icon: ShieldCheck, screen: true, group: 'nav.group.governance' },
       // Accounts an administrator creates (0171). Same area key as the permissions screen: whoever may decide what an
       // account can do is whoever may create it.
 

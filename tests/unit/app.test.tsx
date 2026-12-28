@@ -55,12 +55,12 @@ describe('application shell and portal routes', () => {
     const labels = screen.getAllByRole('link').map((link) => link.textContent?.trim());
     // One entry per subject now: the register and the accounts screen are behind «الأشخاص» (2026-12-28), so their
     // own labels are not menu links.
-    for (const built of ['الهيكل التنظيمي', 'الأشخاص', 'الأنشطة', 'المالية', 'الصلاحيات']) {
+    for (const built of ['الهيكل التنظيمي', 'الأشخاص', 'الأنشطة', 'المالية', 'الأدوار والصلاحيات']) {
       expect(labels).toContain(built);
     }
-    // A path with no screen behind it is not a link in the menu. «الصلاحيات» moved to the list above when M23 built
-    // `/admin/permissions` (0142): the entry had `screen: false` precisely until the screen existed.
-    for (const missing of ['الإعدادات']) {
+    // A path with no screen behind it is not a link in the menu, and the permissions screen is no longer a menu entry
+    // of its own: it is a tab of «الأدوار والصلاحيات» since 2026-12-28.
+    for (const missing of ['الإعدادات', 'الصلاحيات']) {
       expect(labels).not.toContain(missing);
     }
   });
@@ -112,7 +112,17 @@ describe('application shell and portal routes', () => {
     const here = path.dirname(fileURLToPath(import.meta.url));
     const srcDir = path.resolve(here, '../../src/app');
 
-    const routes = [...readFileSync(path.join(srcDir, 'routes.tsx'), 'utf8').matchAll(/path: '([^']+)'/g)].map((m) => m[1]);
+    const routeSource = readFileSync(path.join(srcDir, 'routes.tsx'), 'utf8');
+    // A route that renders `<Navigate>` is not a screen: it is where an old link lands now (the plans screen became a
+    // tab of the subscriptions screen on 2026-12-28), and there is nothing behind it to reach.
+    const routeLines = routeSource.split('\n').filter((line) => !line.includes('<Navigate'));
+    const routes = routeLines.flatMap((line) => [...line.matchAll(/path: '([^']+)'/g)].map((m) => m[1]));
+    // A path that renders the same screen as a reachable path is an alias of it, and reachable for the same reason:
+    // `/admin/finance/subscriptions` is the subscriptions screen under the path it has always had.
+    const componentOf = new Map<string, string>();
+    for (const match of routeSource.matchAll(/path: '([^']+)'[^\n]*import\('\.\/pages\/([^']+)'\)\)\.(\w+)/g)) {
+      componentOf.set(match[1], `${match[2]}#${match[3]}`);
+    }
     const nav = readFileSync(path.join(srcDir, 'portals.ts'), 'utf8');
     const navPaths = new Set([...nav.matchAll(/path: '([^']+)'/g)].map((m) => m[1]));
     const tabPaths = new Set<string>();
@@ -129,10 +139,17 @@ describe('application shell and portal routes', () => {
     }
     const isDetail = (route: string) => route.includes(':') || /\/(new|edit|import|low|move|totals)$/.test(route);
 
+    const reachableComponents = new Set(
+      [...navPaths, ...tabPaths]
+        .map((pathName) => componentOf.get(pathName.replace(/^\//, '')))
+        .filter((component): component is string => Boolean(component)),
+    );
+
     const unreachable = routes
       .filter((route) => route.startsWith('admin/') || route.startsWith('leader/') || route.startsWith('member/') || route.startsWith('parent/'))
       .map((route) => `/${route}`)
-      .filter((pathName) => !navPaths.has(pathName) && !tabPaths.has(pathName) && !isDetail(pathName));
+      .filter((pathName) => !navPaths.has(pathName) && !tabPaths.has(pathName) && !isDetail(pathName))
+      .filter((pathName) => !reachableComponents.has(componentOf.get(pathName.replace(/^\//, '')) ?? ''));
 
     expect(unreachable, 'screens with no menu entry and no tab').toEqual([]);
   });

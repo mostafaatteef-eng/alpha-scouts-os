@@ -10,6 +10,9 @@
 const MODULES_AR: Record<string, string> = {
   organization: 'الهيكل التنظيمي',
   members: 'الأعضاء',
+  // The applications module was removed from the product but its codes stay in the catalogue the database holds
+  // (0012), so the name is here too: a code with no sentence would print as English in an Arabic picker.
+  applications: 'طلبات الانتساب',
   guardians: 'أولياء الأمور',
   attendance: 'الحضور',
   activities: 'الأنشطة',
@@ -58,4 +61,15 @@ export function permissionLabelAr(code: string): string | null {
   const actionAr = ACTIONS_AR[action];
   if (!moduleAr || !actionAr) return null;
   return `${actionAr} ${moduleAr}`;
+}
+
+/**
+ * The Arabic name of a catalogue module (`members`, `finance`), or `null` for a module the list does not hold.
+ *
+ * The screens that group permissions by module use this so the heading is a word and not the table's own key — the
+ * owner's instruction of 2026-12-28: the catalogue reads in Arabic, and the keys stay exactly as the database holds
+ * them. The code itself is never translated, because it is what the server checks.
+ */
+export function permissionModuleAr(module: string): string | null {
+  return MODULES_AR[module.trim()] ?? null;
 }

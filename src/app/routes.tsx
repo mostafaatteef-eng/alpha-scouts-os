@@ -16,6 +16,7 @@ import { ReportsArea } from './pages/ReportsArea';
 import { CertificatesArea } from './pages/CertificatesArea';
 import { HealthArea } from './pages/HealthArea';
 import { TransportArea } from './pages/TransportArea';
+import { AccessArea } from './pages/AccessArea';
 
 /**
  * Hash routing keeps the static build deployable on any host without rewrite
@@ -157,7 +158,6 @@ export const router = createHashRouter([
       { path: 'admin/media', lazy: async () => ({ Component: (await import('./pages/Media')).Media }) },
       { path: 'admin/badges', lazy: async () => ({ Component: (await import('./pages/Badges')).Badges }) },
       { path: 'admin/configuration', lazy: async () => ({ Component: (await import('./pages/Configuration')).Configuration }) },
-      { path: 'admin/roles', lazy: async () => ({ Component: (await import('./pages/Roles')).Roles }) },
       { path: 'admin/calendar', lazy: async () => ({ Component: (await import('./pages/Calendar')).Calendar }) },
       {
         // One menu entry, three screens (and the activity form under the first): the tab bar is a layout route, so
@@ -180,12 +180,15 @@ export const router = createHashRouter([
         ],
       },
       {
-        // One menu entry, five screens: the plans, the members' subscriptions, the invoices, recording a payment, and
-        // the arrears. The tab bar is a layout route, so each path below is a path the menu or the bar can name.
+        // One menu entry, four screens: the members' subscriptions (with the subscription types inside it), the
+        // invoices, recording a payment, and the arrears. The tab bar is a layout route, so each path below is a path
+        // the menu or the bar can name. The plans screen is gone (owner's decision 2026-12-28) and its old paths land
+        // on the subscriptions screen rather than on a not-found page.
         element: <FinanceArea />,
         children: [
-          { path: 'admin/finance', lazy: async () => ({ Component: (await import('./pages/FeesPlans')).FeesPlans }) },
+          { path: 'admin/finance', lazy: async () => ({ Component: (await import('./pages/FeesSubscriptions')).FeesSubscriptions }) },
           { path: 'admin/finance/subscriptions', lazy: async () => ({ Component: (await import('./pages/FeesSubscriptions')).FeesSubscriptions }) },
+          { path: 'admin/finance/plans', element: <Navigate to="/admin/finance" replace /> },
           { path: 'admin/finance/invoices', lazy: async () => ({ Component: (await import('./pages/FeesInvoices')).FeesInvoices }) },
           { path: 'admin/finance/payment', lazy: async () => ({ Component: (await import('./pages/FeesPayment')).FeesPayment }) },
           { path: 'admin/finance/arrears', lazy: async () => ({ Component: (await import('./pages/FeesArrears')).FeesArrears }) },
@@ -234,7 +237,15 @@ export const router = createHashRouter([
           { path: 'admin/reports/activities', lazy: async () => ({ Component: (await import('./pages/Reports')).ReportsActivities }) },
         ],
       },
-      { path: 'admin/permissions', lazy: async () => ({ Component: (await import('./pages/Permissions')).Permissions }) },
+      {
+        // One menu entry, two screens: the roles editor and the access administration. The owner's decision of
+        // 2026-12-28 merged them; every path below is the path it always was, so an old link still lands on its screen.
+        element: <AccessArea />,
+        children: [
+          { path: 'admin/roles', lazy: async () => ({ Component: (await import('./pages/Roles')).Roles }) },
+          { path: 'admin/permissions', lazy: async () => ({ Component: (await import('./pages/Permissions')).Permissions }) },
+        ],
+      },
       { path: 'admin/accounts', lazy: async () => ({ Component: (await import('./pages/Accounts')).Accounts }) },
       { path: 'admin/settings', element: <PortalHome portal="admin" /> },
       { path: 'leader', lazy: async () => ({ Component: (await import('./pages/LeaderCentre')).LeaderCentre }) },

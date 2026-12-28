@@ -20,6 +20,7 @@ import {
 } from '../../core/access';
 import { accessCopy, type AccessCopy } from '../../core/access/copy';
 import { formatNumber } from '../../core/format';
+import { permissionLabelAr, permissionModuleAr } from '../../core/permissions/labels';
 import { DateField } from '../components/DateField';
 import './permissions.css';
 
@@ -56,6 +57,10 @@ type Pending =
 export function Permissions({ initialSelection }: { initialSelection?: string } = {}) {
   const { i18n } = useTranslation();
   const c: AccessCopy = accessCopy(i18n.language);
+  // The catalogue reads in Arabic (owner's decision 2026-12-28). The code itself is never translated: it is what the
+  // server checks, and it stays visible on every row.
+  const arabic = i18n.language !== 'en';
+  const permissionText = (code: string) => (arabic ? (permissionLabelAr(code) ?? code) : code);
   const repo = getAccessRepository();
 
   const [tab, setTab] = useState<Tab>('people');
@@ -556,7 +561,9 @@ export function Permissions({ initialSelection }: { initialSelection?: string } 
                     {person.overrides.map((override) => (
                       <li key={override.id} className="pm-row">
                         <span className="pm-row__main">
-                          <span className="pm-row__title" dir="ltr">{override.permissionCode}</span>
+                          <span className="pm-row__title" dir={arabic ? 'rtl' : 'ltr'} title={override.permissionCode}>
+                            {permissionText(override.permissionCode)}
+                          </span>
                           <span className="pm-row__reason">{override.reason}</span>
                         </span>
                         <span className={`pm-badge ${override.effect === 'allow' ? 'pm-badge--allow' : 'pm-badge--deny'}`}>
@@ -623,10 +630,10 @@ export function Permissions({ initialSelection }: { initialSelection?: string } 
                         <select className="pm-input" value={permission} onChange={(event) => setPermission(event.target.value)}>
                           <option value="">{c.form.permissionPlaceholder}</option>
                           {modules.map(([module, rows]) => (
-                            <optgroup key={module} label={module}>
+                            <optgroup key={module} label={permissionModuleAr(module) ?? module}>
                               {rows.map((row) => (
-                                <option key={row.code} value={row.code}>
-                                  {row.code}
+                                <option key={row.code} value={row.code} title={row.code}>
+                                  {permissionText(row.code)}
                                 </option>
                               ))}
                             </optgroup>
@@ -715,11 +722,13 @@ export function Permissions({ initialSelection }: { initialSelection?: string } 
                   {person.effective.length === 0 ? <p className="pm-muted">{c.people.noEffective}</p> : null}
                   {effectiveByModule.map(([module, rows]) => (
                     <div key={module} className="pm-module">
-                      <p className="pm-module__name" dir="ltr">{module}</p>
+                      <p className="pm-module__name" dir={arabic ? 'rtl' : 'ltr'}>{permissionModuleAr(module) ?? module}</p>
                       <ul className="pm-perms">
                         {rows.map((row) => (
                           <li key={`${row.permissionCode}-${row.scopeType}-${row.scopeId ?? 'all'}`} className="pm-perm">
-                            <span className="pm-perm__code" dir="ltr">{row.permissionCode}</span>
+                            <span className="pm-perm__code" dir={arabic ? 'rtl' : 'ltr'} title={row.permissionCode}>
+                              {permissionText(row.permissionCode)}
+                            </span>
                             <span className="pm-perm__scope">{row.scopeLabel}</span>
                             <span className="pm-perm__source" dir="ltr">{row.source}</span>
                           </li>

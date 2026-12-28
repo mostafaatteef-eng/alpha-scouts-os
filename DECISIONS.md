@@ -1050,3 +1050,40 @@ product will ask for a second factor. The owner was told this and chose it anywa
 
 **Way back.** A new migration that restores the `aal2` condition and re-enrols a factor through `auth.mfa.enroll`.
 Nothing in `0162` needs reverting to do it; it is additive again.
+
+## 2026-12-28 — removing «الخطط» keeps the fee, inside the subscription
+
+**Assumed.** The owner's «شيل مفهوم الخطط وخليها اشتراكات» removes a subject from the money area, not the ability to set
+what a subscription costs. A subscription row cannot exist without a plan row (`fees_subscription_save` takes
+`plan_id`), so deleting the plans screen outright would have made the fee unsettable and the subscriptions screen
+unusable. The plans screen's work therefore moved into the subscriptions screen as a folded «أنواع الاشتراك» section,
+on the same read and the same write.
+
+**Alternatives.** (a) Keep the screen and hide the tab — leaves a screen with no way in. (b) Drop `plan_id` and put the
+amount on the subscription — a schema change to the money model with a data migration, for a wording decision.
+(c) Keep the tab — refused by the instruction.
+
+**Cost of reversing.** Low: the section is one component (`FeesTypes`) and the tab can come back in one line of
+`FinanceTabs`. No table, row or function was dropped, so no data was lost.
+
+## 2026-12-28 — the leader's progression screen keeps its own name
+
+**Assumed.** «توحيد اسم «الشارات والأوسمة» في بوابة العضو» is about the member portal. The leader's menu has two
+screens — «الشارات والترقيات» (`/leader/awards`) and «الشارات والأوسمة» (`/leader/badges`) — and giving both one name
+would put two identical entries in one menu, which is a worse defect than the one being fixed.
+
+**Alternatives.** Rename the leader's awards entry too (one name, two identical entries); merge the two leader screens
+(a product change nobody asked for).
+
+**Cost of reversing.** One locale string per language.
+
+## 2026-12-28 — the permission catalogue reads in Arabic from the client, not from a new column
+
+**Assumed.** The catalogue's Arabic does not need a schema change: `src/core/permissions/labels.ts` already composes a
+sentence from the module and the action, and it is tested. The screens now use it, and keep the code visible on every
+row. The English `permissions.description` in 0012 stays where it is and is still what the English screen prints.
+
+**Alternatives.** Add `permissions.description_ar` and a second column in two read functions — two sources for one
+fact, and a migration for a display decision.
+
+**Cost of reversing.** Low: the labels are one module with one exported function per question.

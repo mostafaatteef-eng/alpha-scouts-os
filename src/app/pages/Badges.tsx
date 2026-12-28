@@ -497,7 +497,14 @@ function BadgeRow({
       </div>
       <p className="bd-badge__meta">
         {badge.page !== null && <span>{t('badges.badges.page', { page: formatNumber(badge.page) })}</span>}
-        {badge.itemCount > 0 && <span> · {t('badges.badges.items', { count: badge.itemCount })}</span>}
+        {badge.itemCount > 0 && (
+          <span>
+            {' · '}
+            {badge.requiredCount !== null
+              ? t('badges.badges.requiredCount', { required: badge.requiredCount, total: badge.itemCount })
+              : t('badges.badges.items', { count: badge.itemCount })}
+          </span>
+        )}
         {badge.reviewState !== 'verified' && <span className="bd-badge__flag"> · {t(`badges.review.${badge.reviewState}`)}</span>}
         {badge.approvedOn && <span> · {t('badges.badges.approvedOn', { date: formatDate(badge.approvedOn, locale) })}</span>}
         {badge.grantedOn && badge.state === 'pending' && (

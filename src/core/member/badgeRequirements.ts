@@ -23,6 +23,11 @@ export interface BadgeRequirement {
   reviewed: boolean;
   review: RequirementReview;
   items: string[];
+  /**
+   * How many of `items` the badge asks for, or null when every item is required. `items.length` is what the guide
+   * prints; this is what the badge actually asks for (0247: «اختر خمسة من ثمانية»), and the two are not the same.
+   */
+  requiredCount: number | null;
 }
 
 export interface BadgeRequirementsRepository {
@@ -64,6 +69,7 @@ export class SupabaseBadgeRequirementsRepository implements BadgeRequirementsRep
           reviewed: row.reviewed === true,
           review: review === 'owner_approved' || review === 'extraction_reviewed' ? review : null,
           items: Array.isArray(row.items) ? (row.items as unknown[]).map((item) => String(item)) : [],
+          requiredCount: row.required_count === null || row.required_count === undefined ? null : Number(row.required_count),
         };
       }),
     };

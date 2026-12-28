@@ -6,6 +6,7 @@ import {
   type FeesMember, type FeesPlan, type FeesProblem, type FeesYear,
 } from '../../core/fees';
 import { formatMoneyMinor, formatNumber } from '../../core/format';
+import { FeesTypes } from './FeesTypes';
 import './fees.css';
 
 /**
@@ -157,6 +158,8 @@ export function FeesSubscriptions() {
         </div>
       </section>
 
+      <FeesTypes yearId={yearId} onSaved={() => void readPlans()} />
+
       <section className="fz-card" aria-label={t('fees.subscriptions.list')}>
         <div className="fz-card__head">
           <h2 className="fz-card__title">{t('fees.subscriptions.list')}</h2>
@@ -261,9 +264,7 @@ export function FeesSubscriptions() {
       )}
 
       {plans.length === 0 && (
-        <p className="fz-hint">
-          <Link className="fz-link" to="/admin/finance">{t('fees.subscriptions.defineFirst')}</Link>
-        </p>
+        <p className="fz-hint">{t('fees.subscriptions.defineFirst')}</p>
       )}
     </div>
   );

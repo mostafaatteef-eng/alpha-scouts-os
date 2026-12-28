@@ -52,7 +52,7 @@ const badge = (
 ): BadgeLedger['badges'][number] => ({
   id, code: `kashafa-${id}`, nameAr: name, page, sourceRef: `دليل شارات هوايات الكشافة.pdf ص${page}`,
   reviewState: review, items: ['1. يذكر ثلاث فوائد للرياضة', '2. يمارس النشاط أسبوعيًا لمدة شهر', '3. يشرح قواعد السلامة'],
-  itemCount: 3, state: 'none', grantedOn: null, grantedBy: null, approvedOn: null, approvedBy: null,
+  itemCount: 3, requiredCount: null, state: 'none', grantedOn: null, grantedBy: null, approvedOn: null, approvedBy: null,
   revokedOn: null, revokeReason: null, rejectedOn: null, rejectReason: null, evidence: null,
   certificateDueOn: null, certificateOverdue: null, ...patch,
 });
@@ -76,7 +76,9 @@ const LEDGERS: Record<string, BadgeLedger> = {
         state: 'pending', grantedOn: '2026-12-20', grantedBy: 'قائد الفرقة',
         evidence: 'اجتاز اختبار السباحة 50 مترًا',
       }),
-      badge('03', 'شارة الغواص', 15, 'verified'),
+      // The one badge whose guide prints more lines than it asks for (0247: «اختر خمسة من ثمانية»), so the preview
+      // shows the count beside the lines.
+      badge('03', 'شارة الغواص', 15, 'verified', { requiredCount: 2 }),
       badge('04', 'شارة المراسلة', 18, 'needs_visual_review'),
       badge('05', null, 49, 'incomplete'),
     ],

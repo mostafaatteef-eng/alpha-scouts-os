@@ -1,5 +1,36 @@
 # Release verification update — 2026-12-27 (main e0c53b8)
 
+
+## 2026-12-28 — the owner's wording batch (branch `fix/owner-batch-2026-12-28`, base `b78a7ac`)
+
+**Result: PASS on every gate that runs without a backend or a browser; the browser suite and the live check are owed.**
+
+| Gate | Result |
+|---|---|
+| TypeScript (`tsc -b`) | PASS — 0 errors |
+| Vitest | 588 passed, 0 failed (78 files) |
+| Database / schema harness (`db/scripts/verify-schema.mjs`) | 1477 passed, 0 failed — including `0251` applied, and three checks that the two badge reads still carry `required_count` |
+| Production build and bundle guard | recorded in the hand-off below |
+| Browser suite (`playwright test`) | not run in this environment: no browser binaries installed here |
+
+**What the new tests assert, by item** (`tests/unit/owner-batch-2026-12-28.test.tsx`, 13 checks, plus the files that own
+each screen):
+
+1. Camps — `ar.nav.transport` is «المعسكرات», the tab bar and the screen title are camps, no «النقل والرحلات» or
+   «Transport and trips» string survives in the menu or the area, and the vehicles and routes screens are still there.
+2. Money — `fees.tabs` has no `plans` key, `fees.plans` is gone from both locales, and the types keep the fee, the
+   instalments and the due date inside the subscriptions screen (`fees.test.tsx`: 11 tests, 5 of them new).
+3. Access — one menu entry on the `roles` capability, both screens drawn as tabs on their own paths.
+4. Catalogue — every module the 0012 catalogue seeds has an Arabic name, and every module×action pair composes to a
+   sentence with no Latin letter in it.
+5. Template — the CSV's headers equal `IMPORT_COLUMNS` in order, `toRows(parseCsv(...))` reports nothing missing and
+   nothing unknown, and the screen offers it as a download.
+6. Badge count — the scout's screen prints «المطلوب 5 من 8» for a counted badge and «المطلوب 2 من 2» for a null one
+   (`member-requirements.test.tsx`), and the leader's screen prints «5 من 8 مطلوبين» and falls back to the line count
+   (`badges.test.tsx`).
+7. Naming — `nav.myProgressRanks` and `progression.portal.title` are «الشارات والأوسمة»; `nav.progression` stays
+   «الشارات والترقيات» on purpose.
+
 ## 2026-12-27 — M05 stage advancement (0125–0126)
 
 **Result: PASS — every gate below was measured on this tree; nothing here is carried over from the author**
