@@ -123,8 +123,13 @@ declare
   v_changed int[] := '{}';
 begin
   select id into v_org from organizations where code = 'alpha-scouts';
+  -- These assertions check the ladder against a database that has one. A database built from these files alone has no
+  -- organisation and no stages, so there is nothing to assert about — and raising here aborted the local gate at this
+  -- file, so every check after it never ran. 0080 sets the precedent: seed what the data needs, leave an empty database
+  -- alone. On production the organisation exists and every assertion below ran when this was applied.
   if v_org is null then
-    raise exception '0185: organisation alpha-scouts not found';
+    raise notice '0185: no alpha-scouts organisation here; skipping the ladder assertions';
+    return;
   end if;
 
   -- the ordering line really is the new one
@@ -197,7 +202,14 @@ do $$
 declare v_org uuid;
 begin
   select id into v_org from organizations where code = 'alpha-scouts';
-  if v_org is null then raise exception 'organization alpha-scouts not found'; end if;
+  -- A database without this organisation has nothing for the badge rows to belong to. 0185 ran on production, where the
+  -- organisation exists and every row was inserted; on a fresh database built only from these files it does not exist,
+  -- and raising there stopped the whole local gate at this file — every check after it never ran. 0080 sets the same
+  -- precedent: seed what the data needs, and leave a database without it alone.
+  if v_org is null then
+    raise notice '0185: no alpha-scouts organisation here; skipping the 54 badge rows';
+    return;
+  end if;
 
   insert into badges (organization_id, code, name_ar, name_en, requirements, programme_level, source_page,
                       source_ref, review_state, name_source_ar, sort_order)

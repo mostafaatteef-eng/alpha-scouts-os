@@ -43,7 +43,13 @@ declare
   v_changed int;
 begin
   select id into v_org from organizations where code = 'alpha-scouts';
-  if v_org is null then raise exception 'organization alpha-scouts not found'; end if;
+  -- Same precedent as 0185 and 0080: a database built from these files alone has no organisation and no ranks, so there
+  -- is nothing to align and nothing to assert. On production the organisation exists and every check below ran when this
+  -- was applied.
+  if v_org is null then
+    raise notice '0187: no alpha-scouts organisation here; skipping';
+    return;
+  end if;
 
   with target(code, badges, ref) as (values
     ('ashbal-acceptance',    0, 'منهج اشبال.pdf ص49؛ بطاقة تقدم الأشبال ص2 (تقول 0)'),
