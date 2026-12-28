@@ -26,6 +26,8 @@ const LOGO = `data:image/png;base64,${readFileSync(path.join(root, 'public/brand
 // The illustrated frame is inlined for the same reason as the logo, and the QR is a real one: it encodes the public
 // verification URL with this certificate's code, so a scanner lands on the page that answers the question.
 const FRAME = `data:image/svg+xml;base64,${readFileSync(path.join(here, 'frame.svg')).toString('base64')}`;
+// setContent has no base URL, so the stylesheet's own image URLs are swapped for data URIs in the preview only.
+const EMBLEM = `data:image/png;base64,${readFileSync(path.join(root, 'public/branding/emblem-ink.png')).toString('base64')}`;
 const VERIFY_BASE = 'https://mostafaatteef-eng.github.io/alpha-scouts-os/#/verify?code=';
 const sheetCss = readFileSync(path.join(root, 'src/app/pages/certificate-sheet.css'), 'utf8');
 // The font files are inlined: setContent has no base URL, so a relative url() in @font-face never resolves and the
@@ -77,21 +79,8 @@ function fieldHtml(field) {
   return `<div class="cs-field" data-field="${field.fieldKey}" style="${style}">${inner}</div>`;
 }
 
-// The illustrated sheet draws its seal as SVG so its words can follow the ring; the other sheets keep the CSS stamp.
-function sealHtml(template) {
-  if (template.code !== 'alpha-illustrated') {
-    return `<div class="cs-seal" aria-hidden="true"><span>ختم المجموعة</span></div>`;
-  }
-  return `<svg class="cs-seal" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
-    <circle cx="50" cy="50" r="46.6" fill="none" stroke="currentColor" stroke-width="2.6"/>
-    <circle cx="50" cy="50" r="40.6" fill="none" stroke="currentColor" stroke-width="0.6"/>
-    <defs><path id="cs-seal-arc" d="M 18.5 50 A 31.5 31.5 0 0 1 81.5 50" fill="none"/></defs>
-    <text font-size="10.5" font-weight="600" fill="currentColor" letter-spacing="0.3">
-      <textPath href="#cs-seal-arc" startOffset="50%" text-anchor="middle">ختم المجموعة</textPath>
-    </text>
-    <path d="M50 43 L54 50 L50 57 L46 50 Z" fill="currentColor"/>
-    <circle cx="50" cy="50" r="9.6" fill="none" stroke="currentColor" stroke-width="0.5"/>
-  </svg>`;
+function sealHtml() {
+  return `<div class="cs-seal" aria-hidden="true"><span>ختم المجموعة</span></div>`;
 }
 
 function page(template) {
@@ -101,7 +90,7 @@ function page(template) {
 <meta charset="utf-8" />
 <style>${fontsCss}</style>
 <style>${tokensCss}</style>
-<style>${sheetCss}</style>
+<style>${sheetCss.replace(/url\("\/branding\/emblem-ink\.png"\)/g, `url("${EMBLEM}")`)}</style>
 <style>
   html, body { margin: 0; padding: 0; background: #fff; }
   .cs-sheet { transform: none !important; box-shadow: none; }
@@ -118,7 +107,7 @@ function page(template) {
   style="width:297mm;height:210mm;background-color:${template.backgroundColor};--cs-border:${template.borderColor};--cs-accent:${template.accentColor}">
   ${template.borderStyle !== 'none' ? `<div class="cs-frame cs-frame--${template.borderStyle}" aria-hidden="true"></div>` : ''}
   ${template.logo ? `<img class="cs-logo" src="${LOGO}" alt="" />` : ''}
-  ${template.seal ? sealHtml(template) : ''}
+  ${template.seal ? sealHtml() : ''}
   ${template.code === 'alpha-illustrated' ? `<div class="cs-qr" aria-hidden="true">${qrSvg}</div>` : ''}
   ${template.fields.map(fieldHtml).join('\n  ')}
 </article>

@@ -205,19 +205,47 @@
   inset-block-start: 15mm;
   height: 21mm;
 }
+/* The seal is the group's own emblem, stamped: a single ink, a degree and a half off true, ink that has bled a
+   little at the edges and not quite covered everywhere. The words of the seal do not survive at 27mm, so the emblem
+   carries it alone. The halo is a blurred copy underneath, drawn first so it sits behind the mark. */
 .cs-sheet[data-template="alpha-illustrated"] .cs-seal {
-  inset-block-end: 15mm;
-  inset-inline-end: 15mm;
-  width: 27mm;
-  height: 27mm;
+  inset-block-end: 14mm;
+  inset-inline-end: 14mm;
+  width: 29mm;
+  height: 29mm;
   padding: 0;
   border: 0;
   box-shadow: none;
-  color: var(--cs-accent);
-  transform: rotate(-6deg);
+  background: none;
+  transform: rotate(-1.6deg);
 }
-/* the illustrated seal is drawn as SVG so its words can follow the ring: no dashed placeholder, no CSS ring */
-.cs-sheet[data-template="alpha-illustrated"] .cs-seal::after { content: none; }
+.cs-sheet[data-template="alpha-illustrated"] .cs-seal span { display: none; }
+.cs-sheet[data-template="alpha-illustrated"] .cs-seal::before,
+.cs-sheet[data-template="alpha-illustrated"] .cs-seal::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 0;
+  border-radius: 0;
+  background: url("/branding/emblem-ink.png") center / contain no-repeat;
+}
+.cs-sheet[data-template="alpha-illustrated"] .cs-seal::before {
+  inset: -0.6mm;
+  filter: blur(1.3px);
+  opacity: 0.26;
+}
+.cs-sheet[data-template="alpha-illustrated"] .cs-seal::after { opacity: 1; }
+
+/* The watermark: the same emblem, large and almost gone, centred behind the middle column. It reads as the paper
+   stock, not as a second logo, so it stays under 4% and never touches the type's contrast. */
+.cs-sheet[data-template="alpha-illustrated"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("/branding/emblem-ink.png") center 45% / 128mm auto no-repeat;
+  opacity: 0.035;
+  pointer-events: none;
+}
 /* the second signature block carries the same rule as the first */
 .cs-field[data-field="footer"]::before {
   content: "";
