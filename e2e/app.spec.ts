@@ -197,42 +197,33 @@ test('the admin dashboard measures its state instead of printing a permanent FAI
 });
 
 test('the public landing page navigation and calls to action work', async ({ page }) => {
-  // Smooth scrolling is the page's own styling, and it makes an anchor assertion a race: the click starts an
-  // animation, the browser may still be animating when the assertion samples the geometry, and on a loaded machine
-  // (CI runs this file with 17 other tests) the sample can land before the scroll begins. Measured here: the same
-  // test passes alone and failed twice inside the full file on [mobile]. Turning the animation off makes the anchor
-  // jump instantly, which is what the assertion is about — the target ends up in view — not how long it took.
-  await page.addInitScript(() => {
-    const style = document.createElement('style');
-    style.textContent = 'html { scroll-behavior: auto !important; }';
-    document.addEventListener('DOMContentLoaded', () => document.head.appendChild(style));
-  });
+  // The page's own anchors scroll smoothly, so the geometry is polled rather than sampled once: the assertion is
+  // about the destination — the section ends up in view — not about how long the scroll took.
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('مجموعات ألفا الكشفية والإرشادية');
 
-  const valuesLink = page.getByRole('link', { name: 'قيمنا' }).first();
-  await expect(valuesLink).toBeVisible();
-  await valuesLink.click();
-  // The anchor scrolls smoothly, so the assertion has to wait for the scroll to settle rather than for a moment.
+  // The nav carries the sections the page has, and the first of them is the ladder.
+  const stagesLink = page.locator('.lp-nav').getByRole('link', { name: 'المراحل الكشفية' });
+  await expect(stagesLink).toBeVisible();
+  await stagesLink.click();
   await page.waitForFunction(() => {
-    const section = document.querySelector('#values');
+    const section = document.querySelector('#stages');
     if (!section) return false;
     const box = section.getBoundingClientRect();
     return box.top < window.innerHeight && box.bottom > 0;
   });
-  await expect(page.locator('#values')).toBeInViewport();
+  await expect(page.locator('#stages')).toBeInViewport();
 
-  const explore = page.locator('.ph-primary');
-  await expect(explore).toBeVisible();
-  // The call to action is checked from a fresh page, not by clearing the hash and pressing it again in place. Pressing
-  // it a second time in the same document was the flaky half of this test: measured on [mobile] inside the full suite
-  // it waited 30 seconds for a scroll that never started, and the same test passed when run alone. A fresh load has no
-  // hash to collide with, so the press is the first one and the assertion is about the destination, not about timing.
+  // The one primary action on the hero is the way in, and it lands on the sign-in screen.
+  const heroCta = page.locator('.lp-hero .lp-cta');
+  await expect(heroCta).toBeVisible();
+  await heroCta.click();
+  await expect(page).toHaveURL((url) => url.hash === '#/login');
+  await expect(page.getByRole('heading', { name: 'تسجيل الدخول' })).toBeVisible();
+
+  // The header carries the same way in from the top of the page.
   await page.goto('/');
-  await page.locator('.ph-primary').click();
-  await expect(page.locator('#values')).toBeInViewport();
-
-  const signIn = page.locator('.ph-signin');
+  const signIn = page.locator('.lp-signin');
   await expect(signIn).toBeVisible();
   await signIn.click();
   await expect(page).toHaveURL((url) => url.hash === '#/login');
@@ -243,16 +234,17 @@ test('the public landing page navigation remains usable on mobile', async ({ pag
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await page.getByRole('link', { name: 'قيمنا' }).first().click();
-  // The anchor scrolls smoothly, so the assertion has to wait for the scroll to settle rather than for a moment.
+  const stagesLink = page.locator('.lp-nav').getByRole('link', { name: 'المراحل الكشفية' });
+  await expect(stagesLink).toBeVisible();
+  await stagesLink.click();
   await page.waitForFunction(() => {
-    const section = document.querySelector('#values');
+    const section = document.querySelector('#stages');
     if (!section) return false;
     const box = section.getBoundingClientRect();
     return box.top < window.innerHeight && box.bottom > 0;
   });
-  await expect(page.locator('#values')).toBeInViewport();
-  const signIn = page.locator('.ph-signin');
+  await expect(page.locator('#stages')).toBeInViewport();
+  const signIn = page.locator('.lp-signin');
   await expect(signIn).toBeVisible();
   await signIn.click();
   await expect(page.getByRole('heading', { name: 'تسجيل الدخول' })).toBeVisible();
@@ -261,19 +253,26 @@ test('the public landing page navigation remains usable on mobile', async ({ pag
 test('all remaining public landing page links navigate to their intended destinations', async ({ page }) => {
   await page.goto('/');
 
-  const brand = page.locator('.ph-brand');
+  const brand = page.locator('.lp-brand');
   await expect(brand).toBeVisible();
   await brand.click();
   await expect(page.getByRole('heading', { level: 1 })).toContainText('مجموعات ألفا الكشفية والإرشادية');
 
-  const heroSignIn = page.locator('.ph-secondary');
-  await expect(heroSignIn).toBeVisible();
-  await heroSignIn.click();
-  await expect(page).toHaveURL((url) => url.hash === '#/login');
-  await expect(page.getByRole('heading', { name: 'تسجيل الدخول' })).toBeVisible();
+  // The hero's secondary action is not a second way in: it takes the reader to the ladder, and the sign-in is the
+  // primary action beside it.
+  const stages = page.locator('.lp-hero .lp-quiet');
+  await expect(stages).toBeVisible();
+  await stages.click();
+  await page.waitForFunction(() => {
+    const section = document.querySelector('#stages');
+    if (!section) return false;
+    const box = section.getBoundingClientRect();
+    return box.top < window.innerHeight && box.bottom > 0;
+  });
+  await expect(page.locator('#stages')).toBeInViewport();
 
   await page.goto('/');
-  const footerSignIn = page.locator('.ph-foot > a');
+  const footerSignIn = page.locator('.lp-foot > a');
   await footerSignIn.scrollIntoViewIfNeeded();
   await expect(footerSignIn).toBeVisible();
   await footerSignIn.click();
@@ -281,21 +280,10 @@ test('all remaining public landing page links navigate to their intended destina
   await expect(page.getByRole('heading', { name: 'تسجيل الدخول' })).toBeVisible();
 });
 
-test('the public news navigation is either a valid section link or intentionally absent', async ({ page }) => {
-  await page.goto('/');
-  const newsLink = page.locator('.ph-nav a[href="#news"]');
-  if (await newsLink.count()) {
-    await newsLink.click();
-    await expect(page.locator('#news')).toBeInViewport();
-  } else {
-    await expect(page.locator('#news')).toHaveCount(0);
-  }
-});
-
-
 test('public social media links open the official destinations in a new tab', async ({ page }) => {
   await page.goto('/');
-  const socials = page.locator('.ph-social');
+  // The three social links live in the footer's own named nav.
+  const socials = page.locator('.lp-social a');
   await expect(socials).toHaveCount(3);
   for (const [name, url] of [
     ['Facebook', 'https://www.facebook.com/share/1E1qNKmiRJ/?mibextid=wwXIfr'],
