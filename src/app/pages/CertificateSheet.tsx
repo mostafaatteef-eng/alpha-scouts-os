@@ -81,6 +81,7 @@ export function CertificateSheet({ template, sheet, backgroundUrl, scale }: Cert
           dir={locale === 'ar' ? 'rtl' : 'ltr'}
           lang={locale}
           data-state={sheet.state}
+          data-template={template.code}
           data-revoked-label={sheet.state === 'revoked' ? t('certificates.revokedStamp') : undefined}
           style={{
             width: `${page.w}mm`,

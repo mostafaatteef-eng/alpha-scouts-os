@@ -107,3 +107,85 @@
   .cs-stage { width: auto !important; height: auto !important; overflow: visible; }
   .cs-viewport { width: auto; }
 }
+
+/* ---- ornament -----------------------------------------------------------
+   Three pieces drawn by the stylesheet, not by the data: a rule under the organisation line, a rule above the
+   signature block, and one decorative element per design. They are CSS so no migration is needed and every one of
+   them is reversible by deleting this block. All words on the paper stay editable fields. */
+
+.cs-frame::before,
+.cs-frame::after {
+  content: "";
+  position: absolute;
+  block-size: 0.3mm;
+  pointer-events: none;
+}
+
+/* the header lockup: a hairline under the organisation line, ending in a small mark */
+.cs-sheet[data-template="alpha-classic"] .cs-frame::before {
+  inset-block-start: 17.5%;
+  inset-inline-start: 30%;
+  inline-size: 40%;
+  background: var(--cs-accent);
+}
+.cs-sheet[data-template="alpha-band"] .cs-frame::before {
+  inset-block-start: 18%;
+  inset-inline-start: 4%;
+  inline-size: 26%;
+  background: var(--cs-border);
+}
+.cs-sheet[data-template="alpha-honours"] .cs-frame::before {
+  inset-block-start: 17%;
+  inset-inline-start: 33%;
+  inline-size: 34%;
+  background: var(--cs-accent);
+  box-shadow: 0 0.9mm 0 -0.1mm var(--cs-accent);
+}
+
+/* the signature rule: above the signer's title and name, at the block's own width */
+.cs-sheet .cs-frame::after {
+  inset-block-start: 71%;
+  inset-inline-start: 4%;
+  inline-size: 30%;
+  background: var(--cs-border);
+}
+
+/* the design's own element */
+.cs-sheet[data-template="alpha-classic"] .cs-sheet-band,
+.cs-sheet[data-template="alpha-band"] .cs-sheet-band,
+.cs-sheet[data-template="alpha-honours"] .cs-sheet-band { display: none; }
+
+/* classic: a gold rule pair across the foot of the paper, inside the frame */
+.cs-sheet[data-template="alpha-classic"]::before {
+  content: "";
+  position: absolute;
+  inset-block-end: 12mm;
+  inset-inline: 22mm;
+  block-size: 0.3mm;
+  background: var(--cs-accent);
+  opacity: .9;
+}
+
+/* band: a solid bar down the inline-start edge of the paper */
+.cs-sheet[data-template="alpha-band"]::before {
+  content: "";
+  position: absolute;
+  inset-block: 7mm;
+  inset-inline-start: 7mm;
+  inline-size: 3mm;
+  background: var(--cs-border);
+  opacity: .92;
+}
+
+/* honours: corner brackets, drawn with two gradients, no extra elements */
+.cs-sheet[data-template="alpha-honours"]::before {
+  content: "";
+  position: absolute;
+  inset: 11mm;
+  background:
+    linear-gradient(var(--cs-accent), var(--cs-accent)) top inline-start / 14mm 0.4mm no-repeat,
+    linear-gradient(var(--cs-accent), var(--cs-accent)) inline-start top / 0.4mm 14mm no-repeat,
+    linear-gradient(var(--cs-accent), var(--cs-accent)) bottom inline-end / 14mm 0.4mm no-repeat,
+    linear-gradient(var(--cs-accent), var(--cs-accent)) inline-end bottom / 0.4mm 14mm no-repeat;
+  pointer-events: none;
+}

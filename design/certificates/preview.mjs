@@ -43,7 +43,7 @@ const SAMPLE = {
   serial: 'AS-CERT-0142',
   verification_code: '7KD2-9QX4',
   footer: '',
-  custom: '',
+  custom: 'سالم محمود',
 };
 
 const LABELLED = ['serial', 'verification_code'];
@@ -82,7 +82,7 @@ function page(template) {
 </style>
 </head>
 <body>
-<article class="cs-sheet cs-sheet--${template.orientation}" dir="rtl" lang="ar"
+<article class="cs-sheet cs-sheet--${template.orientation}" data-template="${template.code}" dir="rtl" lang="ar"
   style="width:297mm;height:210mm;background-color:${template.backgroundColor};--cs-border:${template.borderColor};--cs-accent:${template.accentColor}">
   ${template.borderStyle !== 'none' ? `<div class="cs-frame cs-frame--${template.borderStyle}" aria-hidden="true"></div>` : ''}
   ${template.logo ? `<img class="cs-logo" src="${LOGO}" alt="" />` : ''}
