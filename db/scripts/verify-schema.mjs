@@ -5375,9 +5375,13 @@ const dashMemberA = (await q(`insert into members (organization_id,scout_code,fi
   values ($1,'DASH-001','عضو','اختبار أ','male','2015-01-01',$2,$3,'active',true) returning id`,[dashOrg,dashStage,dashUnitA]))[0].id;
 const dashMemberB = (await q(`insert into members (organization_id,scout_code,first_name_ar,last_name_ar,gender,birth_date,stage_id,unit_id,status,is_synthetic)
   values ($1,'DASH-002','عضو','اختبار ب','male','2015-01-01',$2,$3,'active',true) returning id`,[dashOrg,dashStage,dashUnitB]))[0].id;
-const dashMeetingA = (await q(`insert into meetings (unit_id,title_ar,starts_at) values ($1,'اجتماع اختبار أ',now() - interval '2 days') returning id`,[dashUnitA]))[0].id;
-await q(`insert into meetings (unit_id,title_ar,starts_at) values ($1,'اجتماع غير مسجل',now() - interval '1 day')`,[dashUnitA]);
-const dashMeetingB = (await q(`insert into meetings (unit_id,title_ar,starts_at) values ($1,'اجتماع اختبار ب',now() - interval '1 day') returning id`,[dashUnitB]))[0].id;
+// All three meetings sit on the same day on purpose: the weekly grouping below splits by week start, so a
+// check that straddles a week boundary counts three rows instead of two and fails on the day the suite happens
+// to run. Anchored to one instant, it measures the grouping rather than the calendar.
+const dashMeetingDay = `now() - interval '2 days'`;
+const dashMeetingA = (await q(`insert into meetings (unit_id,title_ar,starts_at) values ($1,'اجتماع اختبار أ',${dashMeetingDay}) returning id`,[dashUnitA]))[0].id;
+await q(`insert into meetings (unit_id,title_ar,starts_at) values ($1,'اجتماع غير مسجل',${dashMeetingDay})`,[dashUnitA]);
+const dashMeetingB = (await q(`insert into meetings (unit_id,title_ar,starts_at) values ($1,'اجتماع اختبار ب',${dashMeetingDay}) returning id`,[dashUnitB]))[0].id;
 await q(`insert into attendance (meeting_id,member_id,state) values ($1,$2,'present'),($3,$4,'absent')`,[dashMeetingA,dashMemberA,dashMeetingB,dashMemberB]);
 const dashUpcoming = (await q(`insert into activities (organization_id,unit_id,kind,title_ar,starts_at,capacity,status)
   values ($1,$2,'camp','نشاط لوحة الاختبار',now() + interval '7 days',20,'open') returning id`,[dashOrg,dashUnitA]))[0].id;
