@@ -166,6 +166,42 @@ check('RLS enabled on every public table', noRlsUnexpected.length === 0, noRlsUn
   check('every migration that creates a table enables RLS on it in the same file', offenders.length === 0, offenders.join(', '));
 }
 
+// The classification an audit write passes is a column with a check on it, and a value outside that list makes the
+// whole call fail at the moment it runs, not at the moment it is written: 0238 asked for 'sensitive', which is not a
+// classification the table accepts, and the archive function raised 23514 only when a real admin first archived a
+// child. The allowed set is read from the constraint rather than repeated here, and every literal passed positionally
+// as the classification is checked against it. A non-literal (a variable, a case) is skipped: the gate is about the
+// constant that a reviewer can see and a reader would trust.
+{
+  const constraint = await q(`
+    select pg_get_constraintdef(c.oid) as def from pg_constraint c
+    where c.conrelid = 'public.audit_events'::regclass and c.contype = 'c'
+      and pg_get_constraintdef(c.oid) like '%security_classification%'`);
+  const allowed = new Set([...String(constraint[0]?.def ?? '').matchAll(/'([a-z_]+)'/g)].map((m) => m[1]));
+  const dir = new URL('../../supabase/migrations/', import.meta.url);
+  const files = (await readdir(dir)).filter((f) => f.endsWith('.sql')).sort();
+  const offenders = [];
+  for (const f of files) {
+    const sql = await readFile(new URL(f, dir), 'utf8');
+    for (const m of sql.matchAll(/audit_write\s*\(/gi)) {
+      let i = m.index + m[0].length, depth = 1, args = [], cur = '';
+      for (; i < sql.length && depth > 0; i++) {
+        const ch = sql[i];
+        if (ch === '(') depth++;
+        else if (ch === ')') { depth--; if (depth === 0) break; }
+        else if (ch === ',' && depth === 1) { args.push(cur); cur = ''; continue; }
+        cur += ch;
+      }
+      args.push(cur);
+      const cls = (args[6] ?? '').trim();
+      const literal = cls.match(/^'([a-z_]+)'$/i);
+      if (literal && !allowed.has(literal[1])) offenders.push(`${f}: '${literal[1]}'`);
+    }
+  }
+  check('every audit classification a migration passes is one the audit table accepts', offenders.length === 0,
+    offenders.length ? `${offenders.join(', ')} — allowed: ${[...allowed].join(', ')}` : `${allowed.size} allowed`);
+}
+
 const noPolicy = await q(`
   select c.relname from pg_class c join pg_namespace n on n.oid=c.relnamespace
   where n.nspname='public' and c.relkind='r'
