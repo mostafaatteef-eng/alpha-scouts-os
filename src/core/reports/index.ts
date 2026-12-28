@@ -18,8 +18,8 @@ import { getSupabaseClient, getOrganizationInFlight } from '../supabase/client';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 import type { CellKind } from './xlsx';
 
-export type ReportKind = 'attendance' | 'fees' | 'progression' | 'activities' | 'library';
-export const REPORT_KINDS: ReportKind[] = ['attendance', 'fees', 'progression', 'activities', 'library'];
+export type ReportKind = 'attendance' | 'fees' | 'progression' | 'activities';
+export const REPORT_KINDS: ReportKind[] = ['attendance', 'fees', 'progression', 'activities'];
 
 /** A value a report cell can hold. `null` is «not known» and is never rendered as 0. */
 export type ReportValue = string | number | null;
@@ -29,7 +29,7 @@ const record = z.record(z.string(), z.union([z.string(), z.number(), z.null()]))
 const count = z.number().int().nonnegative().nullable();
 
 const payloadSchema = z.object({
-  kind: z.enum(['attendance', 'fees', 'progression', 'activities', 'library']),
+  kind: z.enum(['attendance', 'fees', 'progression', 'activities']),
   period: z.object({ from: z.string(), to: z.string() }),
   filters: z.object({ stageId: z.string().nullable(), unitId: z.string().nullable(), yearId: z.string().nullable() }),
   yearCode: z.string().nullable().optional(),
@@ -64,7 +64,7 @@ export interface ReportFilters {
 }
 
 export const NO_CAPABILITIES: Record<ReportKind, boolean> = {
-  attendance: false, fees: false, progression: false, activities: false, library: false,
+  attendance: false, fees: false, progression: false, activities: false,
 };
 
 export type ReportFailure = FailureKind;
@@ -129,7 +129,7 @@ export class SupabaseReportsRepository implements ReportsRepository {
       data: {
         can: {
           attendance: can.attendance === true, fees: can.fees === true, progression: can.progression === true,
-          activities: can.activities === true, library: can.library === true,
+          activities: can.activities === true,
         },
         stages: list(body.stages, (row) => ({
           id: String(row.id), nameAr: String(row.nameAr), nameEn: (row.nameEn as string | null) ?? null,

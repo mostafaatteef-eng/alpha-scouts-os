@@ -15,7 +15,6 @@ export const REPORT_TABS: { kind: ReportKind; to: string; labelKey: string }[] =
   { kind: 'fees', to: '/admin/reports/fees', labelKey: 'reports.tabs.fees' },
   { kind: 'progression', to: '/admin/reports/progression', labelKey: 'reports.tabs.progression' },
   { kind: 'activities', to: '/admin/reports/activities', labelKey: 'reports.tabs.activities' },
-  { kind: 'library', to: '/admin/reports/library', labelKey: 'reports.tabs.library' },
 ];
 
 export function ReportsTabs({ open }: { open: ReportKind[] }) {

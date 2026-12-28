@@ -152,7 +152,7 @@ describe('the reports area', () => {
     );
     const tabs = await within(container).findAllByRole('link');
     const labels = tabs.map((tab) => tab.textContent);
-    expect(labels).toEqual(['الحضور', 'المكتبة']);
+    expect(labels).toEqual(['الحضور']);
     expect(within(container).getByText('the screen behind the bar')).toBeInTheDocument();
   });
 });

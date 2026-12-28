@@ -1600,10 +1600,10 @@
     "roles": {
       "leader": "Leader",
       "parent": "Guardian",
-      "admin": "Administrator"
-    ,
+      "admin": "Administrator",
       "member": "Member",
-      "finance": "Finance"},
+      "finance": "Finance"
+    },
     "import": {
       "title": "Import from a file",
       "hint": "A CSV with the columns: name, role, phone (optional). The role is leader, parent or admin, or its Arabic label. A header row is skipped.",
@@ -2994,7 +2994,7 @@
     "states": {
       "loading": "Loading messages…",
       "loadingThread": "Loading the conversation…",
-      "noSession": "This page is for signed-in staff.",
+      "noSession": "This page is for signed-in users.",
       "goToSignIn": "Sign in",
       "notConfigured": "The database connection is not configured.",
       "forbidden": "You may not read messages.",
@@ -3048,9 +3048,9 @@
       "body": "Message",
       "direct": {
         "title": "New conversation",
-        "hint": "You are writing to another staff account. If you have written to them before, this continues that conversation.",
+        "hint": "You are writing to another user. If you have written before, this continues the same conversation.",
         "recipient": "Recipient",
-        "choose": "Choose a staff account"
+        "choose": "Choose a user"
       },
       "broadcast": {
         "title": "Group message",
@@ -3075,7 +3075,7 @@
       "direct": "Conversation between two people",
       "you": "You:",
       "noMessages": "No messages",
-      "unknownSender": "Staff member",
+      "unknownSender": "User",
       "unreadLabel_zero": "Nothing unread",
       "unreadLabel_one": "One unread message",
       "unreadLabel_other": "{{count}} unread messages",
@@ -3110,7 +3110,7 @@
       "recipient_required": "Choose a recipient.",
       "recipient_self": "You cannot write to yourself.",
       "recipient_not_found": "That recipient does not exist.",
-      "recipient_not_staff": "Internal messaging is for staff. Members and guardians have no messages here.",
+      "recipient_not_staff": "Internal messages are for users only. Members and guardians do not have messages here.",
       "audience_kind_invalid": "That audience is not recognised.",
       "audience_target_required": "Choose the audience.",
       "audience_empty": "Nobody but you is in that audience.",
