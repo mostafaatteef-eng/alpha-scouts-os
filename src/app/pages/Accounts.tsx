@@ -105,12 +105,39 @@ export function Accounts() {
   const [problem, setProblem] = useState<string | null>(null);
   const [importOutcome, setImportOutcome] = useState<ImportOutcome | null>(null);
   const [importBusy, setImportBusy] = useState(false);
+  /**
+   * A reset password, held only until the screen is left. It lives in component state and nowhere else: it is not put in
+   * the URL, not written to storage, not sent to the list, and not logged. Re-rendering for another reason does not bring
+   * it back once it is cleared, and there is no way to read it again after this page is left — the database keeps a bcrypt
+   * hash and the one response that carried the value is gone. That is the one-time guarantee, and it is the same one the
+   * create panel makes.
+   */
+  const [reset, setReset] = useState<CreatedAccount | null>(null);
+  const [resetBusy, setResetBusy] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const result = await repo.list();
     if (result.ok) setState({ kind: 'ready', rows: result.value });
     else setState({ kind: 'failed', messageKey: result.messageKey });
   }, [repo]);
+
+  /**
+   * Resets one account's password. `mustChange` is false here because an administrator who resets a password to hand the
+   * account over has already told the person what it is; the change screen remains available to them, it is not forced.
+   */
+  async function resetPassword(row: { userId: string; fullName: string }) {
+    setResetBusy(row.userId);
+    setProblem(null);
+    setReset(null);
+    const result = await repo.reset(row.userId, false);
+    setResetBusy(null);
+    if (!result.ok) {
+      setProblem(t('accounts.reset.failed', { reason: result.reason }));
+      return;
+    }
+    setReset(result.value);
+    void load();
+  }
 
   useEffect(() => {
     void load();
@@ -295,6 +322,15 @@ export function Accounts() {
               {t('accounts.list.download')}
             </button>
           </div>
+          {reset ? (
+            <div className="as-card" style={{ marginBottom: 12 }}>
+              <strong><KeyRound size={15} /> {t('accounts.reset.title')}</strong>
+              <p className="as-sm">{t('accounts.reset.once')}</p>
+              <p className="as-sm" dir="ltr"><b>{t('accounts.created.code')}:</b> {reset.loginCode}</p>
+              <p className="as-sm" dir="ltr"><b>{t('accounts.created.password')}:</b> {reset.password}</p>
+              <button type="button" className="as-btn as-btn--sm" onClick={() => setReset(null)}>{t('accounts.reset.dismiss')}</button>
+            </div>
+          ) : null}
           {state.kind === 'loading' ? <p className="as-sm">{t('accounts.states.loading')}</p> : null}
           {state.kind === 'failed' ? <p className="as-sm">{t(state.messageKey)}</p> : null}
           {state.kind === 'ready' && state.rows.length === 0 ? <p className="as-sm">{t('accounts.list.empty')}</p> : null}
@@ -306,6 +342,7 @@ export function Accounts() {
                   <th>{t('accounts.list.code')}</th>
                   <th>{t('accounts.list.role')}</th>
                   <th>{t('accounts.list.change')}</th>
+                  <th>{t('accounts.list.actions')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -315,6 +352,16 @@ export function Accounts() {
                     <td dir="ltr">{row.loginCode ?? '—'}</td>
                     <td>{row.role ? t(`accounts.roles.${row.role}`) : '—'}</td>
                     <td>{row.mustChangePassword ? t('accounts.list.pending') : t('accounts.list.done')}</td>
+                    <td>
+                      <button
+                        type="button"
+                        className="as-btn as-btn--sm"
+                        disabled={resetBusy === row.userId}
+                        onClick={() => void resetPassword(row)}
+                      >
+                        {resetBusy === row.userId ? t('accounts.reset.working') : t('accounts.reset.action')}
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>

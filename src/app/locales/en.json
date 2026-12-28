@@ -1566,7 +1566,16 @@
       "change": "Password",
       "pending": "Still temporary",
       "done": "Changed",
+      "actions": "Action",
       "empty": "No accounts yet."
+    },
+    "reset": {
+      "action": "Reset the password",
+      "working": "Resetting…",
+      "failed": "The server refused the reset: {{reason}}",
+      "title": "The password was reset",
+      "once": "This password is shown once, here. Nothing keeps a copy you can come back to — not the screen, not a log.",
+      "dismiss": "Clear from the screen"
     },
     "states": {
       "loading": "Loading…",

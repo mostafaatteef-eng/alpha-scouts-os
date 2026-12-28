@@ -50,6 +50,13 @@ export interface AccountsRepository {
   create(input: NewAccount): Promise<AccountsResult<CreatedAccount>>;
   passwordState(): Promise<AccountsResult<PasswordState>>;
   markPasswordChanged(): Promise<AccountsResult<boolean>>;
+  /**
+   * Replaces an existing account's password. The new password is generated here and returned to the caller in memory,
+   * exactly as `create` does: the database stores a hash and returns nothing secret, so the value exists only in this
+   * process and only until the screen that called it re-renders. Refusals come from the database (0191) and are shown
+   * as they arrive.
+   */
+  reset(userId: string, mustChange: boolean): Promise<AccountsResult<CreatedAccount>>;
 }
 
 const NOT_CONFIGURED = { ok: false as const, reason: 'not_configured', messageKey: 'accounts.states.notConfigured' };
@@ -60,6 +67,7 @@ export class UnconfiguredAccountsRepository implements AccountsRepository {
   async create(): Promise<AccountsResult<CreatedAccount>> { return NOT_CONFIGURED; }
   async passwordState(): Promise<AccountsResult<PasswordState>> { return NOT_CONFIGURED; }
   async markPasswordChanged(): Promise<AccountsResult<boolean>> { return NOT_CONFIGURED; }
+  async reset(): Promise<AccountsResult<CreatedAccount>> { return NOT_CONFIGURED; }
 }
 
 /** A temporary password a person can read out loud without ambiguity: no 0/O, 1/I/l. */
@@ -156,6 +164,25 @@ export class SupabaseAccountsRepository implements AccountsRepository {
         loginCode: String(row?.login_code ?? ''),
         password,
       },
+    };
+  }
+
+  async reset(userId: string, mustChange: boolean): Promise<AccountsResult<CreatedAccount>> {
+    const db = getSupabaseClient(this.env);
+    const { data: session } = await db.auth.getSession();
+    if (!session.session) return { ok: false, reason: 'no_session', messageKey: 'accounts.states.noSession' };
+    const password = generateTemporaryPassword();
+    const { data, error } = await db.rpc('admin_reset_password', {
+      p_user_id: userId,
+      p_password: password,
+      p_must_change: mustChange,
+    });
+    if (error) return { ok: false, reason: error.message, messageKey: 'accounts.states.refused' };
+    const row = (Array.isArray(data) ? data[0] : data) as Record<string, unknown> | null;
+    if (!row) return { ok: false, reason: 'no_row', messageKey: 'accounts.states.refused' };
+    return {
+      ok: true,
+      value: { userId: String(row.user_id ?? userId), loginCode: String(row.login_code ?? ''), password },
     };
   }
 }
