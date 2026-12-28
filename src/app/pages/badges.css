@@ -1,151 +1,168 @@
-/* Badges: the catalogue for one scout, the approval queue, and the twelve rules. */
-.bd-page { display: flex; flex-direction: column; gap: 14px; max-width: 1180px; margin-inline: auto; width: 100%; }
-.bd-eyebrow { margin: 0 0 6px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: var(--as-ink-3); }
+/* Badges: the catalogue for one scout, the approval queue, and the twelve rules.
+   Composition from the references the owner sent on 2026-12-28: rounded cards on the soft ground, a small number of
+   things at clearly different sizes, one obvious focus, and a detail panel that stacks information in labelled blocks.
+   Colour is tokens only — no literal colour in this file. */
+.bd-page { display: flex; flex-direction: column; gap: 18px; max-width: 1180px; margin-inline: auto; width: 100%; }
+
+.bd-eyebrow { margin: 0 0 6px; font-size: var(--as-text-xs); font-weight: 600; letter-spacing: 0.06em; color: var(--as-ink-3); }
 /* Gold is an accent, never a heading: #6E5518 passes AA but a gold title reads as decoration and takes the
    screen's first focus away from the thing the person came to do. The title is ink; gold stays on the mark. */
-.bd-title { margin: 0; font-size: 28px; line-height: 36px; font-weight: 700; color: var(--as-ink); }
-[data-theme="dark"] .bd-title { color: var(--as-ink); }
-.bd-sub { margin: 6px 0 0; font-size: 13px; color: var(--as-ink-2); overflow-wrap: anywhere; }
+.bd-title { margin: 0; font-size: clamp(24px, 2.4vw, 32px); line-height: 1.25; font-weight: 700; color: var(--as-ink); letter-spacing: -0.01em; }
+.bd-sub { margin: 8px 0 0; font-size: var(--as-text-sm); color: var(--as-ink-2); overflow-wrap: anywhere; }
 
-.bd-toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 14px; }
-.bd-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+/* ---- the bar: the unit, then the three acts as chips ------------------------------------------------------ */
+.bd-toolbar {
+  display: flex; flex-wrap: wrap; align-items: end; gap: 12px 16px;
+  padding: 14px 16px; border: 1px solid var(--as-line); border-radius: var(--as-radius-lg);
+  background: var(--as-surface); box-shadow: var(--as-elev-1);
+}
+.bd-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .bd-field--grow { flex: 1 1 180px; }
-.bd-field > span { font-size: 12px; font-weight: 600; color: var(--as-ink-2); }
+.bd-field > span { font-size: var(--as-text-xs); font-weight: 600; color: var(--as-ink-2); }
 .bd-input {
-  min-height: 40px; padding: 8px 10px; border: 1px solid var(--as-hairline); border-radius: 10px;
-  background: var(--as-surface-2); color: var(--as-ink); font: inherit; font-size: 14px;
+  min-height: 40px; padding: 8px 12px; border: 1px solid var(--as-line-strong); border-radius: var(--as-radius-pill);
+  background: var(--as-surface-2); color: var(--as-ink); font: inherit; font-size: var(--as-text-sm);
   max-width: 100%; min-width: 0; width: 100%;
 }
 .bd-input:focus-visible { outline: 2px solid var(--as-focus); outline-offset: 1px; }
 
-.bd-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.bd-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-inline-start: auto; }
 .bd-tab {
-  display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 8px 12px;
-  border: 1px solid var(--as-hairline); border-radius: var(--as-radius-pill);
-  background: var(--as-surface-2); color: var(--as-ink-2); font: inherit; font-size: 13px; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 8px 15px;
+  border: 1px solid var(--as-line); border-radius: var(--as-radius-pill);
+  background: var(--as-surface-2); color: var(--as-ink-2); font: inherit; font-size: var(--as-text-sm); cursor: pointer;
   max-width: 100%; overflow-wrap: anywhere; text-align: start;
+  transition: background var(--as-dur) var(--as-ease-out), border-color var(--as-dur) var(--as-ease-out), color var(--as-dur) var(--as-ease-out);
 }
-.bd-tab[aria-selected="true"] { border-color: var(--as-primary); background: var(--as-primary-soft); color: var(--as-ink); font-weight: 600; }
+.bd-tab:hover { border-color: var(--as-primary); color: var(--as-primary-ink); }
+.bd-tab[aria-selected="true"] {
+  border-color: var(--as-primary); background: var(--as-primary); color: var(--as-on-primary); font-weight: 600;
+  box-shadow: var(--as-elev-1);
+}
 .bd-tab__count {
-  display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 5px;
-  border-radius: var(--as-radius-pill); background: var(--as-primary); color: var(--as-on-primary);
+  display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px;
+  border-radius: var(--as-radius-pill); background: var(--as-gold); color: var(--as-on-gold);
   font-size: 11px; font-weight: 700;
 }
 
-.bd-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
-@media (min-width: 900px) { .bd-grid { grid-template-columns: minmax(260px, 330px) minmax(0, 1fr); align-items: start; } }
+/* ---- the two columns: who, then their catalogue ----------------------------------------------------------- */
+.bd-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 900px) { .bd-grid { grid-template-columns: minmax(260px, 320px) minmax(0, 1fr); align-items: start; } }
 .bd-card {
-  background: var(--as-surface); border: 1px solid var(--as-hairline); border-radius: 12px;
-  padding: 14px 16px; box-shadow: var(--as-elev-1); min-width: 0;
+  background: var(--as-surface); border: 1px solid var(--as-line); border-radius: var(--as-radius-lg);
+  padding: 18px; box-shadow: var(--as-elev-1); min-width: 0;
 }
-.bd-card__title { margin: 0 0 10px; font-size: 15px; font-weight: 700; color: var(--as-ink); overflow-wrap: anywhere; }
-.bd-state { margin: 8px 0; font-size: 13px; color: var(--as-ink-3); }
+.bd-card__title { margin: 0 0 12px; font-size: var(--as-text-h3); font-weight: 700; color: var(--as-petrol); }
+.bd-state { margin: 0; padding: 14px 0; color: var(--as-ink-3); font-size: var(--as-text-sm); }
 
-.bd-roster { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+/* The roster: one row per scout, the chosen one carrying the accent so the screen always says who it is about. */
+.bd-roster { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 60vh; overflow: auto; }
 .bd-row {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; width: 100%; text-align: start;
-  padding: 8px 10px; border: 1px solid var(--as-hairline); border-radius: 10px;
-  background: var(--as-surface-2); color: var(--as-ink); font: inherit; cursor: pointer;
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 11px 13px; border: 1px solid transparent; border-radius: var(--as-radius);
+  background: var(--as-surface-2); color: var(--as-ink); font: inherit; cursor: pointer; text-align: start;
+  transition: background var(--as-dur) var(--as-ease-out), border-color var(--as-dur) var(--as-ease-out);
 }
-.bd-row.is-on { border-color: var(--as-primary); background: var(--as-primary-soft); }
-.bd-row__name { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
-.bd-row__meta { font-size: 12px; color: var(--as-ink-2); white-space: nowrap; }
+.bd-row:hover { background: var(--as-primary-soft); }
+.bd-row.is-on { border-color: var(--as-primary); background: var(--as-primary-soft); box-shadow: inset 3px 0 0 var(--as-primary); }
+.bd-row__name { font-size: var(--as-text-sm); font-weight: 600; }
+.bd-row__meta { font-size: var(--as-text-xs); color: var(--as-ink-3); white-space: nowrap; }
 
-.bd-panel__meta { margin: 0 0 10px; font-size: 12px; color: var(--as-ink-2); overflow-wrap: anywhere; }
-.bd-counts { list-style: none; margin: 0 0 10px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+/* ---- the panel: the scout's own page, with the three numbers as the focus ---------------------------------- */
+.bd-panel { display: flex; flex-direction: column; gap: 14px; }
+.bd-panel__meta { margin: 0; font-size: var(--as-text-xs); color: var(--as-ink-3); }
+.bd-counts { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; }
 .bd-count {
-  display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 10px;
-  background: var(--as-surface-2); border: 1px solid var(--as-hairline); min-width: 0;
+  display: flex; flex-direction: column; gap: 4px; padding: 14px 16px;
+  border: 1px solid var(--as-line); border-radius: var(--as-radius-md); background: var(--as-surface-2);
 }
-.bd-count--approved { border-color: var(--as-success); background: var(--as-success-soft); }
-.bd-count--pending { border-color: var(--as-warning); background: var(--as-warning-soft); }
-.bd-count__n { font-size: 24px; font-weight: 700; color: var(--as-ink); }
-.bd-count__l { font-size: 12px; color: var(--as-ink-2); overflow-wrap: anywhere; }
-.bd-pending-note {
-  margin: 0 0 10px; padding: 8px 10px; border-radius: 10px; font-size: 12px; line-height: 19px;
-  color: var(--as-warning); background: var(--as-warning-soft); border: 1px solid var(--as-warning);
-  overflow-wrap: anywhere;
-}
-.bd-rank { margin: 0 0 10px; font-size: 12px; line-height: 19px; color: var(--as-ink-2); overflow-wrap: anywhere; }
+.bd-count--approved { background: var(--as-success-soft); border-color: var(--as-success-soft); }
+.bd-count--pending { background: var(--as-warning-soft); border-color: var(--as-warning-soft); }
+/* One size for the number, one for the label, and nothing else — the type scale does the work. */
+.bd-count__n { font-size: clamp(22px, 2.2vw, 30px); line-height: 1.1; font-weight: 700; color: var(--as-ink); font-variant-numeric: tabular-nums; }
+.bd-count--approved .bd-count__n { color: var(--as-success); }
+.bd-count--pending .bd-count__n { color: var(--as-warning); }
+.bd-count__l { font-size: var(--as-text-xs); color: var(--as-ink-2); }
+.bd-pending-note { margin: 0; padding: 9px 12px; border-radius: var(--as-radius); background: var(--as-warning-soft); color: var(--as-warning); font-size: var(--as-text-xs); line-height: 1.8; }
+.bd-rank { margin: 0; padding: 11px 14px; border-inline-start: 3px solid var(--as-gold); border-radius: var(--as-radius-sm); background: var(--as-gold-soft); color: var(--as-gold-ink); font-size: var(--as-text-sm); line-height: 1.8; }
 
-.bd-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; margin-block-end: 10px; }
-.bd-shown { margin: 0 0 10px; font-size: 11px; color: var(--as-ink-3); }
+.bd-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 12px; padding-block-start: 4px; border-block-start: 1px solid var(--as-line); }
+.bd-shown { margin: 0; margin-inline-start: auto; font-size: var(--as-text-xs); color: var(--as-ink-3); }
 
-.bd-badges { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+/* ---- the catalogue: cards, two across, each one readable on its own --------------------------------------- */
+.bd-badges { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+@media (min-width: 760px) { .bd-badges { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .bd-badge {
-  border: 1px solid var(--as-hairline); border-radius: 10px; padding: 10px 12px;
-  background: var(--as-surface-2); min-width: 0;
+  display: flex; flex-direction: column; gap: 8px; padding: 14px 15px;
+  border: 1px solid var(--as-line); border-radius: var(--as-radius-md); background: var(--as-surface);
+  transition: border-color var(--as-dur) var(--as-ease-out), box-shadow var(--as-dur) var(--as-ease-out);
 }
-.bd-badge--approved { border-color: var(--as-success); }
-.bd-badge--pending { border-color: var(--as-warning); }
-.bd-badge__head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; justify-content: space-between; }
-.bd-badge__name { font-size: 13px; font-weight: 600; color: var(--as-ink); overflow-wrap: anywhere; min-width: 0; }
+.bd-badge:hover { border-color: var(--as-line-strong); box-shadow: var(--as-elev-2); }
+.bd-badge--approved { border-inline-start: 3px solid var(--as-success); }
+.bd-badge--pending { border-inline-start: 3px solid var(--as-gold); }
+.bd-badge--rejected, .bd-badge--revoked { border-inline-start: 3px solid var(--as-danger); background: var(--as-surface-2); }
+.bd-badge__head { display: flex; align-items: start; justify-content: space-between; gap: 10px; }
+.bd-badge__name { font-size: var(--as-text-sm); font-weight: 700; color: var(--as-ink); overflow-wrap: anywhere; }
 .bd-chip {
-  font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: var(--as-radius-pill);
-  background: var(--as-surface); border: 1px solid var(--as-hairline); color: var(--as-ink-2); white-space: nowrap;
+  flex: none; padding: 3px 9px; border-radius: var(--as-radius-pill);
+  background: var(--as-surface-3); color: var(--as-ink-2); font-size: 11px; font-weight: 600; white-space: nowrap;
 }
-.bd-chip--approved { color: var(--as-success); border-color: var(--as-success); background: var(--as-success-soft); }
-.bd-chip--pending { color: var(--as-warning); border-color: var(--as-warning); background: var(--as-warning-soft); }
-.bd-chip--rejected { color: var(--as-danger); border-color: var(--as-danger); background: var(--as-danger-soft); }
-.bd-chip--revoked { color: var(--as-danger); border-color: var(--as-danger); background: var(--as-danger-soft); }
-.bd-badge__meta { margin: 4px 0 0; font-size: 12px; color: var(--as-ink-2); overflow-wrap: anywhere; }
-.bd-badge__flag { color: var(--as-warning); }
-.bd-badge__due { color: var(--as-ink-2); }
+.bd-chip--approved { background: var(--as-success-soft); color: var(--as-success); }
+.bd-chip--pending { background: var(--as-warning-soft); color: var(--as-warning); }
+.bd-chip--rejected, .bd-chip--revoked { background: var(--as-danger-soft); color: var(--as-danger); }
+.bd-chip--none { background: var(--as-surface-3); color: var(--as-ink-3); }
+.bd-badge__meta { margin: 0; font-size: var(--as-text-xs); line-height: 1.85; color: var(--as-ink-3); }
+.bd-badge__flag { color: var(--as-warning); font-weight: 600; }
+.bd-badge__due { color: var(--as-primary-ink); }
 .bd-badge__late { color: var(--as-danger); font-weight: 600; }
-.bd-badge__note { margin: 4px 0 0; font-size: 11px; line-height: 17px; color: var(--as-ink-2); overflow-wrap: anywhere; }
-.bd-badge__reqs { margin-block-start: 6px; }
-.bd-badge__summary { font-size: 11px; color: var(--as-ink-2); cursor: pointer; }
-.bd-badge__items { margin: 6px 0 0; padding-inline-start: 18px; display: flex; flex-direction: column; gap: 4px; }
-.bd-badge__item { font-size: 11px; line-height: 17px; color: var(--as-ink-2); overflow-wrap: anywhere; }
-.bd-badge__actions { display: flex; flex-wrap: wrap; gap: 6px; margin-block-start: 8px; }
+.bd-badge__note { margin: 0; font-size: var(--as-text-xs); line-height: 1.85; color: var(--as-ink-2); }
+.bd-badge__reqs { font-size: var(--as-text-xs); color: var(--as-ink-2); }
+.bd-badge__summary { cursor: pointer; font-weight: 600; color: var(--as-primary-ink); }
+.bd-badge__items { margin: 8px 0 0; padding-inline-start: 18px; line-height: 1.85; }
+.bd-badge__actions { display: flex; flex-wrap: wrap; gap: 7px; margin-block-start: auto; padding-block-start: 4px; }
 
+/* The form is a sheet that rises inside the card it belongs to, so the row it acts on never leaves the eye. */
 .bd-form {
-  display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-block-start: 8px;
-  padding-block-start: 8px; border-block-start: 1px dashed var(--as-hairline);
+  display: flex; flex-direction: column; gap: 10px; margin-block-start: 4px; padding: 12px;
+  border: 1px solid var(--as-line); border-radius: var(--as-radius); background: var(--as-surface-2);
+  animation: as-rise var(--as-dur-enter) var(--as-ease-enter) both;
 }
-.bd-form__do { display: flex; flex-wrap: wrap; gap: 6px; }
+.bd-form__do { display: flex; flex-wrap: wrap; gap: 8px; }
 
-.bd-queue-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-block-end: 10px; }
-.bd-queue { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+/* ---- the approval queue: the same card, with who and what on it ------------------------------------------- */
+.bd-queue-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-block-end: 12px; }
+.bd-queue { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .bd-qrow {
-  display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.4fr) minmax(0, 1fr) auto;
-  gap: 8px 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--as-hairline);
-  border-radius: 10px; background: var(--as-surface-2); min-width: 0;
+  display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.2fr) minmax(0, 1fr) auto;
+  align-items: center; gap: 12px; padding: 13px 15px;
+  border: 1px solid var(--as-line); border-radius: var(--as-radius-md); background: var(--as-surface);
 }
-.bd-qrow__who, .bd-qrow__badge, .bd-qrow__when { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.bd-qrow__name { font-size: 13px; font-weight: 600; color: var(--as-ink); overflow-wrap: anywhere; }
-.bd-qrow__badge-name { font-size: 13px; color: var(--as-ink); overflow-wrap: anywhere; }
-.bd-qrow__meta { font-size: 12px; color: var(--as-ink-2); overflow-wrap: anywhere; }
-.bd-qrow__waiting { font-size: 11px; color: var(--as-warning); }
-.bd-qrow__do { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
-@media (max-width: 760px) {
-  .bd-qrow { grid-template-columns: minmax(0, 1fr); }
-  .bd-qrow__do { justify-content: flex-start; }
+@media (max-width: 760px) { .bd-qrow { grid-template-columns: minmax(0, 1fr); } }
+.bd-qrow__who, .bd-qrow__badge, .bd-qrow__when { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.bd-qrow__name { font-size: var(--as-text-sm); font-weight: 700; color: var(--as-ink); }
+.bd-qrow__badge-name { font-size: var(--as-text-sm); color: var(--as-ink); }
+.bd-qrow__meta { font-size: var(--as-text-xs); color: var(--as-ink-3); }
+.bd-qrow__waiting { font-size: var(--as-text-xs); font-weight: 600; color: var(--as-warning); }
+.bd-qrow__do { display: flex; flex-wrap: wrap; gap: 7px; justify-content: end; }
+
+/* ---- the twelve rules ------------------------------------------------------------------------------------ */
+.bd-rules { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.bd-rule { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; padding-block: 11px; border-block-end: 1px solid var(--as-line); }
+.bd-rule:last-child { border-block-end: 0; }
+.bd-rule__text { font-size: var(--as-text-sm); color: var(--as-ink); line-height: 1.8; }
+.bd-rule__ref { flex: none; font-size: var(--as-text-xs); color: var(--as-gold-ink); font-weight: 600; }
+
+.bd-problem { margin: 0; padding: 10px 13px; border-radius: var(--as-radius); background: var(--as-danger-soft); color: var(--as-danger); font-size: var(--as-text-sm); }
+.bd-notice { margin: 0; padding: 10px 13px; border-radius: var(--as-radius); background: var(--as-success-soft); color: var(--as-success); font-size: var(--as-text-sm); }
+
+/* Rows arrive in sequence the first time the screen opens; the register is the product's, not this page's. */
+[data-enter="1"] .bd-badge, [data-enter="1"] .bd-qrow, [data-enter="1"] .bd-row {
+  animation: as-rise var(--as-dur-enter) var(--as-ease-enter) both;
 }
-
-.bd-rules { margin: 0; padding-inline-start: 18px; display: flex; flex-direction: column; gap: 8px; }
-.bd-rule { font-size: 12px; line-height: 19px; color: var(--as-ink); overflow-wrap: anywhere; }
-.bd-rule__ref { display: block; font-size: 10px; color: var(--as-ink-3); }
-
-.bd-problem { margin: 10px 0 0; font-size: 12px; color: var(--as-danger); overflow-wrap: anywhere; }
-.bd-notice { margin: 10px 0 0; font-size: 12px; color: var(--as-success); overflow-wrap: anywhere; }
-
-/* A badge card's decision sits beside its name, not under three paragraphs of evidence.
-   Measured before: the actions were the last element of a card that could run 200px tall, so the
-   button that decides the badge was further from its subject than any other thing on the screen.
-   Above 760px the card is two columns: what the badge is on one side, what you can do about it on
-   the other. On a phone it stays stacked, where the thumb reaches the bottom of the card anyway. */
-@media (min-width: 760px) {
-  .bd-badge { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; align-items: start; }
-  .bd-badge > *:not(.bd-badge__actions) { grid-column: 1; }
-  .bd-badge__actions {
-    grid-column: 2;
-    grid-row: 1 / span 6;
-    align-self: start;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    max-inline-size: 260px;
-    justify-content: flex-end;
-  }
+[data-enter="1"] .bd-badge:nth-child(2), [data-enter="1"] .bd-qrow:nth-child(2), [data-enter="1"] .bd-row:nth-child(2) { animation-delay: calc(var(--as-stagger) * 1); }
+[data-enter="1"] .bd-badge:nth-child(3), [data-enter="1"] .bd-qrow:nth-child(3), [data-enter="1"] .bd-row:nth-child(3) { animation-delay: calc(var(--as-stagger) * 2); }
+[data-enter="1"] .bd-badge:nth-child(4), [data-enter="1"] .bd-qrow:nth-child(4), [data-enter="1"] .bd-row:nth-child(4) { animation-delay: calc(var(--as-stagger) * 3); }
+[data-enter="1"] .bd-badge:nth-child(n+5), [data-enter="1"] .bd-qrow:nth-child(n+5), [data-enter="1"] .bd-row:nth-child(n+5) { animation-delay: calc(var(--as-stagger) * 4); }
+@media (prefers-reduced-motion: reduce) {
+  [data-enter="1"] .bd-badge, [data-enter="1"] .bd-qrow, [data-enter="1"] .bd-row, .bd-form { animation: none; }
 }
