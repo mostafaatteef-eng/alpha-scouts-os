@@ -28,13 +28,13 @@ const ORG_SENTENCE = 'تشهد مجموعات ألفا الكشفية والإر
  * the value the issuer types (and which the database freezes into the snapshot).
  */
 const KINDS = [
-  { file: 'kind-1-rank', title: 'شهادة رتبة', verb: 'قد أتم بنجاح متطلبات', subject: 'رتبة كشاف ثانٍ' },
-  { file: 'kind-2-badge', title: 'شهادة شارة', verb: 'قد أتم بنجاح متطلبات', subject: 'شارة الطيار الشراعي' },
-  { file: 'kind-3-activity', title: 'شهادة نشاط', verb: 'قد أتم بنجاح', subject: 'معسكر الشتاء التدريبي' },
+  { file: 'kind-1-rank', title: 'شهادة ترقية', verb: 'قد أتم بنجاح متطلبات', subject: 'رتبة كشاف ثانٍ' },
+  { file: 'kind-2-badge', title: 'شهادة نيل شارة', verb: 'قد أتم بنجاح متطلبات', subject: 'شارة الطيار الشراعي' },
+  { file: 'kind-3-activity', title: 'شهادة إتمام نشاط', verb: 'قد أتم بنجاح', subject: 'معسكر الشتاء التدريبي' },
   // A service certificate prints the subject verbatim: the hours are the issuer's words, not a number this sheet
   // computes from the service register. The verb stays because «تشهد … بأن [name] ٢٤ ساعة خدمة مجتمع» has no predicate;
   // it adds no fact the subject does not already carry.
-  { file: 'kind-4-service', title: 'شهادة خدمة', verb: 'قد أدّى', subject: '٢٤ ساعة خدمة مجتمع' },
+  { file: 'kind-4-service', title: 'شهادة خدمة مجتمع', verb: 'قد أدّى', subject: '٢٤ ساعة' },
   { file: 'kind-5-participation', title: 'شهادة مشاركة', verb: 'قد شارك في', subject: 'معسكر الشتاء التدريبي' },
   // Appreciation thanks; it does not certify a completion, so even the organisation's line changes.
   {
