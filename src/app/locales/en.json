@@ -1588,7 +1588,9 @@
       "leader": "Leader",
       "parent": "Guardian",
       "admin": "Administrator"
-    },
+    ,
+      "member": "Member",
+      "finance": "Finance"},
     "import": {
       "title": "Import from a file",
       "hint": "A CSV with the columns: name, role, phone (optional). The role is leader, parent or admin, or its Arabic label. A header row is skipped.",
