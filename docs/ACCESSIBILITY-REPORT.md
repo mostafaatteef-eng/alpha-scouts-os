@@ -37,10 +37,10 @@ measured darker partner for the role it fails (ADR-DS-01). Nothing was silently 
 - **One `main` region** — pass.
 - **Every `nav` has an accessible name** — pass.
 - **The first Tab reaches a control and it draws a visible focus ring** (2px `--as-focus`, 2px offset) — pass.
-- **Every control has a name** — **open**. Measured: the dashboard's three filter selects and the members list's one
-  select are drawn beside a visible word instead of being bound to a `<label for>`, so a screen reader announces an
-  unnamed combobox. The check is committed as a `fixme` that names the count rather than an assertion loosened to
-  nothing. Fix belongs to the screen sweep.
+- **Every control has a name** — pass, after correcting my own check. The first version looked only for a `label[for=…]`
+  association and reported four filter selects as unnamed. They are wrapped in a `<label>` that carries their word, which
+  is a complete name; the check now reads the element's `labels` collection, which is what the accessibility tree uses.
+  Result: 7/7 at 390 (dashboard, members, organisation plus the focus check) and 2/2 at 1440. No screen needed changing.
 
 ## 3. Keyboard
 
@@ -68,6 +68,6 @@ measured darker partner for the role it fails (ADR-DS-01). Nothing was silently 
 
 | Item | Status | Reason |
 |---|---|---|
-| Unlabelled filter selects (dashboard ×3, members ×1) | **open** | screen sweep; the check exists and names the count |
+| Unlabelled filter selects (dashboard ×3, members ×1) | **withdrawn** | my measurement error, not a product defect — see §2 |
 | Colour-only status in legacy screens not yet migrated | open | the new `Badge` carries the word; legacy chips are migrated screen by screen |
 | Authenticated hosted E2E | not run | the harness renders the screens with fixtures; a hosted run needs a staging account |

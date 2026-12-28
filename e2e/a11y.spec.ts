@@ -35,21 +35,22 @@ test.describe('accessibility', () => {
       expect(audit.navs, `${hash}: every nav needs a name`).toBe(audit.navsTotal);
     });
 
-    // Measured, and open: the filter selects on these screens are drawn beside a visible word rather than bound to a
-    // <label for>, so a screen reader announces "combobox" with no name (dashboard: 3, members: 1). The fix belongs to
-    // the screen sweep, not to the design layer. Marked fixme so the suite stays green and the defect stays named:
-    // a skipped test that says what is wrong beats an assertion quietly loosened.
-    test.fixme(`${hash}: every control has a name`, async ({ page }) => {
+    // A control's name can come from a wrapping <label> as well as a for= association, and the first version of this
+    // check only looked for for=. It reported the dashboard's three filter selects and the members list's one as
+    // unnamed when all four are wrapped in a <label> carrying their word — a false positive that would have sent
+    // someone to "fix" four correct screens. The check now asks the element for its labels, which is what the
+    // accessibility tree uses.
+    test(`${hash}: every control has a name`, async ({ page }) => {
       await open(page, hash);
       const unlabelled = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('input, select, textarea')]
         .filter((el) => {
           const style = window.getComputedStyle(el);
           if (style.display === 'none' || style.visibility === 'hidden') return false;
-          const id = el.getAttribute('id');
-          const hasLabel = id ? Boolean(document.querySelector(`label[for="${id}"]`)) : false;
-          return !hasLabel && !el.getAttribute('aria-label') && !el.getAttribute('aria-labelledby');
+          if (el.getAttribute('type') === 'hidden') return false;
+          const wrapped = (el as HTMLInputElement).labels?.length ?? 0;
+          return wrapped === 0 && !el.getAttribute('aria-label') && !el.getAttribute('aria-labelledby');
         })
-        .map((el) => el.getAttribute('name') ?? el.getAttribute('type') ?? el.tagName));
+        .map((el) => (el.getAttribute('name') ?? el.getAttribute('type') ?? el.tagName) + ':' + (el.className || '').slice(0, 40)));
       expect(unlabelled).toEqual([]);
     });
   }

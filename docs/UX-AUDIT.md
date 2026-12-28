@@ -44,7 +44,7 @@ measured from `design-system/tokens.json`. Where a number appears, it is a measu
 
 | # | What was measured | Why it matters | Sev | State |
 |---|---|---|---|---|
-| F-01 | The filter selects on the dashboard (3) and the members list (1) have no `<label for>` or `aria-label` | a screen reader announces "combobox" with no name | **S1** | open — measured by `e2e/a11y.spec.ts`, recorded as a fixme; belongs to the screen sweep |
+| F-01 | **Withdrawn — this was my own measurement error.** The first check looked only for `label[for=…]` and reported the dashboard's three filter selects and the members list's one as unnamed. All four are wrapped in a `<label>` that carries their word, which is a valid and complete name. Re-measured with the element's own `labels` collection (what the accessibility tree uses): every control on the dashboard, the members list and the organisation screen has a name. | — | — | **no defect** — `e2e/a11y.spec.ts` now asserts it properly |
 | F-02 | Field boundaries at 1.50:1 against the paper | below WCAG 1.4.11's 3:1 for a control boundary | **S1** | **fixed** — `--as-field-line` at 4.21:1 |
 | F-03 | Muted text at 3.20:1 | below AA 4.5 for small text | **S1** | **fixed** — `--as-ink-3` at 4.92:1 on stone |
 
