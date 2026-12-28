@@ -163,6 +163,9 @@ export const router = createHashRouter([
       { path: 'admin/content-review', lazy: async () => ({ Component: (await import('./pages/ContentReview')).ContentReview }) },
       { path: 'admin/references', lazy: async () => ({ Component: (await import('./pages/References')).References }) },
       { path: 'admin/progression-levels', lazy: async () => ({ Component: (await import('./pages/ProgressionLevels')).ProgressionLevels }) },
+      // The same ladder drawn as a journey: one path, one card per stage. It reads `app.programme_ladder` and
+      // nothing else, so it sits beside the levels screen rather than replacing it.
+      { path: 'admin/stage-journey', lazy: async () => ({ Component: (await import('./pages/StageJourney')).StageJourney }) },
       { path: 'admin/configuration', lazy: async () => ({ Component: (await import('./pages/Configuration')).Configuration }) },
       { path: 'admin/calendar', lazy: async () => ({ Component: (await import('./pages/Calendar')).Calendar }) },
       {

@@ -15,7 +15,7 @@ import {
 } from '../../core/programme';
 import { Progression } from './Progression';
 
-const LADDER: ProgrammeLadderStep[] = [
+export const LADDER: ProgrammeLadderStep[] = [
   { level: 1, minAge: 7, maxAge: 10, fromAge: 7, toAge: 11, stageCode: 'ashbal', nameAr: 'الأشبال', nameEn: null,
     unitNameAr: 'فرقة الأشبال', smallGroupAr: 'سداسي (6 أفراد)', sloganAr: 'أبذل جهدي', colourAr: 'الأصفر',
     leaderQualificationAr: 'قائد الفرقة: 19 سنة على الأقل وحاصل على الشارة الخشبية', sourceRef: 'منهج اشبال.pdf ص9',
@@ -75,7 +75,7 @@ const CATALOGUE: ProgrammeBadge[] = [
   { id: 'b-4', code: 'kashafa-26', nameAr: 'شارة المسامر', page: 57, reviewState: 'needs_visual_review', items: ['1. …'], itemCount: 8 },
 ];
 
-const repository: ProgrammeRepository = {
+export const PREVIEW_REPOSITORY: ProgrammeRepository = {
   isConfigured: true,
   ladder: async () => ({ ok: true, data: LADDER }),
   units: async () => ({ ok: true, data: [{ id: 'u-1', nameAr: 'فرقة الفتيان', scope: 'unit' }] }),
@@ -90,6 +90,6 @@ const repository: ProgrammeRepository = {
 };
 
 export function ProgressionPreview() {
-  useMemo(() => setProgrammeRepository(repository), []);
+  useMemo(() => setProgrammeRepository(PREVIEW_REPOSITORY), []);
   return <Progression />;
 }

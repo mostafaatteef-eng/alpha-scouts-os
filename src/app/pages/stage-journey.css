@@ -1,0 +1,69 @@
+/* Stage journey: the four stages as one path, and a card each. Colours come from the tokens only. */
+.sj-page { display: flex; flex-direction: column; gap: 16px; max-width: 1180px; margin-inline: auto; width: 100%; }
+.sj-eyebrow { margin: 0 0 6px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: var(--as-ink-3); }
+.sj-title { margin: 0; font-size: 26px; line-height: 34px; font-weight: 600; color: var(--as-gold-ink); }
+[data-theme="dark"] .sj-title { color: var(--as-gold); }
+.sj-sub { margin: 6px 0 0; font-size: 13px; line-height: 21px; color: var(--as-ink-2); }
+.sj-h2 { margin: 0 0 12px; font-size: 14px; font-weight: 600; color: var(--as-ink); }
+.sj-state { margin: 8px 0; font-size: 13px; color: var(--as-ink-3); }
+
+.sj-board {
+  background: var(--as-surface); border: 1px solid var(--as-line-soft); border-radius: 14px;
+  padding: 14px 16px 10px; box-shadow: var(--as-elev-1);
+}
+
+/* The path: a rail with a numbered node per stage. Phone stacks it, a wide screen lays the four side by side.
+   Every side is written logically (inline-start/end), so the rail runs down the right in Arabic and the left in
+   English without a second rule. */
+.sj-path { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
+.sj-step { position: relative; display: grid; grid-template-columns: 30px minmax(0, 1fr); column-gap: 10px; align-items: start; padding-block: 6px; }
+.sj-step::before {
+  content: ''; position: absolute; inset-block-start: 36px; inset-block-end: 0;
+  inset-inline-start: 14px; width: 2px; border-radius: 2px; background: var(--as-line-strong);
+}
+.sj-step:last-child::before { content: none; }
+.sj-step__num {
+  display: grid; place-items: center; inline-size: 30px; block-size: 30px; border-radius: 999px;
+  background: var(--as-primary); color: var(--as-on-primary); font-size: 13px; font-weight: 700;
+}
+.sj-step__text { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; padding-block-start: 3px; }
+/* The name and its age band on one line, so a step is two lines at a phone width instead of three. */
+.sj-step__top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; min-width: 0; }
+.sj-step__name { font-size: 14px; font-weight: 600; color: var(--as-ink); overflow-wrap: anywhere; }
+.sj-step__band { font-size: 12px; font-weight: 700; color: var(--as-primary); white-space: nowrap; }
+.sj-step__kind { font-size: 11px; color: var(--as-ink-3); }
+
+@media (min-width: 900px) {
+  .sj-path { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 14px; }
+  .sj-step { grid-template-columns: minmax(0, 1fr); row-gap: 6px; padding-block: 0; }
+  .sj-step::before {
+    inset-block-start: 15px; inset-block-end: auto; block-size: 2px; width: auto;
+    inset-inline-start: 40px; inset-inline-end: -14px;
+  }
+}
+
+.sj-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+@media (min-width: 820px) { .sj-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.sj-card {
+  background: var(--as-surface); border: 1px solid var(--as-line-soft); border-radius: 14px;
+  padding: 14px 16px 16px; box-shadow: var(--as-elev-1); min-width: 0;
+}
+.sj-card__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.sj-card__level {
+  padding: 2px 8px; border-radius: 999px; background: var(--as-primary-soft); color: var(--as-primary);
+  font-size: 11px; font-weight: 700;
+}
+.sj-card__name { margin: 0; font-size: 17px; line-height: 24px; font-weight: 600; color: var(--as-ink); }
+.sj-card__band { font-size: 13px; font-weight: 700; color: var(--as-gold-ink); }
+[data-theme="dark"] .sj-card__band { color: var(--as-gold); }
+.sj-card__slogan { margin: 8px 0 0; font-size: 15px; line-height: 22px; font-weight: 600; color: var(--as-gold-ink); }
+[data-theme="dark"] .sj-card__slogan { color: var(--as-gold); }
+.sj-facts { margin: 10px 0 0; display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 6px 10px; }
+@media (min-width: 560px) { .sj-facts { grid-template-columns: 108px minmax(0, 1fr); } }
+.sj-facts dt { font-size: 12px; line-height: 20px; color: var(--as-ink-3); }
+.sj-facts dd { margin: 0; font-size: 13px; line-height: 20px; color: var(--as-ink); overflow-wrap: anywhere; }
+.sj-card__badges {
+  display: inline-block; margin: 10px 0 0; padding: 3px 10px; border-radius: 999px;
+  background: var(--as-gold-soft); color: var(--as-gold-ink); font-size: 12px; font-weight: 600;
+}
+.sj-card__ref { margin: 8px 0 0; font-size: 10px; line-height: 15px; color: var(--as-ink-3); overflow-wrap: anywhere; }
