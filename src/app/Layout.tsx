@@ -89,7 +89,8 @@ export function Layout() {
   const reviewAccount = import.meta.env.DEV
     ? new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('account')
     : null;
-  const shownAccount = reviewAccount ? { email: reviewAccount, name: null, loginCode: null } : account;
+  // The harness passes the person's name, because that is what the bar draws now: an address is never shown.
+  const shownAccount = reviewAccount ? { email: null, name: reviewAccount, loginCode: null } : account;
 
   // The document gets the resolved theme, and the browser's own chrome follows it, so a phone's address bar is not
   // white above a dark page.
@@ -229,9 +230,18 @@ export function Layout() {
                   are not something anyone reads as a name. The name comes from the session's own metadata; when an
                   account has none, the login code is shown instead of the address, and the address lives on the account
                   page where "which login am I on" is answered. A long Arabic name wraps rather than truncating. */}
-              <span className="as-xs as-account__id">
-                {shownAccount.name ?? shownAccount.loginCode ?? ''}
-              </span>
+              {(() => {
+                // Never an address. The provider already refuses to return one as a name, and this refuses to draw
+                // one: the header answers "who am I signed in as", and a generated login address is not an answer
+                // anyone reads - it is the defect the owner photographed at 15:36 on #/leader/awards.
+                const identity = shownAccount.name ?? shownAccount.loginCode ?? '';
+                if (identity === '' || identity.includes('@')) return null;
+                return (
+                  <span className="as-xs as-account__id" title={identity}>
+                    {identity}
+                  </span>
+                );
+              })()}
               <button className="as-btn as-btn--sm" type="button" onClick={signOut}>
                 {t('actions.signOut')}
               </button>
