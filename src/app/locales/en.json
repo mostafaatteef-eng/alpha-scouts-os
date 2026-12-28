@@ -620,7 +620,6 @@
       "kinds": {
         "personal_photo": "Personal photograph",
         "birth_certificate": "Birth certificate",
-        "guardian_consent": "Guardian consent",
         "identity_document": "Identity document",
         "certificate": "Certificate or achievement",
         "other": "Other document"

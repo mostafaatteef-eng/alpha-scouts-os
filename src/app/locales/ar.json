@@ -620,7 +620,6 @@
       "kinds": {
         "personal_photo": "صورة شخصية",
         "birth_certificate": "شهادة ميلاد",
-        "guardian_consent": "موافقة ولي الأمر",
         "identity_document": "مستند هوية",
         "certificate": "شهادة أو إنجاز",
         "other": "مستند آخر"

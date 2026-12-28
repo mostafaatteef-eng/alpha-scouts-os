@@ -1,12 +1,12 @@
 import { getSupabaseClient } from '../supabase/client';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
-export type MemberDocumentKind='personal_photo'|'birth_certificate'|'guardian_consent'|'identity_document'|'certificate'|'other';
+export type MemberDocumentKind='personal_photo'|'birth_certificate'|'identity_document'|'certificate'|'other';
 export interface MemberDocumentLink{id:string;kind:MemberDocumentKind;description:string;externalUrl:string;documentDate:string;expiresOn:string|null;createdAt:string}
 export interface MemberDocumentInput{kind:MemberDocumentKind;description:string;externalUrl:string;documentDate:string;expiresOn:string|null}
 export type MemberDocumentsResult={ok:true;documents:MemberDocumentLink[]}|{ok:false;reason:'not_configured'|'no_session'|'forbidden'|'error'};
 export type MemberDocumentWrite={ok:true;document:MemberDocumentLink}|{ok:false;reason:'not_configured'|'no_session'|'forbidden'|'invalid_url'|'invalid_input'|'error'};
 export interface MemberDocumentsRepository{readonly isConfigured:boolean;list(memberId:string):Promise<MemberDocumentsResult>;create(memberId:string,input:MemberDocumentInput):Promise<MemberDocumentWrite>}
-const KINDS=new Set<MemberDocumentKind>(['personal_photo','birth_certificate','guardian_consent','identity_document','certificate','other']);
+const KINDS=new Set<MemberDocumentKind>(['personal_photo','birth_certificate','identity_document','certificate','other']);
 export function validateMemberDocumentInput(input:MemberDocumentInput):MemberDocumentWrite|null{
  if(!KINDS.has(input.kind)||!input.description.trim()||input.description.trim().length>500||!/^\d{4}-\d{2}-\d{2}$/.test(input.documentDate))return{ok:false,reason:'invalid_input'};
  try{const u=new URL(input.externalUrl);if(u.protocol!=='https:'||!u.hostname||u.username||u.password||input.externalUrl.length>2048||/[\u0000-\u001f\u007f]/.test(input.externalUrl))return{ok:false,reason:'invalid_url'};}catch{return{ok:false,reason:'invalid_url'};}

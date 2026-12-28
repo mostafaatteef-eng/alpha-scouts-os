@@ -22,7 +22,7 @@ type State =
   | { kind: 'ready'; member: MemberRecord; stage: string; unit: string; canUpdate: boolean };
 
 const KINDS: MemberDocumentKind[] = [
-  'personal_photo', 'birth_certificate', 'guardian_consent',
+  'personal_photo', 'birth_certificate',
   'identity_document', 'certificate', 'other',
 ];
 
