@@ -1,8 +1,10 @@
 /* Badges: the catalogue for one scout, the approval queue, and the twelve rules. */
 .bd-page { display: flex; flex-direction: column; gap: 14px; max-width: 1180px; margin-inline: auto; width: 100%; }
 .bd-eyebrow { margin: 0 0 6px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: var(--as-ink-3); }
-.bd-title { margin: 0; font-size: 30px; line-height: 38px; font-weight: 600; color: var(--as-gold-ink); }
-[data-theme="dark"] .bd-title { color: var(--as-gold); }
+/* Gold is an accent, never a heading: #6E5518 passes AA but a gold title reads as decoration and takes the
+   screen's first focus away from the thing the person came to do. The title is ink; gold stays on the mark. */
+.bd-title { margin: 0; font-size: 28px; line-height: 36px; font-weight: 700; color: var(--as-ink); }
+[data-theme="dark"] .bd-title { color: var(--as-ink); }
 .bd-sub { margin: 6px 0 0; font-size: 13px; color: var(--as-ink-2); overflow-wrap: anywhere; }
 
 .bd-toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 14px; }
@@ -36,7 +38,7 @@
   background: var(--as-surface); border: 1px solid var(--as-hairline); border-radius: 12px;
   padding: 14px 16px; box-shadow: var(--as-elev-1); min-width: 0;
 }
-.bd-card__title { margin: 0 0 10px; font-size: 14px; font-weight: 600; color: var(--as-ink); overflow-wrap: anywhere; }
+.bd-card__title { margin: 0 0 10px; font-size: 15px; font-weight: 700; color: var(--as-ink); overflow-wrap: anywhere; }
 .bd-state { margin: 8px 0; font-size: 13px; color: var(--as-ink-3); }
 
 .bd-roster { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
@@ -47,9 +49,9 @@
 }
 .bd-row.is-on { border-color: var(--as-primary); background: var(--as-primary-soft); }
 .bd-row__name { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
-.bd-row__meta { font-size: 11px; color: var(--as-ink-3); white-space: nowrap; }
+.bd-row__meta { font-size: 12px; color: var(--as-ink-2); white-space: nowrap; }
 
-.bd-panel__meta { margin: 0 0 10px; font-size: 12px; color: var(--as-ink-3); overflow-wrap: anywhere; }
+.bd-panel__meta { margin: 0 0 10px; font-size: 12px; color: var(--as-ink-2); overflow-wrap: anywhere; }
 .bd-counts { list-style: none; margin: 0 0 10px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .bd-count {
   display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 10px;
@@ -57,8 +59,8 @@
 }
 .bd-count--approved { border-color: var(--as-success); background: var(--as-success-soft); }
 .bd-count--pending { border-color: var(--as-warning); background: var(--as-warning-soft); }
-.bd-count__n { font-size: 18px; font-weight: 700; color: var(--as-ink); }
-.bd-count__l { font-size: 11px; color: var(--as-ink-2); overflow-wrap: anywhere; }
+.bd-count__n { font-size: 24px; font-weight: 700; color: var(--as-ink); }
+.bd-count__l { font-size: 12px; color: var(--as-ink-2); overflow-wrap: anywhere; }
 .bd-pending-note {
   margin: 0 0 10px; padding: 8px 10px; border-radius: 10px; font-size: 12px; line-height: 19px;
   color: var(--as-warning); background: var(--as-warning-soft); border: 1px solid var(--as-warning);
@@ -86,7 +88,7 @@
 .bd-chip--pending { color: var(--as-warning); border-color: var(--as-warning); background: var(--as-warning-soft); }
 .bd-chip--rejected { color: var(--as-danger); border-color: var(--as-danger); background: var(--as-danger-soft); }
 .bd-chip--revoked { color: var(--as-danger); border-color: var(--as-danger); background: var(--as-danger-soft); }
-.bd-badge__meta { margin: 4px 0 0; font-size: 11px; color: var(--as-ink-3); overflow-wrap: anywhere; }
+.bd-badge__meta { margin: 4px 0 0; font-size: 12px; color: var(--as-ink-2); overflow-wrap: anywhere; }
 .bd-badge__flag { color: var(--as-warning); }
 .bd-badge__due { color: var(--as-ink-2); }
 .bd-badge__late { color: var(--as-danger); font-weight: 600; }
@@ -113,7 +115,7 @@
 .bd-qrow__who, .bd-qrow__badge, .bd-qrow__when { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .bd-qrow__name { font-size: 13px; font-weight: 600; color: var(--as-ink); overflow-wrap: anywhere; }
 .bd-qrow__badge-name { font-size: 13px; color: var(--as-ink); overflow-wrap: anywhere; }
-.bd-qrow__meta { font-size: 11px; color: var(--as-ink-3); overflow-wrap: anywhere; }
+.bd-qrow__meta { font-size: 12px; color: var(--as-ink-2); overflow-wrap: anywhere; }
 .bd-qrow__waiting { font-size: 11px; color: var(--as-warning); }
 .bd-qrow__do { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
 @media (max-width: 760px) {

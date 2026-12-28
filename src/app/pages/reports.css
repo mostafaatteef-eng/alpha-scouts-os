@@ -14,8 +14,9 @@
 
 .rp-page { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .rp-eyebrow { margin: 0 0 4px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: var(--as-ink-3); }
-.rp-title { margin: 0; font-size: 26px; line-height: 34px; font-weight: 600; color: var(--as-gold-ink); }
-[data-theme="dark"] .rp-title { color: var(--as-gold); }
+/* Same rule as the badges screen: the screen's title is ink, gold is the accent. */
+.rp-title { margin: 0; font-size: 28px; line-height: 36px; font-weight: 700; color: var(--as-ink); }
+[data-theme="dark"] .rp-title { color: var(--as-ink); }
 .rp-sub { margin: 4px 0 0; font-size: 13px; color: var(--as-ink-2); }
 
 .rp-card {
@@ -23,7 +24,7 @@
   box-shadow: var(--as-elev-1); min-width: 0;
 }
 .rp-card__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-block-end: 8px; }
-.rp-card__title { margin: 0; font-size: 14px; font-weight: 600; color: var(--as-ink); }
+.rp-card__title { margin: 0; font-size: 15px; font-weight: 700; color: var(--as-ink); }
 .rp-card__meta { font-size: 12px; color: var(--as-ink-3); font-variant-numeric: tabular-nums; }
 
 .rp-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 12px; }
