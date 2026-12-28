@@ -14,6 +14,18 @@
 //   node db/scripts/check-migrations-applied.mjs --applied versions.txt
 //                                                           # one version per line, when there is no connection
 // Exit: 0 no drift · 1 files pending in production · 2 cannot verify (no connection and no list)
+//
+// Where it runs, and how it blocks: the deploy workflow runs it before the build, and the migrations workflow after the
+// push. Both pass SUPABASE_DB_URL, and both treat exit 2 as a failure — a gate that cannot see production has not
+// passed, it has only failed to look.
+//
+// Exceptions: there are none, and there is no list of tolerated files. Every file on the commit must be recorded in
+// production. A migration that genuinely must never be applied (a module that was retired before it ran) belongs in
+// RETIRED below, with the reason and the date beside it, added in a reviewed commit — never as a skip in a workflow,
+// because a skip is invisible and this whole check exists because an invisible skip cost a live feature.
+const RETIRED = new Map([
+  // version -> why it is on disk and not in production
+]);
 import { readdirSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
@@ -54,7 +66,7 @@ if (applied === null) {
 }
 
 const appliedSet = new Set(applied);
-const pending = onDisk.filter((v) => !appliedSet.has(v));
+const pending = onDisk.filter((v) => !appliedSet.has(v) && !RETIRED.has(v));
 const unknown = applied.filter((v) => !onDisk.includes(v));
 
 console.log(`files on this commit: ${onDisk.length} · recorded in production: ${applied.length}`);

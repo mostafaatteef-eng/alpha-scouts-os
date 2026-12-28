@@ -1322,7 +1322,7 @@
   "media": {
     "eyebrow": "Public content",
     "title": "Published media",
-    "subtitle": "Every picture on the public site has a record here: who approved it and when. Nothing is visible to visitors until it is published with a recorded consent.",
+    "subtitle": "Every picture on the public site has a record here: who added it and when it went out. A picture is not shown until it is published.",
     "upload": "Upload a picture",
     "counts": "{{published}} published of {{total}}",
     "readOnly": "Read only: publishing media needs the media.approve permission.",
