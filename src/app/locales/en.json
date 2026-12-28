@@ -4073,31 +4073,6 @@
       "collected": "Collected",
       "editOne": "Edit {{name}}",
       "show": "Subscription types"
-    },
-    "plans": {
-      "title": "Subscription plans",
-      "sub": "Each plan carries a fee, an instalment count and a due date; the fee is snapshotted onto the member when the plan is assigned.",
-      "add": "New plan",
-      "edit": "Edit plan",
-      "formTitle": "Plan details",
-      "code": "Code",
-      "name": "Arabic name",
-      "nameEn": "English name",
-      "amount": "Fee (EGP)",
-      "instalments": "Instalments",
-      "dueOn": "Due date",
-      "notes": "Notes",
-      "active": "Active",
-      "inactive": "Inactive",
-      "saved": "The plan was saved.",
-      "list": "Plans",
-      "count": "{{n}} plans",
-      "empty": "No plans in this year.",
-      "plan": "Plan",
-      "fee": "Fee",
-      "subscribers": "Subscribers",
-      "collected": "Collected",
-      "editOne": "Edit {{name}}"
     }
   },
   "library": {
