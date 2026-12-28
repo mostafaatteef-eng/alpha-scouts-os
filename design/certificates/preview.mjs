@@ -11,6 +11,7 @@
  */
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { chromium } from '@playwright/test';
+import QRCode from 'qrcode';
 import path from 'node:path';
 
 const here = path.dirname(new URL(import.meta.url).pathname);
@@ -22,6 +23,10 @@ const templates = JSON.parse(readFileSync(path.join(here, 'templates.json'), 'ut
 // The logo is inlined: setContent has no base URL, and a file:// image is blocked there. The bytes are the
 // organisation's own supplied file, unchanged (AGENTS.md rule 18).
 const LOGO = `data:image/png;base64,${readFileSync(path.join(root, 'public/branding/logo-horizontal-teal.png')).toString('base64')}`;
+// The illustrated frame is inlined for the same reason as the logo, and the QR is a real one: it encodes the public
+// verification URL with this certificate's code, so a scanner lands on the page that answers the question.
+const FRAME = `data:image/svg+xml;base64,${readFileSync(path.join(here, 'frame.svg')).toString('base64')}`;
+const VERIFY_BASE = 'https://mostafaatteef-eng.github.io/alpha-scouts-os/#/verify?code=';
 const sheetCss = readFileSync(path.join(root, 'src/app/pages/certificate-sheet.css'), 'utf8');
 // The font files are inlined: setContent has no base URL, so a relative url() in @font-face never resolves and the
 // page silently falls back to a serif. That is why the first render's numerals looked like a different typeface.
@@ -47,10 +52,15 @@ const SAMPLE = {
 };
 
 const LABELLED = ['serial', 'verification_code'];
+const qrSvg = await QRCode.toString(`${VERIFY_BASE}${SAMPLE.verification_code}`, { type: 'svg', margin: 0, errorCorrectionLevel: 'M' });
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
+const LABEL_BACKED = ['header', 'footer', 'signature', 'custom'];
+
 function fieldHtml(field) {
-  const value = SAMPLE[field.fieldKey] ?? '';
+  // The product prints a field's own label for these keys (fieldValue in src/core/certificates); the preview does the
+  // same, otherwise every sentence line would show the same sample value.
+  const value = LABEL_BACKED.includes(field.fieldKey) ? (field.labelAr ?? '') : (SAMPLE[field.fieldKey] ?? '');
   if (!String(value).trim()) return '';
   const style = [
     `inset-inline-start:${field.xPct}%`,
@@ -79,6 +89,11 @@ function page(template) {
   html, body { margin: 0; padding: 0; background: #fff; }
   .cs-sheet { transform: none !important; box-shadow: none; }
   .cs-stage { overflow: visible; }
+  .cs-sheet[data-template="alpha-illustrated"] .cs-frame {
+    inset: 0; border: 0; outline: 0;
+    background-image: url("${FRAME}"); background-size: 100% 100%; background-repeat: no-repeat;
+  }
+  .cs-qr svg { inline-size: 100%; block-size: 100%; display: block; }
 </style>
 </head>
 <body>
@@ -87,6 +102,7 @@ function page(template) {
   ${template.borderStyle !== 'none' ? `<div class="cs-frame cs-frame--${template.borderStyle}" aria-hidden="true"></div>` : ''}
   ${template.logo ? `<img class="cs-logo" src="${LOGO}" alt="" />` : ''}
   ${template.seal ? `<div class="cs-seal" aria-hidden="true"><span>ختم المجموعة</span></div>` : ''}
+  ${template.code === 'alpha-illustrated' ? `<div class="cs-qr" aria-hidden="true">${qrSvg}</div>` : ''}
   ${template.fields.map(fieldHtml).join('\n  ')}
 </article>
 </body></html>`;

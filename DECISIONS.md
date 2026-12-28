@@ -1,5 +1,22 @@
 # DECISIONS.md — ALPHA SCOUTS OS (ASOS)
 
+## ADR-DS-02 — the certificate frame is one SVG, and the preview renders a real QR (2026-12-28)
+
+**Context.** The owner rejected the first certificate set as weak. The redesign draws the ornament (knotted rope
+corners, topographic contours, compass, camp) as a single landscape SVG rather than as CSS shapes or a bitmap, and
+the verification block needed a scannable code in the preview, not a drawn square.
+
+**Decision.** `design/certificates/frame.svg` (copied to `public/branding/certificate-frame.svg`) is the whole
+illustration: petrol line work, gold hairlines, the logo's own tent and pine shapes at the foot. It is applied as a
+background image by `.cs-sheet[data-template="alpha-illustrated"]`, so the field model, the editor and the print
+path are untouched and the ornament is reversible by deleting one stylesheet block. `qrcode` is a **devDependency**
+used only by `design/certificates/preview.mjs`; it never enters the app bundle (`check-bundle` scans `dist`, and the
+preview is not part of the build). The product keeps rendering its own verification code through the existing path.
+
+**Cost accepted.** Two files hold the same SVG (source and `public/`), so a change must be copied to both; the
+preview script does the copy with `cp`. A PNG export of the frame would have been smaller but would not scale to A4
+at print resolution.
+
 ## ADR-DS-01 — the Phase 01 palette, adopted with two measured corrections (2026-12-28)
 
 **Context.** The owner's Phase 01 prompt proposes five colours and asks that contrast and readability be verified

@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 297 210" width="297mm" height="210mm" fill="none">
+  <!-- ALPHA certificate ornament. Drawn for A4 landscape: contours, a compass rose, a rope-and-knot frame,
+       and the two shapes the logo is built from (the tent and the pine). Petrol is the line, gold is the accent. -->
+  <defs>
+    <g id="pine">
+      <path d="M0 26 L7 12 L14 26" stroke-width=".5"/>
+      <path d="M1.6 20 L7 8.5 L12.4 20" stroke-width=".4"/>
+      <path d="M7 26 L7 32" stroke-width=".5"/>
+    </g>
+    <g id="tent">
+      <path d="M0 24 L13 0 L26 24" stroke-width=".6"/>
+      <path d="M13 0 L13 24" stroke-width=".4"/>
+      <path d="M7 24 L13 8 L19 24" stroke-width=".4"/>
+      <path d="M-2 24 L28 24" stroke-width=".6"/>
+    </g>
+    <g id="knot">
+      <circle r="2.6" stroke-width=".45"/>
+      <path d="M-2.6 0 C-1.2 -2.2 1.2 -2.2 2.6 0 C1.2 2.2 -1.2 2.2 -2.6 0" stroke-width=".4"/>
+      <path d="M0 -2.6 C2.2 -1.2 2.2 1.2 0 2.6 C-2.2 1.2 -2.2 -1.2 0 -2.6" stroke-width=".4"/>
+    </g>
+  </defs>
+
+  <!-- topographic contours: faint, wide, and never under the text block -->
+  <g stroke="#123D40" stroke-opacity=".055" stroke-width=".28">
+    <path d="M-10 34 C40 18 92 46 140 30 C188 14 246 40 307 24"/>
+    <path d="M-10 44 C44 28 96 56 144 40 C192 24 250 50 307 34"/>
+    <path d="M-10 168 C40 152 92 180 140 164 C188 148 246 174 307 158"/>
+    <path d="M-10 178 C44 162 96 190 144 174 C192 158 250 184 307 168"/>
+    <path d="M18 -10 C34 30 6 74 30 112 C50 144 26 180 40 220"/>
+    <path d="M279 -10 C263 30 291 74 267 112 C247 144 271 180 257 220"/>
+  </g>
+
+  <!-- compass rose, centred behind the title -->
+  <g transform="translate(148.5 92)" stroke="#123D40" stroke-opacity=".075" stroke-width=".3">
+    <circle r="36"/><circle r="30" stroke-opacity=".05"/><circle r="4"/>
+    <path d="M0 -34 L3.4 -6 L0 0 L-3.4 -6 Z" fill="#123D40" fill-opacity=".05" stroke="none"/>
+    <path d="M0 34 L3.4 6 L0 0 L-3.4 6 Z" fill="#123D40" fill-opacity=".03" stroke="none"/>
+    <path d="M-34 0 L-6 3.4 L0 0 L-6 -3.4 Z" fill="#123D40" fill-opacity=".03" stroke="none"/>
+    <path d="M34 0 L6 3.4 L0 0 L6 -3.4 Z" fill="#123D40" fill-opacity=".03" stroke="none"/>
+    <path d="M0 -34 L0 34 M-34 0 L34 0" stroke-opacity=".05"/>
+    <path d="M-24 -24 L24 24 M24 -24 L-24 24" stroke-opacity=".035"/>
+  </g>
+
+  <!-- the frame: a petrol rule, a gold hairline inside it, and a rope line with a knot at each corner -->
+  <rect x="8" y="8" width="281" height="194" stroke="#123D40" stroke-width=".7"/>
+  <rect x="11.2" y="11.2" width="274.6" height="187.6" stroke="#C7A15C" stroke-width=".35"/>
+  <rect x="13.4" y="13.4" width="270.2" height="183.2" stroke="#123D40" stroke-opacity=".45" stroke-width=".3" stroke-dasharray="2.2 1.4"/>
+
+  <use href="#knot" x="8" y="8" stroke="#C7A15C"/>
+  <use href="#knot" x="289" y="8" stroke="#C7A15C"/>
+  <use href="#knot" x="8" y="202" stroke="#C7A15C"/>
+  <use href="#knot" x="289" y="202" stroke="#C7A15C"/>
+
+  <!-- the logo's own shapes, in the foot margin: a small camp, line art only, clear of the seal, the signatures and
+       the verification block -->
+  <path d="M89 190 H124" stroke="#123D40" stroke-opacity=".22" stroke-width=".35"/>
+  <path d="M177 190 H208" stroke="#123D40" stroke-opacity=".22" stroke-width=".35"/>
+  <g stroke="#123D40" stroke-opacity=".5" transform="translate(103 179.9) scale(.42)"><use href="#tent"/></g>
+  <g stroke="#123D40" stroke-opacity=".36" transform="translate(117 175.3) scale(.46)"><use href="#pine"/></g>
+  <g stroke="#123D40" stroke-opacity=".36" transform="translate(93 177.2) scale(.4)"><use href="#pine"/></g>
+  <g stroke="#123D40" stroke-opacity=".5" transform="translate(194 179.9) scale(-.42 .42)"><use href="#tent"/></g>
+  <g stroke="#123D40" stroke-opacity=".36" transform="translate(180 175.3) scale(.46)"><use href="#pine"/></g>
+  <g stroke="#123D40" stroke-opacity=".36" transform="translate(204 177.2) scale(.4)"><use href="#pine"/></g>
+</svg>

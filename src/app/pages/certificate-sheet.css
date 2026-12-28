@@ -185,3 +185,50 @@
 /* honours: no extra ornament. Its ceremony is the gold ornament frame (outline plus offset rule) and the seal in
    petrol; corner brackets at any inset landed under the frame's own outline, where they could not be seen, and an
    ornament nobody can see is decoration that costs a review round. */
+
+/* ---- the illustrated design ---------------------------------------------
+   The frame is drawn, not ruled: contours, a compass rose, a rope line with a knot at each corner, and the tent and
+   pine the logo is built from (public/branding/certificate-frame.svg). The art is a background on the frame element,
+   so it needs no markup of its own and no data model change. Every word stays a field. */
+.cs-sheet[data-template="alpha-illustrated"] .cs-frame {
+  inset: 0;
+  border: 0;
+  outline: 0;
+  background-image: url("/branding/certificate-frame.svg");
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+/* the mark is the header, centred and large, not a corner ornament */
+.cs-sheet[data-template="alpha-illustrated"] .cs-logo {
+  inset-inline: 0;
+  margin-inline: auto;
+  inset-block-start: 15mm;
+  height: 21mm;
+}
+.cs-sheet[data-template="alpha-illustrated"] .cs-seal {
+  inset-block-end: 17mm;
+  inset-inline-end: 17mm;
+  width: 24mm;
+  height: 24mm;
+}
+/* the second signature block carries the same rule as the first */
+.cs-field[data-field="footer"]::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 100%;
+  block-size: 0.3mm;
+  margin-block-end: 1.6mm;
+  background: var(--cs-border);
+}
+/* the QR sits at the foot, inline-start, with the serial under it */
+.cs-qr {
+  position: absolute;
+  inset-block-end: 16mm;
+  inset-inline-start: 16mm;
+  inline-size: 22mm;
+  block-size: 22mm;
+  padding: 1mm;
+  background: #fff;
+  border: 0.25mm solid var(--cs-border);
+}
