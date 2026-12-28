@@ -58,6 +58,24 @@ jobs:
           if [ -z "$VITE_SUPABASE_PUBLISHABLE_KEY" ]; then echo "::error::VITE_SUPABASE_PUBLISHABLE_KEY is not set"; exit 1; fi
           echo "all three build secrets are present"
 
+      # The drift gate. Every other check here builds its database from these same files, so a migration that is a
+      # file on this commit and not a row in production is invisible to all of them — which is how 0180 (the guardian
+      # portal's two reads) sat unapplied with a green suite while the live site could not answer a parent. This step
+      # asks production what it has, and fails the deploy before the bundle that expects it goes out.
+      #   no exceptions: every file on this commit must be recorded in production.
+      #   a file that genuinely must never be applied (a retired module) goes in the script's own allowlist with the
+      #   reason beside it, reviewed like code — never as a silent skip here.
+      #   exit 2 (cannot reach production) also fails the job: a gate that cannot see is not a gate that passed.
+      - name: Every migration on this commit is applied to production
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            echo "::error::SUPABASE_DB_URL is not set, so migration drift cannot be measured and this deploy is not safe to ship."
+            exit 1
+          fi
+          node db/scripts/check-migrations-applied.mjs
+
       - name: Verify
         run: npm run verify
 
