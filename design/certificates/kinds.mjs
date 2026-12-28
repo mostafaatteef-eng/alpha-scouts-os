@@ -12,6 +12,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { SAMPLE } from './sheet.mjs';
+import { rankLabel } from './wording.mjs';
 
 const here = path.dirname(new URL(import.meta.url).pathname);
 const templates = JSON.parse(readFileSync(path.join(here, 'templates.json'), 'utf8'));
@@ -20,7 +21,14 @@ export const illustrated = templates.find((t) => t.code === 'alpha-illustrated')
 const ORG_SENTENCE = 'تشهد مجموعات ألفا الكشفية والإرشادية بأن';
 
 export const KINDS = [
-  { file: 'kind-1-rank', title: 'شهادة ترقية', verb: '{verb:completed} بنجاح متطلبات', subject: 'رتبة كشاف ثانٍ' },
+  // A rank certificate names the rank, and the rank has two forms: the stage in the member's own spelling and the
+  // level's ordinal. The award line is composed from the record by the same function the app uses, never typed here.
+  {
+    file: 'kind-1-rank',
+    title: 'شهادة ترقية',
+    verb: '{verb:completed} بنجاح متطلبات',
+    rank: { stageAr: 'كشاف', stageFemaleAr: 'مرشدة', level: 2 },
+  },
   { file: 'kind-2-badge', title: 'شهادة نيل شارة', verb: '{verb:completed} بنجاح متطلبات', subject: 'شارة الطيار الشراعي' },
   { file: 'kind-3-activity', title: 'شهادة إتمام نشاط', verb: '{verb:completed} بنجاح', subject: 'معسكر الشتاء التدريبي' },
   // A service certificate prints the subject verbatim: the hours are the issuer's words, not a number this sheet
@@ -54,7 +62,8 @@ export function kindJob(kind, index, { gender = null, memberName = SAMPLE.member
     sample: {
       ...SAMPLE,
       member_name: memberName,
-      subject: kind.subject,
+      // A kind that carries a rank composes its award line from the record; the rest print the subject the issuer typed.
+      subject: kind.rank ? rankLabel(kind.rank, gender) : kind.subject,
       // One award line per kind: the record's own name is inside the subject, so the record fields stay empty rather
       // than printing the same words twice.
       activity: '',

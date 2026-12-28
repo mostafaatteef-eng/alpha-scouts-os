@@ -16,8 +16,8 @@ import { CertificatePrint } from '../../src/app/pages/CertificatePrint';
 import { VerifyCertificate } from '../../src/app/pages/VerifyCertificate';
 import { CertificateSheet } from '../../src/app/pages/CertificateSheet';
 import { verifyUrl } from '../../src/app/pages/CertificateQr';
-import { certificateVerb, resolveWording, VERB_FORMS } from '../../src/core/certificates';
-import { VERB_FORMS as PREVIEW_VERB_FORMS } from '../../design/certificates/wording.mjs';
+import { certificateVerb, ordinal, rankLabel, rankName, resolveWording, ORDINALS, VERB_FORMS } from '../../src/core/certificates';
+import { ORDINALS as PREVIEW_ORDINALS, VERB_FORMS as PREVIEW_VERB_FORMS } from '../../design/certificates/wording.mjs';
 
 /**
  * The certificate screens, and the four things they must not do: claim a serial the server has not issued, draw a
@@ -347,5 +347,40 @@ describe('the gendered wording', () => {
       </MemoryRouter>,
     );
     expect(screen.getByText('قد أتمّت بنجاح متطلبات')).toBeInTheDocument();
+  });
+});
+
+describe('the gendered rank', () => {
+  // The pair the record carries: the member noun in both spellings, and the level. Which stage a female member belongs
+  // to is the organisation's vocabulary and comes from the rank table — this module only reads it.
+  const rank = { stageAr: 'كشاف', stageFemaleAr: 'مرشدة', level: 2 };
+
+  it('names the rank in the member\'s form', () => {
+    expect(rankLabel(rank, 'male')).toBe('رتبة كشاف ثانٍ');
+    expect(rankLabel(rank, 'female')).toBe('رتبة مرشدة ثانية');
+    expect(rankName(rank, 'female')).toBe('مرشدة ثانية');
+  });
+
+  it('feminises the ordinal with the stage', () => {
+    expect(ordinal(1, 'female')).toBe('أولى');
+    expect(ordinal(1, 'male')).toBe('أول');
+    expect(ordinal(3, 'female')).toBe('ثالثة');
+    expect(ordinal(null, 'female')).toBe('');
+  });
+
+  it('prints the masculine stage for a record with no feminine one, and never invents a word', () => {
+    expect(rankLabel({ stageAr: 'كشاف', stageFemaleAr: null, level: 2 }, 'female')).toBe('رتبة كشاف ثانية');
+    expect(rankLabel(rank, null)).toBe('رتبة كشاف ثانٍ');
+    expect(rankLabel(null, 'female')).toBe('');
+  });
+
+  it('fills a design\'s {rank} token from the record', () => {
+    expect(resolveWording('{rank}', 'female', rank)).toBe('رتبة مرشدة ثانية');
+    expect(resolveWording('{rank}', 'female', null)).toBe('');
+  });
+
+  it('agrees with the design preview on both maps', () => {
+    expect(PREVIEW_VERB_FORMS).toEqual(VERB_FORMS);
+    expect(PREVIEW_ORDINALS).toEqual(ORDINALS);
   });
 });

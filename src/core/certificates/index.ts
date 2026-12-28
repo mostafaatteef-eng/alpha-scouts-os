@@ -17,10 +17,10 @@ import { classifyFailure, type FailureKind } from '../errors';
 import { getSupabaseClient, getOrganizationInFlight } from '../supabase/client';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 import { formatDate } from '../format';
-import { resolveWording, type MemberGender } from './wording';
+import { rankName, resolveWording, type MemberGender, type RankWording } from './wording';
 
-export { certificateVerb, resolveWording, VERB_FORMS } from './wording';
-export type { CertificateVerb, MemberGender } from './wording';
+export { certificateVerb, ordinal, ORDINALS, rankLabel, rankName, resolveWording, VERB_FORMS } from './wording';
+export type { CertificateVerb, MemberGender, RankWording } from './wording';
 
 export type CertificateKind = 'rank' | 'badge' | 'activity' | 'service' | 'participation' | 'appreciation';
 
@@ -90,6 +90,20 @@ export interface CertificateSnapshot {
   issuedOn: string;
   /** The member's gender as it stood at issue, or null when the record carries none. Only ever chooses wording. */
   memberGender?: MemberGender | null;
+  /**
+   * The rank's parts, frozen at issue, so the paper can name it in the member's own form: the stage in both spellings
+   * and the level. Absent on every kind that carries no rank.
+   */
+  rankStageAr?: string | null;
+  rankStageFemaleAr?: string | null;
+  rankLevel?: number | null;
+}
+
+/** The rank parts of a snapshot, in the shape the wording module reads. */
+export function snapshotRank(snapshot: CertificateSnapshot): RankWording | null {
+  const stageAr = snapshot.rankStageAr ?? '';
+  if (stageAr.trim() === '' && (snapshot.rankStageFemaleAr ?? '').trim() === '') return null;
+  return { stageAr, stageFemaleAr: snapshot.rankStageFemaleAr ?? null, level: snapshot.rankLevel ?? null };
 }
 
 export interface CertificateRow {
@@ -686,8 +700,12 @@ export function fieldValue(field: TemplateField, sheet: SheetData, locale: 'ar' 
       return snapshot.memberName;
     case 'subject':
       return snapshot.subjectAr;
-    case 'rank':
-      return snapshot.rankNameAr ?? '';
+    case 'rank': {
+      // The rank's own parts name it in the member's form («مرشدة ثانية»); a snapshot that predates them, or a rank
+      // stored as one string, prints that string unchanged.
+      const composed = rankName(snapshotRank(snapshot), snapshot.memberGender);
+      return composed === '' ? snapshot.rankNameAr ?? '' : composed;
+    }
     case 'activity':
       return snapshot.activityTitleAr ?? snapshot.badgeNameAr ?? '';
     case 'date':
@@ -703,7 +721,11 @@ export function fieldValue(field: TemplateField, sheet: SheetData, locale: 'ar' 
     case 'signature':
     case 'custom':
       // A design's own line may carry `{verb:…}`; the person's form fills it. Nothing gendered is typed into a design.
-      return resolveWording((arabic ? field.labelAr : field.labelEn ?? field.labelAr) ?? '', snapshot.memberGender);
+      return resolveWording(
+        (arabic ? field.labelAr : field.labelEn ?? field.labelAr) ?? '',
+        snapshot.memberGender,
+        snapshotRank(snapshot),
+      );
     default:
       return '';
   }
