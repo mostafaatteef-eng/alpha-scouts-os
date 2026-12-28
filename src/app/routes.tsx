@@ -88,6 +88,9 @@ export const router = createHashRouter([
           </RequireSession>
         ),
         children: [
+      // The forced change after a temporary password. It sits inside the session gate (it needs a session) and as a
+      // sibling of the PortalGuard group, so a member's portal redirect cannot swallow it.
+      { path: 'change-password', lazy: async () => ({ Component: (await import('./pages/ChangePassword')).ChangePassword }) },
       { path: 'admin', lazy: async () => ({ Component: (await import('./pages/Dashboard')).Dashboard }) },
       { path: 'admin/organization', lazy: async () => ({ Component: (await import('./pages/Organization')).Organization }) },
       {

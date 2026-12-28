@@ -164,6 +164,26 @@ export class SupabaseAuthProvider implements AuthProvider {
     if (error) throw error;
   }
 
+  /**
+   * Replaces the password of the session in hand. GoTrue keeps the session valid across a password change, so the
+   * answer is the same session the caller already had; the caller then records the change (0176).
+   */
+  async updatePassword(password: string): Promise<AuthResult> {
+    const { error } = await this.client.auth.updateUser({ password });
+    if (error) return { ok: false, reason: 'provider_error', messageKey: 'auth.errors.generic' };
+    const { data } = await this.client.auth.getSession();
+    const session = data.session;
+    if (!session) return { ok: false, reason: 'provider_error', messageKey: 'auth.errors.generic' };
+    return {
+      ok: true,
+      session: {
+        userId: session.user.id,
+        expiresAt: new Date((session.expires_at ?? 0) * 1000).toISOString(),
+        verified: true,
+      },
+    };
+  }
+
   async signOut(): Promise<void> {
     await this.client.auth.signOut();
   }

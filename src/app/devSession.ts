@@ -30,6 +30,9 @@ const STUB: AuthProvider = {
   async signInWithMembershipNumber() {
     return { ok: true, session: SESSION };
   },
+  async updatePassword() {
+    return { ok: true, session: SESSION };
+  },
   async signOut() {},
   async getSession() {
     return SESSION;

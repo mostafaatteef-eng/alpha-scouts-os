@@ -57,6 +57,8 @@ export interface AuthProvider {
   readonly isConfigured: boolean;
   signInWithGoogle(redirectTo: string): Promise<AuthResult>;
   signInWithMembershipNumber(input: MembershipSignInInput): Promise<AuthResult>;
+  /** Replaces the signed-in account's password. Used only by the forced change after a temporary one (0176). */
+  updatePassword(password: string): Promise<AuthResult>;
   signOut(): Promise<void>;
   getSession(): Promise<AuthSession | null>;
   /** Server-side role check; true for administrators and active finance-authorised accounts. */

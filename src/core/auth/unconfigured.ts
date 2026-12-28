@@ -22,6 +22,10 @@ export class UnconfiguredAuthProvider implements AuthProvider {
     return refusal();
   }
 
+  async updatePassword(): Promise<AuthResult> {
+    return refusal();
+  }
+
   async signOut(): Promise<void> {
     return Promise.resolve();
   }

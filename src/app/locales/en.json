@@ -1524,6 +1524,20 @@
       "rolledBack": "The restore was published as a new version."
     }
   },
+  "password": {
+    "title": "A new password",
+    "subtitle": "This account still uses the temporary password an administrator handed over. Choose a new one before you continue.",
+    "new": "New password",
+    "confirm": "Confirm the password",
+    "save": "Save the password",
+    "saving": "Saving…",
+    "errors": {
+      "tooShort": "The password must be at least 12 characters.",
+      "mismatch": "The two passwords do not match.",
+      "failed": "We could not save the password. Try again.",
+      "notRecorded": "The password changed, but we could not record that you changed it, so you will be asked again. Try again or ask the administrator."
+    }
+  },
   "accounts": {
     "title": "Accounts",
     "intro": "An account an administrator creates: a name, a login code the system generates, and a temporary password handed over once and changed at first sign-in.",

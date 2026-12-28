@@ -3,9 +3,10 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { LockKeyhole } from 'lucide-react';
 import { getAuthProvider } from '../core/auth';
+import { getAccountsRepository } from '../core/accounts';
 import { hasReturnRoute, isProviderReturn, rememberReturnRoute, takeReturnRoute } from '../core/auth/urls';
 
-type Gate = 'checking' | 'open' | 'signed_out' | 'mfa_required' | 'mfa_error';
+type Gate = 'checking' | 'open' | 'signed_out' | 'mfa_required' | 'mfa_error' | 'password_change_required';
 
 /**
  * Session gate for the protected area.
@@ -63,6 +64,18 @@ export function RequireSession({ children }: { children: ReactNode }) {
           }
         }
         if (alive && version === generation) {
+          // A temporary password must be replaced before anything else. Only a staff account carries the flag, so a
+          // member or a guardian is unaffected; a read that fails opens the gate rather than locking the person out of
+          // an application they are entitled to use.
+          try {
+            const state = await getAccountsRepository().passwordState();
+            if (state.ok && state.value.mustChange) {
+              if (alive && version === generation) setGate('password_change_required');
+              return;
+            }
+          } catch {
+            // Fall through: the change screen is reachable on its own, and a read failure is not a reason to block.
+          }
           restore();
           setGate('open');
         }
@@ -100,6 +113,11 @@ export function RequireSession({ children }: { children: ReactNode }) {
     return <p className="as-sm as-muted">{t('gate.checking')}</p>;
   }
 
+  if (gate === 'password_change_required') {
+    // The screen itself must render, or the redirect would send the person in circles.
+    if (location.pathname === '/change-password') return <>{children}</>;
+    return <Navigate to="/change-password" replace />;
+  }
   if (gate === 'open') return <>{children}</>;
   if (gate === 'mfa_required' || gate === 'mfa_error') return <Navigate to="/mfa" replace />;
 

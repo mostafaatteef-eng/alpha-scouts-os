@@ -36,10 +36,20 @@ export type AccountsResult<T> =
   | { ok: true; value: T }
   | { ok: false; reason: string; messageKey: string };
 
+/** What the signed-in account may know about its own credential. */
+export interface PasswordState {
+  /** True while the account still carries the temporary password an administrator handed over. */
+  mustChange: boolean;
+  /** False for anyone who is not a staff account (a member, a guardian): they have no temporary password to replace. */
+  isStaffAccount: boolean;
+}
+
 export interface AccountsRepository {
   readonly isConfigured: boolean;
   list(): Promise<AccountsResult<StaffAccountRow[]>>;
   create(input: NewAccount): Promise<AccountsResult<CreatedAccount>>;
+  passwordState(): Promise<AccountsResult<PasswordState>>;
+  markPasswordChanged(): Promise<AccountsResult<boolean>>;
 }
 
 const NOT_CONFIGURED = { ok: false as const, reason: 'not_configured', messageKey: 'accounts.states.notConfigured' };
@@ -48,6 +58,8 @@ export class UnconfiguredAccountsRepository implements AccountsRepository {
   readonly isConfigured = false;
   async list(): Promise<AccountsResult<StaffAccountRow[]>> { return NOT_CONFIGURED; }
   async create(): Promise<AccountsResult<CreatedAccount>> { return NOT_CONFIGURED; }
+  async passwordState(): Promise<AccountsResult<PasswordState>> { return NOT_CONFIGURED; }
+  async markPasswordChanged(): Promise<AccountsResult<boolean>> { return NOT_CONFIGURED; }
 }
 
 /** A temporary password a person can read out loud without ambiguity: no 0/O, 1/I/l. */
@@ -90,6 +102,35 @@ export class SupabaseAccountsRepository implements AccountsRepository {
         createdAt: String(row.created_at),
       })),
     };
+  }
+
+  /**
+   * Whether this session still owes a password change. Read from the account's own row: the policy on `staff_accounts`
+   * lets a caller see their own record, so this needs no routine and no extra privilege.
+   */
+  async passwordState(): Promise<AccountsResult<PasswordState>> {
+    const db = getSupabaseClient(this.env);
+    const { data: session } = await db.auth.getSession();
+    const userId = session.session?.user.id;
+    if (!userId) return { ok: false, reason: 'no_session', messageKey: 'accounts.states.noSession' };
+    const { data, error } = await db
+      .from('staff_accounts')
+      .select('must_change_password')
+      .eq('user_id', userId)
+      .maybeSingle();
+    if (error) return { ok: false, reason: 'error', messageKey: 'accounts.states.error' };
+    const row = data as { must_change_password?: boolean } | null;
+    return { ok: true, value: { mustChange: row?.must_change_password === true, isStaffAccount: row !== null } };
+  }
+
+  /** Records that the password was replaced (0176). Own row only; the database decides, not this call. */
+  async markPasswordChanged(): Promise<AccountsResult<boolean>> {
+    const db = getSupabaseClient(this.env);
+    const { data: session } = await db.auth.getSession();
+    if (!session.session) return { ok: false, reason: 'no_session', messageKey: 'accounts.states.noSession' };
+    const { data, error } = await db.rpc('mark_password_changed');
+    if (error) return { ok: false, reason: error.message, messageKey: 'accounts.states.refused' };
+    return { ok: true, value: data === true };
   }
 
   async create(input: NewAccount): Promise<AccountsResult<CreatedAccount>> {
