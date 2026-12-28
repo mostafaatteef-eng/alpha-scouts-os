@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { getAuthProvider } from '../../core/auth';
 import { getMediaRepository, type MediaItem } from '../../core/media';
+import { HeroScene } from './HeroScene';
 import './public-home.css';
 
 /**
@@ -128,20 +129,18 @@ export function PublicHome() {
             </p>
           </div>
 
-          <figure className="lp-device">
-            <div className="lp-laptop">
-              <div className="lp-laptop__screen">
-                <img
-                  src={`${base}branding/screens/dashboard.jpg`}
-                  alt={arabic ? 'لوحة المتابعة في النظام' : 'The dashboard in the system'}
-                  width={1400}
-                  height={875}
-                  loading="eager"
-                />
-              </div>
-              <div className="lp-laptop__base" aria-hidden="true" />
+          {/* The picture is a place, not a product: a parent meeting the movement, not the inside of an admin screen
+              they have not been let into yet. Drawn in the owner's palette, animated in CSS only, stopped under
+              prefers-reduced-motion. */}
+          <figure className="lp-scene">
+            <div className="lp-scene__frame">
+              <HeroScene
+                label={arabic
+                  ? 'رسم لمخيم كشفي في الليل: خيمة ونار وسماء نجوم وبوصلة وشارة'
+                  : 'A drawing of a scout camp at night: a tent, a fire, a starry sky, a compass and a badge'}
+              />
             </div>
-            <figcaption>{arabic ? 'لوحة المتابعة — من النظام نفسه' : 'The dashboard — the system itself'}</figcaption>
+            <figcaption>{arabic ? 'ليلة في المخيم' : 'A night at camp'}</figcaption>
           </figure>
         </div>
       </section>
