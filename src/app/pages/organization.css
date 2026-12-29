@@ -25,7 +25,7 @@
 .og-zoom__btn:hover { border-color: var(--as-hairline-strong); color: var(--as-ink); }
 .og-add { display: inline-flex; align-items: center; gap: 6px; }
 .og-readonly { margin: 0 0 8px; font-size: 13px; color: var(--as-ink-3); }
-.og-problem { margin: 0 0 10px; padding: 10px 12px; border-radius: 10px; background: var(--as-warn-soft, #fdf1d8); border: 1px solid var(--as-hairline); font-size: 13px; color: var(--as-ink); }
+.og-problem { margin: 0 0 10px; padding: 10px 12px; border-radius: 10px; background: var(--as-warn-soft, var(--as-warning-soft)); border: 1px solid var(--as-hairline); font-size: 13px; color: var(--as-ink); }
 
 /* the create form */
 .og-create { background: var(--as-surface); border: 1px solid var(--as-hairline); border-radius: 12px; padding: 16px; margin-block-end: 14px; box-shadow: var(--as-elev-1); }

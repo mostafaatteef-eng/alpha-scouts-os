@@ -19,16 +19,16 @@
 .tr-count--strong { font-size: 13px; font-weight: 600; color: var(--as-ink); }
 .tr-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 8px 0 0; font-size: 12px; color: var(--as-ink-2); }
 
-.tr-problem { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--as-warn-soft, #fdf1d8); border: 1px solid var(--as-hairline); font-size: 13px; color: var(--as-ink); }
+.tr-problem { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--as-warn-soft, var(--as-warning-soft)); border: 1px solid var(--as-hairline); font-size: 13px; color: var(--as-ink); }
 .tr-saved { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--as-primary-soft); border: 1px solid var(--as-hairline); font-size: 13px; color: var(--as-ink); }
 .tr-saved svg { color: var(--as-primary); }
 /* The open-return alert is the one thing on this module that must not be missed: somebody is not back. */
-.tr-alert { display: flex; align-items: center; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--as-warn-soft, #fdf1d8); border: 1px solid var(--as-gold); font-size: 13px; font-weight: 600; color: var(--as-ink); }
+.tr-alert { display: flex; align-items: center; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--as-warn-soft, var(--as-warning-soft)); border: 1px solid var(--as-gold); font-size: 13px; font-weight: 600; color: var(--as-ink); }
 
 .tr-table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .tr-table th { text-align: start; font-weight: 600; font-size: 12px; color: var(--as-ink-3); padding: 6px 8px; border-block-end: 1px solid var(--as-hairline); }
 .tr-table td { padding: 8px; border-block-end: 1px solid var(--as-surface-2); vertical-align: middle; }
-.tr-table tr[data-open="true"] td { background: var(--as-warn-soft, #fdf1d8); }
+.tr-table tr[data-open="true"] td { background: var(--as-warn-soft, var(--as-warning-soft)); }
 .tr-code { font-variant-numeric: tabular-nums; color: var(--as-ink-2); }
 .tr-name { font-weight: 600; color: var(--as-ink); }
 .tr-num { font-variant-numeric: tabular-nums; text-align: end; white-space: nowrap; }
@@ -45,7 +45,7 @@
 .tr-state--returned { background: var(--as-primary-soft); }
 .tr-state--cancelled { background: var(--as-surface-2); color: var(--as-ink-3); }
 .tr-state--boarded { background: var(--as-primary-soft); color: var(--as-primary); border-color: var(--as-primary); }
-.tr-state--absent { background: var(--as-warn-soft, #fdf1d8); }
+.tr-state--absent { background: var(--as-warn-soft, var(--as-warning-soft)); }
 
 .tr-form { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); align-items: start; }
 .tr-form__wide { grid-column: 1 / -1; }

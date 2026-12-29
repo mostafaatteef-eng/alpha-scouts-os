@@ -117,6 +117,7 @@
     "parent": "Parent portal"
   },
   "shell": {
+    "switchingLanguage": "Switching language…",
     "newBuild": {
       "message": "A newer version of the site is live — reload to continue on it.",
       "action": "Reload"

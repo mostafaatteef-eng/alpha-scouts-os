@@ -7,6 +7,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
 import { BuildWatcher } from './BuildWatcher';
+import { LanguageCurtain } from './components/LanguageCurtain';
 import { NotificationBell } from './components/NotificationBell';
 import { ScreenBoundary } from './ScreenBoundary';
 import { applyDocumentLocale, type Locale } from './i18n';
@@ -162,14 +163,23 @@ export function Layout() {
   }, [auth, navigate]);
 
   const toggleTheme = useCallback(() => setPreference((current) => nextPreference(current)), []);
+  const [switchingLanguage, setSwitchingLanguage] = useState(false);
   const toggleLocale = useCallback(() => {
     const next: Locale = locale === 'ar' ? 'en' : 'ar';
-    void i18n.changeLanguage(next);
-    applyDocumentLocale(next);
+    // The curtain goes up before the tree rebuilds: raising it in the same tick as `changeLanguage` drew it after the
+    // redraw it exists to cover, which is the flash the owner asked to have covered.
+    setSwitchingLanguage(true);
+    requestAnimationFrame(() => {
+      void i18n.changeLanguage(next).finally(() => {
+        applyDocumentLocale(next);
+        window.setTimeout(() => setSwitchingLanguage(false), 240);
+      });
+    });
   }, [i18n, locale]);
 
   return (
     <div className="as-shell as-root">
+      <LanguageCurtain show={switchingLanguage} />
       <aside className="as-sidebar">
         <div className="as-brand">
           <img src={`${import.meta.env.BASE_URL}branding/logo-horizontal-teal.webp`} alt={t('app.name')} />

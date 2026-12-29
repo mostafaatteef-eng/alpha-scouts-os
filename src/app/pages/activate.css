@@ -43,7 +43,7 @@
 .av-error {
   margin: 0; padding: 10px 12px;
   border-radius: 10px;
-  background: var(--as-warn-soft, #fdf1d8);
+  background: var(--as-warn-soft, var(--as-warning-soft));
   border: 1px solid var(--as-hairline);
   font-size: 13px; line-height: 19px; color: var(--as-ink);
 }

@@ -6,9 +6,9 @@
 [data-theme="dark"] .wf-title__main { color: var(--as-gold); }
 .wf-title__sub { font-size: 16px; line-height: 22px; font-weight: 500; color: var(--as-ink-2); max-width: 72ch; }
 
-.wf-problem { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--as-warn-soft, #fdf1d8); border: 1px solid var(--as-hairline); font-size: 13px; }
+.wf-problem { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--as-warn-soft, var(--as-warning-soft)); border: 1px solid var(--as-hairline); font-size: 13px; }
 .wf-notice { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--as-primary-soft); border: 1px solid var(--as-hairline); font-size: 13px; }
-.wf-warn { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--as-warn-soft, #fdf1d8); border: 1px solid var(--as-hairline); font-size: 13px; font-weight: 600; }
+.wf-warn { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--as-warn-soft, var(--as-warning-soft)); border: 1px solid var(--as-hairline); font-size: 13px; font-weight: 600; }
 
 .wf-card { background: var(--as-surface); border: 1px solid var(--as-hairline); border-radius: 12px; padding: 14px 16px; box-shadow: var(--as-elev-1); }
 .wf-card__head { display: flex; align-items: center; gap: 10px; margin-block-end: 10px; }
@@ -27,8 +27,8 @@
 .wf-table td { padding: 4px 6px; border-block-start: 1px solid var(--as-hairline); }
 .wf-table select, .wf-table input { width: 100%; padding: 6px 8px; border: 1px solid var(--as-hairline); border-radius: 8px; background: var(--as-surface); color: var(--as-ink); font-family: inherit; font-size: 13px; }
 .wf-arrow { color: var(--as-ink-3); text-align: center; }
-.wf-remove { color: var(--as-warn-ink, #8a5a00); }
-.wf-issues { margin: 8px 0 0; display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--as-warn-ink, #8a5a00); }
+.wf-remove { color: var(--as-warn-ink, var(--as-warning)); }
+.wf-issues { margin: 8px 0 0; display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--as-warn-ink, var(--as-warning)); }
 
 .wf-switch { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-block-start: 1px solid var(--as-hairline); font-size: 13px; color: var(--as-ink); }
 .wf-switch input { margin-block-start: 3px; }
@@ -38,7 +38,7 @@
 .wf-input { display: flex; flex-direction: column; gap: 3px; font-size: 11px; font-weight: 600; color: var(--as-ink-3); }
 .wf-input input { padding: 7px 9px; border: 1px solid var(--as-hairline); border-radius: 8px; background: var(--as-surface); color: var(--as-ink); font-family: inherit; font-size: 13px; font-weight: 400; }
 .wf-input--grow { flex: 1 1 240px; }
-.wf-not-running { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--as-warn-ink, #8a5a00); }
+.wf-not-running { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--as-warn-ink, var(--as-warning)); }
 
 .wf-propose { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
 .wf-versions { list-style: none; margin: 0; padding: 0; }
@@ -55,7 +55,7 @@
 
 .atv-moves { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-inline-start: 8px; }
 .atv-moves__from { font-size: 11px; color: var(--as-ink-3); }
-.atv-moves__problem { font-size: 11px; color: var(--as-warn-ink, #8a5a00); }
+.atv-moves__problem { font-size: 11px; color: var(--as-warn-ink, var(--as-warning)); }
 
 /* Below 700px the table is replaced by cards, so nothing is ever scrolled sideways to be read. */
 .wf-cards { display: none; list-style: none; margin: 0; padding: 0; flex-direction: column; gap: 10px; }
@@ -74,4 +74,4 @@
 /* The permission code is a code; the line under it says what it means in Arabic, and says so plainly when the
    catalogue does not know it — a code nobody can read is a code nobody should save by accident. */
 .wf-perm { display: block; margin-top: 2px; font-size: 11px; color: var(--as-ink-3); }
-.wf-perm--unknown { color: var(--as-warn-ink, #8a5a00); font-weight: 600; }
+.wf-perm--unknown { color: var(--as-warn-ink, var(--as-warning)); font-weight: 600; }

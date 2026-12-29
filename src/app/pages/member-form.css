@@ -27,11 +27,11 @@
 
 /* The refusal sits under the field it belongs to. Empty, it keeps its line so nothing jumps when it appears. */
 .mf-problem { margin: 0; min-height: 16px; font-size: 11px; color: transparent; }
-.mf-problem.is-on { color: var(--as-warn-ink, #8a5a00); font-weight: 600; }
+.mf-problem.is-on { color: var(--as-warn-ink, var(--as-warning)); font-weight: 600; }
 
 .mf-ok { display: flex; align-items: center; gap: 6px; margin: 0; padding: 8px 10px; border-radius: 10px; background: var(--as-primary-soft); font-size: 13px; }
 .mf-ok svg { color: var(--as-primary); }
-.mf-warn { display: flex; align-items: center; gap: 6px; margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--as-warn-soft, #fdf1d8); border: 1px solid var(--as-hairline); font-size: 13px; }
+.mf-warn { display: flex; align-items: center; gap: 6px; margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--as-warn-soft, var(--as-warning-soft)); border: 1px solid var(--as-hairline); font-size: 13px; }
 
 .mf-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .mf-actions .as-btn { min-height: 40px; }
@@ -44,7 +44,7 @@
 
 /* The required marker: an asterisk drawn by the label itself, so the field's accessible name stays the label and the
    mark is the same one DateField uses. */
-.mf-field--required > span::after { content: ' *'; color: var(--as-warn-ink, #8a5a00); }
+.mf-field--required > span::after { content: ' *'; color: var(--as-warn-ink, var(--as-warning)); }
 /* No resize grip: it is a browser affordance drawn in the corner of the box, and in a right-to-left layout it lands
    where a control is expected. The box is three lines, which is what the notes need. */
 .mf-field__input--area { resize: none; }

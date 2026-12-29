@@ -18,10 +18,10 @@
 .fn-select { min-height: 34px; }
 .fn-search { flex: 1 1 160px; max-width: 280px; }
 
-.fn-problem { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--as-warn-soft, #fdf1d8); border: 1px solid var(--as-hairline); font-size: 13px; color: var(--as-ink); }
+.fn-problem { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--as-warn-soft, var(--as-warning-soft)); border: 1px solid var(--as-hairline); font-size: 13px; color: var(--as-ink); }
 .fn-saved { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--as-primary-soft); border: 1px solid var(--as-hairline); font-size: 13px; color: var(--as-ink); }
 .fn-saved svg { color: var(--as-primary); }
-.fn-note { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 0; padding: 8px 10px; border-radius: 10px; background: var(--as-warn-soft, #fdf1d8); border: 1px solid var(--as-hairline); font-size: 12px; color: var(--as-ink); }
+.fn-note { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 0; padding: 8px 10px; border-radius: 10px; background: var(--as-warn-soft, var(--as-warning-soft)); border: 1px solid var(--as-hairline); font-size: 12px; color: var(--as-ink); }
 
 /* The month's figures. Three numbers side by side on a desktop, stacked on a phone where three columns would be three
    clipped labels. */
@@ -38,7 +38,7 @@
 .fn-table th { text-align: start; font-weight: 600; font-size: 12px; color: var(--as-ink-3); padding: 6px 8px; border-block-end: 1px solid var(--as-hairline); }
 .fn-table td { padding: 8px; border-block-end: 1px solid var(--as-surface-2); vertical-align: middle; }
 .fn-table tr[data-removed="true"] td { opacity: 0.6; }
-.fn-table tr[data-over="true"] td { background: var(--as-warn-soft, #fdf1d8); }
+.fn-table tr[data-over="true"] td { background: var(--as-warn-soft, var(--as-warning-soft)); }
 .fn-code { font-variant-numeric: tabular-nums; color: var(--as-ink-2); }
 .fn-name { font-weight: 600; color: var(--as-ink); }
 .fn-desc { color: var(--as-ink); }

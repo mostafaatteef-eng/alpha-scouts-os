@@ -188,7 +188,7 @@
   aspect-ratio: 4 / 3;
   border: 1px solid var(--as-line-strong);
   border-radius: var(--as-radius-lg);
-  background: #0c5158;
+  background: var(--as-petrol);
   box-shadow: var(--as-shadow-3);
 }
 .lp-scene__art { display: block; inline-size: 100%; block-size: 100%; }

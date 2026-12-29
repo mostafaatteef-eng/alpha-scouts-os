@@ -12,7 +12,7 @@
 .sv-card__head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-block-end: 10px; }
 .sv-card__title { margin: 0; font-size: 14px; font-weight: 600; color: var(--as-ink); margin-inline-end: auto; }
 
-.sv-problem { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--as-warn-soft, #fdf1d8); border: 1px solid var(--as-hairline); font-size: 13px; color: var(--as-ink); }
+.sv-problem { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--as-warn-soft, var(--as-warning-soft)); border: 1px solid var(--as-hairline); font-size: 13px; color: var(--as-ink); }
 .sv-notice { display: flex; align-items: center; gap: 6px; margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--as-primary-soft); border: 1px solid var(--as-hairline); font-size: 13px; color: var(--as-ink); }
 .sv-notice svg { color: var(--as-primary); }
 
@@ -65,7 +65,7 @@
 }
 .sv-row[data-state="recorded"] { border-inline-start-color: var(--as-gold-ink); }
 .sv-row[data-state="approved"] { border-inline-start-color: var(--as-primary); }
-.sv-row[data-state="rejected"] { border-inline-start-color: var(--as-warn-ink, #8a5a00); }
+.sv-row[data-state="rejected"] { border-inline-start-color: var(--as-warn-ink, var(--as-warning)); }
 .sv-row__when { font-size: 12px; color: var(--as-ink-2); font-variant-numeric: tabular-nums; }
 .sv-row__who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; min-width: 0; }
 .sv-row__name { font-size: 13px; font-weight: 600; color: var(--as-ink); }
@@ -76,13 +76,13 @@
 .sv-row__state { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .sv-row__activity { font-size: 11px; color: var(--as-ink-3); }
 .sv-row__reason, .sv-row__description { grid-column: 1 / -1; margin: 0; font-size: 12px; color: var(--as-ink-2); }
-.sv-row__reason { color: var(--as-warn-ink, #8a5a00); }
+.sv-row__reason { color: var(--as-warn-ink, var(--as-warning)); }
 .sv-row__actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .sv-row__actions .as-btn { min-height: 34px; }
 
 .sv-tag { padding: 1px 8px; border-radius: 999px; border: 1px solid var(--as-hairline); background: var(--as-surface-2); font-size: 11px; color: var(--as-ink-2); }
 .sv-tag--approved { background: var(--as-primary-soft); color: var(--as-primary); border-color: var(--as-primary-soft); }
-.sv-tag--rejected { background: var(--as-warn-soft, #fdf1d8); color: var(--as-warn-ink, #8a5a00); }
+.sv-tag--rejected { background: var(--as-warn-soft, var(--as-warning-soft)); color: var(--as-warn-ink, var(--as-warning)); }
 
 .sv-reject { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .sv-reject__input {

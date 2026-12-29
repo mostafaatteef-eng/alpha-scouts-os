@@ -24,7 +24,7 @@
 .ac-problem {
   margin: 0 0 12px; padding: 10px 14px;
   border-radius: 10px;
-  background: var(--as-warn-soft, #fdf1d8);
+  background: var(--as-warn-soft, var(--as-warning-soft));
   border: 1px solid var(--as-hairline);
   color: var(--as-ink);
   font-size: 14px;
@@ -84,7 +84,7 @@
 .ac-confirm__box { width: min(520px, 100%); background: var(--as-surface); border-radius: 16px; border: 1px solid var(--as-hairline); box-shadow: var(--as-elev-2); padding: 24px; }
 .ac-confirm__title { margin: 0 0 8px; font-size: 20px; line-height: 26px; font-weight: 600; color: var(--as-ink); }
 .ac-confirm__body { margin: 0 0 10px; font-size: 14px; line-height: 21px; color: var(--as-ink-2); }
-.ac-confirm__warn { margin: 0 0 18px; padding: 10px 12px; border-radius: 10px; background: var(--as-warn-soft, #fdf1d8); font-size: 13px; line-height: 19px; color: var(--as-ink); }
+.ac-confirm__warn { margin: 0 0 18px; padding: 10px 12px; border-radius: 10px; background: var(--as-warn-soft, var(--as-warning-soft)); font-size: 13px; line-height: 19px; color: var(--as-ink); }
 .ac-confirm__buttons { display: flex; justify-content: flex-end; gap: 10px; }
 
 /* ---- the print sheet ---- */
@@ -100,17 +100,17 @@
   display: flex; flex-direction: column; gap: 6px;
   break-inside: avoid;
 }
-.ac-slip__brand { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; border-block-end: 2px solid #0c5158; padding-block-end: 6px; }
-.ac-slip__org { font-size: 13px; font-weight: 700; color: #0c5158; }
+.ac-slip__brand { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; border-block-end: 2px solid var(--as-petrol); padding-block-end: 6px; }
+.ac-slip__org { font-size: 13px; font-weight: 700; color: var(--as-petrol); }
 .ac-slip__kind { font-size: 11px; font-weight: 600; color: #5b6a68; }
 .ac-slip__name { font-size: 16px; font-weight: 700; }
 .ac-slip__row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 12px; color: #38474a; }
 .ac-slip__label { font-size: 11px; font-weight: 600; color: #6b7a78; }
 .ac-slip__code { font-variant-numeric: tabular-nums; font-weight: 600; }
-.ac-slip__code-box { display: flex; flex-direction: column; gap: 2px; margin-block: 4px; padding: 8px 10px; border: 1px dashed #0c5158; border-radius: 8px; }
+.ac-slip__code-box { display: flex; flex-direction: column; gap: 2px; margin-block: 4px; padding: 8px 10px; border: 1px dashed var(--as-petrol); border-radius: 8px; }
 .ac-slip__secret { font-size: 24px; line-height: 28px; font-weight: 700; letter-spacing: 0.14em; font-variant-numeric: tabular-nums; color: #10191a; }
 .ac-slip__how { margin: 4px 0 0; font-size: 11px; line-height: 16px; color: #4a5856; }
-.ac-slip__url { display: block; margin-block-start: 2px; font-size: 12px; font-weight: 700; color: #0c5158; }
+.ac-slip__url { display: block; margin-block-start: 2px; font-size: 12px; font-weight: 700; color: var(--as-petrol); }
 
 /* Printing: only the slips reach the paper. Gold and teal are flattened to black and a rule, because
    a school printer has one colour. */

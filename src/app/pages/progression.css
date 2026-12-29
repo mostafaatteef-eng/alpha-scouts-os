@@ -65,9 +65,9 @@
 .pg-req__note { grid-column: 1 / -1; font-size: 11px; color: var(--as-ink-3); }
 
 .pg-blockers { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-.pg-blocker { padding: 4px 10px; border-radius: 999px; background: var(--as-warn-soft, #fdf1d8); border: 1px solid var(--as-hairline); font-size: 11px; color: var(--as-ink); }
+.pg-blocker { padding: 4px 10px; border-radius: 999px; background: var(--as-warn-soft, var(--as-warning-soft)); border: 1px solid var(--as-hairline); font-size: 11px; color: var(--as-ink); }
 .pg-eligible { display: flex; align-items: center; gap: 6px; margin: 10px 0 0; font-size: 12px; font-weight: 600; color: var(--as-primary); }
 .pg-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 12px; }
 .pg-record { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 10px; margin-block-start: 10px; }
-.pg-problem { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--as-warn-soft, #fdf1d8); border: 1px solid var(--as-hairline); font-size: 13px; color: var(--as-ink); }
+.pg-problem { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--as-warn-soft, var(--as-warning-soft)); border: 1px solid var(--as-hairline); font-size: 13px; color: var(--as-ink); }
 .pg-notice { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--as-primary-soft); border: 1px solid var(--as-hairline); font-size: 13px; color: var(--as-ink); }

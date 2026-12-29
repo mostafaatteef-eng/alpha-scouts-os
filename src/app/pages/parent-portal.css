@@ -18,17 +18,17 @@
 }
 
 .pp-head { display: flex; flex-direction: column; gap: 0.25rem; }
-.pp-eyebrow { margin: 0; font-size: 0.75rem; letter-spacing: 0.04em; color: var(--muted-foreground, #5b6b6b); }
+.pp-eyebrow { margin: 0; font-size: 0.75rem; letter-spacing: 0.04em; color: var(--muted-foreground, var(--as-ink-3)); }
 .pp-title { margin: 0; font-size: 1.5rem; line-height: 1.3; color: var(--foreground, #202b33); }
-.pp-hint { margin: 0; font-size: 0.875rem; color: var(--muted-foreground, #5b6b6b); }
+.pp-hint { margin: 0; font-size: 0.875rem; color: var(--muted-foreground, var(--as-ink-3)); }
 
-.pp-state { margin: 0; font-size: 0.9rem; color: var(--muted-foreground, #5b6b6b); }
+.pp-state { margin: 0; font-size: 0.9rem; color: var(--muted-foreground, var(--as-ink-3)); }
 .pp-state--card {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
   padding: 1rem;
-  border: 1px solid var(--border, #d9d3c6);
+  border: 1px solid var(--border, var(--as-line));
   border-radius: 0.75rem;
   background: var(--card, #fffdf8);
 }
@@ -42,14 +42,14 @@
   flex-direction: column;
   gap: 0.75rem;
   padding: 1rem;
-  border: 1px solid var(--border, #d9d3c6);
+  border: 1px solid var(--border, var(--as-line));
   border-radius: 0.75rem;
   background: var(--card, #fffdf8);
 }
 
 .pp-child-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
 .pp-child-name { margin: 0; font-size: 1.125rem; font-weight: 600; color: var(--foreground, #202b33); }
-.pp-child-meta { margin: 0.25rem 0 0; display: flex; flex-wrap: wrap; gap: 0.5rem; font-size: 0.8125rem; color: var(--muted-foreground, #5b6b6b); }
+.pp-child-meta { margin: 0.25rem 0 0; display: flex; flex-wrap: wrap; gap: 0.5rem; font-size: 0.8125rem; color: var(--muted-foreground, var(--as-ink-3)); }
 
 .pp-code { font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
 
@@ -71,7 +71,7 @@
 .pp-chip--suspended { background: #fbf1dd; color: #7a5314; border-color: #ecd7a8; }
 
 .pp-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: 0.5rem 1rem; margin: 0; }
-.pp-facts dt { font-size: 0.75rem; color: var(--muted-foreground, #5b6b6b); }
+.pp-facts dt { font-size: 0.75rem; color: var(--muted-foreground, var(--as-ink-3)); }
 .pp-facts dd { margin: 0.125rem 0 0; font-size: 0.9375rem; color: var(--foreground, #202b33); }
 
 .pp-links { display: flex; flex-wrap: wrap; gap: 0.5rem; }
@@ -80,7 +80,7 @@
   align-items: center;
   gap: 0.375rem;
   padding: 0.375rem 0.75rem;
-  border: 1px solid var(--border, #d9d3c6);
+  border: 1px solid var(--border, var(--as-line));
   border-radius: 0.5rem;
   font-size: 0.875rem;
   text-decoration: none;
@@ -88,7 +88,7 @@
 }
 .pp-links a:hover { background: var(--accent, #f2ede1); }
 
-.pp-note { margin: 0; font-size: 0.8125rem; color: var(--muted-foreground, #5b6b6b); }
+.pp-note { margin: 0; font-size: 0.8125rem; color: var(--muted-foreground, var(--as-ink-3)); }
 
 .pp-total {
   display: flex;
@@ -104,8 +104,8 @@
 .pp-total strong { font-size: 1.125rem; font-variant-numeric: tabular-nums; }
 
 .pp-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
-.pp-table th, .pp-table td { text-align: start; padding: 0.375rem 0.25rem; border-bottom: 1px solid var(--border, #d9d3c6); }
-.pp-table th { font-weight: 600; font-size: 0.75rem; color: var(--muted-foreground, #5b6b6b); }
+.pp-table th, .pp-table td { text-align: start; padding: 0.375rem 0.25rem; border-bottom: 1px solid var(--border, var(--as-line)); }
+.pp-table th { font-weight: 600; font-size: 0.75rem; color: var(--muted-foreground, var(--as-ink-3)); }
 .pp-owed { font-weight: 600; color: #8a2c22; }
 
 .pp-sr {
@@ -121,7 +121,7 @@
 @media (max-width: 40rem) {
   .pp-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .pp-table, .pp-table tbody, .pp-table tr, .pp-table td { display: block; width: 100%; }
-  .pp-table tr { padding: 0.5rem 0; border-bottom: 1px solid var(--border, #d9d3c6); }
+  .pp-table tr { padding: 0.5rem 0; border-bottom: 1px solid var(--border, var(--as-line)); }
   .pp-table td { border: 0; padding: 0.125rem 0; display: flex; justify-content: space-between; gap: 1rem; }
-  .pp-table td::before { content: attr(data-label); color: var(--muted-foreground, #5b6b6b); font-size: 0.75rem; }
+  .pp-table td::before { content: attr(data-label); color: var(--muted-foreground, var(--as-ink-3)); font-size: 0.75rem; }
 }

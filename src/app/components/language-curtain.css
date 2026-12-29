@@ -1,0 +1,16 @@
+/* The language curtain: a veil over the redraw, in the brand's ink, with one gold line saying work is happening. */
+.lc-veil {
+  position: fixed; inset: 0; z-index: 80;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  background: var(--as-petrol); color: var(--as-on-dark);
+}
+.lc-word { margin: 0; font-size: var(--as-text-h2); font-weight: 700; letter-spacing: .02em; color: var(--as-on-dark); }
+.lc-bar { inline-size: 132px; block-size: 3px; border-radius: var(--as-radius-pill); background: var(--as-gold); transform-origin: 0 50%; animation: lc-sweep 760ms ease-in-out infinite; }
+@keyframes lc-sweep {
+  0% { transform: scaleX(.12); opacity: .5; }
+  50% { transform: scaleX(1); opacity: 1; }
+  100% { transform: scaleX(.12); opacity: .5; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lc-bar { animation: none; }
+}

@@ -12,14 +12,14 @@
 .rg-link { display: inline-flex; align-items: center; gap: 5px; color: var(--as-primary); font-weight: 600; text-decoration: none; }
 .rg-link:hover { text-decoration: underline; }
 
-.rg-problem { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--as-warn-soft, #fdf1d8); border: 1px solid var(--as-hairline); font-size: 13px; color: var(--as-ink); }
+.rg-problem { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--as-warn-soft, var(--as-warning-soft)); border: 1px solid var(--as-hairline); font-size: 13px; color: var(--as-ink); }
 .rg-saved { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--as-primary-soft); border: 1px solid var(--as-hairline); font-size: 13px; color: var(--as-ink); }
 .rg-saved svg { color: var(--as-primary); }
 .rg-saved__count { padding: 1px 8px; border-radius: 999px; background: var(--as-surface); border: 1px solid var(--as-hairline); font-size: 12px; font-variant-numeric: tabular-nums; }
 
 .rg-pending {
   display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 10px;
-  background: var(--as-warn-soft, #fdf1d8); border: 1px solid var(--as-hairline);
+  background: var(--as-warn-soft, var(--as-warning-soft)); border: 1px solid var(--as-hairline);
 }
 .rg-pending__head { display: flex; align-items: center; gap: 8px; }
 .rg-pending__title { font-size: 13px; font-weight: 600; color: var(--as-ink); }

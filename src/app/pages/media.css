@@ -12,7 +12,7 @@
 .md-count { margin: 0; font-size: 13px; color: var(--as-ink-3); font-variant-numeric: tabular-nums; }
 .md-add { display: inline-flex; align-items: center; gap: 6px; margin-inline-start: auto; }
 .md-readonly { margin: 0 0 10px; font-size: 13px; color: var(--as-ink-3); }
-.md-problem { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: var(--as-warn-soft, #fdf1d8); border: 1px solid var(--as-hairline); font-size: 13px; color: var(--as-ink); }
+.md-problem { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: var(--as-warn-soft, var(--as-warning-soft)); border: 1px solid var(--as-hairline); font-size: 13px; color: var(--as-ink); }
 .md-notice { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: var(--as-primary-soft); border: 1px solid var(--as-hairline); font-size: 13px; color: var(--as-ink); }
 
 .md-field { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 600; color: var(--as-ink-3); }
@@ -36,13 +36,13 @@
 .md-table__num { font-variant-numeric: tabular-nums; color: var(--as-ink-2); }
 .md-table__consent { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; font-size: 13px; color: var(--as-ink-2); }
 .md-table__date { font-size: 12px; color: var(--as-ink-3); font-variant-numeric: tabular-nums; }
-.md-table__missing { font-size: 12px; color: var(--as-warn-ink, #8a5a00); }
+.md-table__missing { font-size: 12px; color: var(--as-warn-ink, var(--as-warning)); }
 .md-table__action { text-align: end; white-space: nowrap; }
 
 .md-chip { padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; }
 .md-chip--published { background: var(--as-primary-soft); color: var(--as-primary); }
 .md-chip--draft { background: var(--as-surface-2); color: var(--as-ink-3); }
-.md-chip--unpublished { background: var(--as-warn-soft, #fdf1d8); color: var(--as-warn-ink, #8a5a00); }
+.md-chip--unpublished { background: var(--as-warn-soft, var(--as-warning-soft)); color: var(--as-warn-ink, var(--as-warning)); }
 
 .md-empty { margin: 0; padding: 20px; border: 1px dashed var(--as-hairline); border-radius: 12px; font-size: 14px; color: var(--as-ink-3); }
 

@@ -94,7 +94,7 @@
   color: var(--as-ink);
   overflow-wrap: anywhere;
 }
-.sa__problem { background: var(--as-warn-soft, #fdf1d8); }
+.sa__problem { background: var(--as-warn-soft, var(--as-warning-soft)); }
 .sa__notice { background: var(--as-primary-soft); }
 
 .sa__history { display: flex; flex-direction: column; gap: 6px; min-width: 0; }

@@ -23,7 +23,7 @@
   border-radius: 10px; border: 1px solid var(--as-hairline); font-size: 13px; color: var(--as-ink);
   overflow-wrap: anywhere;
 }
-.pm-problem { background: var(--as-warn-soft, #fdf1d8); }
+.pm-problem { background: var(--as-warn-soft, var(--as-warning-soft)); }
 .pm-notice { background: var(--as-primary-soft); }
 
 /* the tabs */
@@ -44,7 +44,7 @@
 .pm-empty-card { display: grid; place-items: center; min-height: 180px; color: var(--as-ink-3); font-size: 14px; text-align: center; }
 .pm-muted { margin: 0; font-size: 13px; color: var(--as-ink-3); overflow-wrap: anywhere; }
 .pm-hint { font-size: 12px; line-height: 17px; }
-.pm-note { margin: 8px 0 0; font-size: 12px; color: var(--as-warn-ink, #8a5a00); overflow-wrap: anywhere; }
+.pm-note { margin: 8px 0 0; font-size: 12px; color: var(--as-warn-ink, var(--as-warning)); overflow-wrap: anywhere; }
 .pm-section-title { margin: 0 0 8px; display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--as-ink); }
 
 /* the people list */
@@ -99,7 +99,7 @@
 }
 .pm-badge--allow { background: var(--as-primary-soft); color: var(--as-primary); border-color: transparent; }
 .pm-badge--deny { background: var(--as-danger-soft, #fde8e8); color: var(--as-danger); border-color: transparent; }
-.pm-badge--warn { background: var(--as-warn-soft, #fdf1d8); color: var(--as-warn-ink, #8a5a00); border-color: transparent; }
+.pm-badge--warn { background: var(--as-warn-soft, var(--as-warning-soft)); color: var(--as-warn-ink, var(--as-warning)); border-color: transparent; }
 .pm-badge--current { background: var(--as-primary-soft); color: var(--as-primary); border-color: transparent; }
 
 /* fields and forms */
@@ -124,7 +124,7 @@
 .pm-check__box { width: 16px; height: 16px; accent-color: var(--as-primary); }
 
 /* the pending decision: a reason, then the act */
-.pm-pending { display: flex; flex-direction: column; gap: 9px; margin-block-start: 10px; padding: 12px; border: 1px solid var(--as-warn-ink, #8a5a00); border-radius: 10px; background: var(--as-warn-soft, #fdf1d8); }
+.pm-pending { display: flex; flex-direction: column; gap: 9px; margin-block-start: 10px; padding: 12px; border: 1px solid var(--as-warn-ink, var(--as-warning)); border-radius: 10px; background: var(--as-warn-soft, var(--as-warning-soft)); }
 
 /* effective permissions */
 .pm-module { margin-block-start: 10px; min-width: 0; }

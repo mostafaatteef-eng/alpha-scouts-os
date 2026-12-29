@@ -11,7 +11,7 @@
 .ap-check { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--as-ink-2); }
 .ap-add { display: inline-flex; align-items: center; gap: 6px; margin-inline-start: auto; }
 .ap-readonly { margin: 0 0 10px; font-size: 13px; color: var(--as-ink-3); }
-.ap-problem { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: var(--as-warn-soft, #fdf1d8); border: 1px solid var(--as-hairline); font-size: 13px; color: var(--as-ink); }
+.ap-problem { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: var(--as-warn-soft, var(--as-warning-soft)); border: 1px solid var(--as-hairline); font-size: 13px; color: var(--as-ink); }
 
 .ap-field { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 600; color: var(--as-ink-3); }
 .ap-field--inline { flex-direction: row; align-items: center; gap: 8px; }

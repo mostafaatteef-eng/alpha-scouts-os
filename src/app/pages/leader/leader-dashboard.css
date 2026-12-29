@@ -1,32 +1,32 @@
 /* The leader's unit figures. Tokens only; a leader reads this on a phone in a scout hall before a meeting. */
-.ld-state { margin: 0; font-size: 0.9rem; color: var(--muted-foreground, #5b6b6b); }
+.ld-state { margin: 0; font-size: 0.9rem; color: var(--muted-foreground, var(--as-ink-3)); }
 .ld-empty { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.9rem 1rem; border-radius: 0.9rem;
   border: 1px solid #ecd7a8; background: #fbf1dd; }
 .ld-empty__title { margin: 0; font-weight: 700; }
 .ld-empty__body { margin: 0.2rem 0 0; font-size: 0.85rem; color: #7a5314; }
 .ld-units { display: flex; flex-direction: column; gap: 1rem; }
 .ld-unit { display: flex; flex-direction: column; gap: 0.75rem; padding: 1rem; border-radius: 0.9rem;
-  border: 1px solid var(--border, #d9d3c6); background: var(--card, #fffdf8); }
+  border: 1px solid var(--border, var(--as-line)); background: var(--card, #fffdf8); }
 .ld-unit__head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; }
 .ld-unit__name { margin: 0; font-size: 1.05rem; }
-.ld-unit__code { font-size: 0.75rem; color: var(--muted-foreground, #5b6b6b); }
+.ld-unit__code { font-size: 0.75rem; color: var(--muted-foreground, var(--as-ink-3)); }
 .ld-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); gap: 0.5rem; }
 .ld-figure { display: flex; flex-direction: column; align-items: flex-start; gap: 0.15rem; padding: 0.55rem 0.7rem;
   border-radius: 0.6rem; background: var(--accent, #f2ede1); }
 .ld-figure__value { font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-.ld-figure__label { font-size: 0.7rem; color: var(--muted-foreground, #5b6b6b); }
+.ld-figure__label { font-size: 0.7rem; color: var(--muted-foreground, var(--as-ink-3)); }
 .ld-needs, .ld-follow, .ld-next { display: flex; flex-direction: column; gap: 0.35rem; }
-.ld-needs__title { margin: 0; font-size: 0.78rem; letter-spacing: 0.02em; color: var(--muted-foreground, #5b6b6b); }
-.ld-needs__none { margin: 0; font-size: 0.85rem; color: var(--muted-foreground, #5b6b6b); }
+.ld-needs__title { margin: 0; font-size: 0.78rem; letter-spacing: 0.02em; color: var(--muted-foreground, var(--as-ink-3)); }
+.ld-needs__none { margin: 0; font-size: 0.85rem; color: var(--muted-foreground, var(--as-ink-3)); }
 .ld-needs__list { list-style: none; display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0; padding: 0; }
 .ld-needs__list a { display: inline-block; padding: 0.3rem 0.6rem; border-radius: 0.5rem; font-size: 0.82rem;
-  border: 1px solid var(--border, #d9d3c6); text-decoration: none; color: var(--foreground, #202b33); }
+  border: 1px solid var(--border, var(--as-line)); text-decoration: none; color: var(--foreground, #202b33); }
 .ld-follow__list { list-style: none; display: flex; flex-direction: column; gap: 0.25rem; margin: 0; padding: 0; }
 .ld-follow__list li { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: baseline; font-size: 0.85rem; }
 .ld-follow__name { font-weight: 600; }
-.ld-follow__meta { font-size: 0.72rem; color: var(--muted-foreground, #5b6b6b); }
+.ld-follow__meta { font-size: 0.72rem; color: var(--muted-foreground, var(--as-ink-3)); }
 .ld-follow__why { font-size: 0.75rem; color: #8a2c22; }
 .ld-next { flex-direction: row; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap;
-  padding-top: 0.5rem; border-top: 1px solid var(--border, #d9d3c6); }
+  padding-top: 0.5rem; border-top: 1px solid var(--border, var(--as-line)); }
 .ld-next__title { margin: 0.15rem 0 0; font-weight: 600; }
-.ld-next__meta { margin: 0.1rem 0 0; font-size: 0.8rem; color: var(--muted-foreground, #5b6b6b); }
+.ld-next__meta { margin: 0.1rem 0 0; font-size: 0.8rem; color: var(--muted-foreground, var(--as-ink-3)); }
