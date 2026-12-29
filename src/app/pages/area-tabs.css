@@ -1,7 +1,11 @@
-/* The tabs above a group of screens that are one subject. A bar, not a second menu: it scrolls sideways on a phone
-   rather than wrapping into two rows that push the content down. */
-.at-bar { display: flex; gap: 4px; overflow-x: auto; padding: 3px; border: 1px solid var(--as-hairline); border-radius: 12px; background: var(--as-surface-2); scrollbar-width: none; }
-.at-bar::-webkit-scrollbar { display: none; }
+/* The tabs above a group of screens that are one subject. A bar, not a second menu.
+ *
+ * It wraps, and it used to scroll sideways (2026-12-29). On a 390 screen the members bar holds eight tabs in 574px of
+ * content inside a 364px box: three of them sat entirely outside the bar and a fourth was cut mid-word at the edge,
+ * with nothing on screen to say the bar continued. A sideways scroller hides destinations behind a gesture nobody makes
+ * on a strip that looks like a bar — and a fade mask makes the cut look deliberate without making the tabs reachable.
+ * Wrapping shows every tab, in one tap, and the bar grows downward by one row instead of hiding what it cannot fit. */
+.at-bar { display: flex; flex-wrap: wrap; gap: 4px; padding: 3px; border: 1px solid var(--as-hairline); border-radius: 12px; background: var(--as-surface-2); }
 .at-tab { flex: 0 0 auto; padding: 8px 12px; border-radius: 9px; font-size: 13px; font-weight: 600; color: var(--as-ink-2); text-decoration: none; white-space: nowrap; }
 .at-tab:hover { color: var(--as-ink); background: var(--as-surface); }
 .at-tab.is-on { color: var(--as-on-primary); background: var(--as-primary); }

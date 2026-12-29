@@ -207,6 +207,6 @@ describe('the panel', () => {
       reverse: async () => ({ ok: false, problem: { code: 'not_configured', params: {} } }),
     });
     render(<StageAdvance memberId="m-1" />);
-    expect(await screen.findByText('النسخة دي مش متصلة بقاعدة البيانات')).toBeInTheDocument();
+    expect(await screen.findByText('مفيش بيانات للعرض')).toBeInTheDocument();
   });
 });

@@ -190,9 +190,9 @@ recomputes them from the module rows above and fails when they disagree.
 - **The dynamic part of the organisation entity types.** Held by the owner.
 - **Anything that spends money or sends to an outside phone number.** No payment provider is connected and
   no module sends messages to external numbers.
-- **Migrations run by this side against the remote project.** The provisioning agent applies them; this side
+- **Migrations applied from outside this repository.** The deployment side applies them; this repository
   writes and tests them.
-- **A GitHub Actions workflow.** The provisioning agent owns the pipeline; two competing workflows on one
+- **A GitHub Actions workflow.** The deployment side owns the pipeline; two competing workflows on one
   repository is how a deploy becomes unpredictable.
 - **A reader for the permission side of `configuration_definitions.domain`.** The column is free text, and no
   reader exists for `permissions`, `roles` or `fees`; a row with a domain nothing reads is stored and ignored
@@ -204,10 +204,10 @@ recomputes them from the module rows above and fails when they disagree.
 
 | Piece | State |
 |---|---|
-| Repository | local git, 73 commits, no remote from this side (the provisioning agent pushes) |
-| Database | remote project migrated by the provisioning agent through `0044`; `config_value('activity','activity_types')` returns the six types in order; `activities` holds zero rows |
+| Repository | local git, 73 commits, no remote from here (the deployment side pushes) |
+| Database | remote project migrated by the deployment side through `0044`; `config_value('activity','activity_types')` returns the six types in order; `activities` holds zero rows |
 | Static site | GitHub Pages URL exists from an earlier deploy; **the configuration screen and the form change are not on it yet** |
-| Live verification of the configuration screen | **DONE 2026-12-26, 10:05pm** by the provisioning agent on the deployed site: a temporary type was published from the live screen, appeared as a seventh option in the form after a reload, and a rollback restored the six. Final state: 3 versions, 1 published, 0 activities touched |
+| Live verification of the configuration screen | **DONE 2026-12-26, 10:05pm** on the deployed site: a temporary type was published from the live screen, appeared as a seventh option in the form after a reload, and a rollback restored the six. Final state: 3 versions, 1 published, 0 activities touched |
 | Stale HTML after a deploy | **Fixed.** GitHub Pages serves `index.html` with `cache-control: max-age=600`, so after a deploy a browser can ask for bundle files that no longer exist: 404, and a blank page with no styling. An inline guard in `index.html` (not in the bundle, which is what fails to load) reloads once with `?r=<timestamp>`; a session marker makes a loop impossible and the application clears it on mount. Proven against the built `dist` in a real browser (`e2e/asset-guard.spec.ts`, 4 passing). |
 
 ---

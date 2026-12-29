@@ -191,7 +191,7 @@ describe('the distribution screen', () => {
     });
     setMembersRepository(members([]).repo);
     renderScreen();
-    expect(await screen.findByText('الخادم غير موصول')).toBeInTheDocument();
+    expect(await screen.findByText('مفيش بيانات للعرض')).toBeInTheDocument();
     expect(screen.queryByText('أحمد سيد إبراهيم')).toBeNull();
   });
 

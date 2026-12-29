@@ -126,8 +126,6 @@ export function Dashboard() {
             {state.reason === 'not_configured' ? t('dashboard.states.notConfigured')
               : state.reason === 'no_session' ? t('dashboard.states.noSession') : t('dashboard.states.error')}
           </div>
-          <p className="dsh-error-detail">{state.reason === 'not_configured' ? t('dashboard.states.notConfiguredBody')
-            : state.reason === 'no_session' ? t('dashboard.states.noSessionBody') : t('dashboard.states.errorBody')}</p>
           {state.reason === 'error' ? <button type="button" className="as-btn" onClick={() => setAttempt(n => n + 1)}>{t('dashboard.retry')}</button> : null}
         </div>
       ) : null}

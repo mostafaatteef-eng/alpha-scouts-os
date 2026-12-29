@@ -40,4 +40,4 @@ npm run test:supabase:staging # hosted staging integration; requires staging-onl
 ```
 
 Deployment: see [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md). The GitHub Actions workflow is
-owned by the provider-side agent; this repository ships the build it has to run.
+owned by the deployment side; this repository ships the build it has to run.

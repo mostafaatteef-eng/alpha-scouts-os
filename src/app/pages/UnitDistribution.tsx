@@ -291,7 +291,6 @@ export function UnitDistribution() {
       <div className={`as-state${reason === 'error' ? ' as-state--error' : ''}`}>
         <TriangleAlert aria-hidden="true" className="as-state__icon" />
         <div className="as-state__title">{t(key)}</div>
-        <p className="as-state__body">{t(`${key}Body`)}</p>
         {reason === 'no_session' || reason === 'forbidden' ? (
           <Link className="as-btn as-btn--primary" to="/login">{t('members.distribution.goToSignIn')}</Link>
         ) : null}
@@ -404,7 +403,6 @@ export function UnitDistribution() {
         <div className="as-state">
           <Inbox aria-hidden="true" className="as-state__icon" />
           <div className="as-state__title">{t('members.distribution.empty.title')}</div>
-          <p className="as-state__body">{t('members.distribution.empty.body')}</p>
           {/* The structure screen is the administrative portal's, and only an account that governs may open it: the
               link is drawn from the same answer that screen's own gate reads. */}
           {capabilities.organization && (

@@ -65,22 +65,22 @@ const REAL_PORTALS = [
     // The scout's own portal is a real screen now (0065): in a build with no backend it reports that, which is a
     // state of the screen rather than a landing page standing in for one.
     route: '/#/member',
-    heading: 'الصفحة مش متوصّلة بقاعدة البيانات في النسخة دي.',
-    state: 'الصفحة دي بتعرض بياناتك انت بس — مفيش أي عضو تاني بيظهر فيها.',
+    heading: 'مفيش بيانات للعرض',
+    state: 'الصفحة دي بتعرض بياناتك انت بس.',
   },
   {
     // The parent portal is a real screen now (Phase 02): «أولادي» is its own title and the eyebrow carries
     // «بوابة ولي الأمر». In a build with no backend it reports that, the same way the member and leader screens do.
     route: '/#/parent',
     heading: 'أولادي',
-    state: 'النسخة دي مش متصلة بقاعدة البيانات.',
+    state: 'مفيش بيانات للعرض',
   },
   {
     route: '/#/leader',
     heading: 'مركز القائد',
     // This suite runs on a build with no backend, so the centre reports exactly that. A configured build shows the
     // empty state for "no units" instead; what holds in both is the title, the navigation, and a named state.
-    state: 'النسخة دي مش متصلة بقاعدة البيانات.',
+    state: 'مفيش بيانات للعرض',
   },
 ] as const;
 
@@ -104,7 +104,7 @@ for (const portal of REAL_PORTALS) {
     // evidence that the navigation is there.
     await expect(page.locator('nav a:visible').first()).toBeVisible();
     await expect(page.getByText(portal.state)).toBeVisible();
-    await expect(page.getByText('لم يتم توصيل الخادم بعد')).toHaveCount(0);
+    await expect(page.getByText('مفيش بيانات للعرض')).toHaveCount(0);
   });
 }
 
@@ -112,7 +112,7 @@ for (const [route, heading] of STUB_PORTALS) {
   test(`the ${route} portal renders its own heading and every link opens a real screen`, async ({ page }) => {
     await page.goto(route);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
-    await expect(page.getByText('لم يتم توصيل الخادم بعد')).toBeVisible();
+    await expect(page.getByText('مفيش بيانات للعرض')).toBeVisible();
 
     // The navigation the viewport shows: the sidebar on a desktop, the bottom bar on a phone.
     const hrefs = await page.locator('nav a:visible').evaluateAll((links) =>
@@ -120,7 +120,7 @@ for (const [route, heading] of STUB_PORTALS) {
     );
     for (const href of hrefs) {
       await page.goto(href);
-      await expect(page.getByText('لم يتم توصيل الخادم بعد'), `${href} opened a placeholder`).toHaveCount(0);
+      await expect(page.getByText('مفيش بيانات للعرض'), `${href} opened a placeholder`).toHaveCount(0);
     }
   });
 }
@@ -134,7 +134,7 @@ test('the admin portal renders its current dashboard and working navigation', as
   // renders a link to the registry — attached, whichever surface holds it — not that one particular surface shows it.
   // The test below proves it is one press away by pressing it.
   await expect(page.locator('a[href$="/admin/organization"]').first()).toBeAttached();
-  await expect(page.getByText('لم يتم توصيل الخادم بعد', { exact: true })).toBeVisible();
+  await expect(page.getByText('مفيش بيانات للعرض', { exact: true })).toBeVisible();
 });
 
 test('an unknown route renders the not-found page', async ({ page }) => {
@@ -161,23 +161,23 @@ test('the language switch flips direction and the theme switch applies dark mode
 
 test('the organisational screen states its real condition and shows no invented figures', async ({ page }) => {
   await page.goto('/#/admin/organization');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('الخادم غير موصول');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('مفيش بيانات للعرض');
   // Either there is no backend in this build, or there is one and no session: both are
   // reported honestly. What must never appear is a summary of numbers that came from nowhere.
-  await expect(page.locator('.og-state--card')).toContainText('الشاشة لا ترسم مخططًا وهميًا');
+  await expect(page.locator('.og-state--card')).toContainText('الخدمة مش متاحة دلوقتي');
   await expect(page.getByTestId('org-summary')).toHaveCount(0);
 });
 
 test('the organisational screen is reachable from the admin navigation', async ({ page }) => {
   await page.goto('/#/admin');
   await openAdminArea(page);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('الخادم غير موصول');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('مفيش بيانات للعرض');
 });
 
 test('the members registry reports its real state and invents no names', async ({ page }) => {
   await page.goto('/#/admin/members');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('سجل الأعضاء');
-  await expect(page.getByText('الخادم غير موصول', { exact: true })).toBeVisible();
+  await expect(page.getByText('مفيش بيانات للعرض', { exact: true })).toBeVisible();
   await expect(page.getByTestId('members-count')).toHaveCount(0);
 });
 
@@ -191,9 +191,9 @@ test('a protected route without a session asks for sign-in instead of claiming 4
 
 test('the admin dashboard measures its state instead of printing a permanent FAIL card', async ({ page }) => {
   await page.goto('/#/admin');
-  await expect(page.getByText('لم يتم توصيل الخادم بعد', { exact: true })).toBeVisible();
+  await expect(page.getByText('مفيش بيانات للعرض', { exact: true })).toBeVisible();
   await expect(page.locator('.dsh-kpis')).toHaveCount(0);
-  await expect(page.getByText('قاعدة البيانات غير متحقق منها')).toHaveCount(0);
+  await expect(page.getByText(/قاعدة البيانات/)).toHaveCount(0);
 });
 
 test('the public landing page navigation and calls to action work', async ({ page }) => {

@@ -122,7 +122,6 @@ export function Organization() {
       return (
         <div className="og-state og-state--card">
           <h1>{t('org.states.notConfigured')}</h1>
-          <p>{t('org.states.notConfiguredBody')}</p>
         </div>
       );
     }

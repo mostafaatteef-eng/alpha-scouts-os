@@ -172,7 +172,6 @@ export function Inventory() {
             {t('inventory.states.goToSignIn')}
           </Link>
         )}
-        {load.reason === 'not_configured' && <p className="iv-hint">{t('inventory.states.notConfiguredHint')}</p>}
       </div>
     );
   }

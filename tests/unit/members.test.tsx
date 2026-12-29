@@ -46,7 +46,7 @@ describe('members registry screen', () => {
   it('says the backend is not connected and shows no names', async () => {
     setMembersRepository(repository({ ok: false, reason: 'not_configured', messageKey: 'members.states.notConfigured' }));
     renderPage();
-    expect(await screen.findByText('الخادم غير موصول')).toBeInTheDocument();
+    expect(await screen.findByText('مفيش بيانات للعرض')).toBeInTheDocument();
     expect(screen.queryByTestId('members-count')).toBeNull();
   });
 

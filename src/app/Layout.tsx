@@ -253,11 +253,7 @@ export function Layout() {
             <Link className="as-btn as-btn--sm as-btn--primary" to="/login" data-testid="sign-in-link">
               {t('gate.action')}
             </Link>
-          ) : (
-            <span className="as-context" data-testid="preview-mode">
-              {t('shell.previewMode')}
-            </span>
-          )}
+          ) : null}
         </header>
         <BuildWatcher />
         <main className="as-content" data-enter={enter ? '1' : undefined}>

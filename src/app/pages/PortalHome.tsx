@@ -85,14 +85,11 @@ export function PortalHome({ portal }: { portal: PortalId }) {
         </div>
       </div>
 
-      <p className="as-sm as-muted" data-testid="stage-note">{t('shell.stageNote')}</p>
-
       {state.kind === 'loading' ? <p className="as-sm as-muted">{t('page.loading')}</p> : null}
 
       {state.kind === 'not_configured' ? (
         <div className="as-state">
           <div className="as-state__title">{t('status.backendNotConfigured')}</div>
-          <p className="as-state__body">{t('status.backendNotConfiguredBody')}</p>
         </div>
       ) : null}
 
@@ -101,9 +98,6 @@ export function PortalHome({ portal }: { portal: PortalId }) {
           <div className="as-state__title">
             {state.reason === 'no_session' ? t('home.needSession') : t('home.readFailed')}
           </div>
-          <p className="as-state__body">
-            {state.reason === 'no_session' ? t('home.needSessionBody') : t('home.readFailedBody')}
-          </p>
         </div>
       ) : null}
 
@@ -119,7 +113,6 @@ export function PortalHome({ portal }: { portal: PortalId }) {
           {state.live.units === 0 && state.live.members === 0 ? (
             <div className="as-state">
               <div className="as-state__title">{t('home.nothingYet')}</div>
-              <p className="as-state__body">{t('home.nothingYetBody')}</p>
             </div>
           ) : (
             <div className="as-metrics" data-testid="live-metrics">
@@ -148,7 +141,6 @@ export function PortalHome({ portal }: { portal: PortalId }) {
         </>
       ) : null}
 
-      <p className="as-xs as-faint">{t('shell.scopeNote')}</p>
     </>
   );
 }

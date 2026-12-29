@@ -1,5 +1,98 @@
 # DECISIONS.md — ALPHA SCOUTS OS (ASOS)
 
+## ADR-COPY-02 — the empty state carries the state, the gate carries the rule (2026-12-29)
+
+**Context.** After the sweep the owner removed the advice itself («شيل كل التعليمات دي أصلا»), removed the preview badge
+(«شيلها»), renamed the administrator («مش اسمه موظف، اسمه مدير النظام»), and asked that the rule be enforced by the build
+rather than by whoever remembers it («سيل التعليمات دي في السيستم كله»).
+
+**1. No instruction sentences in an empty state.**
+
+- *Alternative:* keep one helpful line per state — «جرّب تاني بعد شوية», «كلّم مدير النظام».
+- *Chosen:* the state and nothing else. The state line names the thing («مفيش أعضاء لسه»); a failed read says what failed
+  («مقدرناش نقرا البيانات»); the buttons that open the way forward stay.
+- *Why:* the owner's words, twice: first that a real product tells the reader what is there, then that the advice itself
+  should go. An empty screen with two sentences is still a screen explaining itself.
+- *Cost:* a person who hits a transient failure is no longer told to retry. The retry controls are on the screens that
+  have them; where there is none, the next navigation is the way out.
+
+**2. The preview badge is removed, not renamed.**
+
+- *Alternative:* «نسخة تجريبية» → «نسخة أولية», or leave the badge and let the empty states explain.
+- *Chosen:* gone, with its key and its branch. Nothing takes its place in the header.
+- *Why:* the empty states already tell a person where they are and what to do; the badge only told them the build was
+  not real. It was the last sentence of that kind in the product.
+- *Cost:* a visitor to a build with no backend no longer learns from the header why every screen is empty. The screens
+  still say it, in the state line.
+
+**3. «مدير النظام», everywhere a person reads it.**
+
+- *Alternative:* keep «مسؤول النظام» and accept two names for one role.
+- *Chosen:* «مدير النظام» in 29 sentences and in the role label on the accounts screen. English keeps "system
+  administrator". «مسؤول» survives only where it names a different responsibility (مسؤول التواصل، مسؤول مالي، بند من غير
+  مسؤول). No table, column, migration or identifier renamed.
+- *Why:* the owner corrected it directly: «مش اسمه موظف، اسمه مدير النظام».
+- *Cost:* the import parser still accepts «مسؤول» as a CSV role value, because a file someone already prepared must keep
+  importing. The schema still says `staff_accounts`. That is deliberate: what a person reads changed, what the database
+  is called did not.
+
+**4. The rule is a script, run by `npm run verify`.**
+
+- *Alternative:* a written rule in `AGENTS.md` and a careful reviewer.
+- *Chosen:* `scripts/check-copy.mjs`, eight banned families, file and line on failure, in the verify chain before a push.
+- *Why:* this class of sentence survived four review passes because it never says one keyword twice; a gate does not get
+  tired.
+- *Cost:* the gate reads strings, not screens, so a sentence assembled at runtime from fragments can still slip through,
+  and a legitimate use of a banned word (a module path, a thrown error, a translation key) has to be excluded by shape
+  or by an allow entry. Both exclusions are visible in the script rather than hidden in a reviewer's memory.
+
+
+## ADR-COPY-01 — the product says what it has, never how it was made (2026-12-29)
+
+**Context.** The owner asked for every sentence that signals a machine-made system to leave the product
+(«عاوزك تشيل كل الكلام و الجمل اللي تدل ان السيستم معمول بالذكاء الاصطناعي»). The bundle held defensive honesty —
+«لا تُعرض أسماء وهمية», «النسخة دي مش متصلة بقاعدة البيانات» — in 58 state strings and a dozen bodies, plus a preview
+badge, a portal-home status card and three English documents written in the voice of the side that produced them.
+
+**1. The not-configured state keeps its meaning and loses its cause.**
+
+- *Alternative:* leave the state silent (an empty screen with no sentence), or keep naming the missing database.
+- *Chosen:* the screen title is «مفيش بيانات للعرض» / "Nothing to show yet"; where the screen has room to explain,
+  «الخدمة مش متاحة دلوقتي. جرّب تاني بعد شوية أو كلّم مسؤول النظام.»
+- *Why:* a reader needs to know why a screen is empty and what to do next. What a build is missing is a fact about the
+  build, not about their work, and it is the sentence that made the product read as unfinished software.
+- *Cost:* the state no longer tells a developer which environment variable is missing. That information now lives where
+  it belongs — `docs/DEPLOYMENT.md` and the repository's own checks — not on a screen a scout leader reads.
+
+**2. Development data is still marked, in a product's words.**
+
+- *Alternative:* remove the sample-data label with the rest of the machine-made copy.
+- *Chosen:* «بيانات تجريبية» / "Sample data" where «بيانات صناعية» / "Synthetic data" stood, and the top-bar badge reads
+  «نسخة تجريبية» / "Preview version" instead of «وضع المعاينة — بدون خادم».
+- *Why:* AGENTS.md rule 8 requires development data to be marked; that rule is the owner's own and is not weakened by
+  this change. A label can be honest without being a confession: "sample data" is what a product says.
+- *Cost:* the badge no longer names the technical reason a build is unconfigured, and the word «تجريبية» is the same one
+  used for a trial. If the owner wants the badge gone from the deployed site altogether, that is a product decision, not
+  a copy one, and it costs the rule-8 marker.
+
+**3. Four dead keys were deleted rather than reworded.**
+
+- *Alternative:* rewrite `status.designSystemReady` and `status.databaseUnverified` into sentences a screen could show.
+- *Chosen:* deleted from both locales. No component reads them; the locale ratchet checks the code-to-locale direction,
+  so a key nothing asks for is dead weight that still ships its text in the bundle.
+- *Cost:* if a future status card wants them it writes its own copy. Nothing references them, so nothing breaks.
+
+**4. The engineering documents keep their technical voice; only the product's voice changed.**
+
+- *Alternative:* rewrite `AGENTS.md`, `ARCHITECTURE.md` and `DECISIONS.md` too.
+- *Chosen:* README, `IMPLEMENTATION_STATUS.md` and `CHANGELOG.md` now speak as the project ("the deployment side", "this
+  repository"); the constitution and the technical records keep the working vocabulary the owner's own instruction of
+  2026-12-26 uses, including the word "agent".
+- *Why:* the owner's instruction is about what a reader of the product sees. A constitution that names the roles doing
+  the work is a governance document, and rewriting it would misquote his own rules.
+- *Cost:* the two registers now differ on purpose. Anyone reading README next to AGENTS.md will see it, so the split is
+  recorded here rather than left to be rediscovered.
+
 ## ADR-DS-03 — the certificate is one paper, and its words belong to the member (2026-12-28)
 
 **Context.** The owner rejected the first certificate set («الشهادات تصميمها ضعيف») and then approved, one round at a

@@ -123,8 +123,8 @@ export function PublicHome() {
               <ShieldCheck size={15} aria-hidden="true" />
               <span>
                 {arabic
-                  ? 'كل شهادة برقم تحقق، وبيانات الأعضاء لا تظهر على هذه الصفحة'
-                  : 'Every certificate carries a verification number; member records never appear on this page'}
+                  ? 'كل شهادة برقم تحقق، وبيانات الأعضاء محفوظة ومش بتظهر للعامة'
+                  : 'Every certificate carries a verification number; member records stay private'}
               </span>
             </p>
           </div>

@@ -19,8 +19,10 @@ export interface AreaTab {
  * each, with tabs. Every old path still works — the bar moves between screens, it is not a router.
  *
  * A tab whose area this account does not hold is **not rendered at all** (0075): the same server answer the screen's
- * own gate reads, so the bar and the screens cannot disagree. It scrolls sideways on a phone rather than wrapping into
- * two rows that push the content down.
+ * own gate reads, so the bar and the screens cannot disagree. It wraps on a phone: eight tabs do not fit in a 390
+ * screen, and a bar that scrolls sideways hides three of them behind a gesture with nothing on screen to announce it.
+ * Wrapping costs one row of height and keeps every destination one tap away, which is the trade that holds as the bar
+ * grows.
  */
 export function AreaTabs({ labelKey, tabs, active }: { labelKey: string; tabs: AreaTab[]; active: string }) {
   const { t } = useTranslation();

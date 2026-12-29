@@ -77,7 +77,7 @@ describe('membership-number sign-in form', () => {
     await user.type(screen.getByLabelText('رقم العضوية أو كود الدخول'), 'S-001');
     await user.type(screen.getByLabelText('كلمة المرور'), 'a-long-password');
     await user.click(screen.getByRole('button', { name: 'تسجيل الدخول' }));
-    const alerts = await screen.findAllByText(/غير مفعّل في هذه النسخة/);
+    const alerts = await screen.findAllByText(/مش متاح دلوقتي/);
     expect(alerts.length).toBeGreaterThan(0);
   });
 

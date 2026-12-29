@@ -128,7 +128,6 @@ export function Login() {
               <button className="as-btn as-btn--primary as-btn--block" type="submit" disabled={busy}>
                 {busy ? t('auth.signingIn') : t('auth.signIn')}
               </button>
-              <p className="as-xs as-faint">{t('auth.genericNotice')}</p>
             </div>
           </form>
           {/* Signing in is not the only way out of this screen: the public page is one link away. */}

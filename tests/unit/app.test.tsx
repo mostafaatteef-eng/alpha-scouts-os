@@ -83,9 +83,9 @@ describe('application shell and portal routes', () => {
     renderAt('/admin', 'admin');
     const configured = Boolean(import.meta.env.VITE_SUPABASE_URL);
     expect(
-      await screen.findByText(configured ? 'يلزم تسجيل الدخول' : 'لم يتم توصيل الخادم بعد'),
+      await screen.findByText(configured ? 'يلزم تسجيل الدخول' : 'مفيش بيانات للعرض'),
     ).toBeInTheDocument();
-    expect(screen.queryByText('قاعدة البيانات غير متحقة')).toBeNull();
+    expect(screen.queryByText(/قاعدة البيانات/)).toBeNull();
   });
 
   it('keeps every existing screen reachable from the mobile bar and its sheet', async () => {

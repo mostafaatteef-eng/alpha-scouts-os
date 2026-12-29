@@ -101,7 +101,6 @@ export function ExpensesBudget() {
             {t('finance.states.goToSignIn')}
           </Link>
         )}
-        {load.reason === 'not_configured' && <p className="fn-hint">{t('finance.states.notConfiguredHint')}</p>}
       </div>
     );
   }

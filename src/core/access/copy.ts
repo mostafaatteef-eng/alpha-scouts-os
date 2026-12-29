@@ -153,7 +153,7 @@ const ar: AccessCopy = {
   tabs: { people: 'الصلاحيات', sessions: 'الجلسات', security: 'عامل الأمان' },
   states: {
     loading: 'بيحمّل…',
-    notConfigured: 'النسخة دي مش متوصلة بقاعدة بيانات، فمفيش صلاحيات تتقرأ.',
+    notConfigured: 'مفيش صلاحيات للعرض دلوقتي.',
     noSession: 'محتاج تسجّل دخول الأول.',
     forbidden: 'الحساب ده مش مسموح له يفتح شاشة الصلاحيات.',
     error: 'القراءة فشلت. جرّب تاني.',
@@ -188,7 +188,7 @@ const ar: AccessCopy = {
     removeRole: 'سحب الدور',
     selfNote: 'ده حسابك إنت. الصلاحيات بتتغيّر من حساب تاني — مفيش حد بيمنح نفسه.',
     cannotEditSelf: 'مش مسموح تعدّل صلاحيات حسابك بنفسك.',
-    effectiveNote: 'اللي تحت هو اللي السيرفر بيردّ بيه فعلاً، مش حساب الشاشة.',
+    effectiveNote: 'اللي تحت هو اللي الحساب ده بيملكه فعلاً.',
   },
   form: {
     title: 'قرار جديد على الحساب',
@@ -211,7 +211,7 @@ const ar: AccessCopy = {
     cancel: 'إلغاء',
   },
   notices: {
-    granted: 'اتمنحت. السيرفر بقى يردّ بيها من الطلب الجاي.',
+    granted: 'اتمنحت. هتشتغل من الطلب الجاي.',
     withdrawn: 'اتسحبت. الحساب بقى مرفوض في نفس اللحظة — من غير إعادة دخول.',
     cleared: 'اتشال القرار الصريح، والصلاحية رجعت للي الأدوار بتقوله.',
     roleAssigned: 'الدور اتسند.',
@@ -227,7 +227,7 @@ const ar: AccessCopy = {
     role: 'اختار دور.',
     scope: 'اختار النطاق.',
     forbidden: 'مش مسموح لك بالتعديل ده.',
-    refused: 'القاعدة رفضت التعديل.',
+    refused: 'التعديل اترفض.',
     generic: 'التعديل فشل. جرّب تاني.',
   },
   audit: {
@@ -275,10 +275,10 @@ const ar: AccessCopy = {
     codeHint: 'الرمز بيتغيّر كل 30 ثانية.',
     confirm: 'أكّد التفعيل',
     disable: 'إلغاء عامل الأمان',
-    disableHint: 'الإلغاء محتاج رمز حالي — جلسة مسروقة لوحدها مش كفاية.',
+    disableHint: 'الإلغاء محتاج رمز من تطبيق المصادقة.',
     required: 'الدخول بقى بيطلب الرمز.',
     notRequired: 'الدخول مش بيطلب رمز لحد ما تأكّد التفعيل.',
-    storedNote: 'المفتاح متخزن مشفّرًا في قاعدة البيانات، ومش بيترجع يتقرأ بعد كده.',
+    storedNote: 'المفتاح مش بيتعرض تاني. لو غيّرت التليفون، اعمل إعداد جديد من الشاشة دي.',
   },
 };
 
@@ -289,7 +289,7 @@ const en: AccessCopy = {
   tabs: { people: 'Permissions', sessions: 'Sessions', security: 'Second factor' },
   states: {
     loading: 'Loading…',
-    notConfigured: 'This build has no backend, so there are no permissions to read.',
+    notConfigured: 'There are no permissions to show right now.',
     noSession: 'Sign in first.',
     forbidden: 'This account may not open the permissions screen.',
     error: 'The read failed. Try again.',
@@ -324,7 +324,7 @@ const en: AccessCopy = {
     removeRole: 'Remove role',
     selfNote: 'This is your own account. Access is changed by somebody else — nobody grants themselves.',
     cannotEditSelf: 'You may not change your own access.',
-    effectiveNote: 'What is below is what the server answers with, not the screen\'s arithmetic.',
+    effectiveNote: 'This is what the account actually holds.',
   },
   form: {
     title: 'A new decision on this account',
@@ -347,7 +347,7 @@ const en: AccessCopy = {
     cancel: 'Cancel',
   },
   notices: {
-    granted: 'Granted. The server answers with it on the next request.',
+    granted: 'Granted. It applies from the next request.',
     withdrawn: 'Withdrawn. The account is refused in the same moment — no sign-in needed.',
     cleared: 'The explicit decision is gone; the roles decide again.',
     roleAssigned: 'The role is assigned.',
@@ -411,10 +411,10 @@ const en: AccessCopy = {
     codeHint: 'The code changes every 30 seconds.',
     confirm: 'Confirm',
     disable: 'Remove the second factor',
-    disableHint: 'Removal needs a current code — a stolen session is not enough.',
+    disableHint: 'Removal needs a code from your authenticator app.',
     required: 'Sign-in now asks for the code.',
     notRequired: 'Sign-in asks for nothing until you confirm the enrolment.',
-    storedNote: 'The secret is stored encrypted and is never read back.',
+    storedNote: 'The key is not shown again. If you change phone, set it up again from this screen.',
   },
 };
 

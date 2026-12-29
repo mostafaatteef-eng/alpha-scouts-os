@@ -2,7 +2,7 @@
   "app": {
     "name": "Alpha Scouts and Guides Groups",
     "tagline": "Scout organization management system",
-    "synthetic": "Synthetic data"
+    "synthetic": "Sample data"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -70,16 +70,12 @@
   },
   "page": {
     "title": "Dashboard",
-    "subtitle": "Technical foundation status — figures come from the database once connected, never invented",
-    "loading": "Measuring the state from the backend…"
+    "subtitle": "Group summary",
+    "loading": "Loading…"
   },
   "status": {
-    "backendNotConfigured": "Backend not configured",
-    "backendNotConfiguredBody": "Supabase environment variables are not set here. This screen shows the real connection state instead of fabricated numbers.",
-    "designSystemReady": "Design system ready",
-    "designSystemReadyBody": "Tokens, components and the four shells are built Arabic-first with RTL and a dark theme.",
-    "databaseUnverified": "Database unverified",
-    "databaseUnverifiedBody": "Migrations are written but have not been applied successfully yet. The schema is not called ready until verification passes."
+    "backendNotConfigured": "Nothing to show yet",
+    "backendNotConfiguredBody": "No figures are shown."
   },
   "actions": {
     "toggleTheme": "Dark mode",
@@ -106,7 +102,7 @@
   },
   "states": {
     "empty": "No members yet",
-    "emptyBody": "This state appears only when the list is genuinely empty."
+    "emptyBody": "No members yet."
   },
   "portal": {
     "admin": "Administration",
@@ -133,10 +129,7 @@
     "staleAction": "Reload the page",
     "notFoundTitle": "Page not found",
     "notFoundBody": "This route does not exist in the application.",
-    "back": "Back to the dashboard",
-    "scopeNote": "What you see here is limited by your permissions and organizational scope, enforced on the server, not the interface.",
-    "stageNote": "This build is the foundation and authentication only. The remaining modules are under construction, and what looks empty is empty.",
-    "previewMode": "Preview mode — no backend"
+    "back": "Back to the dashboard"
   },
   "auth": {
     "title": "Sign in",
@@ -145,8 +138,7 @@
     "password": "Password",
     "signIn": "Sign in",
     "signingIn": "Checking…",
-    "notConfigured": "Sign-in is not active in this build: no identity provider is connected yet. No placeholder session is created.",
-    "genericNotice": "The failure message is always the same and never reveals whether a membership number exists.",
+    "notConfigured": "Sign-in is not available right now.",
     "errors": {
       "membershipRequired": "Enter your membership number",
       "passwordRequired": "Password must be at least 8 characters",
@@ -156,7 +148,7 @@
     "backHome": "Back to the home page"
   },
   "mfa": {
-    "loading": "Checking your security level…",
+    "loading": "Checking…",
     "title": "Two-step verification",
     "subtitle": "This account has administrative or finance privileges. Verify your identity before entering the system.",
     "setupTitle": "Set up an authenticator app",
@@ -183,7 +175,7 @@
   },
   "org": {
     "title": "Organisation",
-    "syntheticBanner": "This list contains example data",
+    "syntheticBanner": "This list shows sample data.",
     "syntheticRow": "Example",
     "table": {
       "unit": "Unit",
@@ -221,19 +213,19 @@
       "pending_other": "{{count}} positions without a definition"
     },
     "states": {
-      "loading": "Loading the structure from the database…",
-      "notConfigured": "No backend connected",
-      "notConfiguredBody": "Supabase is not configured in this build, so no structure is shown. The screen does not draw an example chart.",
+      "loading": "Loading the structure…",
+      "notConfigured": "Nothing to show yet",
+      "notConfiguredBody": "No structure is shown.",
       "noSession": "Sign-in required",
       "noSessionBody": "The organisation is read with your own permissions, not a public one. Sign in to see what you are entitled to see.",
       "goToSignIn": "Go to sign in",
       "error": "The structure could not be loaded",
-      "errorBody": "The database did not return the structure. Try again, and check the backend status if it repeats.",
+      "errorBody": "The structure could not be loaded.",
       "retry": "Try again",
       "noOrganization": "No organisation on record",
-      "noOrganizationBody": "The database is reachable but holds no organisation yet. Reference data is loaded from supabase/seed.sql.",
+      "noOrganizationBody": "There is no organisation record yet.",
       "empty": "No units yet",
-      "emptyBody": "The official chart has not arrived, and no section or unit was invented. Real units are imported when the chart does."
+      "emptyBody": "The official chart has not arrived yet."
     },
     "eyebrow": "Organisation structure",
     "readOnly": "Read-only: you do not hold the permission to change the structure.",
@@ -305,7 +297,7 @@
     "next": "Next",
     "page": "Page {{page}} of {{pages}}",
     "title": "Members",
-    "subtitle": "What you see is limited by your permissions: a leader sees their unit, a guardian sees their own children",
+    "subtitle": "Everyone registered in the group.",
     "searchPlaceholder": "Search by name or membership number",
     "search": "Search",
     "unitFilter": "Unit",
@@ -336,15 +328,15 @@
     },
     "states": {
       "loading": "Loading the registry…",
-      "notConfigured": "No backend connected",
-      "notConfiguredBody": "There is no database in this build, so no registry is shown. No names are invented.",
+      "notConfigured": "Nothing to show yet",
+      "notConfiguredBody": "No registry is shown.",
       "noSession": "Sign-in required",
       "noSessionBody": "The registry is read with your own permissions. Sign in to see who you are entitled to see.",
       "goToSignIn": "Go to sign in",
       "error": "The registry could not be loaded",
-      "errorBody": "The database did not return the registry. Try again.",
+      "errorBody": "The registry could not be loaded. Try again.",
       "empty": "No members yet",
-      "emptyBody": "The registry is genuinely empty: no member was imported and no name was invented. Adding members arrives with the enrolment module."
+      "emptyBody": "No members yet."
     },
     "eyebrow": "Registry",
     "countLabel": "members in the registry",
@@ -387,13 +379,13 @@
       "joined": "Joined {{date}}",
       "emptyValue": "empty",
       "errors": {
-        "not_configured": "This screen is not connected to the database.",
+        "not_configured": "This cannot be completed right now.",
         "no_session": "The session ended. Sign in again.",
         "forbidden": "You do not have permission for this action.",
         "unknown": "An unknown error occurred. Try again, and tell the administrator if it repeats.",
         "invalid_identifier": "The member identifier in the link is not valid. Check the link, or open the member from the members list.",
         "not_found": "The member does not exist, or is outside your permission scope.",
-        "network": "The server could not be reached. Check the connection and try again."
+        "network": "Could not connect. Check your internet and try again."
       },
       "problem": {
         "first_name_required": "First name is required",
@@ -420,7 +412,7 @@
         "guardian_phone_invalid": "The guardian phone is not a valid number",
         "member_not_found": "That member does not exist",
         "member_missing": "The request carried no member",
-        "not_configured": "This screen is not connected to the database.",
+        "not_configured": "This cannot be completed right now.",
         "no_session": "The session ended. Sign in again.",
         "father_name_required": "Father's name is required",
         "grandfather_name_required": "Grandfather's name is required"
@@ -458,14 +450,14 @@
       },
       "states": {
         "loading": "Reading the units…",
-        "not_configured": "The server is not connected",
-        "not_configuredBody": "This build has no database, so no distribution is shown. No names are invented.",
+        "not_configured": "Nothing to show yet",
+        "not_configuredBody": "No distribution is shown.",
         "no_session": "Sign in required",
         "no_sessionBody": "The distribution is read with your own permissions. Sign in to see the units you may run.",
         "forbidden": "Not permitted",
         "forbiddenBody": "The account signed in does not hold the members area. Sign in with an account that holds it, or ask the administrator to grant it to this one.",
         "error": "The distribution could not be loaded",
-        "errorBody": "The database did not return the units. Try again."
+        "errorBody": "The units could not be loaded. Try again."
       },
       "goToSignIn": "Go to sign in",
       "retry": "Try again",
@@ -588,7 +580,7 @@
         "intake_failed": "The intake unit could not be created. If a unit already carries that code, look at it in the organisation screen.",
         "forbidden": "You may not move members.",
         "no_session": "The session ended. Sign in again.",
-        "not_configured": "The screen is not connected to the database.",
+        "not_configured": "This cannot be completed right now.",
         "unknown": "Something went wrong. Try again."
       }
     },
@@ -627,7 +619,7 @@
       "filesLoading": "Loading document links…",
       "filesFailed": "Document links could not be loaded or you do not have access.",
       "noDocuments": "No document links are recorded for this member.",
-      "noHealthDocs": "Medical and safeguarding files are not shown here; they remain in their dedicated protected workflows.",
+      "noHealthDocs": "Medical and safeguarding files live on their own screens, opened according to your permissions.",
       "kinds": {
         "personal_photo": "Personal photograph",
         "birth_certificate": "Birth certificate",
@@ -646,7 +638,7 @@
       "openLink": "Open link",
       "externalLinkWarning": "This is an external link. Anyone who has it may be able to open it. Do not use public links for medical or sensitive identity documents.",
       "documentErrors": {
-        "not_configured": "The document service is not configured.",
+        "not_configured": "The document service is not available right now.",
         "no_session": "Your session has expired. Sign in again.",
         "forbidden": "You are not allowed to add a link for this member.",
         "invalid_url": "Enter a valid HTTPS URL without embedded credentials.",
@@ -663,16 +655,16 @@
     "backHome": "Back to the home page"
   },
   "home": {
-    "backendConnected": "Backend connected",
-    "signedIn": "Active session",
-    "signedOut": "No session",
+    "backendConnected": "Data up to date",
+    "signedIn": "Signed in",
+    "signedOut": "Not signed in",
     "nothingYet": "Nothing to show yet",
-    "nothingYetBody": "The backend is reachable, but this account can see no structure and no members. Numbers appear only when they exist.",
-    "partial": "Some figures are not available to your permissions; they show as zero rather than a guess.",
+    "nothingYetBody": "This account can see no structure and no members yet.",
+    "partial": "Some figures are not available to your permissions; they show as zero.",
     "needSession": "Sign-in required",
-    "needSessionBody": "The backend is reachable but there is no session. Sign in to see the figures.",
+    "needSessionBody": "Sign in to see the figures.",
     "readFailed": "The data could not be read",
-    "readFailedBody": "The backend is reachable and the session exists, but the read failed. No figures are shown rather than wrong ones."
+    "readFailedBody": "The figures could not be read."
   },
   "activities": {
     "title": "Activities",
@@ -714,11 +706,11 @@
     },
     "states": {
       "loading": "Loading activities…",
-      "notConfigured": "The backend is not connected yet",
+      "notConfigured": "Nothing to show yet",
       "noSession": "Sign-in required",
       "error": "The activities could not be read",
       "empty": "No activities in this view",
-      "emptyBody": "That means there is genuinely no activity in this state — not that the page failed to load."
+      "emptyBody": "There is no activity in this state."
     },
     "subtitleWithCount": "{{count}} activities this season, each with its state and next step",
     "subtitleWithCount_zero": "No activities this season",
@@ -840,7 +832,7 @@
       },
       "done": {
         "title": "Recorded as a draft",
-        "body": "The draft is saved on the server, and you can return to it from the activities page.",
+        "body": "The draft is saved, and you can return to it from the activities page.",
         "reference": "Reference",
         "status": "Status",
         "next": "What follows: approval and opening registration — not built yet."
@@ -854,16 +846,16 @@
         "costInvalid": "The cost has to be zero or more",
         "incomplete": "A step is incomplete — I took you back to it",
         "draftNeeds": "A draft needs the type, the title and a start time before it can be saved",
-        "notPermitted": "The server refused: your account may not create an activity",
-        "invalid": "The server refused the values — check the fields",
+        "notPermitted": "Not allowed: your account may not create an activity",
+        "invalid": "The values were refused — check the fields",
         "generic": "The save did not happen — try again",
         "noSession": "Sign-in required",
-        "notConfigured": "The server is not connected yet"
+        "notConfigured": "This cannot be completed right now."
       },
       "kindSource": {
         "not_published": "You are seeing the default list: the configuration has not been published yet.",
         "error": "You are seeing the default list: reading the configuration failed.",
-        "not_configured": "You are seeing the default list: this build has no database connection."
+        "not_configured": "You are seeing the default list."
       }
     },
     "registeredOfWord": "of",
@@ -919,8 +911,8 @@
   "dashboard": {
     "retry": "Retry",
     "title": "Dashboard",
-    "subtitle": "The group at a glance, from the numbers in the database",
-    "updatedAt": "Last successful server refresh: {{time}}",
+    "subtitle": "The group at a glance.",
+    "updatedAt": "Last updated {{time}}",
     "kpis": "Indicators",
     "kpi": {
       "members": "Active members",
@@ -992,17 +984,17 @@
       "draftsMeta": "A draft cannot open registration before approval",
       "open": "Open"
     },
-    "foot": "Figures are read from the database. Attendance includes started meetings only; personal data is excluded from analytics.",
+    "foot": "Attendance counts started meetings only, and personal data does not appear in analytics.",
     "states": {
       "loading": "Loading the group's figures…",
-      "notConfigured": "The server is not connected yet",
+      "notConfigured": "Nothing to show yet",
       "noSession": "Sign-in required",
       "error": "The group's figures could not be read",
-      "notConfiguredBody": "This build has no valid database connection configuration.",
+      "notConfiguredBody": "No figures are shown.",
       "noSessionBody": "Your session has ended or you are not signed in. Sign in and try again.",
-      "errorBody": "The server data could not be read. Check the connection and your permissions, then try again."
+      "errorBody": "The data could not be read. Check the connection and your permissions, then try again."
     },
-    "sampleStamp": "Sample data — not from the server",
+    "sampleStamp": "Sample data",
     "refresh": "Refresh data",
     "exportCsv": "Export CSV",
     "filters": {
@@ -1115,7 +1107,7 @@
       "unrecorded": "Unrecorded",
       "note": "Unrecorded registers remain visible in the denominator and are not silently reclassified as absences."
     },
-    "analyticsPending": "Some analytics fields are unavailable from the database or cannot be read with this account's permissions. No estimated figures are substituted.",
+    "analyticsPending": "Some analytics fields are unavailable, or this account's permissions do not allow reading them.",
     "analyticsPendingShort": "Some analytics are unavailable to the current account."
   },
   "activation": {
@@ -1133,7 +1125,7 @@
     "states": {
       "loading": "Loading…",
       "empty": "No member in this scope.",
-      "notConfigured": "No database is connected, so no code can be issued.",
+      "notConfigured": "No code can be issued right now.",
       "noSession": "Sign in first. Issuing runs with your own permissions.",
       "error": "The request could not be completed. Try again.",
       "unauthorized": "Your permissions do not allow issuing codes.",
@@ -1209,7 +1201,7 @@
     },
     "submit": "Activate account",
     "submitting": "Activating…",
-    "note": "The password is never sent to anyone, and it is never stored anywhere we can read it.",
+    "note": "Choose a strong password and keep it to yourself.",
     "back": "Back to sign in",
     "done": {
       "title": "Account activated",
@@ -1287,10 +1279,10 @@
       "forbidden": "You do not hold the permission to appoint.",
       "error": "The action did not go through."
     },
-    "footnote": "The permission is not stored on the person: it is read from the active appointment, which is why ending one withdraws it at once.",
+    "footnote": "Ending the appointment withdraws the permission at that moment.",
     "states": {
       "loading": "Loading appointments…",
-      "notConfigured": "No database connected",
+      "notConfigured": "Nothing to show yet",
       "noSession": "Sign in first",
       "goToSignIn": "Go to sign in",
       "error": "Could not load the appointments"
@@ -1430,7 +1422,7 @@
       "loading": "Loading media…",
       "noSession": "This page is for signed-in members.",
       "goToSignIn": "Sign in",
-      "notConfigured": "The database connection is not configured.",
+      "notConfigured": "Nothing to show yet",
       "forbidden": "You do not have permission to read the media list.",
       "error": "The media list could not be loaded."
     },
@@ -1511,12 +1503,12 @@
   },
   "authReturn": {
     "title": "Signing you in…",
-    "body": "Exchanging the sign-in code for a session. One moment.",
+    "body": "Signing you in. One moment.",
     "failedTitle": "Sign-in did not complete",
     "failedHint": "If it keeps happening, try again. If the code expired, signing in again issues a new one.",
     "action": "Go to sign in",
     "timeout": "The session did not arrive in time. The code may have expired.",
-    "notConfigured": "The identity provider is not configured in this build."
+    "notConfigured": "Sign-in is not available right now."
   },
   "config": {
     "eyebrow": "Configuration",
@@ -1526,15 +1518,9 @@
       "loading": "Reading the configuration…",
       "noSession": "The session ended. Sign in again to see the configuration.",
       "forbidden": "This account does not edit configuration. If it should, the permission has to be granted to it.",
-      "notConfigured": "This build has no database, so there is no configuration to read.",
+      "notConfigured": "Nothing to show yet",
       "error": "Reading the configuration failed.",
-      "goToSignIn": "Sign in",
-      "why": {
-        "no_session": "The page needs a session to know who is changing what.",
-        "forbidden": "The page needs the propose or publish configuration permission.",
-        "not_configured": "This build has no database connection.",
-        "error": "The server returned an error. Reload the page."
-      }
+      "goToSignIn": "Sign in"
     },
     "active": {
       "title": "In effect now",
@@ -1664,7 +1650,7 @@
     },
     "created": {
       "title": "The account was created",
-      "once": "The code and the password are shown once, here. Hand them over; nothing else keeps a copy.",
+      "once": "The code and the password are shown once, here. Hand them over now.",
       "code": "Login code",
       "password": "Temporary password"
     },
@@ -1683,17 +1669,17 @@
     "reset": {
       "action": "Reset the password",
       "working": "Resetting…",
-      "failed": "The server refused the reset: {{reason}}",
+      "failed": "The reset was refused: {{reason}}",
       "title": "The password was reset",
-      "once": "This password is shown once, here. Nothing keeps a copy you can come back to — not the screen, not a log.",
+      "once": "This password is shown once, here. Write it down and hand it over now.",
       "dismiss": "Clear from the screen"
     },
     "states": {
       "loading": "Loading…",
       "error": "Could not read the accounts just now.",
       "noSession": "You need to sign in.",
-      "notConfigured": "This build has no backend configured.",
-      "refused": "The server refused the creation"
+      "notConfigured": "Nothing to show yet",
+      "refused": "The account was not created"
     },
     "roles": {
       "leader": "Leader",
@@ -1707,7 +1693,7 @@
       "hint": "A CSV with the columns: name, role, phone (optional). The role is leader, parent or admin, or its Arabic label. A header row is skipped.",
       "working": "Importing…",
       "done": "{{created}} created, {{failed}} failed.",
-      "createdOnce": "These codes and passwords are shown once, here. Hand them over; nothing else is stored.",
+      "createdOnce": "These codes and passwords are shown once, here. Hand them over now.",
       "rowFailed": "Line {{line}} ({{name}}):",
       "reasons": {
         "name_required": "The line has no name.",
@@ -1719,7 +1705,7 @@
   "roles": {
     "eyebrow": "Authority",
     "title": "Roles and permissions",
-    "subtitle": "Who may do what. Changing it here changes real permissions on the server, not hidden buttons in the interface.",
+    "subtitle": "Who may do what. Changes here take effect for everyone.",
     "listLabel": "Roles",
     "editorLabel": "Edit role",
     "new": "New role",
@@ -1785,7 +1771,7 @@
     },
     "errors": {
       "names": "Both names are required.",
-      "locked": "This change would remove your own ability to manage roles, or leave the organisation with nobody who can. The database refused it.",
+      "locked": "This change would remove your own ability to manage roles, or leave the organisation with nobody who can. It was refused.",
       "held": "People hold this role right now. Archiving it needs an explicit decision.",
       "error": "Something went wrong."
     },
@@ -1793,7 +1779,7 @@
       "loading": "Reading roles…",
       "noSession": "The session ended. Sign in again.",
       "forbidden": "This account does not manage roles.",
-      "notConfigured": "This build has no database.",
+      "notConfigured": "Nothing to show yet",
       "error": "Reading roles failed.",
       "goToSignIn": "Sign in"
     },
@@ -1878,13 +1864,13 @@
       "reason": "A reason is required.",
       "forbidden": "Not allowed.",
       "error": "Something went wrong.",
-      "invalid": "The server refused that value; check the fields."
+      "invalid": "That value was refused; check the fields."
     },
     "states": {
       "loading": "Reading the fields…",
       "noSession": "The session ended. Sign in again.",
       "forbidden": "This account does not edit the fields.",
-      "notConfigured": "This build has no database.",
+      "notConfigured": "Nothing to show yet",
       "error": "Reading the fields failed.",
       "goToSignIn": "Sign in"
     },
@@ -1915,7 +1901,7 @@
   "workflow": {
     "eyebrow": "Governance",
     "title": "Activity workflow",
-    "subtitle": "Who moves an activity from one status to the next, and the permission each edge needs. All of it is published configuration: changing it needs no migration.",
+    "subtitle": "Who moves an activity from one status to the next, and the permission each edge needs. All of it is published configuration: changing it needs no code.",
     "edgesLabel": "Allowed edges",
     "switchesLabel": "Switches",
     "versionsLabel": "Versions",
@@ -1950,7 +1936,7 @@
     "nothingPublished": "No workflow is published: no activity can change status until one is.",
     "emptyVersions": "No versions yet.",
     "moveReason": "Moved from the activities screen",
-    "payloadNote": "The order the server asks: does the edge exist, does the permission hold, is this self-approval, is it already there.",
+    "payloadNote": "What is checked before the move: does the edge exist, does the permission hold, is this self-approval, is it already there.",
     "notices": {
       "proposed": "The version is saved as a draft.",
       "published": "The version is published.",
@@ -1964,13 +1950,13 @@
       "reason": "A reason is required.",
       "error": "Something went wrong.",
       "forbidden": "This action is not allowed.",
-      "invalid": "The server refused that value; check the fields."
+      "invalid": "That value was refused; check the fields."
     },
     "states": {
       "loading": "Reading the workflow…",
       "noSession": "The session ended. Sign in again.",
       "forbidden": "Not allowed.",
-      "notConfigured": "This build has no database.",
+      "notConfigured": "Nothing to show yet",
       "error": "Reading the workflow failed."
     },
     "revertHint": "Creates a new version with this version's content — the history is not rewritten",
@@ -2026,7 +2012,7 @@
       "loading": "Reading your meetings…",
       "noSession": "The session ended. Sign in again.",
       "forbidden": "Not allowed.",
-      "notConfigured": "This build has no database.",
+      "notConfigured": "Nothing to show yet",
       "error": "Reading the meetings failed.",
       "goToSignIn": "Sign in"
     },
@@ -2048,7 +2034,7 @@
       "markAllPresent": "Everyone present",
       "save": "Save the register",
       "saving": "Saving…",
-      "savedOnServer": "The server answered that it saved:",
+      "savedOnServer": "Saved:",
       "emptyRegister": "No active members in this unit.",
       "notOpen": "Recording opens when the meeting starts. The register is readable only for now.",
       "correctedChip": "Corrected",
@@ -2065,7 +2051,7 @@
       "errors": {
         "forbidden": "You cannot record attendance for this unit.",
         "invalid": "The meeting has not started — recording opens when it does.",
-        "unknown": "The save did not come back, so it is unknown whether it was written. Retrying is safe: the same register is not written twice, and if the first attempt succeeded the server records the retry as a correction.",
+        "unknown": "The save did not come back, so it is unknown whether it was written. Retrying is safe: the same register is not written twice, and if the first attempt succeeded the retry counts as a correction.",
         "error": "The save failed. The register on the screen is unchanged.",
         "reloadFailed": "The register was saved, but reading it again failed. Refresh the page."
       },
@@ -2122,10 +2108,10 @@
       "rate": "{{percent}}% of {{count}} meetings",
       "queue": {
         "title": "Register kept on this device",
-        "body": "The connection dropped before the server confirmed the save. The register is kept on this device with the time it was taken and will sync when the connection returns — it is not on the server yet.",
+        "body": "The connection dropped before the save was confirmed. The register is kept on this device with the time it was taken and will sync when the connection returns.",
         "retry": "Try syncing now",
         "syncing": "Syncing…",
-        "confirmed": "Synced with the server."
+        "confirmed": "Synced."
       }
     }
   },
@@ -2155,7 +2141,7 @@
   "import": {
     "eyebrow": "Members",
     "title": "Import members",
-    "subtitle": "The file is read in the browser and the rows go to the server. Nothing is written before you press Import.",
+    "subtitle": "The file is read here, and the rows are saved when you press Import. Nothing is written before that.",
     "modeTitle": "What is this file about?",
     "modeHint": "The same columns, a different record: one writes people already in their units, the other writes people who applied.",
     "modes": {
@@ -2255,8 +2241,8 @@
       "missingColumns": "The file is missing required columns: {{columns}}",
       "noSession": "The session ended. Sign in again.",
       "forbidden": "You cannot import members.",
-      "notConfigured": "This build has no database.",
-      "invalid": "The server refused the file. Look at the refused rows.",
+      "notConfigured": "This cannot be completed right now.",
+      "invalid": "The file was refused. Look at the refused rows.",
       "unknown": "The request did not come back — it is unknown whether it was written. Retrying is safe.",
       "error": "The import failed."
     },
@@ -2293,7 +2279,7 @@
       "loadingFeed": "Loading announcements…",
       "noSession": "This page is for signed-in members.",
       "goToSignIn": "Sign in",
-      "notConfigured": "The database connection is not configured.",
+      "notConfigured": "Nothing to show yet",
       "forbidden": "You may not read the announcements list.",
       "error": "The announcements could not be loaded."
     },
@@ -2382,7 +2368,7 @@
       "announcement_missing": "The values arrived incomplete. Try again.",
       "reason_required": "A reason is required to archive it.",
       "already_archived": "This announcement is already archived.",
-      "not_configured": "The screen is not connected to the database.",
+      "not_configured": "This cannot be completed right now.",
       "no_session": "The session has ended. Sign in again."
     },
     "feed": {
@@ -2405,14 +2391,14 @@
     "noUnitHint": "Service-hours permission is held on a unit's scope. If you are meant to lead a unit, the appointment or the role is what grants it.",
     "states": {
       "loading": "Reading service hours…",
-      "notConfigured": "This build has no database.",
+      "notConfigured": "Nothing to show yet",
       "noSession": "Your session ended. Sign in again.",
       "forbidden": "You do not have permission to do that.",
       "unknown": "The request did not come back — it is unknown whether it was written. Retrying is safe.",
       "goToSignIn": "Sign in",
       "invalid_identifier": "The identifier in the link is not valid. Check the link, or open the record from its list.",
       "not_found": "The record does not exist, or is outside your permission scope.",
-      "network": "The server could not be reached. Check the connection and try again."
+      "network": "Could not connect. Check your internet and try again."
     },
     "form": {
       "label": "Record service hours",
@@ -2489,7 +2475,7 @@
       "entry_decided": "The record is {{state}}, so correcting it needs the approving permission.",
       "decision_unknown": "The decision, {{state}}, is not one the system knows. The choices are approve or reject.",
       "rejection_reason_required": "A rejection needs a reason, so the member can answer it.",
-      "not_configured": "This build has no database.",
+      "not_configured": "This cannot be completed right now.",
       "no_session": "Your session ended. Sign in again.",
       "forbidden": "You do not have permission to do that.",
       "unknown": "The request did not come back — it is unknown whether it was written. Retrying is safe.",
@@ -2497,7 +2483,7 @@
     },
     "totals": {
       "title": "Service hours totals",
-      "sub": "The totals are computed once in the database and read here as they are.",
+      "sub": "Totals are calculated once and shown as they are.",
       "backToHours": "Back to recording hours",
       "from": "From",
       "to": "To",
@@ -2678,8 +2664,8 @@
       "loading": "Reading the store…",
       "no_session": "The session ended. Sign in again.",
       "forbidden": "You may not read the store.",
-      "not_configured": "This build is not connected to a database.",
-      "notConfiguredHint": "This screen needs a database and a session.",
+      "not_configured": "Nothing to show yet",
+      "notConfiguredHint": "No items are shown.",
       "error": "Reading the store failed.",
       "goToSignIn": "Sign in",
       "cannotMove": "You are not allowed to move stock."
@@ -2706,11 +2692,11 @@
   "memberPortal": {
     "states": {
       "loading": "Loading your page…",
-      "not_configured": "This build is not connected to the database.",
+      "not_configured": "Nothing to show yet",
       "no_session": "Sign in first.",
       "forbidden": "This account is not linked to a member, so there is no personal page to show.",
       "error": "Something went wrong while reading your data.",
-      "explain": "This page shows your own record only — no other member appears on it.",
+      "explain": "This page shows your own record only.",
       "retry": "Try again"
     },
     "home": {
@@ -3011,14 +2997,14 @@
     "moreCount_other": "{{count}} more",
     "states": {
       "loading": "Reading the calendar…",
-      "notConfigured": "This build has no database.",
+      "notConfigured": "Nothing to show yet",
       "noSession": "Your session ended. Sign in again.",
       "forbidden": "You do not have permission to do that.",
       "unknown": "The request did not come back — it is unknown whether it was written.",
       "goToSignIn": "Sign in",
       "invalid_identifier": "The identifier in the link is not valid. Check the link, or open the record from its list.",
       "not_found": "The record does not exist, or is outside your permission scope.",
-      "network": "The server could not be reached. Check the connection and try again."
+      "network": "Could not connect. Check your internet and try again."
     },
     "form": {
       "label": "Add an entry",
@@ -3075,7 +3061,7 @@
       "already_cancelled": "The entry is already cancelled.",
       "forbidden": "You do not have permission to do that.",
       "no_session": "Your session ended. Sign in again.",
-      "not_configured": "This build has no database.",
+      "not_configured": "This cannot be completed right now.",
       "unknown": "The request did not come back — it is unknown whether it was written.",
       "error": "Something went wrong. Try again.",
       "conflict_two": "This moment clashes with 2 other moments ({{kinds}}).",
@@ -3094,7 +3080,7 @@
       "loading": "Loading guardians…",
       "noSession": "This page is for signed-in members.",
       "goToSignIn": "Sign in",
-      "notConfigured": "The database connection is not configured.",
+      "notConfigured": "Nothing to show yet",
       "forbidden": "You may not read guardians.",
       "error": "The guardians could not be loaded."
     },
@@ -3203,7 +3189,7 @@
       "member_has_guardian": "This member already has a guardian, so no exception is needed.",
       "exemption_not_found": "No exception is recorded for this member.",
       "reason_required": "A reason is required.",
-      "not_configured": "The screen is not connected to the database.",
+      "not_configured": "This cannot be completed right now.",
       "no_session": "The session has ended. Sign in again.",
       "error": "Something went wrong. Try again."
     }
@@ -3217,7 +3203,7 @@
       "loadingThread": "Loading the conversation…",
       "noSession": "This page is for signed-in users.",
       "goToSignIn": "Sign in",
-      "notConfigured": "The database connection is not configured.",
+      "notConfigured": "Nothing to show yet",
       "forbidden": "You may not read messages.",
       "error": "Messages could not be loaded."
     },
@@ -3336,7 +3322,7 @@
       "audience_target_required": "Choose the audience.",
       "audience_empty": "Nobody but you is in that audience.",
       "conversation_not_found": "That conversation does not exist.",
-      "not_configured": "The database connection is not configured.",
+      "not_configured": "This cannot be completed right now.",
       "no_session": "Sign in first."
     }
   },
@@ -3345,7 +3331,7 @@
     "subtitle": "The scout moves to the stage their age puts them in — with a date, a reason and the name of whoever recorded it. They cannot be moved twice.",
     "states": {
       "loading": "Loading…",
-      "notConfigured": "This build is not connected to the database",
+      "notConfigured": "Nothing to show yet",
       "noSession": "The session has ended",
       "forbidden": "You are not allowed to see stage advancement",
       "failed": "The read did not return"
@@ -3382,7 +3368,7 @@
     },
     "problem": {
       "failed": "The request could not be carried out",
-      "not_configured": "The database connection is not configured.",
+      "not_configured": "This cannot be completed right now.",
       "no_session": "Sign in first.",
       "member_not_found": "The member does not exist",
       "reason_required": "A reason is required",
@@ -3479,7 +3465,7 @@
     },
     "states": {
       "loading": "Loading…",
-      "notConfigured": "No database connection",
+      "notConfigured": "Nothing to show yet",
       "noSession": "The session has ended",
       "forbidden": "You may not read progression",
       "failed": "Could not load",
@@ -3608,7 +3594,7 @@
     "subtitle": "The guardian digital consent: who answered, against which wording, and who has not answered yet. The wording is stored as written, and every consent pins the version it was given against.",
     "states": {
       "loading": "Loading…",
-      "not_configured": "This screen is not connected to a database in this build.",
+      "not_configured": "Nothing to show yet",
       "no_session": "This screen needs a signed-in account.",
       "forbidden": "This account may not read consents.",
       "error": "The read failed. Try again."
@@ -3715,7 +3701,7 @@
       "channel_invalid": "Unknown channel.",
       "reason_required": "Enter a reason.",
       "organization_missing": "No organisation is configured.",
-      "not_configured": "The service is not connected.",
+      "not_configured": "This cannot be completed right now.",
       "no_session": "Sign in first.",
       "error": "Something failed. Try again."
     }
@@ -3731,7 +3717,7 @@
     },
     "states": {
       "loading": "Loading…",
-      "not_configured": "This build is not connected to the database.",
+      "not_configured": "Nothing to show yet",
       "no_session": "This page needs a signed-in account.",
       "forbidden": "This account does not hold access to health data.",
       "error": "The read failed. Try again.",
@@ -3803,7 +3789,7 @@
       "noChanges": "Nothing has changed, so there is nothing to save.",
       "readOnly": "This account may read the record only; it does not hold the permission to change it.",
       "empty": "No medical record is recorded for this member yet. Fill in what is available — blood type and allergies matter most in an incident.",
-      "encryptionHint": "These details are encrypted in the database, and every time the record is opened is written to the audit trail.",
+      "encryptionHint": "These details are encrypted, and every time the record is opened is written to the audit trail.",
       "updatedAt": "Last updated {{date}}",
       "incidents": "The member's incidents",
       "incidentsEmpty": "No incidents recorded for this member.",
@@ -3827,7 +3813,7 @@
       "incident_date_invalid": "The date of the incident is not valid.",
       "incident_date_future": "An incident cannot be dated in the future.",
       "incident_description_required": "Write a description of the incident.",
-      "not_configured": "This build is not connected to the database.",
+      "not_configured": "This cannot be completed right now.",
       "no_session": "This page needs a signed-in account."
     },
     "backToIncidents": "Back to the incident register"
@@ -3897,14 +3883,14 @@
     },
     "states": {
       "loading": "Loading…",
-      "notConfigured": "The server is not connected yet.",
+      "notConfigured": "Nothing to show yet",
       "noSession": "Sign in first.",
       "forbidden": "You do not hold this area.",
       "unknown": "The read failed. Try again.",
       "goToSignIn": "Sign in",
       "invalid_identifier": "The identifier in the link is not valid. Check the link, or open the record from its list.",
       "not_found": "The record does not exist, or is outside your permission scope.",
-      "network": "The server could not be reached. Check the connection and try again."
+      "network": "Could not connect. Check your internet and try again."
     },
     "actions": {
       "save": "Save",
@@ -3916,7 +3902,7 @@
       "current": "current",
       "summary": "{{code}} · {{plans}} plans · {{subscribed}} subscribed",
       "none": "No membership year is defined",
-      "noneHint": "Subscriptions and invoices belong to a year. Define one first — from configuration or the first-setup migration."
+      "noneHint": "Subscriptions and invoices belong to a year. Define one first — from configuration or from the initial setup data."
     },
     "subscriptions": {
       "title": "Member subscriptions",
@@ -4073,7 +4059,7 @@
       "unknown": "The outcome is unknown — check the invoice before trying again.",
       "error": "Something went wrong. Try again.",
       "no_session": "Sign in first.",
-      "not_configured": "The server is not connected yet."
+      "not_configured": "This cannot be completed right now."
     },
     "types": {
       "title": "Subscription types",
@@ -4224,12 +4210,12 @@
     },
     "states": {
       "loading": "Loading…",
-      "not_configured": "The library is not connected to a database.",
+      "not_configured": "Nothing to show yet",
       "no_session": "Sign in to continue.",
       "forbidden": "Your account has no access to the library.",
       "error": "Something went wrong. Try again.",
       "goToSignIn": "Sign in",
-      "notConfiguredHint": "Run the system with a database for the library to work."
+      "notConfiguredHint": "No items are shown."
     },
     "notices": {
       "created": "Item added.",
@@ -4306,7 +4292,7 @@
     },
     "states": {
       "loading": "Loading…",
-      "not_configured": "The service is not configured on this device.",
+      "not_configured": "Nothing to show yet",
       "no_session": "Sign in first.",
       "forbidden": "This account is not linked to a child as a guardian.",
       "error": "Attendance could not be read.",
@@ -4321,7 +4307,7 @@
   "finance": {
     "eyebrow": "Finance",
     "title": "Expenses",
-    "subtitle": "Every purchase with its amount, its date, its heading, its supplier and who paid. Every figure comes from the server — the screen adds nothing up.",
+    "subtitle": "Every purchase with its amount, its date, its heading, its supplier and who paid.",
     "newExpense": "New expense",
     "newTitle": "Record an expense",
     "editTitle": "Correct an expense",
@@ -4468,12 +4454,12 @@
     },
     "states": {
       "loading": "Loading…",
-      "not_configured": "This build is not connected to the database.",
+      "not_configured": "Nothing to show yet",
       "no_session": "Sign in first.",
       "forbidden": "You do not hold the finance permission.",
       "error": "The read failed. Try again.",
       "goToSignIn": "Sign in",
-      "notConfiguredHint": "The finance figures come from the database, and this build has no configuration."
+      "notConfiguredHint": "No figures are shown."
     },
     "problem": {
       "category_missing": "No heading data in the request.",
@@ -4558,13 +4544,13 @@
     },
     "states": {
       "loading": "Loading certificates…",
-      "notConfigured": "This build is not connected to a database.",
+      "notConfigured": "Nothing to show yet",
       "noSession": "The session ended. Sign in again.",
       "forbidden": "You do not have permission for this.",
       "unknown": "The request did not come back — the outcome is unknown. Retrying is safe.",
       "invalid_identifier": "The identifier in the link is not valid. Check the link, or open the record from its list.",
       "not_found": "The record does not exist, or is outside your permission scope.",
-      "network": "The server could not be reached. Check the connection and try again."
+      "network": "Could not connect. Check your internet and try again."
     },
     "actions": {
       "retry": "Try again",
@@ -4635,10 +4621,10 @@
       "background_too_large": "The background may not exceed {{limit}} MB.",
       "background_failed": "The upload failed: {{message}}",
       "no_session": "The session ended. Sign in again.",
-      "not_configured": "This build is not connected to a database.",
+      "not_configured": "This cannot be completed right now.",
       "forbidden": "You do not have permission for this.",
       "unknown": "The request did not come back — the outcome is unknown. Retrying is safe.",
-      "error": "The server failed. Try again.",
+      "error": "Something went wrong. Try again.",
       "hours_invalid": "That is not a number."
     },
     "templates": {
@@ -4691,7 +4677,7 @@
     },
     "generate": {
       "title": "Issue certificates",
-      "sub": "One design, one subject, one day, and the people it belongs to. The numbers are allocated on the server.",
+      "sub": "One design, one subject, one day, and the people it belongs to.",
       "what": "What the certificate is for",
       "who": "Who it belongs to",
       "design": "Design",
@@ -4860,8 +4846,8 @@
     "states": {
       "loading": "Loading…",
       "forbidden": "You cannot read camps.",
-      "not_configured": "Camps are not connected to a database.",
-      "notConfiguredHint": "Run the application against a configured Supabase project to read this screen.",
+      "not_configured": "Nothing to show yet",
+      "notConfiguredHint": "No camps are shown.",
       "error": "The read failed. Try again.",
       "no_session": "Sign in to continue.",
       "goToSignIn": "Sign in"
@@ -5295,10 +5281,10 @@
     },
     "states": {
       "loading": "Loading…",
-      "notConfigured": "The database is not configured.",
+      "notConfigured": "Nothing to show yet",
       "noSession": "The session has ended. Sign in again.",
       "forbidden": "You do not hold this permission.",
-      "timeout": "The server did not answer within 12 seconds. Try again; if it repeats, the problem is the connection or the query.",
+      "timeout": "The request took longer than 12 seconds. Try again, and if it repeats the problem is the connection.",
       "failed": "The action could not be completed."
     },
     "problem": {
@@ -5393,11 +5379,11 @@
       "empty": "No rows in the chosen period",
       "emptyGroups": "No breakdown in the chosen period",
       "noSession": "You need to sign in",
-      "notConfigured": "The database connection is not configured",
+      "notConfigured": "Nothing to show yet",
       "unknown": "Something went wrong while reading the report",
       "invalid_identifier": "The identifier in the link is not valid. Check the link, or open the record from its list.",
       "not_found": "The record does not exist, or is outside your permission scope.",
-      "network": "The server could not be reached. Check the connection and try again."
+      "network": "Could not connect. Check your internet and try again."
     },
     "totals": {
       "label": "Totals",
@@ -5529,13 +5515,13 @@
     "states": {
       "loading": "Loading…",
       "error": "We could not read the list.",
-      "notConfigured": "The list needs a server connection.",
+      "notConfigured": "Nothing to show yet",
       "noSession": "Sign in first."
     }
   },
   "bulk": {
     "title": "Bulk entry",
-    "subtitle": "Pick the members once and send the batch whole. If one row is wrong, the server refuses the whole batch and names the row.",
+    "subtitle": "Pick the members once and send the batch whole. If one row is wrong, the whole batch is refused and the row is named.",
     "surfacesLabel": "Kinds of entry",
     "panelLabel": "The batch",
     "unit": "Unit",
@@ -5544,7 +5530,7 @@
     "submit": "Send the batch",
     "submitting": "Sending…",
     "refusedRow": "Row {{row}}: {{reason}}",
-    "foot": "Selected unit: {{unit}}. Counts are read from the server.",
+    "foot": "Selected unit: {{unit}}.",
     "surface": {
       "guardians": "Guardians",
       "unit": "Assign to a unit",
@@ -5615,7 +5601,7 @@
       "loading": "Loading…",
       "failed": "The data could not be loaded.",
       "error": "Something went wrong. Try again.",
-      "not_configured": "This build is not connected to a database.",
+      "not_configured": "Nothing to show yet",
       "no_session": "Please sign in again.",
       "forbidden": "This account is not allowed to read this data."
     },
@@ -5672,7 +5658,7 @@
   "leaderCentre": {
     "states": {
       "loading": "Loading…",
-      "not_configured": "This build is not connected to a database.",
+      "not_configured": "Nothing to show yet",
       "no_session": "Please sign in again.",
       "forbidden": "This account is not allowed to read the unit's data.",
       "error": "The unit's figures could not be loaded."
@@ -5693,7 +5679,7 @@
       "prepare": "Prepare the meeting",
       "noNext": "No upcoming meeting is recorded.",
       "noUnitTitle": "No unit assigned to you",
-      "noUnitBody": "This account holds no authority over a unit right now. If you are meant to lead one, ask the system administrator to assign you to it.",
+      "noUnitBody": "This account holds no authority over a unit right now.",
       "pendingBadges_zero": "badges awaiting approval",
       "pendingBadges_one": "1 badges awaiting approval",
       "pendingBadges_two": "2 badges awaiting approval",
@@ -5755,10 +5741,10 @@
       "loading": "Loading the register…",
       "failed": "The register could not be loaded.",
       "retry": "Try again",
-      "timeout": "The server did not answer in time. Try again.",
+      "timeout": "The request took too long. Try again.",
       "noSession": "Your session has ended. Sign in again.",
       "forbidden": "You do not hold the permission for this.",
-      "notConfigured": "No database is configured in this build."
+      "notConfigured": "Nothing to show yet"
     },
     "status": {
       "draft": "Draft",
@@ -5789,7 +5775,7 @@
       "reference_not_approved": "The source is not approved, so it cannot be cited.",
       "reference_needs_locator": "The source has neither a link nor a document, so it cannot be approved.",
       "citation_subject_missing": "The citation names a row that does not exist.",
-      "unknown": "The server refused the request without a known code."
+      "unknown": "The request was refused without a known code."
     },
     "review": {
       "title": "Content review",

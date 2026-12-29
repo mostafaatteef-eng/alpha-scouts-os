@@ -137,7 +137,6 @@ export function Members() {
         <div className={`as-state${state.reason === 'error' ? ' as-state--error' : ''}`}>
           <TriangleAlert aria-hidden="true" className="as-state__icon" />
           <div className="as-state__title">{t(key)}</div>
-          <p className="as-state__body">{t(`${key}Body`)}</p>
           {state.reason === 'no_session' ? (
             <Link className="as-btn as-btn--primary" to="/login">
               {t('members.states.goToSignIn')}
@@ -216,7 +215,6 @@ export function Members() {
         <div className="as-state">
           <Users aria-hidden="true" className="as-state__icon" />
           <div className="as-state__title">{t('members.states.empty')}</div>
-          <p className="as-state__body">{t('members.states.emptyBody')}</p>
         </div>
       ) : (
         <>

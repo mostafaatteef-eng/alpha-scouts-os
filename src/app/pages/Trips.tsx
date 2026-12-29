@@ -177,7 +177,6 @@ export function Trips() {
         {load.reason === 'no_session' && (
           <Link className="as-btn as-btn--primary" to="/login">{t('transport.states.goToSignIn')}</Link>
         )}
-        {load.reason === 'not_configured' && <p className="tr-hint">{t('transport.states.notConfiguredHint')}</p>}
       </div>
     );
   }

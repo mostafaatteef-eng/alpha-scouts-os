@@ -124,7 +124,7 @@ describe('organisational chart', () => {
   it('says the backend is not connected instead of drawing a tree', async () => {
     setOrgRepository(repository({ ok: false, reason: 'not_configured', messageKey: 'org.states.notConfigured' }));
     renderPage();
-    expect(await screen.findByText('الخادم غير موصول')).toBeInTheDocument();
+    expect(await screen.findByText('مفيش بيانات للعرض')).toBeInTheDocument();
   });
 
   it('asks for a session rather than reading the organisation with a public key', async () => {

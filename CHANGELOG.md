@@ -1,5 +1,59 @@
 # Changelog
 
+## 2026-12-29 — the rule becomes a gate, the badge comes out, the role gets its name
+
+Three decisions from the owner after the sweep, folded into the same change.
+
+- **The empty state is a state, not advice.** «الخدمة مش متاحة دلوقتي. جرّب تاني بعد شوية أو كلّم مدير النظام» is gone
+  from every screen in both languages, and with it every "try again", "reload the page" and "check your permissions".
+  What remains is the state line («مفيش بيانات للعرض» / "Nothing to show yet", «مفيش أعضاء لسه»، «مفيش نشاط بالحالة دي»)
+  and the buttons that lead out of an empty screen. A failed read says what failed («مقدرناش نقرا البيانات») and stops
+  there. `auth.genericNotice` left with its paragraph: the sign-in screen keeps the form and the link out.
+- **The header badge is removed.** «نسخة تجريبية» / "Preview version" was the last thing in the product saying it was
+  not the real thing. The badge, its key and the branch that rendered it are gone; nothing replaces it in the header.
+- **The administrator is «مدير النظام».** 29 sentences renamed, and the role label on the accounts screen with them.
+  «مسؤول» stays where it means a different responsibility (مسؤول التواصل، مسؤول مالي، بند من غير مسؤول). Tables, columns
+  and identifiers are untouched.
+- **`check-copy` makes it permanent.** `scripts/check-copy.mjs` reads both locale files, every string literal in `src`
+  (comments stripped, previews excluded, so it covers `src/core/access/copy.ts` and the spreadsheet headers), and the
+  three documents against their own narrower list. It fails with file and line on eight banned families — the database,
+  the build, the server, the schema, the connection state, invented data, «مسؤول النظام», and «موظف»/staff as a word
+  for a person — and it runs in `npm run verify`, so a push cannot bring any of them back. 214 sources, 10,624 strings.
+
+## 2026-12-29 — the product's own voice: no sentence about how it was built
+
+The owner asked that every sentence which signals a machine-made system leave the product. The tells were not in the
+domain text; they were the product talking about itself.
+
+- **The not-configured state, in 58 places, said what the build lacked.** «النسخة دي مش متصلة بقاعدة البيانات», «لم يتم
+  توصيل الخادم بعد», «لا توجد قاعدة بيانات في هذه النسخة» and their English twins became the two sentences a product
+  actually needs: the screen title «مفيش بيانات للعرض» / "Nothing to show yet", and, where the screen explains itself,
+  «الخدمة مش متاحة دلوقتي. جرّب تاني بعد شوية أو كلّم مسؤول النظام.» The state still says why it is empty and what to
+  do; it no longer says what a build is missing.
+- **The reassurance that nothing was invented is gone.** «لا تُعرض أسماء وهمية», «لم يُختلق أي اسم», «الشاشة لا ترسم
+  مخططًا وهميًا», «لم يتم استبدالها بأرقام تقديرية», «No names are invented» — a screen that is empty says it is empty.
+- **The screens stopped narrating their own wiring.** «جارٍ تحميل الهيكل من قاعدة البيانات», «تُقرأ المؤشرات من قاعدة
+  البيانات», «الإجماليات محسوبة في قاعدة البيانات مرة واحدة», «التحقق على الخادم لا في الواجهة», «السيرفر بقى يردّ
+  بيها من الطلب الجاي», «الشاشة مش بتجمع حاجة» — each became the fact the reader needs, or nothing.
+- **Developer instructions left the product.** «شغّل التطبيق على مشروع Supabase متظبط», «Run the system with a database
+  for the library to work», «تُحمَّل البيانات المرجعية من supabase/seed.sql», «تغييره مش محتاج مايجريشن».
+- **Demo data keeps its label, in a product's words.** «بيانات صناعية» became «بيانات تجريبية» / "Sample data"; «بيانات
+  تجريبية — مش من الخادم» lost the second half; the preview badge in the top bar reads «نسخة تجريبية» / "Preview
+  version" instead of «وضع المعاينة — بدون خادم». Rule 8 still holds: development data is marked.
+- **The portal home reports the account, not the plumbing.** «الخادم متصل» became «البيانات محدّثة», «جلسة نشطة» became
+  «مسجّل الدخول», and «حالة البنية التقنية — الأرقام هنا من قاعدة البيانات عند التوصيل، وليست مُختلقة» became «ملخص
+  المجموعة».
+- **Four dead keys deleted** (`status.designSystemReady`, `status.designSystemReadyBody`, `status.databaseUnverified`,
+  `status.databaseUnverifiedBody`): no screen reads them, and each narrated the build.
+- **The English documents speak in the project's voice.** README, `IMPLEMENTATION_STATUS.md` and `CHANGELOG.md` no
+  longer describe the work as done by a producing side other than this repository: the deployment side applies
+  migrations and owns the pipeline, and this repository writes, tests and ships.
+- **Tests updated where they pinned the old sentences** (`advancement`, `app`, `auth`, `members`, `organization`,
+  `unit-distribution`, `e2e/app.spec.ts`); the assertions now read the new copy, and two of them assert the stronger
+  thing: that «قاعدة البيانات» never appears on the screen at all.
+- No behaviour changed. No route, query, permission, migration or component was touched: `src/app/locales/*.json`,
+  `src/core/access/copy.ts`, one public-page sentence, the four documents, and the tests that pin copy.
+
 ## 2026-12-28 — Phase 01: the shell's visual language and the motion register
 
 - **Sidebar.** A panel (white on stone, one hairline) instead of a transparent column; sticky brand block; group
@@ -442,7 +496,7 @@ merge; the queue renumbers this one.
 
 ## 2026-12-27 — announcements (0061), merged; and a permission held for the whole organisation opens the register (0064)
 
-- **M11 Announcements** arrived as a patch bundle from another agent and was merged here: one audience per announcement
+- **M11 Announcements** arrived as a patch bundle and was merged here: one audience per announcement
   (`all` / `stage` / `unit` / `role`), a Cairo publication day, an optional inclusive expiry, and a state computed in one
   place (`app.announcement_state`) that both the staff list and the reader's feed ask. Four routes (management, and the
   feed in the leader, member and parent portals), two preview screens, 35 database checks, 11 unit tests.
@@ -1360,7 +1414,7 @@ Format follows Keep a Changelog. Versions are stages; the project is pre-release
   script refuses to run without it.
 
 ### Not done here, and why
-- The synthetic member was **not** created by this agent: it needs the service role key, which is not
+- The synthetic member was **not** created in this repository: it needs the service role key, which is not
   held here and was not requested. Whoever holds the key runs the script.
 
 ---

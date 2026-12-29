@@ -195,7 +195,6 @@ export function Configuration() {
     return (
       <div className="cf-state cf-state--card">
         <h1>{say(load.messageKey, t('config.states.error'))}</h1>
-        <p className="cf-state__body">{t(`config.states.why.${load.reason}`)}</p>
         {load.reason === 'no_session' && (
           <Link className="as-btn as-btn--primary" to="/login">
             {t('config.states.goToSignIn')}
