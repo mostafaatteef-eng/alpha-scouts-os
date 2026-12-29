@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ClipboardPlus, TriangleAlert } from 'lucide-react';
@@ -33,7 +34,8 @@ export function HealthCoverage() {
       setLoad({ kind: 'failed', messageKey: 'health.states.not_configured', reason: 'not_configured' });
       return;
     }
-    const result = await repo.coverage();
+    const result = await guard(() => repo.coverage(), () => setLoad({ kind: 'failed', messageKey: 'health.states.error', reason: 'error' }));
+    if (!result) return;
     if (!result.ok) {
       setLoad({ kind: 'failed', messageKey: result.messageKey, reason: result.reason });
       return;

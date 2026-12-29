@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Check, Crown, ShieldAlert, UserMinus, UserPlus } from 'lucide-react';
@@ -44,7 +45,8 @@ export function PatrolDetail({ previewSubunitId }: { previewSubunitId?: string }
       setLoad({ kind: 'failed', messageKey: 'patrols.states.notConfigured', reason: 'not_configured' });
       return;
     }
-    const result = await repo.detail(subunitId);
+    const result = await guard(() => repo.detail(subunitId), () => setLoad({ kind: 'failed', messageKey: 'patrols.states.error', reason: 'error' }));
+    if (!result) return;
     if (!result.ok) {
       setLoad({ kind: 'failed', messageKey: result.messageKey, reason: result.reason });
       return;

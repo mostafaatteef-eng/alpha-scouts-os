@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { Plus, Save, Trash2 } from 'lucide-react';
 import {
@@ -85,7 +86,8 @@ export function CertificateTemplates() {
       return;
     }
     setLoad({ kind: 'loading' });
-    const result = await repo.templates();
+    const result = await guard(() => repo.templates(), () => setLoad({ kind: 'failed', messageKey: 'certificates.states.unknown' }));
+    if (!result) return;
     if (!result.ok) {
       setLoad({ kind: 'failed', messageKey: result.messageKey });
       return;

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { Award, Check, Footprints, Medal, TriangleAlert } from 'lucide-react';
 import {
@@ -80,7 +81,8 @@ export function Progression() {
     async (unit: string) => {
       if (!unit) return;
       setRoster({ kind: 'loading' });
-      const result = await repo.roster(unit);
+      const result = await guard(() => repo.roster(unit), () => setRoster({ kind: 'failed', messageKey: 'progression.states.failed' }));
+      if (!result) return;
       if (!result.ok) {
         setRoster({ kind: 'failed', messageKey: result.messageKey });
         return;

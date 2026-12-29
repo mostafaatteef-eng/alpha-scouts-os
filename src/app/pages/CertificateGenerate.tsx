@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { Award, Printer } from 'lucide-react';
@@ -64,7 +65,8 @@ export function CertificateGenerate() {
       setDesigns({ kind: 'failed', messageKey: 'certificates.states.notConfigured' });
       return;
     }
-    const result = await repo.templates();
+    const result = await guard(() => repo.templates(), () => setDesigns({ kind: 'failed', messageKey: 'certificates.states.unknown' }));
+    if (!result) return;
     if (!result.ok) {
       setDesigns({ kind: 'failed', messageKey: result.messageKey });
       return;
@@ -75,7 +77,8 @@ export function CertificateGenerate() {
   }, [repo]);
 
   const readUnits = useCallback(async () => {
-    const result = await repo.units();
+    const result = await guard(() => repo.units(), () => setUnits({ kind: 'failed', messageKey: 'certificates.states.unknown' }));
+    if (!result) return;
     if (!result.ok) {
       setUnits({ kind: 'failed', messageKey: result.messageKey });
       return;

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, Check, PackageSearch, TriangleAlert } from 'lucide-react';
@@ -81,7 +82,8 @@ export function InventoryMove() {
   const readDetail = useCallback(
     async (id: string) => {
       setDetail({ kind: 'loading' });
-      const result = await repo.detail(id);
+      const result = await guard(() => repo.detail(id), () => setDetail({ kind: 'failed', messageKey: 'inventory.states.error' }));
+      if (!result) return;
       if (!result.ok) {
         setDetail({ kind: 'failed', messageKey: result.messageKey });
         return;

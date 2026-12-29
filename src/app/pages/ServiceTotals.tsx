@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Clock } from 'lucide-react';
@@ -53,7 +54,8 @@ export function ServiceTotals() {
       setLoad({ kind: 'failed', messageKey: 'service.states.notConfigured', reason: 'not_configured' });
       return;
     }
-    const result = await repo.units();
+    const result = await guard(() => repo.units(), () => setLoad({ kind: 'failed', messageKey: 'service.states.unknown', reason: 'error' }));
+    if (!result) return;
     if (!result.ok) {
       setLoad({ kind: 'failed', messageKey: result.messageKey, reason: result.reason });
       return;
@@ -72,7 +74,8 @@ export function ServiceTotals() {
     if (!unitId) return;
     void (async () => {
       setMembers({ kind: 'loading' });
-      const result = await repo.memberTotals(unitId, range);
+      const result = await guard(() => repo.memberTotals(unitId, range), () => setMembers({ kind: 'failed', messageKey: 'service.states.unknown' }));
+      if (!result) return;
       if (!result.ok) {
         setMembers({ kind: 'failed', messageKey: result.messageKey });
         return;

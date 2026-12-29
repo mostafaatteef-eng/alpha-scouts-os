@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowUp, ArrowDown, Check, Clock, Plus, Trash2 } from 'lucide-react';
@@ -94,7 +95,8 @@ export function MeetingPreparation({ previewMeetingId }: { previewMeetingId?: st
       setLoad({ kind: 'failed', messageKey: 'meetings.states.notConfigured', reason: 'not_configured' });
       return;
     }
-    const result = await repo.dossier(meetingId);
+    const result = await guard(() => repo.dossier(meetingId), () => setLoad({ kind: 'failed', messageKey: 'meetings.states.error', reason: 'error' }));
+    if (!result) return;
     if (!result.ok) {
       setLoad({ kind: 'failed', messageKey: result.messageKey, reason: result.reason });
       return;

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, CalendarClock, Check, ClipboardList, MapPin, Users } from 'lucide-react';
@@ -38,7 +39,8 @@ export function Meetings() {
       setUnits({ kind: 'failed', messageKey: 'meetings.states.notConfigured', reason: 'not_configured' });
       return;
     }
-    const result = await repo.units();
+    const result = await guard(() => repo.units(), () => setUnits({ kind: 'failed', messageKey: 'meetings.states.error', reason: 'error' }));
+    if (!result) return;
     if (!result.ok) {
       setUnits({ kind: 'failed', messageKey: result.messageKey, reason: result.reason });
       return;
@@ -55,7 +57,8 @@ export function Meetings() {
     async (unit: string) => {
       if (!unit) return;
       setList({ kind: 'loading' });
-      const result = await repo.meetings(unit);
+      const result = await guard(() => repo.meetings(unit), () => setList({ kind: 'failed', messageKey: 'meetings.states.error' }));
+      if (!result) return;
       if (!result.ok) {
         setList({ kind: 'failed', messageKey: result.messageKey });
         return;

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
@@ -48,7 +49,8 @@ export function FeesPayment() {
       setLoad({ kind: 'failed', messageKey: 'fees.states.notConfigured', reason: 'not_configured' });
       return;
     }
-    const result = await repo.years();
+    const result = await guard(() => repo.years(), () => setLoad({ kind: 'failed', messageKey: 'fees.states.unknown', reason: 'error' }));
+    if (!result) return;
     if (!result.ok) {
       setLoad({ kind: 'failed', messageKey: result.messageKey, reason: result.reason });
       return;
@@ -62,7 +64,8 @@ export function FeesPayment() {
   const readRows = useCallback(async () => {
     if (yearId === '') return;
     setRows({ kind: 'loading' });
-    const result = await repo.invoices(yearId, null);
+    const result = await guard(() => repo.invoices(yearId, null), () => setRows({ kind: 'failed', messageKey: 'fees.states.unknown' }));
+    if (!result) return;
     if (!result.ok) {
       setRows({ kind: 'failed', messageKey: result.messageKey });
       return;

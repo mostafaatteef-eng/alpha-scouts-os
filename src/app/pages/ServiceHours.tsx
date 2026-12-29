@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Check, Clock, Pencil, X } from 'lucide-react';
@@ -66,7 +67,8 @@ export function ServiceHours() {
       setUnits({ kind: 'failed', messageKey: 'service.states.notConfigured', reason: 'not_configured' });
       return;
     }
-    const result = await repo.units();
+    const result = await guard(() => repo.units(), () => setUnits({ kind: 'failed', messageKey: 'service.states.unknown', reason: 'error' }));
+    if (!result) return;
     if (!result.ok) {
       setUnits({ kind: 'failed', messageKey: result.messageKey, reason: result.reason });
       return;
@@ -83,7 +85,8 @@ export function ServiceHours() {
     async (unit: string, state: ServiceState | null) => {
       if (!unit) return;
       setEntries({ kind: 'loading' });
-      const result = await repo.entries(unit, { from: null, to: null }, state);
+      const result = await guard(() => repo.entries(unit, { from: null, to: null }, state), () => setEntries({ kind: 'failed', messageKey: 'service.states.unknown' }));
+      if (!result) return;
       if (!result.ok) {
         setEntries({ kind: 'failed', messageKey: result.messageKey });
         return;

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Check, FileSpreadsheet, Upload } from 'lucide-react';
@@ -58,7 +59,8 @@ export function LeaderPlans() {
       setUnits({ kind: 'failed', messageKey: 'plans.states.notConfigured', reason: 'not_configured' });
       return;
     }
-    const result = await repo.units();
+    const result = await guard(() => repo.units(), () => setUnits({ kind: 'failed', messageKey: 'plans.states.error', reason: 'error' }));
+    if (!result) return;
     if (!result.ok) {
       setUnits({ kind: 'failed', messageKey: result.messageKey, reason: result.reason });
       return;
@@ -75,7 +77,8 @@ export function LeaderPlans() {
     async (unit: string) => {
       if (!unit) return;
       setStored({ kind: 'loading' });
-      const result = await repo.rows(unit);
+      const result = await guard(() => repo.rows(unit), () => setStored({ kind: 'failed', messageKey: 'plans.states.error' }));
+      if (!result) return;
       if (!result.ok) {
         setStored({ kind: 'failed', messageKey: result.messageKey });
         return;

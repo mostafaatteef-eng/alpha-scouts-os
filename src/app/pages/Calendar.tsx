@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, CalendarDays, ChevronLeft, ChevronRight, MapPin, Plus, X } from 'lucide-react';
@@ -128,7 +129,8 @@ export function Calendar() {
 
   const readEntries = useCallback(async () => {
     setEntries({ kind: 'loading' });
-    const result = await repo.range(span.from, span.to, unitId === '' ? null : unitId, false);
+    const result = await guard(() => repo.range(span.from, span.to, unitId === '' ? null : unitId, false), () => setEntries({ kind: 'failed', messageKey: 'calendar.states.unknown' }));
+    if (!result) return;
     if (!result.ok) {
       setEntries({ kind: 'failed', messageKey: result.messageKey });
       return;

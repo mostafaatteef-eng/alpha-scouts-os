@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, ShieldAlert, Users } from 'lucide-react';
@@ -36,7 +37,8 @@ export function Patrols() {
       setUnits({ kind: 'failed', messageKey: 'patrols.states.notConfigured', reason: 'not_configured' });
       return;
     }
-    const result = await repo.units();
+    const result = await guard(() => repo.units(), () => setUnits({ kind: 'failed', messageKey: 'patrols.states.error', reason: 'error' }));
+    if (!result) return;
     if (!result.ok) {
       setUnits({ kind: 'failed', messageKey: result.messageKey, reason: result.reason });
       return;
@@ -53,7 +55,8 @@ export function Patrols() {
     async (unit: string) => {
       if (!unit) return;
       setList({ kind: 'loading' });
-      const result = await repo.list(unit);
+      const result = await guard(() => repo.list(unit), () => setList({ kind: 'failed', messageKey: 'patrols.states.error' }));
+      if (!result) return;
       if (!result.ok) {
         setList({ kind: 'failed', messageKey: result.messageKey });
         return;

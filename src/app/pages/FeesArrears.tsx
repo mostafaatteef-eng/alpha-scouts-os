@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { getFeesRepository, type FeesArrear, type FeesStageArrears, type FeesYear } from '../../core/fees';
@@ -31,7 +32,8 @@ export function FeesArrears() {
       setLoad({ kind: 'failed', messageKey: 'fees.states.notConfigured', reason: 'not_configured' });
       return;
     }
-    const result = await repo.years();
+    const result = await guard(() => repo.years(), () => setLoad({ kind: 'failed', messageKey: 'fees.states.unknown', reason: 'error' }));
+    if (!result) return;
     if (!result.ok) {
       setLoad({ kind: 'failed', messageKey: result.messageKey, reason: result.reason });
       return;

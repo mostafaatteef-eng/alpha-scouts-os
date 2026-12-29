@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { CalendarCheck, ChevronDown, ChevronUp, Users } from 'lucide-react';
 import { formatDate, formatNumber } from '../../core/format';
@@ -50,7 +51,8 @@ export function ParentAttendance() {
       return;
     }
     setLoad({ kind: 'loading' });
-    const result = await repo.summary();
+    const result = await guard(() => repo.summary(), () => setLoad({ kind: 'failed', messageKey: 'parentAttendance.states.error', reason: 'error' }));
+    if (!result) return;
     if (!result.ok) {
       setLoad({ kind: 'failed', messageKey: result.messageKey, reason: result.reason });
       return;

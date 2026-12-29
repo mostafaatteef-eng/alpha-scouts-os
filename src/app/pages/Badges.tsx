@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { BadgeCheck, CircleSlash, Clock, Medal, ScrollText, ShieldCheck, Undo2 } from 'lucide-react';
 import {
@@ -76,7 +77,8 @@ export function Badges() {
   }, [repo]);
 
   const readUnits = useCallback(async () => {
-    const result = await repo.units().catch(thrown);
+    const result = await guard(() => repo.units().catch(thrown), () => setRoster({ kind: 'failed', messageKey: 'badges.states.failed' }));
+    if (!result) return;
     if (!result.ok) {
       setRoster({ kind: 'failed', messageKey: result.messageKey });
       return;
@@ -89,7 +91,8 @@ export function Badges() {
     async (unit: string) => {
       if (!unit) return;
       setRoster({ kind: 'loading' });
-      const result = await repo.roster(unit).catch(thrown);
+      const result = await guard(() => repo.roster(unit).catch(thrown), () => setRoster({ kind: 'failed', messageKey: 'badges.states.failed' }));
+      if (!result) return;
       if (!result.ok) {
         setRoster({ kind: 'failed', messageKey: result.messageKey });
         return;

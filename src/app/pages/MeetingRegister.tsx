@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, Check, ClipboardList, MapPin } from 'lucide-react';
@@ -106,7 +107,8 @@ export function MeetingRegister() {
   const readRegister = useCallback(
     async (id: string) => {
       setRegister({ kind: 'loading' });
-      const result = await repo.register(id);
+      const result = await guard(() => repo.register(id), () => setRegister({ kind: 'failed', messageKey: 'centre.states.error' }));
+      if (!result) return;
       if (!result.ok) {
         setRegister({ kind: 'failed', messageKey: result.messageKey });
         return;

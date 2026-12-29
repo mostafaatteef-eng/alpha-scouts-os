@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ArrowDownToLine, TriangleAlert } from 'lucide-react';
@@ -29,7 +30,8 @@ export function InventoryLowStock() {
       setLoad({ kind: 'failed', messageKey: 'inventory.states.not_configured', reason: 'not_configured' });
       return;
     }
-    const result = await repo.items({ onlyLow: true });
+    const result = await guard(() => repo.items({ onlyLow: true }), () => setLoad({ kind: 'failed', messageKey: 'inventory.states.error', reason: 'error' }));
+    if (!result) return;
     if (!result.ok) {
       setLoad({ kind: 'failed', messageKey: result.messageKey, reason: result.reason });
       return;

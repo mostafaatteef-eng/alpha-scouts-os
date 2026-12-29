@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowRight, Printer } from 'lucide-react';
@@ -43,7 +44,8 @@ export function MemberCertificatePrint({ certificateId }: { certificateId?: stri
       return;
     }
     setLoad({ kind: 'loading' });
-    const result = await repo.paper(id);
+    const result = await guard(() => repo.paper(id), () => setLoad({ kind: 'failed', messageKey: 'memberPortal.states.error' }));
+    if (!result) return;
     if (!result.ok) {
       setLoad({ kind: 'failed', messageKey: result.messageKey });
       return;

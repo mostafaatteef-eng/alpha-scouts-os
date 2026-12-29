@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeftRight, TriangleAlert, UserRoundCheck } from 'lucide-react';
 import {
@@ -65,7 +66,8 @@ export function StageAdvance({
       return;
     }
     setLoad({ kind: 'loading' });
-    const result = await repo.read(memberId);
+    const result = await guard(() => repo.read(memberId), () => setLoad({ kind: 'failed', messageKey: 'advancement.states.failed' }));
+    if (!result) return;
     if (!result.ok) {
       setLoad({ kind: 'failed', messageKey: result.messageKey });
       return;
