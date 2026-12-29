@@ -367,7 +367,11 @@
 .lp-gallery figure { height: 100%; margin: 0; border: 1px solid var(--as-line); border-radius: var(--as-radius); overflow: hidden; background: var(--as-surface); }
 .lp-gallery__open { display: block; inline-size: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
 .lp-gallery__open:focus-visible { outline: 2px solid var(--as-primary); outline-offset: -4px; }
-.lp-gallery img { display: block; inline-size: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+/* `block-size: auto` is load-bearing, not tidiness (2026-12-29). The gallery image carries `width`/`height`
+   attributes for the browser's layout hint, and those land as a specified height — which beats `aspect-ratio`, exactly
+   the way it did on the feature frame. The owner saw the result on his phone: a landscape photo cropped into a
+   352×900 portrait box, the man's shoulder and the person beside him cut off at both edges. */
+.lp-gallery img { display: block; inline-size: 100%; block-size: auto; aspect-ratio: 4 / 3; object-fit: cover; }
 .lp-gallery figcaption { display: flex; flex-direction: column; gap: 4px; padding: 13px 15px 16px; }
 .lp-gallery__index { color: var(--as-gold-ink); font-size: var(--as-text-xs); font-weight: 700; }
 .lp-gallery__title { color: var(--as-petrol); font-size: var(--as-text-sm); font-weight: 700; }

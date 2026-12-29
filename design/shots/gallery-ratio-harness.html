@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="stylesheet" href="/design-system/tokens.css" />
+<link rel="stylesheet" href="/design-system/fonts.css" />
+<link rel="stylesheet" href="/src/app/pages/public-home.css" />
+</head>
+<body>
+<ul class="lp-gallery" style="padding:16px">
+  <li>
+    <figure>
+      <button type="button" class="lp-gallery__open">
+        <img id="landscape" width="1200" height="900" alt="أفقي" />
+      </button>
+      <figcaption><span class="lp-gallery__index">01</span><span class="lp-gallery__title">صورة أفقية</span></figcaption>
+    </figure>
+  </li>
+  <li>
+    <figure>
+      <button type="button" class="lp-gallery__open">
+        <img id="portrait" width="1200" height="900" alt="طولي" />
+      </button>
+      <figcaption><span class="lp-gallery__index">02</span><span class="lp-gallery__title">صورة طولية</span></figcaption>
+    </figure>
+  </li>
+</ul>
+<script>
+  // Two sources of different shapes in the same slot: landscape 4:3 and a portrait 3:4.
+  const paint = (id, w, h, label, from, to) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = w; canvas.height = h;
+    const c = canvas.getContext('2d');
+    const g = c.createLinearGradient(0, 0, w, h);
+    g.addColorStop(0, from); g.addColorStop(1, to);
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+    c.fillStyle = '#fff'; c.font = `bold ${Math.round(w / 8)}px sans-serif`; c.textAlign = 'center';
+    c.fillText(label, w / 2, h / 2);
+    document.getElementById(id).src = canvas.toDataURL('image/jpeg', 0.85);
+  };
+  paint('landscape', 1200, 900, 'أفقية', '#0C5158', '#FBC854');
+  paint('portrait', 900, 1200, 'طولية', '#FBC854', '#0C5158');
+</script>
+</body>
+</html>
