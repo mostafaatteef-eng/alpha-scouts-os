@@ -1705,3 +1705,36 @@ The owner chose: keep counter entry **and** open a public form. Built as instruc
 - **Receipt attachments are not in this module.** Private document storage is B-04 and is not provisioned.
 - **Checks.** Database gate **986 passed, 0 failed** (+28 for M14); `expenses.test.tsx` 4 tests; the nine layout
   measurements at 320, 390 and 1440 are shipped as `e2e/m14-layout.spec.ts`.
+
+## 2026-12-29 — the member portal's link, the fixture that could not make one, and the badge rings
+
+Two portal findings from the Phase 04 audit, worked from the record rather than from the finding.
+
+- **`#/parent/consents` is not a gap.** The consent system was withdrawn by the owner on 2026-12-27 (`DECISIONS.md`),
+  and `0189` took the gate, the screens and the published text out on 2026-12-28; `0239`/`0240` removed the last two
+  places that asked for a consent. The route's absence is the decision. `IMPLEMENTATION_STATUS.md` still described M09
+  as built with a `Consents` screen, which is what made the audit read a withdrawn module as a missing one; the row and
+  the route table are corrected, and the two orphaned stylesheets (`consents.css`, `consent-form.css`) are deleted.
+- **`#/member` refusing with «الحساب ده مش مربوط بعضو» is a missing link, not a broken portal.** Measured in the
+  in-process database with every migration applied: a member row with `members.user_id` set answers `my_portal()` =
+  `member` and `my_member_home()` with that member's own record; the same account without the link is still routed to
+  the member portal and the read raises `42501` — the console 403. The portal code is right; the account was never
+  linked.
+- **`db/scripts/bootstrap-synthetic-member.mjs` could not create a linked account.** Commit `906cca3` (messaging,
+  0078–0084) restored a copy of the script from before `0077`: it sends a two-part name that `0124` refuses, reads
+  `members_save`'s single jsonb as a row, and links the member to the removed `decision` variable. The script now sends
+  the four-part name, reads the jsonb, writes the role row activation writes, and — before it prints anything — reads
+  `members.user_id` back, asks `my_portal()` and opens `my_member_home()` as that account. A fixture whose link did not
+  land now fails loudly instead of handing over a password for an account that leads nowhere.
+- **`app.admin_create_account` no longer creates the `member` role** (`0265`). The accounts screen stopped offering it
+  on 2026-12-28 after measuring that such an account could do nothing, but the routine still accepted it, and a screen
+  is not an authorization boundary (rule 14). The refusal is `member_role_needs_activation` (22023), raised beside
+  `role_unknown` before any row is written; a scout's account is made by activation, which writes the link.
+- **The badge rings printed database codes.** The scout's own page showed «regular_attendance», «hours_100» and
+  «hours_50» under the rings while the cards above them said «حضور منتظم», «مائة ساعة» and «خمسين ساعة». The ring now
+  names the badge in the reader's language, falling back to the code only when no text exists yet, and a unit test
+  holds both halves (the name appears, the code does not).
+
+**Checks.** `tsc -b` clean; `node db/scripts/verify-schema.mjs` **1642 passed, 0 failed** (+6 for `0265`);
+`member-portal.test.tsx` 11 tests (one added for the ring names); the member page read at 390 and 1280 from the
+development harness — no sideways scroll, no console error, rings named.

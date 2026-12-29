@@ -215,6 +215,16 @@ export function BadgeRings({ badges }: { badges: MemberBadge[] }) {
   const arabic = i18n.language !== 'en';
   const withMeasures = badges.filter((badge) => badge.measures.length > 0);
   const without = badges.filter((badge) => badge.measures.length === 0);
+  /**
+   * What the badge is called in the reader's language. The ring used to print `badge.code` — the database's own
+   * identifier — straight onto the screen, so a scout read «regular_attendance» under a ring while the card above it
+   * said «حضور منتظم». The code is still the fallback: a badge whose text has not been written yet is better named by
+   * the code the register uses than by a missing-key path.
+   */
+  const nameOf = (code: string): string => {
+    const key = `memberPortal.badges.items.${code}.name`;
+    return i18n.exists(key) ? t(key) : code;
+  };
 
   if (!badges.length) {
     return (
@@ -242,7 +252,7 @@ export function BadgeRings({ badges }: { badges: MemberBadge[] }) {
             <li key={badge.code} className="mp-ring">
               <svg viewBox={`0 0 ${RING} ${RING}`} width={RING} height={RING} role="img"
                    aria-label={t('memberPortal.dash.rings.aria', {
-                     code: badge.code,
+                     code: nameOf(badge.code),
                      percent: Math.round(value * 100),
                    })}>
                 <circle cx={RING / 2} cy={RING / 2} r={RADIUS} className="mp-ring__track" strokeWidth={STROKE} fill="none" />
@@ -259,7 +269,7 @@ export function BadgeRings({ badges }: { badges: MemberBadge[] }) {
                 />
               </svg>
               <div>
-                <p className="mp-ring__code" dir="ltr">{badge.code}</p>
+                <p className="mp-ring__code">{nameOf(badge.code)}</p>
                 <p className="mp-ring__note">
                   {badge.earned
                     ? t('memberPortal.dash.rings.earned')
@@ -279,7 +289,7 @@ export function BadgeRings({ badges }: { badges: MemberBadge[] }) {
           <p className="mp-chart__note">{t('memberPortal.dash.rings.underReview', { count: without.length })}</p>
           <ul className="mp-rings__codes">
             {without.map((badge) => (
-              <li key={badge.code} dir={arabic ? undefined : 'ltr'}>{badge.code}</li>
+              <li key={badge.code} dir={arabic ? undefined : 'ltr'}>{nameOf(badge.code)}</li>
             ))}
           </ul>
         </div>

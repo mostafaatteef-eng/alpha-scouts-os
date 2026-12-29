@@ -7800,6 +7800,32 @@ check('0262: the administrator holds curriculum.export explicitly, so the button
   }
 }
 
+// ---------------------------------------------------------------- 0265: a scout is not a staff account
+// The accounts screen stopped offering «عضو» on 2026-12-28 after measuring that the account it made could do nothing.
+// A screen is not the boundary, so this asks the routine itself and then reads the table it would have written to.
+const createDef = (await q(`select pg_get_functiondef('app.admin_create_account(text,text,text,text,text,uuid)'::regprocedure) as src`))[0].src;
+check('0265: the routine still writes the token columns GoTrue reads (0174)', createDef.includes('confirmation_token'));
+check('0265: and refuses the member role by name', createDef.includes("p_role = 'member'"));
+
+const memberRoleRefusal = await asUser(admin, async () => {
+  try {
+    await q(`select * from app.admin_create_account('حساب عضو','member','correct horse battery staple',null)`);
+    return null;
+  } catch (e) { return `${e.code ?? 'error'}: ${e.message}`; }
+});
+check('0265: the staff account routine refuses the member role', memberRoleRefusal === '22023: member_role_needs_activation',
+  String(memberRoleRefusal));
+const unknownRoleRefusal = await asUser(admin, async () => {
+  try {
+    await q(`select * from app.admin_create_account('حساب','nonesuch','correct horse battery staple',null)`);
+    return null;
+  } catch (e) { return `${e.code ?? 'error'}: ${e.message}`; }
+});
+check('0265: an unknown role is still refused, with its own code', unknownRoleRefusal === '22023: role_unknown',
+  String(unknownRoleRefusal));
+const refusedAccountRows = await q(`select count(*)::int n from staff_accounts where full_name = 'حساب عضو'`);
+check('0265: the refused account leaves no row behind', refusedAccountRows[0].n === 0, String(refusedAccountRows[0].n));
+
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {
   console.log('\nFailures:');

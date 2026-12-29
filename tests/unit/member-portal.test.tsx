@@ -82,13 +82,29 @@ describe('the scout\'s own portal', () => {
     setMemberPortalRepository(memberPortalFixture);
     renderHome();
 
-    const badge = (await screen.findByText('عضو نشط')).closest('article');
-    expect(badge).not.toBeNull();
+    // The name is on the badge card and again on its ring, so the card is found by its own class rather than by the
+    // text alone: two elements now carry the same words, which is the point of the ring fix.
+    const badge = (await screen.findAllByText('عضو نشط'))
+      .map((node) => node.closest('article'))
+      .find((node): node is HTMLElement => node !== null);
+    expect(badge).toBeTruthy();
     expect(within(badge as HTMLElement).getByText('الأنشطة: 2 من 3')).toBeInTheDocument();
     expect(within(badge as HTMLElement).getByText('لسه')).toBeInTheDocument();
 
-    const earned = screen.getByText('حضور منتظم').closest('article');
-    expect(within(earned as HTMLElement).getByText('كسبتها')).toBeInTheDocument();
+    const earned = screen.getAllByText('حضور منتظم')
+      .map((node) => node.closest('article'))
+      .find((node): node is HTMLElement => node !== null) as HTMLElement;
+    expect(within(earned).getByText('كسبتها')).toBeInTheDocument();
+  });
+
+  it('names a badge in the ring instead of printing its code', async () => {
+    setMemberPortalRepository(memberPortalFixture);
+    renderHome();
+
+    const names = await screen.findAllByText('حضور منتظم');
+    // Once on the badge card, once on its ring.
+    expect(names.length).toBeGreaterThan(1);
+    expect(screen.queryByText('regular_attendance')).toBeNull();
   });
 
   it('says a rate is unknown rather than zero when nothing has been recorded', async () => {

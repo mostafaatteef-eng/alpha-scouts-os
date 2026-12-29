@@ -62,7 +62,7 @@ and 97 checks against a tree holding 45 and 396).
 
 | Fact | Value | Where it comes from |
 |---|---|---|
-| Migrations | **206**, highest `0264` (`0048`, `0072`, `0073`, `0087`-`0089`, `0101`-`0103`, `0119` and `0136`-`0150` name no file; `0142` is a recorded no-op that closes a production version with no file) | `ls supabase/migrations` |
+| Migrations | **207**, highest `0265` (`0048`, `0072`, `0073`, `0087`-`0089`, `0101`-`0103`, `0119` and `0136`-`0150` name no file; `0142` is a recorded no-op that closes a production version with no file) | `ls supabase/migrations` |
 | Database checks | **958 passed, 0 failed** (last recorded run, `e0c53b8`) | `node db/scripts/verify-schema.mjs` |
 | Unit tests (Vitest) | **381 passed, 0 failed**, 50 files (last recorded run, `e0c53b8`) | `npx vitest run` |
 | Type check | **0 errors**, application and functions | `tsc -p tsconfig.json --noEmit`, `tsc -p tsconfig.functions.json` |
@@ -123,7 +123,11 @@ layout route). The paths are unchanged.
 | `/member/activities` | `MemberActivities` | the unit's activities with the scout's own registration state, and every badge | session |
 | `/leader/awards` | `Progression` | the unit's roster with each scout's rank and what the next rank still asks for, the conditions as numbers, and the three records that move a scout on | session + `progression.view` on the unit; the records need `progression.manage` |
 | `/member/progress` | `MemberProgress` | the scout's own rank, what is missing, the stage's badges and the rovers' tracks — own row only, read by `app.my_programme` | session |
-| `/parent` | `PortalHome` | portal landing for the guardian role | session |
+| `/parent` | `ParentHome` | the guardian's children, read by `app.my_children` (0180), each opening their attendance and their balance | session |
+| `/parent/attendance` | `ParentAttendance` | the children's attendance, from a function that takes no member id (`0131`) | session |
+| `/parent/announcements` | `AnnouncementFeed` | the guardians' feed | session |
+| `/parent/fees` | `ParentFees` | what is owed per child, from `app.my_child_fees` (0180) | session |
+| ~~`/parent/consents`~~ | — | **not a screen and not a missing one**: the consent system was withdrawn by the owner on 2026-12-27 and `0189` took the route out with it | — |
 | `*` | `NotFound` | — | — |
 
 Development harnesses (`/dev/*`, development builds only, never in a production bundle): activities,
@@ -149,7 +153,7 @@ started**.
 | M06 | Badges & Awards | **partial** — the catalogue, the rules and the three acts work: a leader records a badge, the administrator approves it, and an approved badge is revoked with its reason | `0005`, `0080a`–`0080f`, `0155`, `0156`, `0157` | `Badges` | the certificate itself belongs to M21; a badge after four of the same group is not implemented |
 | M07 | Attendance & Meetings | **partial** — a register is recorded, corrected with names, rated, and opened by a permission held above the unit; a register taken offline arrives once and keeps the time it was taken (`0130`); a register whose save got no answer is queued on the device with the time it was taken and synced once (`0130` device side); a guardian reads their own children's attendance from a function that takes no member id (`0131`) | `0001`, `0005`, `0054`, `0060`, `0064`, `0130`, `0131` | `LeaderCentre`, `MeetingRegister`, `ParentAttendance` | an offline cold start (no service worker; the shell does not load with no signal) |
 | M08 | Activities & Events | **partial** — create, list and register work | `0021`, `0022`, `0044`, `0092` | `Activities`, `ActivityForm`, `MemberActivities` | cancelling an activity and releasing its fees |
-| M09 | Event Registration & Consents | **built** — registration, the versioned consent text and the recorded consent work | `0090`, `0091`, `0092`, `0093` | `Consents`, `ConsentForm`, `MemberActivities` | — |
+| M09 | Event Registration & Consents | **withdrawn by the owner (2026-12-27)** — registration works and no longer asks for consent (`0189`); the consent screens are gone, the tables and the seeded text are kept unused, and nothing publishes a text. `app.my_child_consents` (0180) still answers a guardian's own children if a screen is ever authorised again | `0090`–`0093`, `0189`, `0239`, `0240` | `MemberActivities` | the owner's decision to bring consent back, which would also need an approved legal text |
 | M10 | Calendar & Scheduling | **built** — one table, conflict detection, Cairo's day in one place | `0070`, `0071` | `Calendar` | ICS export |
 | M11 | Announcements | **built** — audience targeting, scheduling and read receipts, in the application only | `0061` | `Announcements`, `AnnouncementFeed` | — |
 | M12 | Internal Messaging | **built** — scoped threads, the walls around them and the reads the screen makes | `0078`, `0079`, `0084`, `0085` | `Messages`, `MessageThread` | — |
@@ -168,7 +172,7 @@ started**.
 
 | Status | Count | Modules |
 |---|---|---|
-| **built** | 9 | M04, M09, M10, M11, M12, M13, M14, M20, M21 |
+| **built** | 8 | M04, M10, M11, M12, M13, M14, M20, M21 |
 | **partial** | 15 | M01, M02, M03, M05, M06, M07, M08, M15, M16, M17, M18, M19, M22, M23, M24 |
 | **not started** | 0 | — |
 | **schema only** | 0 | — |
