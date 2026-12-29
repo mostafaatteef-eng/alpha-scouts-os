@@ -70,7 +70,6 @@ export function PublicHome() {
     { icon: Mountain, key: 'adventure' },
     { icon: Users, key: 'team' },
     { icon: Compass, key: 'skills' },
-    { icon: HeartHandshake, key: 'service' },
   ] as const;
 
   return (
@@ -119,14 +118,6 @@ export function PublicHome() {
                 <ArrowUpLeft size={15} aria-hidden="true" />
               </a>
             </div>
-            <p className="lp-proof">
-              <ShieldCheck size={15} aria-hidden="true" />
-              <span>
-                {arabic
-                  ? 'كل شهادة برقم تحقق، وبيانات الأعضاء محفوظة ومش بتظهر للعامة'
-                  : 'Every certificate carries a verification number; member records stay private'}
-              </span>
-            </p>
           </div>
 
           {/* The picture is a place, not a product: a parent meeting the movement, not the inside of an admin screen
@@ -148,10 +139,9 @@ export function PublicHome() {
       {/* ---- values: a centred heading with one phrase lifted, then one idea per rule --------------------------- */}
       <section className="lp-band" id="values" aria-labelledby="lp-values-title">
         <h2 id="lp-values-title" className="lp-headline">
-          <span>{arabic ? 'البرنامج كله مبني على' : 'The whole programme rests on'}</span>{' '}
-          <mark className="lp-mark">{t('public.values.title')}</mark>
+          <span className="lp-headline__kicker"><mark className="lp-mark">{t('public.values.title')}</mark></span>
+          <span className="lp-headline__line">{arabic ? 'البرنامج كله مبني على' : 'The whole programme rests on'}</span>
         </h2>
-        <p className="lp-band__sub">{t('public.lead')}</p>
         <ul className="lp-rules">
           {values.map(({ icon: Icon, key }) => (
             <li className="lp-rule" key={key}>
@@ -204,8 +194,8 @@ export function PublicHome() {
           are not printed as numbers here — a public page that states them would be stating something nobody approved. */}
       <section className="lp-band" id="stages" aria-labelledby="lp-stages-title">
         <h2 id="lp-stages-title" className="lp-headline">
-          <span>{t('public.stages.subtitle')}</span>{' '}
-          <mark className="lp-mark">{t('public.stages.title')}</mark>
+          <span className="lp-headline__kicker"><mark className="lp-mark">{t('public.stages.title')}</mark></span>
+          <span className="lp-headline__line">{t('public.stages.subtitle')}</span>
         </h2>
         <ol className="lp-ladder">
           {(['cubs', 'scouts', 'seniors', 'rovers', 'leaders'] as const).map((key, index) => (
@@ -216,16 +206,15 @@ export function PublicHome() {
             </li>
           ))}
         </ol>
-        <p className="lp-note">{t('public.stages.note')}</p>
       </section>
 
       <section className="lp-band" id="programme" aria-labelledby="lp-programme-title">
         <h2 id="lp-programme-title" className="lp-headline">
-          <span>{t('public.programme.subtitle')}</span>{' '}
-          <mark className="lp-mark">{t('public.programme.title')}</mark>
+          <span className="lp-headline__kicker"><mark className="lp-mark">{t('public.programme.title')}</mark></span>
+          <span className="lp-headline__line">{t('public.programme.subtitle')}</span>
         </h2>
         <div className="lp-areas">
-          {(['outdoor', 'skills', 'service', 'citizenship'] as const).map((key) => (
+          {(['outdoor', 'skills', 'citizenship'] as const).map((key) => (
             <article className="lp-area" key={key}>
               <h3>{t(`public.programme.${key}.title`)}</h3>
               <p>{t(`public.programme.${key}.body`)}</p>
@@ -240,37 +229,12 @@ export function PublicHome() {
           <span>{t('public.faq.title')}</span>
         </h2>
         <div className="lp-faq">
-          {(['q1', 'q2', 'q3', 'q4'] as const).map((key) => (
+          {(['q1', 'q2'] as const).map((key) => (
             <details className="lp-faq__item" key={key}>
               <summary>{t(`public.faq.${key}.q`)}</summary>
               <p>{t(`public.faq.${key}.a`)}</p>
             </details>
           ))}
-        </div>
-      </section>
-
-      <section className="lp-band" id="join" aria-labelledby="lp-join-title">
-        <h2 id="lp-join-title" className="lp-headline">
-          <span>{t('public.join.subtitle')}</span>{' '}
-          <mark className="lp-mark">{t('public.join.title')}</mark>
-        </h2>
-        <ol className="lp-steps">
-          {(['s1', 's2', 's3'] as const).map((key, index) => (
-            <li className="lp-step" key={key}>
-              <span className="lp-step__dot as-num">{index + 1}</span>
-              <div>
-                <h3>{t(`public.join.${key}.title`)}</h3>
-                <p>{t(`public.join.${key}.body`)}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-        <div className="lp-actions lp-actions--center">
-          <Link className="lp-cta" to={signedIn ? '/admin' : '/login'}>
-            <span>{signedIn ? t('public.enterSystem') : t('public.signIn')}</span>
-            <span className="lp-cta__circle" aria-hidden="true"><Forward size={17} /></span>
-          </Link>
-          <Link className="lp-quiet" to="/activate">{t('public.join.contact')}</Link>
         </div>
       </section>
 

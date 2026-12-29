@@ -31,6 +31,29 @@
 - 23 new database checks (1679 total, 0 failed) and 16 new unit tests; two previews (`notifications`, `audit-log`) read
   at 390 and 1280 with no sideways scroll and correct RTL.
 
+## 2026-12-29 — the landing page rewritten for the visitor it has
+
+The owner read the deck and decided, section by section. The page is now what a cold visitor needs: what this is, what
+their child does, how to start.
+
+- **Three values, three programme areas.** «الخدمة» left قيمنا with its sentence and البرنامج with its own, and the
+  section says «كل نشاط بيدخل تحت واحد من تلاتة مجالات». No fourth area was invented to keep a number.
+- **Sixteen sentences and blocks gone.** The age-band policy, the programme approval cycle, the publishing-consent
+  caption, the member-data question and its answer, «مفيش تسجيل ذاتي», the footer's «صفحة عامة», «منذ أول اجتماع»,
+  «تُقاس بما يفعله العضو», the verification block, its FAQ question, the privacy line, the three join steps, the
+  «مش لاقي قائد وحدتك» line, and the value and area named «الخدمة».
+- **The hero speaks to a parent:** «مخيمات ورحلات ومهارات، من أول شبل لأول قائد.» and «بنعلّم الأطفال والشباب يعتمدوا
+  على نفسهم، ويشتغلوا في فريق، ويساهموا في مجتمعهم — والأنشطة بيقودها الشباب نفسهم.»
+- **The layout fault is fixed:** the highlighted phrase is a kicker above the heading, so it never lands after a full
+  stop and it holds whatever the label's length. All four headings on the page use it.
+- **The FAQ is two questions:** how do I join, and I forgot my password.
+- **«تواصل معنا» is not in this patch.** Its copy is written and agreed; the section waits for the `contact_requests`
+  table and the public insert path, because a submit button that posts nowhere is the dead control AGENTS.md rule 7
+  forbids. The FAQ's join answer still describes the activation code until that section lands, so the page points at
+  nothing that is not there.
+- The public verification route is untouched: the landing page stops linking to it, and its removal belongs to the
+  patch that owns it.
+
 ## 2026-12-29 — the rule becomes a gate, the badge comes out, the role gets its name
 
 Three decisions from the owner after the sweep, folded into the same change.

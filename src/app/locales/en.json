@@ -1294,8 +1294,8 @@
     "signIn": "Sign in",
     "eyebrow": "Scouts and guides",
     "title": "Alpha Scouts and Guides",
-    "subtitle": "Adventure, skill and service — since the first meeting",
-    "lead": "We work with children and young people on confidence, skill and responsibility, through the scout and guide programme and activities led by the young people themselves.",
+    "subtitle": "Camps, trips and skills, from the first cub to the first leader.",
+    "lead": "We teach children and young people to rely on themselves, work in a team, and contribute to their community - and the activities are led by the young people themselves.",
     "values": {
       "title": "Our values",
       "adventure": {
@@ -1308,24 +1308,19 @@
       },
       "skills": {
         "title": "Skill",
-        "body": "Real practical skills, learned by doing and judged by what the member can do."
-      },
-      "service": {
-        "title": "Service",
-        "body": "Community service is part of the programme, not an addition to it."
+        "body": "Practical skills learned by doing, and visible in what the member makes."
       }
     },
     "news": {
       "title": "News and activities",
-      "subtitle": "What is published here is what guardians agreed to have published.",
+      "subtitle": "The latest from the group: trips and camps.",
       "featured": "Featured"
     },
-    "footer": "Alpha Scouts and Guides — a public page. Sign in for the system.",
+    "footer": "Alpha Scouts and Guides - scouting and guiding in Egypt.",
     "enterSystem": "Open the system",
     "stages": {
       "title": "Scout stages",
       "subtitle": "One path from the first cub to a leader: every stage builds on the one before it.",
-      "note": "Age bands and the approved number of stages are set by the group and are not published here as numbers.",
       "cubs": {
         "name": "Cubs",
         "body": "The beginning: organised play, life outdoors, and the first promise."
@@ -1336,11 +1331,11 @@
       },
       "seniors": {
         "name": "Seniors",
-        "body": "Projects and service, and responsibility for younger members."
+        "body": "Projects and community work, and responsibility for younger members."
       },
       "rovers": {
         "name": "Rovers",
-        "body": "Leading activities, community service, and preparation to lead."
+        "body": "Leading activities, community work, and preparation to lead."
       },
       "leaders": {
         "name": "Leaders",
@@ -1349,8 +1344,7 @@
     },
     "programme": {
       "title": "The scout programme",
-      "subtitle": "Four areas make up the programme, and every activity sits in one of them.",
-      "lead": "The programme is built per unit and approved before it runs.",
+      "subtitle": "Every activity sits under one of three areas.",
       "outdoor": {
         "title": "Outdoors",
         "body": "Camping, hikes, and scout skills."
@@ -1358,10 +1352,6 @@
       "skills": {
         "title": "Skills",
         "body": "First aid, navigation, communication, and crafts."
-      },
-      "service": {
-        "title": "Service",
-        "body": "Projects that serve the local community, led by members."
       },
       "citizenship": {
         "title": "Citizenship",
@@ -1372,19 +1362,11 @@
       "title": "Frequently asked",
       "q1": {
         "q": "How do I join?",
-        "a": "Joining starts with the group: your leader issues an activation code, and you activate your account with it. There is no self-registration."
+        "a": "Your leader issues you an activation code, and you activate your account with it."
       },
       "q2": {
         "q": "I forgot my password.",
         "a": "Use «forgot password» on the sign-in page. If you do not have your code or membership number, ask your unit leader."
-      },
-      "q3": {
-        "q": "Is member data shown here?",
-        "a": "No. The public page shows only what a guardian has approved for publication. Member, health and financial records never appear here."
-      },
-      "q4": {
-        "q": "Can certificates be verified?",
-        "a": "Every certificate carries a serial and a code. A guardian sees their child's certificate in their own portal, and the office can look any certificate up by its serial."
       }
     },
     "join": {

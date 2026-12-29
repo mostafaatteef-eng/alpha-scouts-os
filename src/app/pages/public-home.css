@@ -274,6 +274,16 @@
   text-wrap: balance;
 }
 .lp-headline--start { margin-inline: 0; text-align: start; }
+/* The label sits above the heading, whatever its length: the sentence is the heading, the phrase names the section. */
+.lp-headline__kicker {
+  display: block;
+  margin-bottom: .35em;
+  font-size: .42em;
+  font-weight: 600;
+  line-height: 1.6;
+  letter-spacing: 0;
+}
+.lp-headline__line { display: block; }
 /* The one word the reference lifts out of the sentence. A highlight block, not a colour change: the phrase keeps its
    ink colour and gains a gold ground behind it. */
 .lp-mark {
