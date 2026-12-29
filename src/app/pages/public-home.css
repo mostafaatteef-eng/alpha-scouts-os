@@ -330,7 +330,7 @@
 .lp-feature {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr);
-  align-items: center;
+  align-items: start;
   gap: clamp(24px, 4vw, 56px);
   margin-block-start: 8px;
   padding: 18px;
@@ -338,8 +338,19 @@
   border-radius: var(--as-radius-lg);
   background: var(--as-surface);
 }
-.lp-feature__media { position: relative; overflow: hidden; border-radius: var(--as-radius); background: var(--as-canvas-2); }
-.lp-feature__media img { display: block; inline-size: 100%; aspect-ratio: 1.25 / 1; object-fit: cover; }
+/* The frame owns the ratio, and the image fills it — never the other way round (2026-12-29).
+ *
+ * The ratio used to live on the image (`aspect-ratio: 1.25/1`) while the markup passed width/height attributes, which
+ * land as `height: 1080px`. A specified height beats `aspect-ratio`, so a square 1080×1080 photo was cropped into a
+ * 545×1080 portrait frame, the card grew to 1118px tall to hold it, and the caption — centred by `align-items: center`
+ * — hung in the middle of an empty white column. The frame is now the thing with the ratio and the image is absolutely
+ * filled inside it, so the card's height is the same whatever shape the file is, and the crop cannot reach the layout.
+ * The ratio is 1:1 because that is the shape the posters arrive in — the featured file is a square 1080×1080 made for
+ * social, and a 4:3 frame would take a quarter off it, top and bottom. A square frame crops nothing on a square poster and
+ * only loses the sides of a wide photo. The 40% vertical focus keeps a portrait's subject in the picture rather than
+ * cutting its head off at a centre crop. */
+.lp-feature__media { position: relative; overflow: hidden; border-radius: var(--as-radius); background: var(--as-canvas-2); aspect-ratio: 1 / 1; }
+.lp-feature__media img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; object-position: 50% 40%; }
 .lp-feature__label {
   position: absolute;
   inset-block-start: 14px;

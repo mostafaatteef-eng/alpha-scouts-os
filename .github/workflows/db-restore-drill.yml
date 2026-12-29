@@ -60,15 +60,7 @@ jobs:
           echo "restoring $RAW ($SIZE bytes)"
           echo "DUMP_BYTES=$SIZE" >> "$GITHUB_ENV"
           docker run --rm -v "$PWD/drill:/drill" --network host postgres:17 \
-          set +e
-          docker run --rm -v "$PWD/drill:/drill" --network host postgres:17 pg_restore --no-owner --no-privileges --dbname "postgresql://postgres:drill@127.0.0.1:55432/restored" "/drill/${RAW#drill/}" > /tmp/restore.log 2>&1
-          STATUS=$?
-          set -e
-          # The plain postgres image has none of Supabase's extensions (supabase_vault, pg_net, pgsodium), so the CREATE
-          # EXTENSION statements in the dump fail. Everything else must restore: any other error line stops the drill.
-          grep ERROR /tmp/restore.log | grep -v "is not available" | grep -v "Could not open extension control file" > /tmp/restore-other.log || true
-          if [ -s /tmp/restore-other.log ]; then cat /tmp/restore-other.log; exit 1; fi
-          echo "pg_restore exit $STATUS; extension errors ignored because this image carries no Supabase extensions"
+            pg_restore --no-owner --no-privileges --dbname "postgresql://postgres:drill@127.0.0.1:55432/restored" "/drill/$(basename "$RAW")"
           shred -u "$RAW"
 
       - name: Compare counts, dump against production
