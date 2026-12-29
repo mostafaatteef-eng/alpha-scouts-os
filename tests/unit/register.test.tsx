@@ -198,8 +198,9 @@ describe('the attendance register', () => {
     const save = within(bar).getByRole('button', { name: 'احفظ الكشف' });
     expect(save).toHaveClass('rg-savebar__save');
     expect(within(bar).getByRole('button', { name: 'الكل حاضر' })).toBeInTheDocument();
-    // The sentence is above the register, not in the bar.
-    expect(screen.getByText('مفيش تغيير لسه — اضغط حالة عشان تبدأ')).toBeInTheDocument();
+    // With nothing pending the screen says nothing about pending changes: the count above already carries the register,
+    // and the sentence that used to sit here told the reader to press a state to begin.
+    expect(screen.queryByText('مفيش تغيير لسه — اضغط حالة عشان تبدأ')).not.toBeInTheDocument();
     expect(bar.textContent).not.toContain('مفيش تغيير');
   });
 

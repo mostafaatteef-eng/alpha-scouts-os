@@ -89,7 +89,6 @@ export function PatrolRollCall() {
         if (row.state !== null) recorded[row.memberId] = { state: row.state, reason: row.reason ?? '' };
       }
       setMarks(recorded);
-      setOutcome(null);
     });
     return () => { alive = false; };
   }, [repo, load, meetingId]);
