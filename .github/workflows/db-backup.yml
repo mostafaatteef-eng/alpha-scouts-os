@@ -1,0 +1,109 @@
+# Nightly encrypted backup of the production database.
+#
+# Why this exists: the project is on the Supabase Free plan, which the dashboard states plainly - "Free Plan does not
+# include project backups". Before this workflow the production database had no backup of any kind, so a restore
+# rehearsal had nothing to restore from. This is ours: a custom-format dump, encrypted on the runner before it is
+# uploaded, kept 7 days.
+#
+# Two things this workflow refuses to do:
+#   - upload an unencrypted dump. The plaintext file is deleted in the same step that encrypts it, and every later step
+#     works on the .gpg only. A dump of this database in the clear would carry children's data.
+#   - upload a dump it has not looked inside. pg_restore --list must name the tables that have to be there, and the file
+#     must be over the size floor. An empty dump that uploads successfully is worse than no backup, because it looks
+#     like one.
+#
+# Connection: the direct host db.<ref>.supabase.co resolves to IPv6 only on this project (no IPv4 add-on), and GitHub
+# runners have no IPv6, so the dump goes through the session pooler on port 5432, which is IPv4. Session mode, not
+# transaction mode: pg_dump needs a real session.
+name: Nightly database backup
+
+on:
+  schedule:
+    - cron: '30 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+      # Provisional floor until the first measured run sets it. Recorded here rather than guessed: the number below is
+      # replaced by the real dump size from the first successful run, then left alone so a shrinking database shows up.
+      FLOOR_BYTES: '1000000'
+      REQUIRED_TABLES: 'members certificates audit_log notifications member_badges'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Refuse to run without its secrets
+        run: |
+          set -euo pipefail
+          [ -n "${SUPABASE_DB_URL:-}" ] || { echo "SUPABASE_DB_URL is not set"; exit 1; }
+          [ -n "${BACKUP_PASSPHRASE:-}" ] || { echo "BACKUP_PASSPHRASE is not set"; exit 1; }
+
+      - name: Dump, assert it is real, encrypt, and drop the plaintext
+        run: |
+          set -euo pipefail
+          STAMP="$(date -u +%Y-%m-%d)"
+          echo "STAMP=$STAMP" >> "$GITHUB_ENV"
+          mkdir -p out
+          RAW="out/asos-${STAMP}.dump"
+          # postgres:17 client against a 15 server is fine; the reverse is not, so the newest client is the safe side.
+          docker run --rm -v "$PWD/out:/out" postgres:17 \
+            pg_dump --no-owner --no-privileges --format=custom --file="/out/asos-${STAMP}.dump" "$SUPABASE_DB_URL"
+          SIZE=$(stat -c%s "$RAW")
+          echo "dump bytes: $SIZE"
+          echo "DUMP_BYTES=$SIZE" >> "$GITHUB_ENV"
+          if [ "$SIZE" -lt "$FLOOR_BYTES" ]; then
+            echo "REFUSING: dump is $SIZE bytes, below the $FLOOR_BYTES floor - that is an empty or broken dump, not a backup"
+            exit 1
+          fi
+          LIST="$(docker run --rm -v "$PWD/out:/out" postgres:17 pg_restore --list "/out/asos-${STAMP}.dump")"
+          MISSING=""
+          for t in $REQUIRED_TABLES; do
+            if echo "$LIST" | grep -q "TABLE public ${t} "; then
+              echo "present: $t"
+            else
+              echo "MISSING: $t"
+              MISSING="$MISSING $t"
+            fi
+          done
+          TABLES=$(echo "$LIST" | grep -c '^[0-9]*; [0-9]* [0-9]* TABLE public ' || true)
+          echo "TABLE_COUNT=$TABLES" >> "$GITHUB_ENV"
+          if [ -n "$MISSING" ]; then
+            echo "REFUSING to upload: the dump does not contain$MISSING"
+            exit 1
+          fi
+          gpg --symmetric --cipher-algo AES256 --batch --yes --passphrase "$BACKUP_PASSPHRASE" \
+              --output "${RAW}.gpg" "$RAW"
+          shred -u "$RAW"
+          ls -l out
+          test -f "${RAW}.gpg"
+
+      - name: Upload the encrypted dump
+        uses: actions/upload-artifact@v4
+        with:
+          name: db-backup-${{ env.STAMP }}
+          path: out/*.dump.gpg
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Summary
+        run: |
+          {
+            echo "### Backup ${STAMP}"
+            echo ""
+            echo "- dump: ${DUMP_BYTES} bytes (custom format, encrypted AES256 before upload)"
+            echo "- tables in the dump: ${TABLE_COUNT}"
+            echo "- required tables present: ${REQUIRED_TABLES}"
+            echo "- retention: 7 days"
+          } >> "$GITHUB_STEP_SUMMARY"
