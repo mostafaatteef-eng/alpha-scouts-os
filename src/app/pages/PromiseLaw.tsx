@@ -57,22 +57,29 @@ export function PromiseLaw() {
   const load = useCallback(async () => {
     setBoard({ kind: 'loading' });
     const watchdog = new Promise<'watchdog'>((resolve) => setTimeout(() => resolve('watchdog'), LOAD_DEADLINE_MS));
-    const answers = await Promise.race([
-      Promise.allSettled([repo.capabilities(), repo.board()]),
-      watchdog,
-    ]);
-    if (answers === 'watchdog') {
-      setBoard({ kind: 'failed', messageKey: 'content.states.timeout' });
-      return;
-    }
-    const [capsAnswer, boardAnswer] = answers;
-    if (capsAnswer.status === 'fulfilled' && capsAnswer.value.ok) setCaps(capsAnswer.value.data);
-    if (boardAnswer.status !== 'fulfilled') {
+    // The race guards a read that never settles; it does not guard a read that throws before it becomes a promise
+    // (`repo.capabilities()` is called while the array is being built, outside `allSettled`). Without this catch that
+    // throw rejected `load()`, the effect's `void load()` swallowed it, and the screen kept «جارٍ تحميل السجل…».
+    try {
+      const answers = await Promise.race([
+        Promise.allSettled([repo.capabilities(), repo.board()]),
+        watchdog,
+      ]);
+      if (answers === 'watchdog') {
+        setBoard({ kind: 'failed', messageKey: 'content.states.timeout' });
+        return;
+      }
+      const [capsAnswer, boardAnswer] = answers;
+      if (capsAnswer.status === 'fulfilled' && capsAnswer.value.ok) setCaps(capsAnswer.value.data);
+      if (boardAnswer.status !== 'fulfilled') {
+        setBoard({ kind: 'failed', messageKey: 'content.states.failed' });
+      } else if (boardAnswer.value.ok) {
+        setBoard({ kind: 'ready', data: boardAnswer.value.data });
+      } else {
+        setBoard({ kind: 'failed', messageKey: boardAnswer.value.messageKey });
+      }
+    } catch {
       setBoard({ kind: 'failed', messageKey: 'content.states.failed' });
-    } else if (boardAnswer.value.ok) {
-      setBoard({ kind: 'ready', data: boardAnswer.value.data });
-    } else {
-      setBoard({ kind: 'failed', messageKey: boardAnswer.value.messageKey });
     }
   }, [repo]);
 
@@ -87,14 +94,22 @@ export function PromiseLaw() {
     setBusy(key);
     setError(null);
     setNotice(null);
-    const answer = await work();
-    setBusy(null);
-    if (!answer.ok) {
-      setError(answer.messageKey ?? 'content.states.failed');
+    // A write that throws used to leave the row busy for ever: `setBusy(null)` sat on the success path only, so the
+    // button stayed disabled and nothing said why. The finally is the point, not a tidy-up.
+    try {
+      const answer = await work();
+      if (!answer.ok) {
+        setError(answer.messageKey ?? 'content.states.failed');
+        return false;
+      }
+      await load();
+      return true;
+    } catch {
+      setError('content.states.failed');
       return false;
+    } finally {
+      setBusy(null);
     }
-    await load();
-    return true;
   };
 
   const saveText = (text: PromiseLawText) =>
