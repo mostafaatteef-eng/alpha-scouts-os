@@ -1455,6 +1455,9 @@ const SERVICE_ONLY = [
   // and who", which is not a question a browser may ask about an arbitrary number: the activation function holds the
   // service role and is its one caller.
   'find_guardian_by_phone',
+  // 0306: spending a guardian's activation code is the activation function's step, exactly like the member one
+  // already listed above. The wrapper exists because PostgREST exposes `public` and the function lives in `app`.
+  'consume_guardian_code',
   // M23's `register_session`, `mfa_required_for` and `mfa_verify_for` were listed here by its delivery. They come
   // with 0143/0144, which are not applied (ADR M23-6): Supabase Auth owns sessions and the second factor, so those
   // functions do not exist and must not be listed as if they did.
