@@ -1533,10 +1533,15 @@ try {
 } catch (e) { otherScope = `refused: ${e.message}`; }
 check('appointments: the same post in another scope is allowed', otherScope === 'created', otherScope);
 
-// the permission comes from the appointment, and ends with it
-check('appointments: the holder gains the post role permission while the appointment is active',
-  (await asUserBool(leaderA, `select app.has_permission('organization.assign') as r`)) === false,
-  'leaderA must not hold assign from a role; only the appointment can grant it');
+// The permission comes from the appointment, and ends with it. Asked at a scope, because the question the
+// check means is "does the appointment grant assign where the appointment is" — a unit post grants it at its
+// unit and not at the organisation. Asked with no scope at all it would now answer true, because a null scope
+// means "in any scope" in app.has_permission (0305 made the leader-post branch read it the same way as the
+// others, which is what stopped the list and the door disagreeing).
+const assignAtOrg = await asUserBool(leaderA, `select app.has_permission('organization.assign', '${org}') as r`);
+const assignAtUnit = await asUserBool(leaderA, `select app.has_permission('organization.assign', '${emptyUnit}') as r`);
+check('appointments: the holder gains the post role permission at his own unit, and not at the organisation',
+  assignAtOrg === false && assignAtUnit === true, `org=${assignAtOrg} unit=${assignAtUnit}`);
 check('appointments: the appointment itself is what grants, and it is scoped',
   (await q(`select count(*)::int as n from leadership_positions where id = $1 and ends_on is null`, [firstAppointment]))[0].n === 1);
 
@@ -4226,12 +4231,33 @@ check('calendar: the read says who may manage each row — the unit\'s leader ma
     && calLeaderRead.find((row) => row.title_ar === 'مناسبة المنظمة')?.can_manage === false,
   JSON.stringify(calLeaderRead.map((row) => [row.title_ar, row.can_manage])));
 
+// Another unit's calendar shows that leader nothing. Written as "no rows" rather than "42501", because a
+// unit leader who holds calendar.view at his own unit passes the door legitimately and the row filter is what
+// keeps him out (0304). The old form asked a question that only had one answer while nobody held the
+// permission: a check that cannot fail is not a check.
 let calStranger = 'accepted';
 try {
-  await asUser(leaderB, async () => q(`select public.calendar_range($1, $2, $3, false)`,
+  const strangerRows = await asUser(leaderB, async () => q(`select title_ar from public.calendar_range($1, $2, $3, false)`,
     [`${calDay}T00:00:00Z`, `${calDay}T23:59:00Z`, calUnit]));
+  calStranger = strangerRows.length === 0 ? 'empty' : `leaked ${JSON.stringify(strangerRows.map((r) => r.title_ar))}`;
 } catch (e) { calStranger = e.code; }
-check('calendar: another unit\'s calendar cannot be read (42501)', calStranger === '42501', String(calStranger));
+check('calendar: another unit\'s calendar shows nothing — refused or empty, never another unit\'s rows',
+  calStranger === '42501' || calStranger === 'empty', String(calStranger));
+
+// The property of the permission model that the calendar defect came from, asserted on the function itself
+// rather than through a screen. `app.has_permission(p, null)` means "in any scope", so a caller that passes a
+// scope which can be null while meaning the organisation gets an organisation-wide answer out of a
+// unit-scoped grant. These four lines pin the semantics in both directions, so a later change to either side
+// is caught here.
+const hpOwnUnit = await asUserBool(leaderA, `select app.has_permission('calendar.view', '${calUnit}') as r`);
+const hpOtherUnit = await asUserBool(leaderA, `select app.has_permission('calendar.view', '${calOther}') as r`);
+const hpOrganisation = await asUserBool(leaderA, `select app.has_permission('calendar.view', '${org}') as r`);
+const hpAnyScope = await asUserBool(leaderA, `select app.has_permission('calendar.view', null) as r`);
+check('grants: a grant scoped to a unit answers for that unit', hpOwnUnit === true, String(hpOwnUnit));
+check('grants: and not for another unit', hpOtherUnit === false, String(hpOtherUnit));
+check('grants: and not for the organisation', hpOrganisation === false, String(hpOrganisation));
+check('grants: a null scope means "in any scope", so no caller may pass a scope that can be null to ask about the organisation',
+  hpAnyScope === true, String(hpAnyScope));
 
 // 0071: the week starts on Saturday, and Cairo's day and clock come from the tz database.
 const calWeek = await q(`select week_start, week_end from app.calendar_week_bounds('2026-12-27', null)`);
