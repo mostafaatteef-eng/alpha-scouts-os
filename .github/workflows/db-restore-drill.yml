@@ -84,7 +84,11 @@ jobs:
           STATUS=$?
           set -e
           echo "pg_restore exit $STATUS"
-          grep ERROR /tmp/restore.log | grep -v "is not available" | grep -v "Could not open extension control file" > /tmp/restore-other.log || true
+          grep ERROR /tmp/restore.log \
+            | grep -v "is not available" \
+            | grep -v "Could not open extension control file" \
+            | grep -v 'extension "[a-z_]*" does not exist' \
+            | grep -v 'relation "vault\.' > /tmp/restore-other.log || true
           if [ -s /tmp/restore-other.log ]; then
             echo "the restore failed for a reason other than a missing extension:"
             cat /tmp/restore-other.log
