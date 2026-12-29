@@ -148,6 +148,13 @@ describe('application shell and portal routes', () => {
     if (existsSync(peoplePath)) {
       for (const m of readFileSync(peoplePath, 'utf8').matchAll(/to="([^"$]+)"/g)) tabPaths.add(m[1]);
     }
+    // The roll call has no menu entry and no tab on purpose: its way in is a card on the member home, drawn only for a
+    // scout who leads a patrol (0252). A card that opens a screen is a way in, so the home is read the same way the
+    // people list is.
+    const memberHomePath = path.join(srcDir, 'pages', 'MemberHome.tsx');
+    if (existsSync(memberHomePath)) {
+      for (const m of readFileSync(memberHomePath, 'utf8').matchAll(/to="([^"$]+)"/g)) tabPaths.add(m[1]);
+    }
     const isDetail = (route: string) => route.includes(':') || /\/(new|edit|import|low|move|totals)$/.test(route);
 
     const reachableComponents = new Set(

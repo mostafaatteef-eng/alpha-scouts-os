@@ -22,9 +22,11 @@ import type {
   PatrolCandidate,
   PatrolDetailData,
   PatrolListItem,
+  PatrolMeeting,
   PatrolUnit,
   PatrolsRepository,
   PatrolWrite,
+  RollCallEntry,
 } from '../../core/patrols';
 import type { PlanRecord, PlanRow, PlanUnit, PlansRepository, PlanWrite } from '../../core/plans';
 
@@ -317,9 +319,57 @@ const CANDIDATES: PatrolCandidate[] = [
   { memberId: 'mb-06', scoutCode: 'AS-0006', nameAr: 'زياد طارق', stageNameAr: 'الأشبال', subunitId: null, subunitNameAr: null },
 ];
 
-export function patrolsFixture(): PatrolsRepository {
+/**
+ * The meetings a patrol leader can take a roll call at. `my_patrol_meetings` returns the unit's meetings whatever
+ * their start, and the screen is what drops the ones that have not begun — so the third row here is in the future on
+ * purpose, and the screen must not draw it.
+ */
+const ROLL_MEETINGS: PatrolMeeting[] = [
+  {
+    meetingId: 'm-1',
+    titleAr: 'اجتماع التحضير للمعسكر',
+    startsAt: at(-2, 17),
+    endsAt: at(-2, 19),
+    place: 'مقر المجموعة',
+    myRecorded: 1,
+    myMembers: 3,
+    agendaCount: 4,
+    hasPreparation: true,
+  },
+  {
+    meetingId: 'm-4',
+    titleAr: 'اجتماع الطلائع الشهري',
+    startsAt: at(-9, 18),
+    endsAt: at(-9, 20),
+    place: 'مقر المجموعة',
+    myRecorded: 3,
+    myMembers: 3,
+    agendaCount: 2,
+    hasPreparation: false,
+  },
+  {
+    meetingId: 'm-2',
+    titleAr: 'اجتماع الأسبوع القادم',
+    startsAt: at(5, 17),
+    endsAt: at(5, 19),
+    place: 'مقر المجموعة',
+    myRecorded: 0,
+    myMembers: 3,
+    agendaCount: 3,
+    hasPreparation: false,
+  },
+];
+
+/**
+ * `leads: false` draws the scout who does not lead a patrol: `my_led_patrol` answers null and the home draws no card.
+ * A state nobody can look at is a state nobody has checked.
+ */
+export function patrolsFixture(options: { leads?: boolean } = {}): PatrolsRepository {
+  const leads = options.leads !== false;
   const patrols = PATROLS.map((patrol) => ({ ...patrol }));
   const candidates = CANDIDATES.map((candidate) => ({ ...candidate }));
+  /** What the roll call has written, keyed by meeting and member — a second save corrects instead of writing again. */
+  const attendance = new Map<string, RollCallEntry & { meetingId: string }>();
 
   const recount = () => {
     for (const patrol of patrols) {
@@ -363,6 +413,45 @@ export function patrolsFixture(): PatrolsRepository {
 
   return {
     isConfigured: true,
+    async ledPatrol() {
+      if (!leads) return { ok: true as const, data: null };
+      const led = patrols.find((patrol) => patrol.leaderMemberId === 'mb-01');
+      return { ok: true as const, data: led?.subunitId ?? null };
+    },
+    async myMeetings() {
+      return {
+        ok: true as const,
+        data: ROLL_MEETINGS.map((meeting) => ({
+          ...meeting,
+          myRecorded: candidates.filter(
+            (candidate) => candidate.subunitId === 's-1' && attendance.has(`${meeting.meetingId}:${candidate.memberId}`),
+          ).length,
+          myMembers: candidates.filter((candidate) => candidate.subunitId === 's-1').length,
+        })),
+      };
+    },
+    async saveAttendance(meetingId: string, entries: RollCallEntry[]): Promise<PatrolWrite> {
+      // The three rules `patrol_attendance_save` holds, in the order it holds them.
+      const meeting = ROLL_MEETINGS.find((row) => row.meetingId === meetingId);
+      if (!meeting) return { ok: false, problem: { code: 'meeting_not_found', params: {} } };
+      if (new Date(meeting.startsAt).getTime() > Date.now()) {
+        return { ok: false, problem: { code: 'error', params: {} } };
+      }
+      const outside = entries.find(
+        (entry) => !candidates.some((candidate) => candidate.memberId === entry.memberId && candidate.subunitId === 's-1'),
+      );
+      if (outside) return { ok: false, problem: { code: 'forbidden', params: {} } };
+      let written = 0;
+      let corrected = 0;
+      for (const entry of entries) {
+        const key = `${meetingId}:${entry.memberId}`;
+        const previous = attendance.get(key);
+        if (!previous) written += 1;
+        else if (previous.state !== entry.state) corrected += 1;
+        attendance.set(key, { ...entry, meetingId });
+      }
+      return { ok: true, written, corrected };
+    },
     async units(): Promise<{ ok: true; data: PatrolUnit[] }> {
       return { ok: true as const, data: [{ id: 'u-1', nameAr: 'فرقة النور' }] };
     },

@@ -1,6 +1,8 @@
 import { useEffect, useState, type ComponentType } from 'react';
 import { useLocation } from 'react-router-dom';
 import { setMemberPortalRepository, type MemberPortalRepository } from '../../core/member/portal';
+import { setPatrolsRepository } from '../../core/patrols';
+import { patrolsFixture } from './meetingsFixtures';
 import { memberPortalFixture } from './memberFixtures';
 
 /**
@@ -50,12 +52,18 @@ function withAttendance(state: string | null): MemberPortalRepository {
 export function memberHarness(Screen: ComponentType) {
   return function Harness() {
     const state = new URLSearchParams(useLocation().search).get('attendance');
+    // `?led=none` draws the scout who leads no patrol, so the home can be seen with the roll-call card and without it.
+    const led = new URLSearchParams(useLocation().search).get('led');
     const [ready, setReady] = useState(false);
     useEffect(() => {
       setMemberPortalRepository(withAttendance(state));
+      setPatrolsRepository(patrolsFixture({ leads: led !== 'none' }));
       setReady(true);
-      return () => setMemberPortalRepository(null);
-    }, [state]);
+      return () => {
+        setMemberPortalRepository(null);
+        setPatrolsRepository(null);
+      };
+    }, [state, led]);
     return ready ? <Screen /> : null;
   };
 }

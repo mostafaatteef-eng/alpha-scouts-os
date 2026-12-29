@@ -92,3 +92,38 @@
   .pt-member__action { width: 100%; }
   .pt-field { min-width: 0; flex-basis: 100%; }
 }
+
+/* The roll call: the register's cards, for the scout who leads a patrol. Four states across, 44px, the card tinted by
+   the state that was chosen — the same act as the unit register, so the same shape. */
+.pt-roll { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.pt-roll__btn {
+  min-height: 44px;
+  padding: 6px 4px;
+  border: 1px solid var(--as-hairline);
+  border-radius: 10px;
+  background: var(--as-surface);
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--as-ink-2);
+  cursor: pointer;
+}
+.pt-roll__btn:hover:not(:disabled) { border-color: var(--as-primary); color: var(--as-primary); }
+.pt-roll__btn:focus-visible { outline: 2px solid var(--as-primary); outline-offset: 2px; }
+.pt-roll__btn:disabled { cursor: not-allowed; color: var(--as-ink-3); }
+.pt-roll__btn[aria-pressed="true"] { font-weight: 700; color: #fff; }
+.pt-row[data-state="present"] { background: var(--as-primary-soft); border-inline-start-color: var(--as-primary); }
+.pt-row[data-state="absent"] { background: var(--as-danger-soft); border-inline-start-color: var(--as-danger); }
+.pt-row[data-state="excused"] { background: var(--as-info-soft); border-inline-start-color: var(--as-info); }
+.pt-row[data-state="late"] { background: var(--as-gold-soft); border-inline-start-color: var(--as-gold); }
+.pt-row[data-state="present"] .pt-roll__btn[aria-pressed="true"] { background: var(--as-primary); border-color: var(--as-primary); }
+.pt-row[data-state="absent"] .pt-roll__btn[aria-pressed="true"] { background: var(--as-danger); border-color: var(--as-danger); }
+.pt-row[data-state="excused"] .pt-roll__btn[aria-pressed="true"] { background: var(--as-info); border-color: var(--as-info); }
+.pt-row[data-state="late"] .pt-roll__btn[aria-pressed="true"] { background: var(--as-gold-ink); border-color: var(--as-gold-ink); }
+.pt-roll__reason { width: 100%; }
+@media (max-width: 560px) {
+  .pt-roll { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* The meeting picker is a row, not a field that fills the page: `.pt-field` is built for a form grid and grows to
+   220px, which in a column of this screen leaves a hole between the picker and the first scout. */
+.pt-field--row { flex: 0 0 auto; }

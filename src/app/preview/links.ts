@@ -21,6 +21,7 @@ const PATH_TO_PREVIEW: Record<string, string> = {
   '/member/progress': 'member-progress',
   '/admin/meetings': 'meetings',
   '/leader/meetings': 'meetings',
+  '/member/patrol': 'patrol-roll-call',
   '/admin/patrols': 'patrols',
   '/leader/patrols': 'patrols',
   '/admin/plans': 'leader-plans',

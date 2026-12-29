@@ -191,3 +191,15 @@
   color: var(--foreground, #202b33); }
 .mp-req__review { margin: 0.35rem 0 0; display: flex; align-items: center; gap: 0.35rem; font-size: 0.82rem;
   color: var(--muted-foreground, #5b6b6b); font-style: italic; }
+
+/* The way into the roll call: a card, drawn only when the scout leads a patrol. It sits above the numbers because it is
+   the one thing on this page that asks him to do something for other scouts. */
+.mp-led { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 1px solid var(--as-primary-soft); border-radius: 14px; background: var(--as-primary-soft); color: var(--as-ink); text-decoration: none; }
+.mp-led:hover { border-color: var(--as-primary); }
+.mp-led:focus-visible { outline: 2px solid var(--as-primary); outline-offset: 2px; }
+.mp-led__icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--as-primary); color: #fff; flex: 0 0 auto; }
+.mp-led__body { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
+.mp-led__title { font-weight: 700; font-size: 14px; }
+.mp-led__sub { font-size: 12px; color: var(--as-ink-2); }
+.mp-led__go { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; color: var(--as-primary); flex: 0 0 auto; }
+@media (max-width: 560px) { .mp-led { flex-wrap: wrap; } .mp-led__go { width: 100%; justify-content: flex-end; } }

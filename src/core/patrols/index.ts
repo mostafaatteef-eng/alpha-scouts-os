@@ -75,12 +75,39 @@ export interface PatrolCandidate {
 }
 
 export type PatrolWrite =
-  | { ok: true }
+  /** `written` and `corrected` are what the function answered when it answers with counts (`patrol_attendance_save`). */
+  | { ok: true; written?: number; corrected?: number }
   | { ok: false; problem: MeetingsProblem }
   | { ok: false; reason: 'unknown'; messageKey: string };
 
+/** A meeting the patrol's leader can take a roll call at (0252's `my_patrol_meetings`). */
+export interface PatrolMeeting {
+  meetingId: string;
+  titleAr: string;
+  startsAt: string;
+  endsAt: string | null;
+  place: string | null;
+  /** How many of the patrol's scouts are already marked at this meeting, and how many there are. */
+  myRecorded: number;
+  myMembers: number;
+  agendaCount: number;
+  hasPreparation: boolean;
+}
+
+export interface RollCallEntry {
+  memberId: string;
+  state: 'present' | 'absent' | 'excused' | 'late';
+  reason: string | null;
+}
+
 export interface PatrolsRepository {
   readonly isConfigured: boolean;
+  /** The patrol this account leads, or null. The one question the scout's own screen is built on (0252). */
+  ledPatrol(): Promise<PatrolsResult<string | null>>;
+  /** The meetings his patrol may be marked at: his unit's, from the ones that have started. */
+  myMeetings(limit?: number): Promise<PatrolsResult<PatrolMeeting[]>>;
+  /** The whole of a patrol leader's write: his patrol's scouts, at a started meeting of his unit. */
+  saveAttendance(meetingId: string, entries: RollCallEntry[]): Promise<PatrolWrite>;
   units(): Promise<PatrolsResult<PatrolUnit[]>>;
   list(unitId: string): Promise<PatrolsResult<PatrolListItem[]>>;
   detail(subunitId: string): Promise<PatrolsResult<PatrolDetailData>>;
@@ -101,6 +128,15 @@ const num = (value: unknown): number => (typeof value === 'number' ? value : Num
 
 export class UnconfiguredPatrolsRepository implements PatrolsRepository {
   readonly isConfigured = false;
+  async ledPatrol() {
+    return failure<string | null>('not_configured');
+  }
+  async myMeetings() {
+    return failure<PatrolMeeting[]>('not_configured');
+  }
+  async saveAttendance(): Promise<PatrolWrite> {
+    return { ok: false, reason: 'unknown', messageKey: 'patrols.states.notConfigured' };
+  }
   async units() {
     return failure<PatrolUnit[]>('not_configured');
   }
@@ -129,6 +165,42 @@ export class SupabasePatrolsRepository implements PatrolsRepository {
     const db = getSupabaseClient(this.env);
     const { data } = await db.auth.getSession();
     return { db, signedIn: Boolean(data.session) };
+  }
+
+  async ledPatrol(): Promise<PatrolsResult<string | null>> {
+    const { db, signedIn } = await this.client();
+    if (!signedIn) return failure('no_session');
+    const { data, error } = await db.rpc('my_led_patrol');
+    if (error) return failure(error.code === '42501' ? 'forbidden' : 'error');
+    return { ok: true, data: data === null || data === undefined ? null : String(data) };
+  }
+
+  async myMeetings(limit = 20): Promise<PatrolsResult<PatrolMeeting[]>> {
+    const { db, signedIn } = await this.client();
+    if (!signedIn) return failure('no_session');
+    const { data, error } = await db.rpc('my_patrol_meetings', { p_limit: limit });
+    if (error) return failure(error.code === '42501' ? 'forbidden' : 'error');
+    return {
+      ok: true,
+      data: ((data ?? []) as Record<string, unknown>[]).map((row) => ({
+        meetingId: str(row.meeting_id),
+        titleAr: str(row.title_ar),
+        startsAt: str(row.starts_at),
+        endsAt: nullable(row.ends_at),
+        place: nullable(row.place),
+        myRecorded: num(row.my_recorded),
+        myMembers: num(row.my_members),
+        agendaCount: num(row.agenda_count),
+        hasPreparation: row.has_preparation === true,
+      })),
+    };
+  }
+
+  async saveAttendance(meetingId: string, entries: RollCallEntry[]): Promise<PatrolWrite> {
+    return this.call('patrol_attendance_save', {
+      p_meeting: meetingId,
+      p_entries: entries.map((entry) => ({ member_id: entry.memberId, state: entry.state, reason: entry.reason })),
+    });
   }
 
   async units(): Promise<PatrolsResult<PatrolUnit[]>> {
@@ -226,8 +298,15 @@ export class SupabasePatrolsRepository implements PatrolsRepository {
   private async call(fn: string, args: Record<string, unknown>): Promise<PatrolWrite> {
     const { db, signedIn } = await this.client();
     if (!signedIn) return { ok: false, reason: 'unknown', messageKey: 'patrols.states.noSession' };
-    const { error } = await db.rpc(fn, args);
-    if (!error) return { ok: true };
+    const { data, error } = await db.rpc(fn, args);
+    if (!error) {
+      const answer = (data ?? {}) as Record<string, unknown>;
+      return {
+        ok: true,
+        written: typeof answer.written === 'number' ? answer.written : undefined,
+        corrected: typeof answer.corrected === 'number' ? answer.corrected : undefined,
+      };
+    }
     const problem = problemFrom(error);
     if (problem) return { ok: false, problem };
     if (error.code === '42501') return { ok: false, problem: { code: 'forbidden', params: {} } };

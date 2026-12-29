@@ -68,6 +68,8 @@ export const PREVIEWS: PreviewEntry[] = [
   entry('meeting-preparation', 'تحضير الاجتماع', 'MeetingPreparationPreview', () => import('../pages/MeetingPreparationPreview').then((m) => ({ default: m.MeetingPreparationPreview }))),
   entry('patrols', 'الطلائع', 'PatrolsPreview', () => import('../pages/PatrolsPreview').then((m) => ({ default: m.PatrolsPreview }))),
   entry('patrol-detail', 'الطليعة مفتوحة', 'PatrolDetailPreview', () => import('../pages/PatrolDetailPreview').then((m) => ({ default: m.PatrolDetailPreview }))),
+  entry('patrol-roll-call', 'كشف الطليعة', 'PatrolRollCallPreview', () => import('../pages/PatrolRollCallPreview').then((m) => ({ default: m.PatrolRollCallPreview }))),
+  entry('patrol-roll-call-none', 'كشف الطليعة — مش قائد', 'PatrolRollCallNonePreview', () => import('../pages/PatrolRollCallNonePreview').then((m) => ({ default: m.PatrolRollCallNonePreview }))),
   entry('leader-plans', 'خطة القائد', 'LeaderPlansPreview', () => import('../pages/LeaderPlansPreview').then((m) => ({ default: m.LeaderPlansPreview }))),
   entry('parent-attendance', 'حضور الأبناء', 'ParentAttendancePreview', () => import('../pages/ParentAttendancePreview').then((m) => ({ default: m.ParentAttendancePreview }))),
   entry('register-offline', 'كشف مستني يتزامن', 'MeetingRegisterOfflinePreview', () => import('../pages/MeetingRegisterOfflinePreview').then((m) => ({ default: m.MeetingRegisterOfflinePreview }))),

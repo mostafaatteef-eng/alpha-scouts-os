@@ -6315,7 +6315,7 @@
       "error": "Could not load the data. Try again.",
       "forbidden": "You have no permission on this unit.",
       "noSession": "The session ended. Sign in again.",
-      "notConfigured": "The application is not connected to a database.",
+      "notConfigured": "Nothing to show yet",
       "goToSignIn": "Sign in"
     },
     "list": {
@@ -6472,7 +6472,7 @@
       "error": "Could not load the data. Try again.",
       "forbidden": "You have no permission on this unit.",
       "noSession": "The session ended. Sign in again.",
-      "notConfigured": "The application is not connected to a database.",
+      "notConfigured": "Nothing to show yet",
       "goToSignIn": "Sign in"
     },
     "list": {
@@ -6533,6 +6533,36 @@
       "member_not_found": "The scout does not exist.",
       "forbidden": "You may not change this patrol.",
       "error": "The change could not be saved. Try again."
+    },
+    "rollCall": {
+      "eyebrow": "Patrol",
+      "notLeading": "You do not lead a patrol.",
+      "backHome": "Back",
+      "noMeeting": "No meeting has started yet.",
+      "meeting": "Meeting",
+      "stateFor": "The state of {{name}}",
+      "state": {
+        "present": "Present",
+        "absent": "Absent",
+        "excused": "Excused",
+        "late": "Late"
+      },
+      "reasonPlaceholder": "Reason (optional)",
+      "reasonFor": "The reason for {{name}}",
+      "save": "Save the roll call",
+      "saving": "Saving…",
+      "saved": "The roll call is saved.",
+      "dirty": "There are changes not saved yet.",
+      "unchanged": "Nothing has changed.",
+      "recorded": "Recorded {{done}} of {{total}}",
+      "problem": {
+        "meeting_not_found": "That meeting does not exist.",
+        "forbidden": "You may not record this patrol.",
+        "error": "The roll call could not be saved. Try again."
+      },
+      "cardTitle": "Your patrol roll call",
+      "cardBody": "You lead {{name}} — take your patrol roll call here.",
+      "cardAction": "Open the roll call"
     }
   },
   "plans": {
@@ -6588,7 +6618,7 @@
       "error": "Could not load the data. Try again.",
       "forbidden": "You have no permission on this unit.",
       "noSession": "The session ended. Sign in again.",
-      "notConfigured": "The application is not connected to a database.",
+      "notConfigured": "Nothing to show yet",
       "goToSignIn": "Sign in"
     },
     "problem": {

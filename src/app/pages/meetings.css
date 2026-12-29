@@ -109,6 +109,12 @@
    under it, and a save bar that covers the row being edited is the defect this project has already shipped once. */
 .mt-savebar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px; border: 1px solid var(--as-hairline); border-radius: 12px; background: var(--as-surface); box-shadow: var(--as-elev-2); }
 .mt-savebar__state { font-size: 12px; color: var(--as-ink-3); margin-inline-end: auto; }
+/* At a phone width the row stacks: the sentence on its own line and the button full width beneath it. Side by side at
+   390 the sentence and the button end up touching, and the button's edge sits on the sentence's full stop. */
+@media (max-width: 560px) {
+  .mt-savebar { flex-direction: column; align-items: stretch; }
+  .mt-savebar__state { margin-inline-end: 0; }
+}
 
 /* The unit picker: a select when there is a choice, a line when there is not. */
 .up-field { display: flex; flex-direction: column; gap: 4px; min-width: 200px; }

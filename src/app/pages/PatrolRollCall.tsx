@@ -1,0 +1,254 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
+import { ArrowLeft, Check } from 'lucide-react';
+import {
+  getPatrolsRepository,
+  type PatrolDetailData,
+  type PatrolMeeting,
+  type RollCallEntry,
+} from '../../core/patrols';
+import { formatDateTime, formatNumber } from '../../core/format';
+import './patrols.css';
+// The save bar is the preparation sheet's (`.mt-savebar`), borrowed rather than copied: a product where one save bar is
+// laid out one way and the next one another way reads as two products.
+import './meetings.css';
+
+/**
+ * The roll call a patrol leader takes: his patrol's scouts, at a meeting that has started.
+ *
+ * This is the whole of what a scout who leads a patrol may do (0252). The screen decides nothing about that: it asks
+ * `my_led_patrol` on load, and `patrol_attendance_save` asks the same question again when it writes — a scout moved out
+ * of the patrol between the two calls is refused by the server, and the screen says the fact rather than the reason.
+ *
+ * One state line and nothing else: a scout standing in a hall with a phone does not need the screen explained to him.
+ * The cards are the register's, at the same size, because it is the same act.
+ */
+type Load =
+  | { kind: 'loading' }
+  | { kind: 'failed'; messageKey: string }
+  | { kind: 'not-leading' }
+  | { kind: 'ready'; patrol: PatrolDetailData; meetings: PatrolMeeting[] };
+
+const STATES = ['present', 'absent', 'excused', 'late'] as const;
+type Mark = { state: (typeof STATES)[number]; reason: string };
+
+export function PatrolRollCall() {
+  const { t, i18n } = useTranslation();
+  const arabic = i18n.language !== 'en';
+  const repo = getPatrolsRepository();
+
+  const [load, setLoad] = useState<Load>({ kind: 'loading' });
+  const [meetingId, setMeetingId] = useState('');
+  const [marks, setMarks] = useState<Record<string, Mark>>({});
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [outcome, setOutcome] = useState<{ written: number; corrected: number } | null>(null);
+
+  const read = useCallback(async () => {
+    if (!repo.isConfigured) {
+      setLoad({ kind: 'failed', messageKey: 'patrols.states.notConfigured' });
+      return;
+    }
+    const led = await repo.ledPatrol();
+    if (!led.ok) {
+      setLoad({ kind: 'failed', messageKey: led.messageKey });
+      return;
+    }
+    if (led.data === null) {
+      setLoad({ kind: 'not-leading' });
+      return;
+    }
+    const [detail, meetings] = await Promise.all([repo.detail(led.data), repo.myMeetings()]);
+    if (!detail.ok || !meetings.ok) {
+      setLoad({ kind: 'failed', messageKey: detail.ok ? (meetings.ok ? 'patrols.states.error' : meetings.messageKey) : detail.messageKey });
+      return;
+    }
+    // The write refuses a meeting that has not started, so the list must not offer one.
+    const started = meetings.data.filter((meeting) => new Date(meeting.startsAt).getTime() <= Date.now());
+    setLoad({ kind: 'ready', patrol: detail.data, meetings: started });
+    setMeetingId((current) => (current === '' ? started[0]?.meetingId ?? '' : current));
+  }, [repo]);
+
+  useEffect(() => {
+    void read();
+  }, [read]);
+
+  const patrol = load.kind === 'ready' ? load.patrol : null;
+  const meetings = load.kind === 'ready' ? load.meetings : [];
+  const meeting = useMemo(() => meetings.find((row) => row.meetingId === meetingId) ?? null, [meetings, meetingId]);
+
+  const setState = (memberId: string, state: Mark['state']) => {
+    setMarks((all) => ({ ...all, [memberId]: { state, reason: all[memberId]?.reason ?? '' } }));
+    setOutcome(null);
+    setProblem(null);
+  };
+
+  const setReason = (memberId: string, reason: string) => {
+    setMarks((all) => (all[memberId] ? { ...all, [memberId]: { ...all[memberId], reason } } : all));
+  };
+
+  const changed = Object.keys(marks);
+
+  const save = async () => {
+    if (!meeting || busy || changed.length === 0) return;
+    setBusy(true);
+    setProblem(null);
+    setOutcome(null);
+    const entries: RollCallEntry[] = changed.map((memberId) => ({
+      memberId,
+      state: marks[memberId].state,
+      reason: marks[memberId].reason.trim() === '' ? null : marks[memberId].reason.trim(),
+    }));
+    const result = await repo.saveAttendance(meeting.meetingId, entries);
+    setBusy(false);
+    if (!result.ok) {
+      if ('problem' in result) {
+        const { code, params } = result.problem;
+        // The function refuses with its own sentences for the rules it holds; the screen never repeats the server's
+        // words, and an unknown code says only that the save did not go through.
+        const key = `patrols.rollCall.problem.${code}`;
+        setProblem(i18n.exists(key) ? t(key, params) : t('patrols.rollCall.problem.error'));
+        return;
+      }
+      setProblem(t(result.messageKey));
+      return;
+    }
+    // The write answers with what it wrote; the patrol is re-read so the next card reflects the server, not the screen.
+    setOutcome({ written: result.written ?? entries.length, corrected: result.corrected ?? 0 });
+    setMarks({});
+    await read();
+  };
+
+  if (load.kind === 'loading') return <p className="pt-state">{t('patrols.states.loading')}</p>;
+  if (load.kind === 'not-leading') {
+    return (
+      <div className="pt-state pt-state--card">
+        <h1>{t('patrols.rollCall.notLeading')}</h1>
+        <Link className="pt-link" to="/member">
+          <ArrowLeft size={13} aria-hidden="true" /> {t('patrols.rollCall.backHome')}
+        </Link>
+      </div>
+    );
+  }
+  if (load.kind === 'failed') {
+    return (
+      <div className="pt-state pt-state--card">
+        <h1>{t(load.messageKey)}</h1>
+        <Link className="pt-link" to="/member">
+          <ArrowLeft size={13} aria-hidden="true" /> {t('patrols.rollCall.backHome')}
+        </Link>
+      </div>
+    );
+  }
+
+  const members = patrol?.members ?? [];
+
+  return (
+    <div className="pt-page">
+      <header className="pt-head">
+        <p className="pt-eyebrow">{t('patrols.rollCall.eyebrow')}</p>
+        <h1 className="pt-title">{patrol?.patrol.nameAr}</h1>
+        <p className="pt-sub">
+          <span>{t('patrols.list.members', { count: members.length })}</span>
+          {meeting && <span dir="ltr">{formatDateTime(meeting.startsAt, arabic ? 'ar' : 'en')}</span>}
+        </p>
+      </header>
+
+      {meetings.length === 0 ? (
+        <p className="pt-empty">{t('patrols.rollCall.noMeeting')}</p>
+      ) : (
+        <>
+          {meetings.length > 1 && (
+            <label className="pt-field pt-field--row">
+              <span className="pt-field__label">{t('patrols.rollCall.meeting')}</span>
+              <select
+                className="pt-field__input"
+                value={meetingId}
+                onChange={(event) => {
+                  setMeetingId(event.target.value);
+                  setMarks({});
+                  setOutcome(null);
+                  setProblem(null);
+                }}
+              >
+                {meetings.map((row) => (
+                  <option key={row.meetingId} value={row.meetingId}>
+                    {row.titleAr} — {formatDateTime(row.startsAt, arabic ? 'ar' : 'en')}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+
+          {problem && <p className="pt-problem">{problem}</p>}
+          {outcome && (
+            <p className="pt-notice">
+              <Check size={14} aria-hidden="true" /> {t('patrols.rollCall.saved', { count: outcome.written })}
+            </p>
+          )}
+
+          <ul className="pt-list">
+            {members.map((member) => {
+              const mark = marks[member.memberId];
+              return (
+                <li key={member.memberId} className="pt-row" data-leader={member.isLeader ? 'yes' : 'no'} data-state={mark?.state ?? 'none'}>
+                  <div className="pt-row__body">
+                    <span className="pt-row__name">{member.nameAr}</span>
+                    <span className="pt-row__meta">
+                      <span dir="ltr">{member.scoutCode}</span>
+                    </span>
+                  </div>
+                  <div className="pt-roll" role="group" aria-label={t('patrols.rollCall.stateFor', { name: member.nameAr })}>
+                    {STATES.map((state) => (
+                      <button
+                        key={state}
+                        type="button"
+                        className="pt-roll__btn"
+                        aria-pressed={mark?.state === state}
+                        disabled={busy}
+                        onClick={() => setState(member.memberId, state)}
+                      >
+                        {t(`patrols.rollCall.state.${state}`)}
+                      </button>
+                    ))}
+                  </div>
+                  {(mark?.state === 'absent' || mark?.state === 'excused' || mark?.state === 'late') && (
+                    <input
+                      className="pt-field__input pt-roll__reason"
+                      value={mark.reason}
+                      onChange={(event) => setReason(member.memberId, event.target.value)}
+                      placeholder={t('patrols.rollCall.reasonPlaceholder')}
+                      aria-label={t('patrols.rollCall.reasonFor', { name: member.nameAr })}
+                      disabled={busy}
+                    />
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+
+          <div className="mt-savebar">
+            <span className="mt-savebar__state">
+              {changed.length > 0 ? t('patrols.rollCall.dirty', { count: changed.length }) : t('patrols.rollCall.unchanged')}
+            </span>
+            <button type="button" className="as-btn as-btn--primary" onClick={() => void save()} disabled={busy || changed.length === 0}>
+              {busy ? t('patrols.rollCall.saving') : t('patrols.rollCall.save')}
+            </button>
+          </div>
+          {meeting && (
+            <p className="pt-hint">
+              {t('patrols.rollCall.recorded', { done: formatNumber(meeting.myRecorded), total: formatNumber(meeting.myMembers) })}
+            </p>
+          )}
+        </>
+      )}
+
+      <p className="pt-hint">
+        <Link className="pt-link" to="/member">
+          <ArrowLeft size={13} aria-hidden="true" /> {t('patrols.rollCall.backHome')}
+        </Link>
+      </p>
+    </div>
+  );
+}
