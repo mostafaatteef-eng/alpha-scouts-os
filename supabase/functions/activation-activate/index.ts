@@ -10,7 +10,8 @@
 //
 // Contract
 //   POST /functions/v1/activation-activate
-//     in : { membership_number: string, code: string, password: string (>= 8) }
+//     in : { membership_number: string, code: string, password: string (>= 8) }        a member
+//          { guardian_phone: string, code: string, password: string (>= 8) }            a guardian
 //     out: { ok: true }
 //     err: { ok: false, error: "invalid" }      — wrong number, wrong code, used, expired, revoked
 //          { ok: false, error: "rate_limited" } — 429
@@ -61,16 +62,24 @@ Deno.serve(async (req: Request) => {
 
   const number = String(payload.membership_number ?? '').trim();
   const guardianPhone = String(payload.guardian_phone ?? '').trim();
+  const guardianDigits = guardianPhone.replace(/[^0-9]/g, '');
   const code = normaliseCode(String(payload.code ?? ''));
   const password = String(payload.password ?? '');
 
-  if (limited(`id:${number || 'blank'}`, MAX_PER_IDENTIFIER) || limited(`ip:${address}`, MAX_PER_ADDRESS)) {
+  // Two identifiers reach this door: a membership number, and a guardian's phone. A guardian is the account
+  // holder for a scout below the account age limit, so he has no membership number at all — which means the
+  // precondition is "one of the two", not "the membership number". It used to be the latter, and because that
+  // check ran before the guardian branch, every guardian activation was refused as `invalid` before a single
+  // row was read: the guardian path was unreachable. The limit key follows whichever identifier was given;
+  // keying a guardian request on `id:blank` would have put every guardian in the product into one bucket of five.
+  const identifierKey = guardianDigits ? `gid:${guardianDigits}` : `id:${number || 'blank'}`;
+  if (limited(identifierKey, MAX_PER_IDENTIFIER) || limited(`ip:${address}`, MAX_PER_ADDRESS)) {
     return json({ ok: false, error: 'rate_limited' }, 429);
   }
   // The page states the rule as "8 characters, including a letter and a number". The function applies
   // exactly that, so the sentence and the refusal can never disagree.
   const strongEnough = password.length >= 8 && /[A-Za-z]/.test(password) && /\d/.test(password);
-  if (!number || !isWellFormed(code) || !strongEnough) {
+  if (!(guardianDigits || number) || !isWellFormed(code) || !strongEnough) {
     return json({ ok: false, error: 'invalid' }, 400);
   }
 
@@ -81,32 +90,41 @@ Deno.serve(async (req: Request) => {
   // The guardian's side of the same door. A scout under the account age limit never gets a login of his own;
   // the guardian holds the account and the parent portal opens on his children. The code, the validity and
   // the audit events are the same kind of thing as a member's, so the refusals are worded the same way.
-  if (guardianPhone) {
-    const digits = guardianPhone.replace(/[^0-9]/g, '');
-    if (limited(`gid:${digits || 'blank'}`, MAX_PER_IDENTIFIER) || limited(`ip:${address}`, MAX_PER_ADDRESS)) {
-      return json({ ok: false, error: 'rate_limited' }, 429);
-    }
-    const strongEnoughG = password.length >= 8 && /[A-Za-z]/.test(password) && /\d/.test(password);
-    if (!digits || !isWellFormed(code) || !strongEnoughG) {
-      return json({ ok: false, error: 'invalid' }, 400);
-    }
-
-    const { data: guardian } = await admin
-      .from('guardians')
-      .select('id, full_name, phone, user_id')
-      .eq('phone', digits)
-      .maybeSingle();
+  if (guardianDigits) {
+    // The guardian row is found by the phone he typed, normalised where phones are normalised
+    // (`app.normalize_phone`, 0168): `guardians.phone` is stored in the +20 form, and comparing it with the raw
+    // digits matched no row at all. The lookup prefers a row that already has an account, so a number that has
+    // activated once is refused as used rather than opening a second login through a duplicate row.
+    const { data: found } = await admin.rpc('find_guardian_by_phone', { p_phone: guardianPhone });
+    const guardian = (Array.isArray(found) ? found[0] : found) as
+      | { guardian_id: string; full_name: string | null; user_id: string | null }
+      | undefined;
 
     const NO_GUARDIAN = '00000000-0000-0000-0000-000000000000';
     const { data: liveGuardianCode } = await admin
       .from('guardian_activation_codes')
       .select('id, code_hash')
-      .eq('guardian_id', guardian?.id ?? NO_GUARDIAN)
+      .eq('guardian_id', guardian?.guardian_id ?? NO_GUARDIAN)
       .eq('state', 'issued')
       .maybeSingle();
 
     const hashToTestG = (liveGuardianCode?.code_hash as string | undefined) ?? (await placeholderHash());
     const codeMatchesG = await verifyCode(code, hashToTestG);
+
+    // Which of the four refusals this was, when the environment asks for the timing lines. The stages are named
+    // because they answer the one question a caller cannot: four different causes, one word back.
+    if (TIMING) {
+      const stage = !guardian
+        ? 'guardian'
+        : !liveGuardianCode
+          ? 'code'
+          : !codeMatchesG
+            ? 'verify'
+            : guardian.user_id
+              ? 'linked'
+              : 'ok';
+      console.log(`guardian stage=${stage}`);
+    }
 
     if (!guardian || !liveGuardianCode || !codeMatchesG || guardian.user_id) {
       return json({ ok: false, error: 'invalid' }, 400);
@@ -117,7 +135,7 @@ Deno.serve(async (req: Request) => {
     });
     if (consumeGError) return json({ ok: false, error: 'invalid' }, 400);
 
-    const guardianEmail = `guardian-${guardian.id}@guardians.alpha-scouts.invalid`;
+    const guardianEmail = `guardian-${guardian.guardian_id}@guardians.alpha-scouts.invalid`;
     const { data: createdG, error: createGError } = await admin.auth.admin.createUser({
       email: guardianEmail,
       password,
@@ -145,7 +163,7 @@ Deno.serve(async (req: Request) => {
     const { error: linkGError } = await admin
       .from('guardians')
       .update({ user_id: createdG.user.id })
-      .eq('id', guardian.id);
+      .eq('id', guardian.guardian_id);
     if (linkGError) return json({ ok: false, error: 'invalid' }, 400);
 
     // The parent role is organisation-scoped and carries no scope id, which is what user_roles_scope_ck allows.

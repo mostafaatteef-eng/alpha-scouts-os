@@ -1451,6 +1451,10 @@ const SERVICE_ONLY = [
   'resolve_phone_login',
   // 0171: the code sign-in path. Same reason — it answers whether a code exists, so only the edge function may call it.
   'resolve_code_login',
+  // 0303: the guardian activation path resolves a phone to a guardian row. It answers "is this number a guardian's,
+  // and who", which is not a question a browser may ask about an arbitrary number: the activation function holds the
+  // service role and is its one caller.
+  'find_guardian_by_phone',
   // M23's `register_session`, `mfa_required_for` and `mfa_verify_for` were listed here by its delivery. They come
   // with 0143/0144, which are not applied (ADR M23-6): Supabase Auth owns sessions and the second factor, so those
   // functions do not exist and must not be listed as if they did.
