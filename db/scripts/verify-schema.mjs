@@ -87,12 +87,12 @@ for (const f of files) {
   const version = f.slice(0, 4);
   if (version >= RECORDS_ITSELF_FROM) {
     const source = await readFile(path.join(migrationsDir, f), 'utf8');
-    check(`${f} records its own version`,
-      new RegExp(`insert\\s+into\\s+supabase_migrations\\.schema_migrations[^;]*'${version}'`, 'is').test(source),
-      'no insert of its own version - the drift gate cannot see a migration that does not record itself');
+    const declares = new RegExp(`insert\\s+into\\s+supabase_migrations\\.schema_migrations[^;]*'${version}'`, 'is').test(source);
+    check(`${f} records its own version`, declares,
+      declares ? '' : 'no insert of its own version - the drift gate cannot see a migration that does not record itself');
     const row = await q(`select 1 as there from supabase_migrations.schema_migrations where version = '${version}'`);
     check(`${f} left its version row behind`, row.length === 1,
-      'the file ran but the row is missing - production will look unapplied forever');
+      row.length === 1 ? '' : 'the file ran but the row is missing - production will look unapplied forever');
   }
 }
 
