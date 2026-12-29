@@ -105,6 +105,12 @@ export function ActivationCodes() {
 
   const eligible = rows.filter((r) => r.eligible);
   const blocked = rows.filter((r) => !r.eligible);
+  // The reasons are counted apart, not added up. A guardian-held row and a row whose scout already
+  // holds his own account are both "not eligible", and reporting them as one number is how 26 waiting
+  // for a parent and 3 already signed up became a single figure nobody could act on.
+  const guardianHeld = blocked.filter((r) => r.reason === 'too_young').length;
+  const hasAccount = blocked.filter((r) => r.reason === 'has_account').length;
+  const statusBlocked = blocked.length - guardianHeld - hasAccount;
   const chosen = eligible.filter((r) => selected.has(r.memberId));
 
   const toggle = (id: string) => {
@@ -282,8 +288,14 @@ export function ActivationCodes() {
       <div className="ac-count">
         <b>{formatNumber(eligible.length)}</b>
         <span>{t('activation.count.eligible')}</span>
-        {blocked.length > 0 && (
-          <span className="ac-count__note">{t('activation.count.blocked', { n: blocked.length })}</span>
+        {guardianHeld > 0 && (
+          <span className="ac-count__note">{t('activation.count.guardianHeld', { n: guardianHeld })}</span>
+        )}
+        {hasAccount > 0 && (
+          <span className="ac-count__note">{t('activation.count.hasAccount', { n: hasAccount })}</span>
+        )}
+        {statusBlocked > 0 && (
+          <span className="ac-count__note">{t('activation.count.blocked', { n: statusBlocked })}</span>
         )}
       </div>
 
