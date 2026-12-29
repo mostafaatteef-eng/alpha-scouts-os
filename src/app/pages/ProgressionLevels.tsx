@@ -39,12 +39,20 @@ export function ProgressionLevels() {
 
   const load = useCallback(async () => {
     setBoard({ kind: 'loading' });
-    const [capsAnswer, boardAnswer, refsAnswer] = await Promise.all([
-      repo.capabilities(), repo.progression(), repo.references(),
-    ]);
-    if (capsAnswer.ok) setCaps(capsAnswer.data);
-    if (refsAnswer.ok) setRefs(refsAnswer.data.filter((r) => r.status === 'approved'));
-    setBoard(boardAnswer.ok ? { kind: 'ready', data: boardAnswer.data } : { kind: 'failed', messageKey: boardAnswer.messageKey });
+    // A read that throws must end the screen too. This used to be a bare await: the repository promises never to throw,
+    // but everything around them can (the client factory, a mapping, a session that is gone), and `void load()` in the
+    // effect swallowed the rejection - so the admin kept «جارٍ تحميل السجل…» for ever and the screen looked busy rather
+    // than broken. Whatever happens, the state below is a state the screen can draw.
+    try {
+      const [capsAnswer, boardAnswer, refsAnswer] = await Promise.all([
+        repo.capabilities(), repo.progression(), repo.references(),
+      ]);
+      if (capsAnswer.ok) setCaps(capsAnswer.data);
+      if (refsAnswer.ok) setRefs(refsAnswer.data.filter((r) => r.status === 'approved'));
+      setBoard(boardAnswer.ok ? { kind: 'ready', data: boardAnswer.data } : { kind: 'failed', messageKey: boardAnswer.messageKey });
+    } catch {
+      setBoard({ kind: 'failed', messageKey: 'content.states.failed' });
+    }
   }, [repo]);
 
   useEffect(() => { void load(); }, [load]);
