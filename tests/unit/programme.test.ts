@@ -56,6 +56,10 @@ describe('progression state', () => {
     expect(parsed.next?.badges).toMatchObject({ need: 3, have: 1, missing: 2 });
     expect(parsed.next?.steps).toBeNull();
     expect(parsed.ladder?.minBadgesPerStage).toBeNull();
+    // The duration arrives as `need_min`; reading only `need` printed «مش مذكور في المنهج» beside a sentence that
+    // said every condition was met, on a payload that carried the number all along.
+    expect(parsed.next?.months).toMatchObject({ need: 1, have: 2, missing: 0 });
+    expect(openBlockers(parsed.next)).toEqual([{ code: 'badges', missing: 2 }]);
     expect(parsed.stageDue).toEqual({ nextLevel: 3, moveOnAge: 15, due: false });
   });
 

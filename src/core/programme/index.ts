@@ -160,9 +160,15 @@ const num = (v: unknown): number | null => (v === null || v === undefined ? null
 const text = (v: unknown): string => (v === null || v === undefined ? '' : String(v));
 const textOrNull = (v: unknown): string | null => (v === null || v === undefined || v === '' ? null : String(v));
 
+/**
+ * The server names the months requirement's target `need_min` / `need_max` (a duration is a range) and every other
+ * requirement's `need`. Reading only `need` left the months row with nothing and it printed «مش مذكور في المنهج»
+ * while the sentence under it said every condition was met — the payload had 6 all along. Both names are read here so
+ * the row, its bar and the sentence come from one number.
+ */
 function requirement(raw: unknown): Requirement {
   const r = (raw ?? {}) as Row;
-  return { have: num(r.have), need: num(r.need), missing: num(r.missing) };
+  return { have: num(r.have), need: num(r.need) ?? num(r.need_min), missing: num(r.missing) };
 }
 
 export function toLadderStep(raw: Row): ProgrammeLadderStep {
