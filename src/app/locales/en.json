@@ -1390,7 +1390,7 @@
       },
       "q4": {
         "q": "Can certificates be verified?",
-        "a": "Yes. Every certificate carries a verification number, and the public verification page says whether it was issued and to whom."
+        "a": "Every certificate carries a serial and a code. A guardian sees their child's certificate in their own portal, and the office can look any certificate up by its serial."
       }
     },
     "join": {

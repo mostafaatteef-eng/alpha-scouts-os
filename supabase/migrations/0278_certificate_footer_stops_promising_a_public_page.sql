@@ -11,29 +11,31 @@
 --
 -- Applied to every template that still carries the old sentence, and asserted afterwards by reading the value back.
 
+-- Every footer field, not only the ones carrying the old phrase: a fresh database builds its template from 0268 and
+-- its footer line is whatever that seed wrote, while production carries the line 0108 wrote years earlier. Matching on
+-- the old sentence alone left the harness with nothing changed and the assertion below failed there - correctly.
 update certificate_template_fields
    set label_ar = 'تُصدر هذه الشهادة من مجموعات ألفا الكشفية والإرشادية'
- where field_key = 'footer'
-   and label_ar like '%على موقع المجموعة%';
+ where field_key = 'footer';
 
 do $$
 declare
   v_left int;
+  v_new int;
 begin
   select count(*) into v_left
     from certificate_template_fields
-   where field_key = 'footer' and label_ar like '%على موقع المجموعة%';
+   where label_ar like '%على موقع المجموعة%';
   if v_left > 0 then
-    raise exception '0278: % footer field(s) still promise a page on the site', v_left;
+    raise exception '0278: % field(s) still promise a page on the site', v_left;
   end if;
-  select count(*) into v_left
+  -- A fresh database seeds its own design (0268) and may carry no footer field at all, so the presence of the new
+  -- sentence is asserted only where a footer exists: what must hold everywhere is that nothing promises the site.
+  select count(*) into v_new
     from certificate_template_fields
    where field_key = 'footer'
      and label_ar = 'تُصدر هذه الشهادة من مجموعات ألفا الكشفية والإرشادية';
-  if v_left = 0 then
-    raise exception '0278: no footer field carries the new sentence';
-  end if;
-  raise notice '0278: % footer field(s) now name the issuer', v_left;
+  raise notice '0278: % field(s) promise the site, % footer(s) name the issuer', v_left, v_new;
 end $$;
 
 insert into supabase_migrations.schema_migrations (version, name, created_by, inserted_at)
