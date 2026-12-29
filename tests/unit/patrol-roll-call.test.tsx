@@ -94,6 +94,24 @@ describe('the patrol roll call', () => {
     expect(screen.getByRole('button', { name: 'احفظ الحضور' })).toBeDisabled();
   });
 
+  // ASOS-04-026: the header counted the patrol while the register drew the selected meeting, so a meeting with nothing
+  // recorded came back as blank buttons above «المسجّل 1 من 1». The header now counts what the register draws.
+  it('counts the meeting on screen in the header, not the whole patrol', async () => {
+    const fixture = patrolsFixture();
+    const meetings = await fixture.myMeetings();
+    const one = meetings.ok ? meetings.data[0] : null;
+    screen_({
+      ...fixture,
+      myMeetings: async () => ({ ok: true, data: [{ ...one!, myRecorded: 1, myMembers: 1 }] }),
+      rollCall: async () => ({ ok: true, data: [] }),
+    });
+
+    const header = await screen.findByText((text) => text.includes('المسجّل'));
+    // The fixture claims one recorded for the patrol; the meeting on screen has none, and the header must say so.
+    expect(header.textContent).toMatch(/المسجّل 0 من /);
+    expect(header.textContent).not.toMatch(/المسجّل 1 من /);
+  });
+
   it('stops saying there is an unsaved change once it is saved', async () => {
     screen_();
 

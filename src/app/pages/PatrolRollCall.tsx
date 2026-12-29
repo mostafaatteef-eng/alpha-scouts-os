@@ -173,6 +173,15 @@ export function PatrolRollCall() {
   }
 
   const members = patrol?.members ?? [];
+  /**
+   * What the header counts: the meeting on screen, not the patrol.
+   *
+   * `meeting.myRecorded` / `myMembers` count across every meeting of the patrol, so a meeting with nothing recorded came
+   * back with blank buttons above «المسجّل 1 من 1» — one view, two numbers, two sources (ASOS-04-026). The register below
+   * draws `marks` for the selected meeting, so the header counts the same thing: the members of this patrol who have a
+   * mark in this meeting.
+   */
+  const recordedHere = members.filter((member) => marks[member.memberId] !== undefined).length;
 
   return (
     <div className="pt-page">
@@ -268,7 +277,7 @@ export function PatrolRollCall() {
           </div>
           {meeting && (
             <p className="pt-hint">
-              {t('patrols.rollCall.recorded', { done: formatNumber(meeting.myRecorded), total: formatNumber(meeting.myMembers) })}
+              {t('patrols.rollCall.recorded', { done: formatNumber(recordedHere), total: formatNumber(members.length) })}
             </p>
           )}
         </>
