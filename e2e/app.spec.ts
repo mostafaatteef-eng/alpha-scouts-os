@@ -65,7 +65,7 @@ const REAL_PORTALS = [
     // The scout's own portal is a real screen now (0065): in a build with no backend it reports that, which is a
     // state of the screen rather than a landing page standing in for one.
     route: '/#/member',
-    heading: 'مفيش بيانات للعرض',
+    heading: 'مفيش شارات ولا حضور مسجّل لسه.',
     state: 'الصفحة دي بتعرض بياناتك انت بس.',
   },
   {
@@ -73,14 +73,14 @@ const REAL_PORTALS = [
     // «بوابة ولي الأمر». In a build with no backend it reports that, the same way the member and leader screens do.
     route: '/#/parent',
     heading: 'أولادي',
-    state: 'مفيش بيانات للعرض',
+    state: 'مفيش سجلات لأولادك لسه.',
   },
   {
     route: '/#/leader',
     heading: 'مركز القائد',
     // This suite runs on a build with no backend, so the centre reports exactly that. A configured build shows the
     // empty state for "no units" instead; what holds in both is the title, the navigation, and a named state.
-    state: 'مفيش بيانات للعرض',
+    state: 'مفيش بيانات لوحدتك لسه.',
   },
 ] as const;
 
@@ -164,7 +164,7 @@ test('the organisational screen states its real condition and shows no invented 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('مفيش بيانات للعرض');
   // Either there is no backend in this build, or there is one and no session: both are
   // reported honestly. What must never appear is a summary of numbers that came from nowhere.
-  await expect(page.locator('.og-state--card')).toContainText('مفيش هيكل معروض.');
+  await expect(page.locator('.og-state--card')).toContainText('مفيش بيانات للعرض');
   await expect(page.locator('.og-state--card')).not.toContainText('الخدمة مش متاحة');
   await expect(page.getByTestId('org-summary')).toHaveCount(0);
 });

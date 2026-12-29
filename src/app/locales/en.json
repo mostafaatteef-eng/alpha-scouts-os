@@ -2013,7 +2013,7 @@
       "loading": "Reading your meetings…",
       "noSession": "The session ended. Sign in again.",
       "forbidden": "Not allowed.",
-      "notConfigured": "Nothing to show yet",
+      "notConfigured": "No data for your unit yet",
       "error": "Reading the meetings failed.",
       "goToSignIn": "Sign in"
     },
@@ -2721,7 +2721,7 @@
     },
     "states": {
       "loading": "Loading your page…",
-      "not_configured": "Nothing to show yet",
+      "not_configured": "No badges or attendance recorded yet",
       "no_session": "Sign in first.",
       "forbidden": "This account is not linked to a member, so there is no personal page to show.",
       "error": "Something went wrong while reading your data.",
@@ -5630,7 +5630,7 @@
       "loading": "Loading…",
       "failed": "The data could not be loaded.",
       "error": "Something went wrong. Try again.",
-      "not_configured": "Nothing to show yet",
+      "not_configured": "No records for your children yet",
       "no_session": "Please sign in again.",
       "forbidden": "This account is not allowed to read this data."
     },
