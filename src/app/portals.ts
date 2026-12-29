@@ -109,6 +109,10 @@ export const PORTALS: Record<PortalId, Portal> = {
       // is the paper half of a rank or badge award. The module's own door answers the finer questions inside it
       // (`app.certificate_capabilities`, 0111) — no key was added to the shell's answer for this module.
       { key: 'certificates', path: '/admin/certificates', labelKey: 'nav.certificates', capability: 'progression', icon: FileBadge, screen: true, group: 'nav.group.programme' },
+      // One entry, three screens: the meetings and their preparation, the patrols and their leaders, and the plan the
+      // leader uploads. The area stands on `attendance` — a meeting is where the register is taken — and the patrols
+      // and the plan tabs answer their own keys (`members`, `activities`), so the bar and the screens agree.
+      { key: 'meetings', path: '/admin/meetings', labelKey: 'nav.meetings', capability: 'attendance', icon: ClipboardList, screen: true, group: 'nav.group.programme' },
       { key: 'calendar', path: '/admin/calendar', labelKey: 'nav.calendar', capability: 'calendar', icon: CalendarDays, screen: true, group: 'nav.group.programme' },
       { key: 'announcements', path: '/admin/announcements', labelKey: 'nav.announcements', capability: 'announcements', icon: Megaphone, screen: true, group: 'nav.group.programme' },
       // A conversation is not oversight: it is the channel people use to reach each other, and it reads as a
@@ -146,6 +150,9 @@ export const PORTALS: Record<PortalId, Portal> = {
       // and their guardians had no screen for them in their own portal (measured 2026-12-28).
       // No `primary` rank: the leader's three one-tap destinations are the centre, the register and the service hours
       // (`tests/unit/nav-primary.test.ts`), and the registry follows them in the sheet.
+      // The unit's meetings and patrols: the evening a leader runs and the patrols inside it. One entry, three screens
+      // behind a tab bar; the register stays a destination of its own beside them.
+      { key: 'meetings', path: '/leader/meetings', labelKey: 'nav.meetings', capability: 'attendance', icon: ClipboardList, screen: true },
       { key: 'members', path: '/leader/members', labelKey: 'nav.unitMembers', capability: 'members', icon: Users, screen: true },
       { key: 'activities', path: '/leader/activities', labelKey: 'nav.activities', capability: 'activities', icon: CalendarCheck, screen: true },
       // Transport rides on the programme's own key, exactly as in the administrative portal: M18 is planned per

@@ -11,6 +11,7 @@ import { InventoryArea } from './pages/InventoryArea';
 import { FinanceArea } from './pages/FinanceArea';
 import { ExpensesArea } from './pages/ExpensesArea';
 import { ActivitiesArea } from './pages/ActivitiesArea';
+import { MeetingsArea } from './pages/MeetingsArea';
 import { PortalGuard } from './PortalGuard';
 import { ReportsArea } from './pages/ReportsArea';
 import { CertificatesArea } from './pages/CertificatesArea';

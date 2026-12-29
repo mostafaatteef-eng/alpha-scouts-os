@@ -1,0 +1,218 @@
+import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link, useParams } from 'react-router-dom';
+import { ArrowLeft, ArrowRight, ClipboardList, Clock, MapPin, PencilLine, Users } from 'lucide-react';
+import { getMeetingsRepository, type MeetingDossierData } from '../../core/meetings';
+import { formatDate, formatDateTime, formatNumber, formatTime } from '../../core/format';
+import { useAreaBase } from '../portalBase';
+import './meetings.css';
+
+/**
+ * One meeting, opened.
+ *
+ * The owner's sentence was «لا أستطيع فتح الاجتماع», and the answer is this screen: the meeting, its preparation and
+ * its attendance in one place, read in one call (`app.meeting_dossier`, 0251) so a half-drawn screen cannot show one
+ * meeting's parts beside another meeting's register.
+ *
+ * What it refuses to do: it does not present a preparation as complete because it exists. The sheet's own minutes are
+ * put against the meeting's window, and the difference is stated in words — «فاضل 20 دقيقة» or «أطول بـ 10 دقائق» —
+ * because a leader deciding whether the evening is planned needs that number, not a green chip.
+ */
+type Load = { kind: 'loading' } | { kind: 'failed'; messageKey: string; reason: string } | { kind: 'ready'; data: MeetingDossierData };
+
+export function MeetingDossier({ previewMeetingId }: { previewMeetingId?: string } = {}) {
+  const { t, i18n } = useTranslation();
+  const arabic = i18n.language !== 'en';
+  const base = useAreaBase();
+  const { meetingId: routeMeetingId } = useParams();
+  // The development preview has no route parameter: it draws this screen over a fixed meeting.
+  const meetingId = previewMeetingId ?? routeMeetingId ?? '';
+  const repo = getMeetingsRepository();
+  const [load, setLoad] = useState<Load>({ kind: 'loading' });
+
+  const read = useCallback(async () => {
+    if (!repo.isConfigured) {
+      setLoad({ kind: 'failed', messageKey: 'meetings.states.notConfigured', reason: 'not_configured' });
+      return;
+    }
+    const result = await repo.dossier(meetingId);
+    if (!result.ok) {
+      setLoad({ kind: 'failed', messageKey: result.messageKey, reason: result.reason });
+      return;
+    }
+    setLoad({ kind: 'ready', data: result.data });
+  }, [repo, meetingId]);
+
+  useEffect(() => {
+    void read();
+  }, [read]);
+
+  if (load.kind === 'loading') return <p className="mt-state">{t('meetings.states.loading')}</p>;
+  if (load.kind === 'failed') {
+    return (
+      <div className="mt-state mt-state--card">
+        <h1>{t(load.messageKey)}</h1>
+        {load.reason === 'no_session' && (
+          <Link className="as-btn as-btn--primary" to="/login">
+            {t('meetings.states.goToSignIn')}
+          </Link>
+        )}
+        <Link className="mt-link" to={`${base}/meetings`}>
+          <ArrowLeft size={13} aria-hidden="true" /> {t('meetings.dossier.back')}
+        </Link>
+      </div>
+    );
+  }
+
+  const { meeting, agenda, agendaMinutes, attendance } = load.data;
+  const windowMinutes = meeting.endsAt
+    ? Math.max(0, Math.round((new Date(meeting.endsAt).getTime() - new Date(meeting.startsAt).getTime()) / 60000))
+    : null;
+  const difference = windowMinutes === null ? 0 : agendaMinutes - windowMinutes;
+  const recordedShare = attendance.members === 0 ? 0 : Math.round((attendance.recorded / attendance.members) * 100);
+
+  return (
+    <div className="mt-page">
+      <header className="mt-head">
+        <p className="mt-eyebrow">{t('meetings.dossier.eyebrow')}</p>
+        <h1 className="mt-title">{meeting.titleAr}</h1>
+        <p className="mt-sub">
+          <span>{meeting.unitNameAr}</span>
+          <span>{meeting.subunitNameAr ?? t('meetings.list.wholeUnit')}</span>
+          <span dir="ltr">{formatDateTime(meeting.startsAt, arabic ? 'ar' : 'en')}</span>
+          {meeting.place && (
+            <span className="mt-sub__place">
+              <MapPin size={12} aria-hidden="true" /> {meeting.place}
+            </span>
+          )}
+        </p>
+      </header>
+
+      <div className="mt-actions">
+        {load.data.canPrepare && (
+          <Link className="as-btn as-btn--primary" to={`${base}/meetings/${meeting.id}/prepare`}>
+            <PencilLine size={14} aria-hidden="true" />
+            {agenda.length > 0 ? t('meetings.dossier.editPreparation') : t('meetings.dossier.prepare')}
+          </Link>
+        )}
+        {load.data.canRecord && base === '/leader' && (
+          <Link className="as-btn" to={`/leader/attendance?meeting=${meeting.id}`}>
+            <ClipboardList size={14} aria-hidden="true" /> {t('meetings.dossier.register')}
+          </Link>
+        )}
+        {load.data.canRecord && base !== '/leader' && <p className="mt-hint">{t('meetings.dossier.registerHint')}</p>}
+      </div>
+
+      <section className="mt-card" aria-label={t('meetings.dossier.agenda')}>
+        <div className="mt-card__head">
+          <h2 className="mt-card__title">{t('meetings.dossier.agenda')}</h2>
+          <span className="mt-chip" data-tone={agenda.length > 0 ? 'ok' : 'warn'}>
+            <Clock size={12} aria-hidden="true" />
+            {t('meetings.dossier.preparedLabel')} {t('meetings.count.minutes', { count: agendaMinutes })}
+            {windowMinutes !== null && (
+              <>
+                {' · '}
+                {t('meetings.dossier.windowLabel')} {t('meetings.count.minutes', { count: windowMinutes })}
+              </>
+            )}
+          </span>
+        </div>
+
+        {meeting.preparationNotes && <p className="mt-notes">{meeting.preparationNotes}</p>}
+
+        {agenda.length === 0 ? (
+          <p className="mt-empty">{t('meetings.dossier.agendaEmpty')}</p>
+        ) : (
+          <ol className="mt-timeline">
+            {agenda.map((part) => (
+              <li key={`${part.position}-${part.topicAr}`} className="mt-part">
+                {/* Each time is isolated from the other: the «م» of an Arabic clock is what bidi reorders when the
+                    two times sit in one run, and the range then read end-first. */}
+                <span className="mt-part__time">
+                  <bdi>{part.startsAt ? formatTime(new Date(part.startsAt), arabic ? 'ar' : 'en') : '—'}</bdi>
+                  <span className="mt-part__dash">–</span>
+                  <bdi>{part.endsAt ? formatTime(new Date(part.endsAt), arabic ? 'ar' : 'en') : '—'}</bdi>
+                </span>
+                <span className="mt-part__body">
+                  <span className="mt-part__topic">{part.topicAr}</span>
+                  <span className="mt-part__meta">
+                    <span>{t('meetings.dossier.duration', { count: part.durationMinutes })}</span>
+                    {part.toolsAr && <span>{t('meetings.dossier.toolsValue', { tools: part.toolsAr })}</span>}
+                    {part.responsibleName && (
+                      <span className="mt-chip" data-tone="muted">
+                        {t('meetings.dossier.responsibleValue', {
+                          name: part.responsibleName,
+                          role: part.responsibleKind === 'leader' ? t('meetings.dossier.roleLeader') : t('meetings.dossier.roleScout'),
+                        })}
+                      </span>
+                    )}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ol>
+        )}
+
+        {windowMinutes !== null && agenda.length > 0 && difference !== 0 && (
+          <p className="mt-note" data-tone={difference > 0 ? 'warn' : 'muted'}>
+            {difference > 0
+              ? t('meetings.dossier.over', { count: difference })
+              : t('meetings.dossier.remaining', { count: -difference })}
+          </p>
+        )}
+
+        <p className="mt-hint">
+          {meeting.preparedByName && meeting.preparedAt ? (
+            <>
+              {t('meetings.dossier.prepared', {
+                name: meeting.preparedByName,
+                when: formatDate(meeting.preparedAt, arabic ? 'ar' : 'en'),
+              })}{' '}
+              <span className="mt-when" dir="ltr">
+                {formatTime(new Date(meeting.preparedAt), arabic ? 'ar' : 'en')}
+              </span>
+            </>
+          ) : (
+            t('meetings.dossier.notPrepared')
+          )}
+        </p>
+      </section>
+
+      <section className="mt-card" aria-label={t('meetings.dossier.attendanceTitle')}>
+        <div className="mt-card__head">
+          <h2 className="mt-card__title">{t('meetings.dossier.attendanceTitle')}</h2>
+          <span className="mt-chip" data-tone={attendance.open ? 'ok' : 'muted'}>
+            {attendance.open ? t('meetings.dossier.open') : t('meetings.dossier.notOpen')}
+          </span>
+        </div>
+
+        <div className="mt-attendance">
+          <div className="mt-attendance__figure">
+            <Users size={15} aria-hidden="true" />
+            <span>{t('meetings.dossier.attendanceRecorded', { done: formatNumber(attendance.recorded), total: formatNumber(attendance.members) })}</span>
+          </div>
+          <div className="mt-bar" role="img" aria-label={t('meetings.dossier.attendanceBar', { done: attendance.recorded, total: attendance.members })}>
+            <span className="mt-bar__fill" style={{ width: `${recordedShare}%` }} />
+          </div>
+          <ul className="mt-counts">
+            {(['present', 'absent', 'excused', 'late'] as const).map((state) => (
+              <li key={state} className="mt-counts__row" data-state={state}>
+                <span className="mt-counts__label">{t(`meetings.dossier.state.${state}`)}</span>
+                <span className="mt-counts__value" dir="ltr">{formatNumber(attendance[state])}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <p className="mt-hint">
+        <Link className="mt-link" to={`${base}/meetings`}>
+          <ArrowLeft size={13} aria-hidden="true" /> {t('meetings.dossier.back')}
+        </Link>
+        <Link className="mt-link" to={`${base}/patrols`}>
+          {t('meetings.tabs.patrols')} <ArrowRight size={13} aria-hidden="true" />
+        </Link>
+      </p>
+    </div>
+  );
+}
