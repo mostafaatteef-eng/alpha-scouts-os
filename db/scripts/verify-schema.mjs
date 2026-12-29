@@ -8215,6 +8215,106 @@ check('0265: the refused account leaves no row behind', refusedAccountRows[0].n 
   check('0277: the log is still append-only', writeAttempt === '42501', String(writeAttempt));
 }
 
+// ---------------------------------------------------------------- 0284 the leader's plan
+// The fifth piece of the 28 December batch, and the only one that had nothing at either layer. What is checked is not
+// that a table exists but that a leader writes their unit's plan, that a second upload replaces the first instead of
+// doubling it, that the row's own rules (a kind, a title, a date, an end not before its start) are refused with a code
+// the screen can name, and that the three pickers answer the same door the reads behind them ask.
+{
+  const planCols = await q(`select column_name from information_schema.columns
+    where table_schema='public' and table_name='leader_plans' order by ordinal_position`);
+  const planColNames = planCols.map((r) => r.column_name);
+  check('0284: a plan row carries a kind, a title, a date and an optional span',
+    ['unit_id', 'batch_id', 'kind', 'title_ar', 'scheduled_on', 'ends_on', 'place', 'notes', 'uploaded_by']
+      .every((name) => planColNames.includes(name)), planColNames.join(','));
+  const kindCheck = await q(`select pg_get_constraintdef(oid) as def from pg_constraint where conname='leader_plans_kind_check'`);
+  check('0284: the three kinds are the only kinds',
+    /meeting/.test(kindCheck[0]?.def ?? '') && /activity/.test(kindCheck[0]?.def ?? '') && /camp/.test(kindCheck[0]?.def ?? ''),
+    String(kindCheck[0]?.def));
+
+  const savedPlan = await asUser(leaderA, async () => (await q(`select app.leader_plan_save($1,$2::jsonb) as r`, [uA,
+    JSON.stringify({ rows: [
+      { kind: 'meeting', title_ar: 'اجتماع ديسمبر', scheduled_on: '2026-12-17', place: 'مقر المجموعة' },
+      { kind: 'activity', title_ar: 'زيارة دار المسنين', scheduled_on: '2026-12-24' },
+      { kind: 'camp', title_ar: 'معسكر الشتاء', scheduled_on: '2027-01-21', ends_on: '2027-01-24', notes: 'ثلاث ليالٍ' },
+    ] })]))[0].r);
+  check('0284: a unit leader writes the unit\'s plan', savedPlan?.rows === 3 && Boolean(savedPlan?.batch_id),
+    JSON.stringify(savedPlan));
+
+  const planRows = await asUser(leaderA, async () => q(`select kind, title_ar,
+      to_char(scheduled_on,'YYYY-MM-DD') as scheduled_on, to_char(ends_on,'YYYY-MM-DD') as ends_on, place
+    from app.unit_leader_plans($1)`, [uA]));
+  check('0284: the plan reads back in date order, and a camp keeps its end date',
+    planRows.length === 3 && planRows[0].kind === 'meeting' && planRows[2].ends_on === '2027-01-24',
+    JSON.stringify(planRows.map((r) => [r.kind, r.scheduled_on, r.ends_on])));
+  const planUploader = (await q(`select uploaded_by from leader_plans where unit_id=$1 limit 1`, [uA]))[0]?.uploaded_by;
+  check('0284: every row names the person who uploaded it', planUploader === leaderA, String(planUploader));
+
+  const replacedPlan = await asUser(leaderA, async () => (await q(`select app.leader_plan_save($1,$2::jsonb) as r`, [uA,
+    JSON.stringify({ rows: [{ kind: 'meeting', title_ar: 'اجتماع يناير', scheduled_on: '2027-01-07' }] })]))[0].r);
+  const planCount = (await q(`select count(*)::int n from leader_plans where unit_id=$1`, [uA]))[0].n;
+  check('0284: a second upload replaces the plan instead of appending to it',
+    replacedPlan?.rows === 1 && planCount === 1, `${replacedPlan?.rows} saved, ${planCount} stored`);
+
+  const planDenied = await asUser(leaderB, async () => {
+    try { await q(`select app.leader_plan_save($1,$2::jsonb)`, [uA, JSON.stringify({ rows: [] })]); return 'allowed'; }
+    catch { return 'denied'; }
+  });
+  check('0284: a leader of another unit cannot write this plan', planDenied === 'denied', planDenied);
+  const planReadDenied = await asUser(leaderB, async () => {
+    try { await q(`select * from app.unit_leader_plans($1)`, [uA]); return 'allowed'; }
+    catch { return 'denied'; }
+  });
+  check('0284: nor read it', planReadDenied === 'denied', planReadDenied);
+
+  const badKind = await asUser(leaderA, async () => {
+    try { await q(`select app.leader_plan_save($1,$2::jsonb)`, [uA, JSON.stringify({ rows: [{ kind: 'trip', title_ar: 'رحلة', scheduled_on: '2027-01-01' }] })]); return 'allowed'; }
+    catch (e) { return e.message; }
+  });
+  check('0284: a kind the product does not plan is refused with the row it came from',
+    badKind === 'plan_kind_invalid', String(badKind));
+  const noTitle = await asUser(leaderA, async () => {
+    try { await q(`select app.leader_plan_save($1,$2::jsonb)`, [uA, JSON.stringify({ rows: [{ kind: 'meeting', scheduled_on: '2027-01-01' }] })]); return 'allowed'; }
+    catch (e) { return e.message; }
+  });
+  check('0284: a row with no title is refused', noTitle === 'plan_title_required', String(noTitle));
+  const badSpan = await asUser(leaderA, async () => {
+    try { await q(`select app.leader_plan_save($1,$2::jsonb)`, [uA, JSON.stringify({ rows: [{ kind: 'camp', title_ar: 'معسكر', scheduled_on: '2027-02-10', ends_on: '2027-02-08' }] })]); return 'allowed'; }
+    catch (e) { return e.message; }
+  });
+  check('0284: a plan row cannot end before it starts', badSpan === 'plan_span_invalid', String(badSpan));
+
+  const directPlan = await asUser(leaderA, async () => {
+    try { await q(`insert into leader_plans (unit_id,batch_id,kind,title_ar,scheduled_on) values ($1,gen_random_uuid(),'meeting','مباشر',current_date)`, [uA]); return 'allowed'; }
+    catch { return 'denied'; }
+  });
+  check('0284: the plan is written through the function only, never by an insert from the client',
+    directPlan === 'denied', directPlan);
+
+  const patrolUnitsForLeader = await asUser(leaderA, async () => q(`select unit_name_ar from app.my_patrol_units()`));
+  check('0284: the patrols picker offers the unit a leader runs, and not another one',
+    patrolUnitsForLeader.some((r) => r.unit_name_ar === 'فرقة أ') && !patrolUnitsForLeader.some((r) => r.unit_name_ar === 'فرقة ب'),
+    JSON.stringify(patrolUnitsForLeader.map((r) => r.unit_name_ar)));
+  const planUnitsForLeader = await asUser(leaderA, async () => q(`select unit_name_ar from app.my_plan_units()`));
+  check('0284: the plans picker answers the same door the save asks',
+    planUnitsForLeader.some((r) => r.unit_name_ar === 'فرقة أ') && !planUnitsForLeader.some((r) => r.unit_name_ar === 'فرقة ب'),
+    JSON.stringify(planUnitsForLeader.map((r) => r.unit_name_ar)));
+
+  // The adults of a unit, which the preparation sheet may name on a part. A post is how a leader is appointed without a
+  // role row, so the fixture uses the post and reads the name back.
+  const postHolder = await makeUser('plan.post@asos.test');
+  await q(`update profiles set full_name_ar='أ. هالة' where id=$1`, [postHolder]);
+  await q(`insert into leadership_positions (unit_id,user_id,title_ar,title_en) values ($1,$2,'قائدة الوحدة','Unit leader')`, [uA, postHolder]);
+  const unitLeaderRows = await asUser(leaderA, async () => q(`select full_name_ar from app.unit_leaders($1)`, [uA]));
+  check('0284: the leaders of a unit are named, from a post as well as a role',
+    unitLeaderRows.some((r) => r.full_name_ar === 'أ. هالة'), JSON.stringify(unitLeaderRows.map((r) => r.full_name_ar)));
+  const leadersDenied = await asUser(leaderB, async () => {
+    try { await q(`select * from app.unit_leaders($1)`, [uA]); return 'allowed'; }
+    catch { return 'denied'; }
+  });
+  check('0284: another unit\'s leader cannot read this unit\'s leaders', leadersDenied === 'denied', leadersDenied);
+}
+
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {
   console.log('\nFailures:');

@@ -1,0 +1,145 @@
+/* The meetings area: the list, the meeting opened, and the preparation sheet. */
+.mt-page { display: flex; flex-direction: column; gap: 14px; }
+.mt-head { display: flex; flex-direction: column; gap: 4px; }
+.mt-eyebrow { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: var(--as-ink-3); }
+.mt-title { margin: 0; font-size: 30px; line-height: 38px; font-weight: 600; color: var(--as-gold-ink); }
+[data-theme="dark"] .mt-title { color: var(--as-gold); }
+.mt-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 4px 0 0; font-size: 13px; color: var(--as-ink-2); }
+.mt-sub__place { display: inline-flex; align-items: center; gap: 4px; }
+.mt-hint { margin: 0; font-size: 12px; color: var(--as-ink-3); }
+.mt-link { display: inline-flex; align-items: center; gap: 5px; color: var(--as-primary); font-weight: 600; text-decoration: none; }
+.mt-link:hover { text-decoration: underline; }
+
+.mt-toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px; }
+.mt-toolbar__unit { font-size: 13px; font-weight: 600; color: var(--as-ink-2); }
+
+.mt-card { background: var(--as-surface); border: 1px solid var(--as-hairline); border-radius: 12px; padding: 14px 16px; box-shadow: var(--as-elev-1); display: flex; flex-direction: column; gap: 10px; }
+.mt-card__head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.mt-card__title { margin: 0; font-size: 15px; font-weight: 600; color: var(--as-ink); margin-inline-end: auto; }
+.mt-empty-card { align-items: flex-start; }
+.mt-empty { margin: 0; font-size: 14px; color: var(--as-ink-2); }
+.mt-notes { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--as-surface-2); border: 1px solid var(--as-hairline); font-size: 13px; color: var(--as-ink); white-space: pre-wrap; }
+.mt-note { margin: 0; font-size: 12px; }
+.mt-note[data-tone="warn"] { color: var(--as-warning); font-weight: 600; }
+.mt-note[data-tone="muted"] { color: var(--as-ink-3); }
+
+.mt-state { margin: 0; padding: 20px 0; font-size: 13px; color: var(--as-ink-3); }
+.mt-state--card { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; padding: 18px 16px; background: var(--as-surface); border: 1px solid var(--as-hairline); border-radius: 12px; }
+.mt-state--card h1 { margin: 0; font-size: 20px; }
+.mt-state--problem { color: var(--as-danger); }
+
+.mt-problem { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--as-danger-soft); border: 1px solid var(--as-hairline); font-size: 13px; color: var(--as-ink); }
+.mt-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--as-success-soft); border: 1px solid var(--as-hairline); font-size: 13px; color: var(--as-ink); }
+.mt-notice svg { color: var(--as-success); }
+.mt-notice__count { font-weight: 600; }
+
+.mt-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--as-hairline); background: var(--as-surface-2); color: var(--as-ink-2); font-size: 12px; white-space: nowrap; }
+.mt-chip[data-tone="ok"] { background: var(--as-success-soft); color: var(--as-ink); }
+.mt-chip[data-tone="warn"] { background: var(--as-warning-soft); color: var(--as-ink); }
+.mt-chip[data-tone="muted"] { color: var(--as-ink-3); }
+
+/* The list of meetings: one row per meeting, the facts a leader decides on beside the title. */
+.mt-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.mt-row {
+  display: grid;
+  grid-template-columns: 170px minmax(180px, 1fr) auto auto;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 11px 13px;
+  background: var(--as-surface);
+  border: 1px solid var(--as-hairline);
+  border-inline-start: 3px solid var(--as-hairline);
+  border-radius: 12px;
+  box-shadow: var(--as-elev-1);
+}
+.mt-row[data-prepared="true"] { border-inline-start-color: var(--as-primary); }
+.mt-row__when { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--as-ink-2); }
+.mt-row__body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.mt-row__title { font-size: 15px; font-weight: 600; color: var(--as-ink); }
+.mt-row__meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--as-ink-3); }
+.mt-row__audience, .mt-row__place { display: inline-flex; align-items: center; gap: 4px; }
+.mt-row__facts { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.mt-row__open { white-space: nowrap; }
+
+/* The meeting opened: the parts as a timeline, the attendance as one bar and four counts. */
+.mt-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.mt-timeline { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.mt-part { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 10px 14px; padding: 9px 0; border-block-end: 1px solid var(--as-hairline); }
+.mt-part:last-child { border-block-end: 0; }
+.mt-part__time { display: inline-flex; align-items: baseline; gap: 4px; direction: ltr; unicode-bidi: isolate; font-size: 12px; font-weight: 600; color: var(--as-primary); white-space: nowrap; }
+.mt-part__dash { color: var(--as-ink-3); }
+.mt-part__body { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.mt-part__topic { font-size: 14px; color: var(--as-ink); }
+.mt-part__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 12px; color: var(--as-ink-3); }
+
+.mt-attendance { display: flex; flex-direction: column; gap: 10px; }
+.mt-attendance__figure { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--as-ink-2); }
+.mt-bar { height: 8px; border-radius: 999px; background: var(--as-surface-3); overflow: hidden; }
+.mt-bar__fill { display: block; height: 100%; background: var(--as-primary); }
+.mt-counts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
+.mt-counts__row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; border: 1px solid var(--as-hairline); border-radius: 10px; background: var(--as-surface-2); font-size: 12px; color: var(--as-ink-2); }
+.mt-counts__row[data-state="present"] { border-inline-start: 3px solid var(--as-success); }
+.mt-counts__row[data-state="absent"] { border-inline-start: 3px solid var(--as-danger); }
+.mt-counts__row[data-state="excused"] { border-inline-start: 3px solid var(--as-info); }
+.mt-counts__row[data-state="late"] { border-inline-start: 3px solid var(--as-warning); }
+.mt-counts__value { font-weight: 600; color: var(--as-ink); }
+
+/* The preparation sheet: one block per part, the four fields a part holds. */
+.mt-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.mt-field__label { font-size: 12px; font-weight: 600; color: var(--as-ink-2); }
+.mt-field__input { min-height: 40px; padding: 8px 10px; border: 1px solid var(--as-hairline); border-radius: 10px; background: var(--as-surface-2); color: var(--as-ink); font: inherit; font-size: 14px; }
+.mt-field__input:focus-visible { outline: 2px solid var(--as-primary); outline-offset: 1px; }
+.mt-field__input--area { min-height: 78px; resize: vertical; }
+.mt-field--wide { grid-column: 1 / -1; }
+.mt-field--narrow { max-width: 130px; }
+
+.mt-parts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.mt-partrow { border: 1px solid var(--as-hairline); border-radius: 12px; padding: 10px 12px; background: var(--as-surface-2); display: flex; flex-direction: column; gap: 8px; }
+.mt-partrow__head { display: flex; align-items: center; gap: 10px; }
+.mt-partrow__index { font-size: 12px; font-weight: 600; color: var(--as-ink-2); margin-inline-end: auto; }
+.mt-partrow__tools { display: inline-flex; gap: 4px; }
+.mt-partrow__grid { display: grid; grid-template-columns: minmax(180px, 2fr) 120px minmax(140px, 1fr) minmax(160px, 1fr); gap: 8px 12px; }
+.mt-iconbtn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 9px; border: 1px solid var(--as-hairline); background: var(--as-surface); color: var(--as-ink-2); cursor: pointer; }
+.mt-iconbtn:hover:not(:disabled) { border-color: var(--as-primary); color: var(--as-primary); }
+.mt-iconbtn:disabled { opacity: 0.45; cursor: not-allowed; }
+.mt-iconbtn--danger:hover:not(:disabled) { border-color: var(--as-danger); color: var(--as-danger); }
+
+.mt-when { unicode-bidi: isolate; white-space: nowrap; }
+/* In the flow, not floating over it: a bar pinned to the bottom of the screen sits on top of whichever part row is
+   under it, and a save bar that covers the row being edited is the defect this project has already shipped once. */
+.mt-savebar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px; border: 1px solid var(--as-hairline); border-radius: 12px; background: var(--as-surface); box-shadow: var(--as-elev-2); }
+.mt-savebar__state { font-size: 12px; color: var(--as-ink-3); margin-inline-end: auto; }
+/* At a phone width the row stacks: the sentence on its own line and the button full width beneath it. Side by side at
+   390 the sentence and the button end up touching, and the button's edge sits on the sentence's full stop. */
+@media (max-width: 560px) {
+  .mt-savebar { flex-direction: column; align-items: stretch; }
+  .mt-savebar__state { margin-inline-end: 0; }
+}
+
+/* The unit picker: a select when there is a choice, a line when there is not. */
+.up-field { display: flex; flex-direction: column; gap: 4px; min-width: 200px; }
+.up-field__label { font-size: 12px; font-weight: 600; color: var(--as-ink-2); }
+.up-field__input { min-height: 40px; padding: 8px 10px; border: 1px solid var(--as-hairline); border-radius: 10px; background: var(--as-surface-2); color: var(--as-ink); font: inherit; font-size: 14px; }
+.up-field__input:focus-visible { outline: 2px solid var(--as-primary); outline-offset: 1px; }
+.up-field__hint { font-size: 12px; color: var(--as-ink-3); }
+.up-single { display: inline-flex; align-items: baseline; gap: 8px; margin: 0; font-size: 13px; }
+.up-single__label { font-size: 12px; font-weight: 600; color: var(--as-ink-3); }
+.up-single__value { font-weight: 600; color: var(--as-ink); }
+
+@media (max-width: 900px) {
+  .mt-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .mt-row__when { grid-column: 1 / -1; }
+  .mt-row__facts { justify-content: flex-start; }
+  .mt-partrow__grid { grid-template-columns: minmax(0, 1fr) 110px; }
+  .mt-partrow__grid .mt-field:nth-child(3), .mt-partrow__grid .mt-field:nth-child(4) { grid-column: 1 / -1; }
+}
+
+@media (max-width: 560px) {
+  .mt-title { font-size: 24px; line-height: 30px; }
+  .mt-row { grid-template-columns: minmax(0, 1fr); }
+  .mt-row__open { width: 100%; }
+  .mt-part { grid-template-columns: minmax(0, 1fr); }
+  .mt-partrow__grid { grid-template-columns: minmax(0, 1fr); }
+  .mt-partrow__grid .mt-field:nth-child(2) { max-width: none; }
+  .mt-field--narrow { max-width: none; }
+}

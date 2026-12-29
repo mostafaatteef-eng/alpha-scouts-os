@@ -1,0 +1,129 @@
+/* The patrols area: the unit's patrols, and one patrol opened. */
+.pt-page { display: flex; flex-direction: column; gap: 14px; }
+.pt-head { display: flex; flex-direction: column; gap: 4px; }
+.pt-eyebrow { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: var(--as-ink-3); }
+.pt-title { margin: 0; font-size: 30px; line-height: 38px; font-weight: 600; color: var(--as-gold-ink); }
+[data-theme="dark"] .pt-title { color: var(--as-gold); }
+.pt-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 4px 0 0; font-size: 13px; color: var(--as-ink-2); }
+.pt-hint { margin: 0; font-size: 12px; color: var(--as-ink-3); }
+.pt-link { display: inline-flex; align-items: center; gap: 5px; color: var(--as-primary); font-weight: 600; text-decoration: none; }
+.pt-link:hover { text-decoration: underline; }
+
+.pt-toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px; }
+.pt-card { background: var(--as-surface); border: 1px solid var(--as-hairline); border-radius: 12px; padding: 14px 16px; box-shadow: var(--as-elev-1); display: flex; flex-direction: column; gap: 10px; }
+.pt-card__head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.pt-card__title { margin: 0; font-size: 15px; font-weight: 600; color: var(--as-ink); margin-inline-end: auto; }
+.pt-empty { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 14px; color: var(--as-ink-2); }
+
+.pt-state { margin: 0; padding: 20px 0; font-size: 13px; color: var(--as-ink-3); }
+.pt-state--card { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; padding: 18px 16px; background: var(--as-surface); border: 1px solid var(--as-hairline); border-radius: 12px; }
+.pt-state--card h1 { margin: 0; font-size: 20px; }
+.pt-state--problem { color: var(--as-danger); }
+
+.pt-problem { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--as-danger-soft); border: 1px solid var(--as-hairline); font-size: 13px; color: var(--as-ink); }
+.pt-notice { display: flex; align-items: center; gap: 6px; margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--as-success-soft); border: 1px solid var(--as-hairline); font-size: 13px; color: var(--as-ink); }
+.pt-notice svg { color: var(--as-success); }
+
+.pt-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--as-hairline); background: var(--as-surface-2); color: var(--as-ink-2); font-size: 12px; white-space: nowrap; }
+.pt-chip[data-tone="ok"] { background: var(--as-success-soft); color: var(--as-ink); }
+.pt-chip[data-tone="warn"] { background: var(--as-warning-soft); color: var(--as-ink); }
+.pt-chip[data-tone="muted"] { color: var(--as-ink-3); }
+
+.pt-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.pt-row {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) auto auto;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 11px 13px;
+  background: var(--as-surface);
+  border: 1px solid var(--as-hairline);
+  border-inline-start: 3px solid var(--as-hairline);
+  border-radius: 12px;
+  box-shadow: var(--as-elev-1);
+}
+.pt-row[data-leader="yes"] { border-inline-start-color: var(--as-primary); }
+.pt-row[data-leader="no"] { border-inline-start-color: var(--as-warning); }
+.pt-row__body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.pt-row__name { font-size: 15px; font-weight: 600; color: var(--as-ink); }
+.pt-row__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 12px; color: var(--as-ink-3); }
+.pt-row__facts { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+
+.pt-leader { display: inline-flex; align-items: center; gap: 7px; margin: 0; font-size: 16px; color: var(--as-ink); }
+.pt-leader svg { color: var(--as-gold); }
+.pt-leader__name { font-weight: 600; }
+.pt-needs { display: inline-flex; align-items: center; gap: 7px; margin: 0; padding: 8px 10px; border-radius: 10px; background: var(--as-warning-soft); border: 1px solid var(--as-hairline); font-size: 13px; color: var(--as-ink); }
+.pt-needs svg { color: var(--as-warning); }
+
+.pt-inline { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px; }
+.pt-field { display: flex; flex-direction: column; gap: 4px; min-width: 220px; flex: 1 1 220px; }
+.pt-field__label { font-size: 12px; font-weight: 600; color: var(--as-ink-2); }
+.pt-field__input { min-height: 40px; padding: 8px 10px; border: 1px solid var(--as-hairline); border-radius: 10px; background: var(--as-surface-2); color: var(--as-ink); font: inherit; font-size: 14px; }
+.pt-field__input:focus-visible { outline: 2px solid var(--as-primary); outline-offset: 1px; }
+
+.pt-members { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.pt-member {
+  display: grid;
+  grid-template-columns: minmax(140px, 1fr) 92px minmax(90px, 0.6fr) auto auto;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 8px 11px;
+  border: 1px solid var(--as-hairline);
+  border-radius: 10px;
+  background: var(--as-surface-2);
+  font-size: 13px;
+}
+.pt-member__name { font-weight: 600; color: var(--as-ink); }
+.pt-member__code { font-size: 12px; color: var(--as-ink-3); }
+.pt-member__stage { font-size: 12px; color: var(--as-ink-3); }
+.pt-member__action { white-space: nowrap; }
+
+@media (max-width: 900px) {
+  .pt-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .pt-row__facts { justify-content: flex-start; }
+  .pt-member { grid-template-columns: minmax(0, 1fr) auto; }
+}
+
+@media (max-width: 560px) {
+  .pt-title { font-size: 24px; line-height: 30px; }
+  .pt-row { grid-template-columns: minmax(0, 1fr); }
+  .pt-row .as-btn { width: 100%; }
+  .pt-member { grid-template-columns: minmax(0, 1fr); }
+  .pt-member__action { width: 100%; }
+  .pt-field { min-width: 0; flex-basis: 100%; }
+}
+
+/* The roll call: the register's cards, for the scout who leads a patrol. Four states across, 44px, the card tinted by
+   the state that was chosen — the same act as the unit register, so the same shape. */
+.pt-roll { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.pt-roll__btn {
+  min-height: 44px;
+  padding: 6px 4px;
+  border: 1px solid var(--as-hairline);
+  border-radius: 10px;
+  background: var(--as-surface);
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--as-ink-2);
+  cursor: pointer;
+}
+.pt-roll__btn:hover:not(:disabled) { border-color: var(--as-primary); color: var(--as-primary); }
+.pt-roll__btn:focus-visible { outline: 2px solid var(--as-primary); outline-offset: 2px; }
+.pt-roll__btn:disabled { cursor: not-allowed; color: var(--as-ink-3); }
+.pt-roll__btn[aria-pressed="true"] { font-weight: 700; color: #fff; }
+.pt-row[data-state="present"] { background: var(--as-primary-soft); border-inline-start-color: var(--as-primary); }
+.pt-row[data-state="absent"] { background: var(--as-danger-soft); border-inline-start-color: var(--as-danger); }
+.pt-row[data-state="excused"] { background: var(--as-info-soft); border-inline-start-color: var(--as-info); }
+.pt-row[data-state="late"] { background: var(--as-gold-soft); border-inline-start-color: var(--as-gold); }
+.pt-row[data-state="present"] .pt-roll__btn[aria-pressed="true"] { background: var(--as-primary); border-color: var(--as-primary); }
+.pt-row[data-state="absent"] .pt-roll__btn[aria-pressed="true"] { background: var(--as-danger); border-color: var(--as-danger); }
+.pt-row[data-state="excused"] .pt-roll__btn[aria-pressed="true"] { background: var(--as-info); border-color: var(--as-info); }
+.pt-row[data-state="late"] .pt-roll__btn[aria-pressed="true"] { background: var(--as-gold-ink); border-color: var(--as-gold-ink); }
+.pt-roll__reason { width: 100%; }
+@media (max-width: 560px) {
+  .pt-roll { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* The meeting picker is a row, not a field that fills the page: `.pt-field` is built for a form grid and grows to
+   220px, which in a column of this screen leaves a hole between the picker and the first scout. */
+.pt-field--row { flex: 0 0 auto; }

@@ -1,12 +1,13 @@
 import { Link } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, CalendarCheck, HandHeart, Megaphone, UserRound } from 'lucide-react';
+import { ArrowLeft, CalendarCheck, ClipboardCheck, HandHeart, Megaphone, UserRound } from 'lucide-react';
 import { formatDate, formatNumber } from '../../core/format';
 import { usePortal } from './member/usePortal';
 import { BadgeCard, EmptyLine, SectionCard, StatCard, StatePill } from './member/Pieces';
 import { BadgeRings, MeetingChart, NearestStep, PromotionBar } from './member/Dashboard';
 import { getProgrammeRepository, type MemberProgramme } from '../../core/member/programme';
+import { getPatrolsRepository } from '../../core/patrols';
 import './member-portal.css';
 
 /**
@@ -17,6 +18,49 @@ import './member-portal.css';
  * the database's — this screen decides nothing about who may see what, because it can only be given the caller's own
  * row in the first place.
  */
+/**
+ * The way into the roll call, drawn only for a scout who leads a patrol.
+ *
+ * `my_led_patrol` is the whole test, asked here, asked again by the screen, and asked a third time by the write, so a
+ * scout moved out of the patrol loses the card and cannot save from it either. No capability key and nothing to keep
+ * in sync: the assignment itself is the permission (0252). A patrol that cannot be read draws nothing, because a card
+ * that says «your patrol» without naming it would be a guess.
+ */
+function LedPatrolCard() {
+  const { t } = useTranslation();
+  const [patrolName, setPatrolName] = useState<string | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    const repo = getPatrolsRepository();
+    void repo.ledPatrol().then(async (led) => {
+      if (!alive || !led.ok || led.data === null) return;
+      const detail = await repo.detail(led.data);
+      if (alive && detail.ok) setPatrolName(detail.data.patrol.nameAr);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  if (patrolName === null) return null;
+
+  return (
+    <Link className="mp-led" to="/member/patrol">
+      <span className="mp-led__icon" aria-hidden="true">
+        <ClipboardCheck size={18} />
+      </span>
+      <span className="mp-led__body">
+        <span className="mp-led__title">{t('patrols.rollCall.cardTitle')}</span>
+        <span className="mp-led__sub">{t('patrols.rollCall.cardBody', { name: patrolName })}</span>
+      </span>
+      <span className="mp-led__go">
+        {t('patrols.rollCall.cardAction')} <ArrowLeft size={14} aria-hidden="true" />
+      </span>
+    </Link>
+  );
+}
+
 export function MemberHome() {
   const { t, i18n } = useTranslation();
   const arabic = i18n.language !== 'en';
@@ -83,6 +127,8 @@ export function MemberHome() {
         </Link>
       </header>
 
+      <LedPatrolCard />
+
       {programme && <NearestStep programme={programme} />}
       {programme && <PromotionBar programme={programme} />}
 
@@ -91,9 +137,14 @@ export function MemberHome() {
           label={t('memberPortal.home.stats.attendance')}
           value={attendance.ratePercent === null ? '—' : `${formatNumber(attendance.ratePercent)}٪`}
           hint={
-            attendance.ratePercent === null
+            // The same two facts as the card below: no meeting yet, or meetings held without a mark for this scout.
+            // A null rate means "nothing to divide by", and it has two causes — the first one used to print «no
+            // meetings» for both, which reads as if the unit had done nothing when in fact the mark is missing.
+            attendance.meetings === 0
               ? t('memberPortal.home.stats.noMeetings')
-              : t('memberPortal.home.stats.attendanceHint', {
+              : attendance.ratePercent === null
+                ? t('memberPortal.home.stats.attendanceNotMarked')
+                : t('memberPortal.home.stats.attendanceHint', {
                   count: attendance.meetings,
                   present: formatNumber(attendance.present + attendance.late),
                 })
@@ -137,8 +188,13 @@ export function MemberHome() {
             </span>
           }
         >
+          {/* Two different facts, and a scout (and his parent) must be able to tell them apart: a unit where no meeting
+              has happened yet, and a unit whose meetings were held without this scout ever being marked. One sentence
+              for both would be wrong in the second case, and the second case is the one somebody has to fix. */}
           {attendance.recent.length === 0 ? (
             <EmptyLine>{t('memberPortal.sections.attendanceEmpty')}</EmptyLine>
+          ) : attendance.recent.every((meeting) => meeting.state === null) ? (
+            <EmptyLine>{t('memberPortal.sections.attendanceUnrecorded')}</EmptyLine>
           ) : (
             <ul className="mp-list">
               {attendance.recent.map((meeting) => (

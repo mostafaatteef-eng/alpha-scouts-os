@@ -124,6 +124,70 @@ describe('the scout\'s own portal', () => {
     expect(screen.getByText('مفيش اجتماعات مسجّلة لفرقتك لسه.')).toBeInTheDocument();
   });
 
+  it('tells "no meeting has happened" apart from "the meetings were held and you were never marked"', async () => {
+    // The two facts a scout and his parent must be able to tell apart. The second is the one somebody has to fix, and
+    // one sentence for both would hide it behind a screen that looks finished.
+    const meeting = { id: 'm-1', titleAr: 'اجتماع', titleEn: null, startsAt: '2026-12-17T17:00:00Z', place: null, reason: null };
+    setMemberPortalRepository(
+      repository({
+        ok: true,
+        data: {
+          ...portalFixture,
+          attendance: {
+            ...portalFixture.attendance,
+            meetings: 2,
+            present: 0,
+            late: 0,
+            absent: 0,
+            excused: 0,
+            ratePercent: null,
+            recent: [
+              { ...meeting, state: null },
+              { ...meeting, id: 'm-2', state: null },
+            ],
+          },
+        },
+      }),
+    );
+    renderHome();
+
+    expect(
+      await screen.findByText('الاجتماعات اتسجّلت، وحضورك لسه ما اتسجّل — كلّم قائدك.'),
+    ).toBeInTheDocument();
+    // And it is not the "nothing has happened yet" sentence, which is the other state.
+    expect(screen.queryByText('مفيش اجتماعات مسجّلة لفرقتك لسه.')).not.toBeInTheDocument();
+  });
+
+  it('draws the record when the scout does have marks, one state per meeting', async () => {
+    const meeting = { id: 'm-1', titleAr: 'اجتماع التحضير', titleEn: null, startsAt: '2026-12-17T17:00:00Z', place: 'مقر المجموعة' };
+    setMemberPortalRepository(
+      repository({
+        ok: true,
+        data: {
+          ...portalFixture,
+          attendance: {
+            ...portalFixture.attendance,
+            meetings: 2,
+            present: 1,
+            absent: 1,
+            ratePercent: 50,
+            recent: [
+              { ...meeting, state: 'present', reason: null },
+              { ...meeting, id: 'm-2', titleAr: 'اجتماع تاني', state: 'absent', reason: 'مرض' },
+            ],
+          },
+        },
+      }),
+    );
+    renderHome();
+
+    expect(await screen.findByText('اجتماع التحضير')).toBeInTheDocument();
+    expect(screen.getByText('اجتماع تاني')).toBeInTheDocument();
+    expect(screen.getAllByText('حاضر').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('غايب').length).toBeGreaterThan(0);
+    expect(screen.queryByText('الاجتماعات اتسجّلت، وحضورك لسه ما اتسجّل — كلّم قائدك.')).not.toBeInTheDocument();
+  });
+
   it('names the state of the account when the server refuses the page', async () => {
     setMemberPortalRepository({
       isConfigured: true,

@@ -11,6 +11,7 @@ import { InventoryArea } from './pages/InventoryArea';
 import { FinanceArea } from './pages/FinanceArea';
 import { ExpensesArea } from './pages/ExpensesArea';
 import { ActivitiesArea } from './pages/ActivitiesArea';
+import { MeetingsArea } from './pages/MeetingsArea';
 import { PortalGuard } from './PortalGuard';
 import { ReportsArea } from './pages/ReportsArea';
 import { CertificatesArea } from './pages/CertificatesArea';
@@ -363,6 +364,10 @@ export const router = createHashRouter([
       { path: 'member/activities', lazy: async () => ({ Component: (await import('./pages/MemberActivities')).MemberActivities }) },
       { path: 'member/activities/:activityId', lazy: async () => ({ Component: (await import('./pages/MemberActivityDetail')).MemberActivityDetail }) },
       { path: 'member/profile', lazy: async () => ({ Component: (await import('./pages/MemberProfile')).MemberProfile }) },
+      { path: 'member/patrol', lazy: async () => ({ Component: (await import('./pages/PatrolRollCall')).PatrolRollCall }) },
+      // The roll call a scout takes when he leads a patrol (0252). It sits in the member portal because that is where
+      // `app.portal_access` sends a scout, and it has no menu entry: the member home draws the way in only when
+      // `my_led_patrol` answers, which is the same question the write asks again.
       // The scout's own certificates (0268). Two screens: the list, and the paper for one of them. Both read the
       // caller's own record — the server takes no member id — so a scout cannot open a classmate's certificate.
       { path: 'member/certificates', lazy: async () => ({ Component: (await import('./pages/MemberCertificates')).MemberCertificates }) },

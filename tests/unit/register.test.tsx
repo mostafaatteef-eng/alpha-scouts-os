@@ -228,9 +228,13 @@ describe('the attendance register', () => {
 describe('the save bar stylesheet', () => {
   const css = readFileSync('src/app/pages/meeting-register.css', 'utf8');
 
-  it('sticks the bar to the bottom of the screen', () => {
-    expect(css).toMatch(/\.rg-savebar\s*\{[^}]*position:\s*sticky/);
-    expect(css).toMatch(/\.rg-savebar\s*\{[^}]*bottom:\s*0/);
+  it('keeps the bar in the flow, so it never floats over a card', () => {
+    // It used to be sticky to the bottom of the screen, with a phone offset so the shell's own bar could not hide it.
+    // The owner asked for the register as cards and the preparation sheet's bar was moved into the flow for the same
+    // complaint; two save bars that behave differently read as two products. Measured in the browser at 390 and 1280:
+    // in the flow, no card covered at the bottom of the list.
+    expect(css).not.toMatch(/\.rg-savebar\s*\{[^}]*position:\s*sticky/);
+    expect(css).not.toMatch(/\.rg-savebar\s*\{[^}]*position:\s*fixed/);
   });
 
   it('gives the save button the width that is left, and a size a thumb can hit', () => {
@@ -238,9 +242,8 @@ describe('the save bar stylesheet', () => {
     expect(css).toMatch(/\.rg-savebar \.as-btn\s*\{[^}]*min-height:\s*40px/);
   });
 
-  it('sits above the shell\'s own bottom bar on a phone', () => {
-    // The shell shows a navigation bar at the bottom below 1024px; a save bar at `bottom: 0` sits behind it.
-    expect(css).toMatch(/@media \(max-width: 1023px\)\s*\{[\s\S]*?\.rg-savebar\s*\{\s*bottom:\s*calc\(64px/);
+  it('carries no phone offset any more, because there is nothing to offset from', () => {
+    expect(css).not.toMatch(/\.rg-savebar\s*\{[^}]*bottom:\s*calc\(64px/);
   });
 
   it('keeps the bar on one line on a phone, so nothing wraps out of view', () => {

@@ -19,6 +19,13 @@ const PATH_TO_PREVIEW: Record<string, string> = {
   '/leader/badges': 'badges',
   '/admin/badges': 'badges',
   '/member/progress': 'member-progress',
+  '/admin/meetings': 'meetings',
+  '/leader/meetings': 'meetings',
+  '/member/patrol': 'patrol-roll-call',
+  '/admin/patrols': 'patrols',
+  '/leader/patrols': 'patrols',
+  '/admin/plans': 'leader-plans',
+  '/leader/plans': 'leader-plans',
   '/admin/calendar': 'calendar',
   '/leader/calendar': 'calendar',
   '/leader/service/totals': 'service-totals',
@@ -66,7 +73,20 @@ export function previewHref(href: string): string | null {
   if (!href.startsWith('/') || href.startsWith('//')) return null;
   const [path, query] = href.split('?');
   const memberDetail = path.match(/^\/admin\/members\/([^/]+)$/);
-  const key = memberDetail && !['new', 'distribution', 'import'].includes(memberDetail[1]) ? 'member-detail' : PATH_TO_PREVIEW[path];
+  // A meeting and a patrol are opened at their own path, in either portal. The preview draws one fixed example of each,
+  // which is what makes the screen reviewable without a database; the click stays inside the preview either way.
+  const meetingPrepare = path.match(/^\/(?:admin|leader)\/meetings\/[^/]+\/prepare$/);
+  const meetingDetail = path.match(/^\/(?:admin|leader)\/meetings\/[^/]+$/);
+  const patrolDetail = path.match(/^\/(?:admin|leader)\/patrols\/[^/]+$/);
+  const key = memberDetail && !['new', 'distribution', 'import'].includes(memberDetail[1])
+    ? 'member-detail'
+    : meetingPrepare
+      ? 'meeting-preparation'
+      : meetingDetail
+        ? 'meeting-dossier'
+        : patrolDetail
+          ? 'patrol-detail'
+          : PATH_TO_PREVIEW[path];
   if (!key) return null;
   return `/dev/preview/${key}${query ? `?${query}` : ''}`;
 }
