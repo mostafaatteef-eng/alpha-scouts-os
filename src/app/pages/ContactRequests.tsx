@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { Check, Inbox } from 'lucide-react';
@@ -30,7 +31,8 @@ export function ContactRequests() {
   const [showHandled, setShowHandled] = useState(false);
 
   const read = useCallback(async () => {
-    const answer = await repo.board(showHandled);
+    const answer = await guard(() => repo.board(showHandled), () => setLoad({ kind: 'failed', messageKey: 'contact.states.failed' }));
+    if (!answer) return;
     setLoad(answer.ok ? { kind: 'ready', board: answer.data } : { kind: 'failed', messageKey: answer.messageKey });
   }, [repo, showHandled]);
 

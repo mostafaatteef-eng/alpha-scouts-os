@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { Award, Printer, ShieldOff } from 'lucide-react';
@@ -53,7 +54,8 @@ export function Certificates() {
       return;
     }
     setLoad({ kind: 'loading' });
-    const result = await repo.certificates(next);
+    const result = await guard(() => repo.certificates(next), () => setLoad({ kind: 'failed', messageKey: 'certificates.states.unknown' }));
+    if (!result) return;
     if (!result.ok) {
       setLoad({ kind: 'failed', messageKey: result.messageKey });
       return;
