@@ -94,6 +94,12 @@ export interface PatrolMeeting {
   hasPreparation: boolean;
 }
 
+export interface RollCallRecord {
+  memberId: string;
+  state: 'present' | 'absent' | 'excused' | 'late' | null;
+  reason: string | null;
+}
+
 export interface RollCallEntry {
   memberId: string;
   state: 'present' | 'absent' | 'excused' | 'late';
@@ -107,6 +113,8 @@ export interface PatrolsRepository {
   /** The meetings his patrol may be marked at: his unit's, from the ones that have started. */
   myMeetings(limit?: number): Promise<PatrolsResult<PatrolMeeting[]>>;
   /** The whole of a patrol leader's write: his patrol's scouts, at a started meeting of his unit. */
+  /** What this patrol already has recorded at a meeting: the read that lets the roll call show what it wrote. */
+  rollCall(meetingId: string): Promise<PatrolsResult<RollCallRecord[]>>;
   saveAttendance(meetingId: string, entries: RollCallEntry[]): Promise<PatrolWrite>;
   units(): Promise<PatrolsResult<PatrolUnit[]>>;
   list(unitId: string): Promise<PatrolsResult<PatrolListItem[]>>;
@@ -133,6 +141,9 @@ export class UnconfiguredPatrolsRepository implements PatrolsRepository {
   }
   async myMeetings() {
     return failure<PatrolMeeting[]>('not_configured');
+  }
+  async rollCall(): Promise<PatrolsResult<RollCallRecord[]>> {
+    return failure('not_configured');
   }
   async saveAttendance(): Promise<PatrolWrite> {
     return { ok: false, reason: 'unknown', messageKey: 'patrols.states.notConfigured' };
@@ -192,6 +203,23 @@ export class SupabasePatrolsRepository implements PatrolsRepository {
         myMembers: num(row.my_members),
         agendaCount: num(row.agenda_count),
         hasPreparation: row.has_preparation === true,
+      })),
+    };
+  }
+
+  async rollCall(meetingId: string): Promise<PatrolsResult<RollCallRecord[]>> {
+    const { db, signedIn } = await this.client();
+    if (!signedIn) return failure('no_session');
+    const { data, error } = await db.rpc('patrol_roll_call', { p_meeting: meetingId });
+    if (error) return failure(error.code === '42501' ? 'forbidden' : 'error');
+    const body = (data ?? {}) as Record<string, unknown>;
+    const rows = Array.isArray(body.members) ? (body.members as Record<string, unknown>[]) : [];
+    return {
+      ok: true,
+      data: rows.map((row) => ({
+        memberId: str(row.member_id),
+        state: row.state === null || row.state === undefined ? null : (str(row.state) as RollCallRecord['state']),
+        reason: nullable(row.reason),
       })),
     };
   }

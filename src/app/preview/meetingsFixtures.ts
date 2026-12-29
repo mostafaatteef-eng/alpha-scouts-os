@@ -430,6 +430,17 @@ export function patrolsFixture(options: { leads?: boolean } = {}): PatrolsReposi
         })),
       };
     },
+    async rollCall(meetingId: string) {
+      // The fixtures keep what was saved in the same map the save writes to, so a reload in the preview shows the marks
+      // the way the real read does.
+      const saved = candidates
+        .filter((candidate) => candidate.subunitId === 's-1' && attendance.has(`${meetingId}:${candidate.memberId}`))
+        .map((candidate) => {
+          const row = attendance.get(`${meetingId}:${candidate.memberId}`);
+          return { memberId: candidate.memberId, state: row ? row.state : null, reason: row?.reason ?? null };
+        });
+      return { ok: true as const, data: saved };
+    },
     async saveAttendance(meetingId: string, entries: RollCallEntry[]): Promise<PatrolWrite> {
       // The three rules `patrol_attendance_save` holds, in the order it holds them.
       const meeting = ROLL_MEETINGS.find((row) => row.meetingId === meetingId);

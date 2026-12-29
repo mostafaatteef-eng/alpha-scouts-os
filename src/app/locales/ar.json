@@ -2092,7 +2092,6 @@
       "dirtyCount_few": "{{count}} تغييرات لسه متحفظوش",
       "dirtyCount_many": "{{count}} تغيير لسه متحفظش",
       "dirtyCount_other": "{{count}} تغيير لسه متحفظش",
-      "nothingChanged": "مفيش تغيير لسه — اضغط حالة عشان تبدأ",
       "correctedBy": "صحّحها {{name}}",
       "rate_zero": "حضور {{percent}}٪ — مفيش اجتماعات لسه",
       "rate_one": "حضور {{percent}}٪ من اجتماع واحد",

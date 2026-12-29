@@ -2092,7 +2092,6 @@
       "dirtyCount_zero": "No changes",
       "dirtyCount_one": "One unsaved change",
       "dirtyCount_other": "{{count}} unsaved changes",
-      "nothingChanged": "No change yet — pick a state to start",
       "correctedBy": "Corrected by {{name}}",
       "rate_zero": "{{percent}}% — no meetings yet",
       "rate_one": "{{percent}}% of one meeting",

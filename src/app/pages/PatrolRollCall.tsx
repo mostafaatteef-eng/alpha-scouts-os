@@ -74,6 +74,26 @@ export function PatrolRollCall() {
     void read();
   }, [read]);
 
+  /**
+   * The screen has to show what it wrote. `patrol_attendance_save` answers with counts and the patrol is re-read after
+   * every save, but the buttons draw from pending marks — so a saved meeting came back with four unpressed buttons and a
+   * header counting one recorded. `patrol_roll_call` (0285) is the read that closes it: the same door the write uses.
+   */
+  useEffect(() => {
+    if (load.kind !== 'ready' || meetingId === '') return;
+    let alive = true;
+    void repo.rollCall(meetingId).then((result) => {
+      if (!alive || !result.ok) return;
+      const recorded: Record<string, Mark> = {};
+      for (const row of result.data) {
+        if (row.state !== null) recorded[row.memberId] = { state: row.state, reason: row.reason ?? '' };
+      }
+      setMarks(recorded);
+      setOutcome(null);
+    });
+    return () => { alive = false; };
+  }, [repo, load, meetingId]);
+
   const patrol = load.kind === 'ready' ? load.patrol : null;
   const meetings = load.kind === 'ready' ? load.meetings : [];
   const meeting = useMemo(() => meetings.find((row) => row.meetingId === meetingId) ?? null, [meetings, meetingId]);
@@ -116,7 +136,7 @@ export function PatrolRollCall() {
     }
     // The write answers with what it wrote; the patrol is re-read so the next card reflects the server, not the screen.
     setOutcome({ written: result.written ?? entries.length, corrected: result.corrected ?? 0 });
-    setMarks({});
+    // The marks stay as they were written; the effect above re-reads them from the server and is what the screen shows.
     await read();
   };
 

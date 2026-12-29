@@ -44,6 +44,10 @@ const BANNED = [
   { name: 'the permission model, described', pattern: /ما يظهر لك محدود|limited by your permissions|enforced on the server/i },
   // a gate explaining the routing model instead of saying what to do
   { name: 'the route explained', pattern: /المسار موجود|محتاج جلسة وصلاحية|the route exists|needs a session and a permission/i },
+  // an instruction to the reader: the product states what is, it does not tell him which button to press to begin.
+  // «مفيش تغيير لسه — اضغط حالة عشان تبدأ» shipped on the register and read as advice, and the gate had never seen the
+  // family, so it passed 12,129 strings without it.
+  { name: 'an instruction to press something to begin', pattern: /اضغط[^.]{0,40}(عشان|لـ|كي)?\s*(تبدأ|نبدأ|للبدء)|(press|click|tap)[^.]{0,40}\bto (start|begin)\b/i },
 ];
 
 /** The documents' own list: the engineering record keeps its vocabulary, but not the voice of the producing side. */

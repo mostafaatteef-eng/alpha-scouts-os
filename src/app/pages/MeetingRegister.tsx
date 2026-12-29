@@ -361,12 +361,11 @@ export function MeetingRegister() {
           <span className="rg-progress__fill" style={{ width: rows.length === 0 ? '0%' : `${Math.round((recorded / rows.length) * 100)}%` }} />
         </div>
         {!canRecord && <p className="rg-note">{t('centre.register.notOpen')}</p>}
-        {canRecord && (
-          <p className="rg-note rg-note--state">
-            {changed.length > 0
-              ? t('centre.register.dirtyCount', { count: changed.length })
-              : t('centre.register.nothingChanged')}
-          </p>
+        {/* The line states what is pending. With nothing pending there is nothing to state: the progress bar and the
+            recorded count above already carry it, and a sentence there used to tell the reader to press a state to
+            begin — advice, and false after a save that had written every row. */}
+        {canRecord && changed.length > 0 && (
+          <p className="rg-note rg-note--state">{t('centre.register.dirtyCount', { count: changed.length })}</p>
         )}
 
         {register.kind === 'loading' && <p className="rg-empty">{t('centre.states.loading')}</p>}
