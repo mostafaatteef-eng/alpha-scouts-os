@@ -41,7 +41,18 @@
 @media print {
   body * { visibility: hidden; }
   .cp-stack, .cp-stack * { visibility: visible; }
-  .cp-stack { position: absolute; inset-inline-start: 0; inset-block-start: 0; width: 100%; gap: 0; }
+  /* The paper starts at the paper's own origin. The shell above the stack keeps its space even when it is hidden:
+     `visibility: hidden` takes the ink away, not the box, so a stack left in the flow began ~80 px down the page and
+     the bottom of the sheet — the serial and the code — fell onto a second sheet. That is why one certificate printed
+     as two while a batch looked clean: in a batch the forced break after each sheet absorbed the overflow. Taking the
+     stack out of the flow puts the sheet's top-left on the page's top-left, and `height: auto` keeps a batch
+     paginating. */
+  .cp-stack { position: absolute; inset-block-start: 0; inset-inline-start: 0; width: 100%; height: auto; gap: 0; }
+  /* Nothing above the paper needs a screen's height. A `min-height: 100vh` on the page or the shell is exactly one
+     page tall, so the sheet laid out under it reached a second, empty sheet — the defect that made one certificate
+     print as two. */
+  html, body { margin: 0; padding: 0; min-height: 0; }
+  body * { min-height: 0 !important; }
   .cp-sheet__label { display: none; }
   .cp-bar, .cp-hint { display: none; }
 }

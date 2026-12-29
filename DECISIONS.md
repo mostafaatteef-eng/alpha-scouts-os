@@ -1368,3 +1368,17 @@ all three verbatim, as stored, and answered «كله تمام».
 
 **If a check ever flags this, the check is wrong.** `check-copy`'s families and any requirement-count assertion must
 not treat these as defects. A future run that reads eight-versus-seven as a bug will silently destroy the source text.
+
+---
+
+# Certificates are verified inside the system, not outside it (owner, 2026-12-29)
+
+His words: **«الشهادات من داخل السيستم وليس خارجها»**.
+
+**The ruling.** The public verification page comes off the site — the route, the page, and every link or entry that
+pointed at it. Verification happens where the record lives: the member reads their own certificates in their portal
+with the serial and the code, and an administrator looks any certificate up by serial from the certificates screen.
+
+**The consequence, stated plainly.** A certificate handed to somebody outside the group can no longer be checked by
+them. The serial on the paper is an internal reference, not a public key. That is his call, taken knowingly, and it is
+recorded here so a later run does not "restore" the public page as a missing feature.

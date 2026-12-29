@@ -59,18 +59,7 @@
 }
 
 /* The paper, on paper.
-   The print surface (`certificate-print.css`) hides the screen and shows the stack; nothing here re-shows anything it
-   hid. The one thing this page adds is that the stack keeps its place in the flow instead of being pinned to the page's
-   inline edge — a 297 mm sheet anchored to the right of a page that is not exactly 297 mm wide lands partly off the
-   paper in RTL — and that the screen's own labels stay out of the document. */
+   `certificate-print.css` owns the print surface; this page only keeps its own screen furniture out of the document. */
 @media print {
-  .cp-stack { position: static; width: auto; gap: 0; }
-  /* The stage is sized from a screen measurement (a scale applied to a millimetre page), and a fraction of a pixel
-     over the paper is enough to push the serial line onto a second sheet. On paper the sheet is its own size. */
-  .cs-stage { width: auto !important; height: auto !important; }
-  .cp-page, .cp-sheet { margin: 0; padding: 0; gap: 0; }
-  /* `certificate-sheet.css` breaks the page after every sheet, which is right inside a batch and leaves a trailing
-     empty sheet on a document of one. The last sheet ends the document instead. */
-  .cp-stack .cp-sheet:last-child .cs-sheet { break-after: auto; page-break-after: auto; }
   .cp-bar, .cp-hint, .mc-note { display: none; }
 }
