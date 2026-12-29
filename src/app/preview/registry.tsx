@@ -75,6 +75,8 @@ export const PREVIEWS: PreviewEntry[] = [
   entry('member-home', 'بوابة العضو', 'MemberHomePreview', () => import('../pages/MemberHomePreview').then((m) => ({ default: m.MemberHomePreview }))),
   entry('member-profile', 'ملف العضو', 'MemberProfilePreview', () => import('../pages/MemberProfilePreview').then((m) => ({ default: m.MemberProfilePreview }))),
   entry('member-activities', 'أنشطة العضو', 'MemberActivitiesPreview', () => import('../pages/MemberActivitiesPreview').then((m) => ({ default: m.MemberActivitiesPreview }))),
+  entry('member-certificates', 'شهادات العضو', 'MemberCertificatesPreview', () => import('../pages/MemberCertificatesPreview').then((m) => ({ default: m.MemberCertificatesPreview }))),
+  entry('member-certificate-print', 'شهادة العضو للطباعة', 'MemberCertificatePrintPreview', () => import('../pages/MemberCertificatePrintPreview').then((m) => ({ default: m.MemberCertificatePrintPreview }))),
   entry('member-form', 'عضو جديد / تعديل', 'MemberFormPreview', () => import('../pages/MemberFormPreview').then((m) => ({ default: m.MemberFormPreview }))),
   entry('member-detail', 'ملف العضو الرقمي', 'MemberDetailPreview', () => import('../pages/MemberDetailPreview').then((m) => ({ default: m.MemberDetailPreview }))),
   entry('announcements', 'الإعلانات', 'AnnouncementsPreview', () => import('../pages/AnnouncementsPreview').then((m) => ({ default: m.AnnouncementsPreview }))),

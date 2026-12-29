@@ -64,6 +64,7 @@
     "promiseLaw": "Promise and law",
     "contentReview": "Content review",
     "myPromise": "My promise and law",
+    "myCertificates": "My certificates",
     "references": "Official references",
     "progressionLevels": "Progression levels",
     "stageJourney": "Stage journey"
@@ -2690,6 +2691,34 @@
     }
   },
   "memberPortal": {
+    "certificates": {
+      "eyebrow": "My certificates",
+      "title": "The certificates issued in your name",
+      "subtitle": "A certificate is issued once a promotion or an award is approved, and it stays here: you can print it or save it at any time.",
+      "pendingTitle": "An ask waiting for approval",
+      "pendingSub": "Your stage leader asked for it; the group leader is the one who approves it",
+      "pendingLine": "{{kind}} dated {{date}}, waiting for the group leader's approval.",
+      "none": "No certificate in your name yet",
+      "noneHint": "Your stage leader asks for the certificate and the group leader approves it; it then appears here with its serial and verification code.",
+      "noDesign": "The certificate design is not active in the group yet",
+      "noDesignHint": "Without an active design no certificate can be issued at all, so nobody holds one yet.",
+      "issued": "Valid",
+      "revoked": "Withdrawn",
+      "issuedOn": "Issued on {{date}}",
+      "revokedOn": "Withdrawn on {{date}}",
+      "serial": "Serial",
+      "code": "Verification code",
+      "open": "Print or save",
+      "missing": "This link names no certificate. Open my certificates and pick one from the list.",
+      "verifyNote": "Anyone can check the certificate with its serial and verification code.",
+      "verifyLink": "Check a certificate",
+      "print": {
+        "back": "Back to my certificates",
+        "print": "Print / save as PDF",
+        "hint": "Choose the PDF option in the print dialog for a file. A4, one page per certificate.",
+        "unavailable": "The certificate is not available right now"
+      }
+    },
     "states": {
       "loading": "Loading your page…",
       "not_configured": "Nothing to show yet",
