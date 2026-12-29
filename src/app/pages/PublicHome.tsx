@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import {
@@ -8,6 +8,7 @@ import {
 import { getAuthProvider } from '../../core/auth';
 import { getContactRepository } from '../../core/contact';
 import { getMediaRepository, type MediaItem } from '../../core/media';
+import { ImageViewer, type ViewerGroup } from '../components/ImageViewer';
 import { HeroScene } from './HeroScene';
 import './public-home.css';
 
@@ -91,6 +92,27 @@ export function PublicHome() {
 
   const feature = media.find((item) => item.kind === 'poster');
   const gallery = media.filter((item) => item.id !== feature?.id);
+
+  // The viewer's categories come from the data: a kind that exists on a row is a tab, so nothing here needs editing
+  // when the school starts publishing something new.
+  const [viewing, setViewing] = useState<string | null>(null);
+  const viewerGroups = useMemo<ViewerGroup[]>(() => {
+    const byKind = new Map<string, ViewerGroup>();
+    for (const item of media) {
+      if (!item.publicUrl) continue;
+      const label = t(`media.kinds.${item.kind}`);
+      const group = byKind.get(item.kind) ?? { key: item.kind, label, images: [] };
+      group.images.push({
+        id: item.id,
+        src: item.publicUrl,
+        alt: pick(item).alt,
+        title: pick(item).title,
+        description: pick(item).description ?? undefined,
+      });
+      byKind.set(item.kind, group);
+    }
+    return [...byKind.values()];
+  }, [media, arabic, t]);
   const values = [
     { icon: Mountain, key: 'adventure' },
     { icon: Users, key: 'team' },
@@ -201,7 +223,14 @@ export function PublicHome() {
               {gallery.map((item, index) => (
                 <li key={item.id}>
                   <figure>
-                    <img src={item.publicUrl} alt={pick(item).alt} loading="lazy" />
+                    <button
+                      type="button"
+                      className="lp-gallery__open"
+                      onClick={() => setViewing(item.id)}
+                      aria-label={t('viewer.open')}
+                    >
+                      <img src={item.publicUrl} alt={pick(item).alt} width={1200} height={900} loading="lazy" />
+                    </button>
                     <figcaption>
                       <span className="lp-gallery__index">{String(index + 1).padStart(2, '0')}</span>
                       <span className="lp-gallery__title">{pick(item).title}</span>
@@ -330,6 +359,7 @@ export function PublicHome() {
           <Forward size={15} aria-hidden="true" />
         </Link>
       </footer>
+      <ImageViewer groups={viewerGroups} startId={viewing} onClose={() => setViewing(null)} />
     </main>
   );
 }

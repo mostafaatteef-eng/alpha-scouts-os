@@ -1,0 +1,44 @@
+/* The picture viewer: a dialog over the page, categories as tabs, one stage that enlarges the chosen picture. */
+.iv-backdrop {
+  position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px;
+  background: var(--as-overlay); backdrop-filter: blur(2px);
+}
+.iv-panel {
+  display: flex; flex-direction: column; gap: 10px; inline-size: min(1080px, 100%); max-block-size: 94vh;
+  padding: 12px; border-radius: var(--as-radius-lg); background: var(--as-surface); box-shadow: var(--as-elev-3);
+  overflow: auto;
+}
+.iv-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.iv-tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 3px; border: 1px solid var(--as-line); border-radius: var(--as-radius-pill); background: var(--as-surface-2); }
+.iv-tab {
+  padding: 7px 12px; border: 0; border-radius: var(--as-radius-pill); background: transparent;
+  color: var(--as-ink-2); font: inherit; font-size: var(--as-text-sm); font-weight: 600; cursor: pointer;
+}
+.iv-tab:hover { color: var(--as-ink); background: var(--as-surface); }
+.iv-tab.is-on { background: var(--as-primary); color: var(--as-on-primary); }
+.iv-tab:focus-visible, .iv-tool:focus-visible { outline: 2px solid var(--as-primary); outline-offset: 2px; }
+.iv-title { margin: 0; color: var(--as-ink-2); font-size: var(--as-text-sm); font-weight: 600; }
+.iv-tools { display: flex; gap: 6px; margin-inline-start: auto; }
+.iv-tool {
+  display: grid; place-items: center; inline-size: 36px; block-size: 36px; border: 1px solid var(--as-line);
+  border-radius: var(--as-radius); background: var(--as-surface-2); color: var(--as-ink); cursor: pointer;
+}
+.iv-tool:hover { background: var(--as-surface); color: var(--as-petrol); }
+
+/* The stage: the picture is contained so nothing is cut, and a zoom scales it inside a box that can be scrolled. */
+/* The stage keeps a height even while the picture is loading or if it fails, so the dialog never collapses to a strip. */
+.iv-stage { display: grid; place-items: center; overflow: auto; min-block-size: min(46vh, 420px); border-radius: var(--as-radius); background: var(--as-canvas-2); }
+.iv-image { display: block; max-inline-size: 100%; max-block-size: 72vh; inline-size: auto; block-size: auto; object-fit: contain; }
+.iv-stage.is-zoomed .iv-image { max-inline-size: none; max-block-size: none; inline-size: 200%; }
+
+.iv-foot { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.iv-count { margin: 0; color: var(--as-ink-3); font-size: var(--as-text-xs); font-variant-numeric: tabular-nums; }
+.iv-caption__title { margin: 0; color: var(--as-petrol); font-size: var(--as-text-sm); font-weight: 700; }
+.iv-caption__text { margin: 2px 0 0; color: var(--as-ink-3); font-size: var(--as-text-xs); line-height: 1.8; }
+
+@media (max-width: 480px) {
+  .iv-backdrop { padding: 8px; }
+  .iv-panel { padding: 10px; gap: 8px; }
+  .iv-image { max-block-size: 60vh; }
+  .iv-tab { padding: 6px 10px; font-size: var(--as-text-xs); }
+}

@@ -1293,6 +1293,17 @@
       "error": "Could not load the appointments"
     }
   },
+  "viewer": {
+    "label": "Image viewer",
+    "categories": "Image categories",
+    "open": "View this picture larger",
+    "close": "Close",
+    "next": "Next picture",
+    "previous": "Previous picture",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "count": "{{position}} of {{total}}"
+  },
   "public": {
     "orgName": "Alpha Scouts and Guides",
     "signIn": "Sign in",

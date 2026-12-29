@@ -13,27 +13,27 @@ const items: MediaItem[] = [
   {
     id: '1', kind: 'poster', titleAr: 'بازار ألفا', titleEn: 'Alpha Bazaar',
     descriptionAr: 'بازار خيري ينظمه الأعضاء وأولياء الأمور، والدخل يذهب إلى أنشطة المجموعات.', descriptionEn: null,
-    altAr: 'بوستر بازار ألفا', altEn: null, storagePath: 'bazaar-alpha.jpg', privatePath: 'bazaar-alpha.jpg', byteSize: 169100, publicUrl: `${base}bazaar-alpha.jpg`, displayOrder: 10,
+    altAr: 'بوستر بازار ألفا', altEn: null, storagePath: 'bazaar-alpha.jpg', privatePath: 'bazaar-alpha.jpg', byteSize: 169100, publicUrl: 'https://stuqksfglmttcgidjbhs.supabase.co/storage/v1/object/public/media-public/bazaar-alpha.jpg', displayOrder: 10,
   },
   {
     id: '2', kind: 'image', titleAr: 'رحلة تجديف', titleEn: 'A kayaking day',
     descriptionAr: 'من أنشطة المجموعة: التدريب على الماء والثقة بالنفس.', descriptionEn: null,
-    altAr: 'فتاة في قارب تجديف', altEn: null, storagePath: 'activity-kayak.jpg', privatePath: 'activity-kayak.jpg', byteSize: 160582, publicUrl: `${base}activity-kayak.jpg`, displayOrder: 20,
+    altAr: 'فتاة في قارب تجديف', altEn: null, storagePath: 'activity-kayak.jpg', privatePath: 'activity-kayak.jpg', byteSize: 160582, publicUrl: 'https://stuqksfglmttcgidjbhs.supabase.co/storage/v1/object/public/media-public/activity-kayak.jpg', displayOrder: 20,
   },
   {
     id: '3', kind: 'image', titleAr: 'حلقة القادة', titleEn: 'The leaders circle',
     descriptionAr: 'قائد يتحدث مع الأعضاء في اجتماع المجموعة.', descriptionEn: null,
-    altAr: 'قائد يتحدث مع أعضاء', altEn: null, storagePath: 'activity-leader-circle.jpg', privatePath: 'activity-leader-circle.jpg', byteSize: 169242, publicUrl: `${base}activity-leader-circle.jpg`, displayOrder: 30,
+    altAr: 'قائد يتحدث مع أعضاء', altEn: null, storagePath: 'activity-leader-circle.jpg', privatePath: 'activity-leader-circle.jpg', byteSize: 169242, publicUrl: 'https://stuqksfglmttcgidjbhs.supabase.co/storage/v1/object/public/media-public/activity-leader-circle.jpg', displayOrder: 30,
   },
   {
     id: '4', kind: 'image', titleAr: 'حوار في الاجتماع', titleEn: 'A conversation',
     descriptionAr: 'أعضاء يتحدثون في لقاء المجموعة.', descriptionEn: null,
-    altAr: 'عضوتان في حوار', altEn: null, storagePath: 'activity-conversation.jpg', privatePath: 'activity-conversation.jpg', byteSize: 110516, publicUrl: `${base}activity-conversation.jpg`, displayOrder: 40,
+    altAr: 'عضوتان في حوار', altEn: null, storagePath: 'activity-conversation.jpg', privatePath: 'activity-conversation.jpg', byteSize: 110516, publicUrl: 'https://stuqksfglmttcgidjbhs.supabase.co/storage/v1/object/public/media-public/activity-conversation.jpg', displayOrder: 40,
   },
   {
     id: '5', kind: 'image', titleAr: 'ورشة الرسم', titleEn: 'A drawing workshop',
     descriptionAr: 'كل عضو يحكي جزء من عالمه، بطريقته الخاصة.', descriptionEn: null,
-    altAr: 'طفل يرسم', altEn: null, storagePath: 'activity-drawing.jpg', privatePath: 'activity-drawing.jpg', byteSize: 109539, publicUrl: `${base}activity-drawing.jpg`, displayOrder: 50,
+    altAr: 'طفل يرسم', altEn: null, storagePath: 'activity-drawing.jpg', privatePath: 'activity-drawing.jpg', byteSize: 109539, publicUrl: 'https://stuqksfglmttcgidjbhs.supabase.co/storage/v1/object/public/media-public/activity-drawing.jpg', displayOrder: 50,
   },
 ];
 
