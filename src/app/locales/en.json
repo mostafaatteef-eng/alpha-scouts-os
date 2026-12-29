@@ -1231,6 +1231,7 @@
     "allRoles": "All roles",
     "readOnly": "Read-only: you do not hold the permission to appoint.",
     "active": "Active",
+    "upcoming": "Upcoming",
     "ended": "Ended",
     "openEnded": "Open-ended",
     "actions": {

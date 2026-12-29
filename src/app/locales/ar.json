@@ -1231,6 +1231,7 @@
     "allRoles": "كل الأدوار",
     "readOnly": "عرض فقط — مالكش صلاحية التعيين.",
     "active": "نشط",
+    "upcoming": "قادم",
     "ended": "منتهي",
     "openEnded": "بلا نهاية",
     "actions": {

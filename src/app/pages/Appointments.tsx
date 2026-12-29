@@ -34,6 +34,24 @@ const today = () => new Date().toISOString().slice(0, 10);
  * the database refuses — an archived scope, a post that already has a holder, a post with no role — is
  * shown in the database's own words, because those sentences tell the operator what to change.
  */
+/**
+ * A post has three states, not two.
+ *
+ * `isActive` answers "does this grant anything right now", which is false both for a post that has ended and for one that
+ * has not begun — so a post starting next week read «منتهي» on the screen (ASOS-04-029). The state is derived here from
+ * the facts the read returns, in the Cairo day the rest of the module uses, so a post that starts tomorrow says «قادم»
+ * and a post that ended this morning says «منتهي».
+ */
+type AppointmentState = 'upcoming' | 'active' | 'ended';
+
+const cairoDay = (): string => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date());
+
+function appointmentState(a: Appointment): AppointmentState {
+  if (a.isActive) return 'active';
+  if (a.endedReason !== null) return 'ended';
+  return a.startsOn > cairoDay() ? 'upcoming' : 'ended';
+}
+
 export function Appointments() {
   const { t, i18n } = useTranslation();
   const arabic = i18n.language !== 'en';
@@ -349,7 +367,7 @@ export function Appointments() {
             </thead>
             <tbody>
               {rows.map((a) => (
-                <tr key={a.appointmentId} className={a.isActive ? undefined : 'is-ended'}>
+                <tr key={a.appointmentId} className={appointmentState(a) === 'ended' ? 'is-ended' : undefined}>
                   <td className="ap-table__name">{name(a.personNameAr, a.personNameEn)}</td>
                   <td>
                     {name(a.positionTitleAr, a.positionTitleEn) || a.positionCode}
@@ -362,9 +380,9 @@ export function Appointments() {
                     {a.endsOn ? <bdi>{formatDate(a.endsOn, arabic ? 'ar' : 'en')}</bdi> : t('appointments.openEnded')}
                   </td>
                   <td>
-                    {a.isActive ? (
-                      <span className="ap-badge">{t('appointments.active')}</span>
-                    ) : (
+                    {appointmentState(a) === 'active' && <span className="ap-badge">{t('appointments.active')}</span>}
+                    {appointmentState(a) === 'upcoming' && <span className="ap-badge">{t('appointments.upcoming')}</span>}
+                    {appointmentState(a) === 'ended' && (
                       <span className="ap-badge ap-badge--off">{t('appointments.ended')}</span>
                     )}
                   </td>

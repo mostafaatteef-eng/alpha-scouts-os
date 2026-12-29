@@ -85,6 +85,31 @@ describe('appointments screen', () => {
     expect(await screen.findByText(/بلا نهاية/)).toBeInTheDocument();
   });
 
+  // ASOS-04-029: `isActive` is false both for a post that has ended and for one that has not begun, and the screen read
+  // that false as «منتهي» — so an appointment starting next week announced itself as over. Three states, three words.
+  it('says a post that has not begun is upcoming, not ended', async () => {
+    const tomorrow = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date(Date.now() + 86_400_000));
+    setAppointmentsRepository(repo([appointment({ isActive: false, startsOn: tomorrow, endsOn: null, endedReason: null })]));
+    renderPage();
+    expect(await screen.findByText('قادم')).toBeInTheDocument();
+    expect(screen.queryByText('منتهي')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'إنهاء' })).toBeNull();
+  });
+
+  it('keeps the three states apart on one screen', async () => {
+    const tomorrow = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date(Date.now() + 86_400_000));
+    const yesterday = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date(Date.now() - 86_400_000));
+    setAppointmentsRepository(repo([
+      appointment({ appointmentId: 'a-up', startsOn: tomorrow, isActive: false, endedReason: null }),
+      appointment({ appointmentId: 'a-on', startsOn: yesterday, isActive: true }),
+      appointment({ appointmentId: 'a-end', startsOn: yesterday, isActive: false, endsOn: yesterday, endedReason: 'انتهاء' }),
+    ]));
+    renderPage();
+    expect(await screen.findByText('قادم')).toBeInTheDocument();
+    expect(screen.getByText('نشط')).toBeInTheDocument();
+    expect(screen.getByText('منتهي')).toBeInTheDocument();
+  });
+
   it('marks an ended appointment and keeps it out of the action list', async () => {
     setAppointmentsRepository(repo([appointment({ isActive: false, endsOn: '2026-08-31', endedReason: 'انتهاء' })]));
     renderPage();
