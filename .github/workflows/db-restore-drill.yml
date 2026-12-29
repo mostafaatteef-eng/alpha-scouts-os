@@ -71,7 +71,7 @@ jobs:
       - name: Create the roles the dump grants to
         run: |
           set -euo pipefail
-          for R in anon authenticated service_role supabase_auth_admin supabase_storage_admin; do
+          for R in anon authenticated service_role supabase_auth_admin supabase_storage_admin dashboard_user supabase_admin supabase_read_only_user pgbouncer authenticator supabase_replication_admin; do
             docker run --rm --network host postgres:17 psql -q -v ON_ERROR_STOP=1 "$RESTORE_URL"               -c "do \$$ begin if not exists (select 1 from pg_roles where rolname = '$R') then execute format('create role %I nologin', '$R'); end if; end \$$;"
             echo "role ready: $R"
           done
