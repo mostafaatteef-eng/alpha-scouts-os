@@ -157,6 +157,9 @@ a { color: var(--as-primary); text-underline-offset: 3px; }
 .as-topbar {
   display: flex; align-items: center; gap: var(--as-3);
   min-height: var(--as-topbar-h); padding-inline: var(--as-5);
+  /* The phone draws the status bar and the notch over the top of the page once the viewport is told to cover the
+     screen (viewport-fit=cover in index.html). Without this the first row of controls sits under the clock. */
+  padding-block-start: env(safe-area-inset-top, 0px);
   background: var(--as-surface); border-block-end: 1px solid var(--as-line);
   position: sticky; inset-block-start: 0; z-index: 20;
 }
