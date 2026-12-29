@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
 import { UserPlus } from 'lucide-react';
@@ -83,8 +84,8 @@ export function Appointments() {
   const load = useCallback(() => {
     let alive = true;
     setState({ kind: 'loading' });
-    void repo.load(includeEnded).then((result) => {
-      if (!alive) return;
+    void guard(() => repo.load(includeEnded), () => { if (alive) setState({ kind: 'failed', messageKey: 'appointments.states.error' }); }).then((result) => {
+      if (!alive || !result) return;
       setState(
         result.ok
           ? {
@@ -140,7 +141,9 @@ export function Appointments() {
 
   const run = async (fn: () => Promise<{ ok: boolean; message?: string }>) => {
     setBusy(true);
-    const result = await fn();
+    // The busy flag sits on the success path in the old shape, so a write that threw left the button disabled for ever.
+    const result = await guard(fn, () => { setProblem('appointments.writes.error'); setBusy(false); });
+    if (!result) return;
     setBusy(false);
     if (!result.ok) {
       setProblem(result.message ?? 'appointments.writes.error');

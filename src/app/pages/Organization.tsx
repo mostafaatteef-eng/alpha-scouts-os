@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { Archive, ArchiveRestore, Minus, MoveRight, Plus, UserPlus, ZoomIn, ZoomOut } from 'lucide-react';
@@ -60,8 +61,8 @@ export function Organization() {
     let alive = true;
     setState({ kind: 'loading' });
     setProblem(null);
-    void repo.chart().then((result) => {
-      if (!alive) return;
+    void guard(() => repo.chart(), () => { if (alive) setState({ kind: 'failed', reason: 'error' }); }).then((result) => {
+      if (!alive || !result) return;
       setState(result.ok ? { kind: 'ready', chart: result.chart, capabilities: result.capabilities } : { kind: 'failed', reason: result.reason });
     });
     return () => {
@@ -75,8 +76,11 @@ export function Organization() {
   // units, and the unit form must still be able to offer the nine stages the organisation has.
   useEffect(() => {
     let alive = true;
-    void repo.stages().then((result) => {
-      if (alive && result.ok) setStages(result.stages);
+    // A read that throws here used to leave the form's stage list empty with nothing said. The screen's own failure
+    // state is the chart's, so the catalogue failing quietly leaves the form without stages - which the form already
+    // treats as "no stages yet" - but it no longer throws into the void.
+    void guard(() => repo.stages(), () => { if (alive) setStages([]); }).then((result) => {
+      if (alive && result && result.ok) setStages(result.stages);
     });
     return () => {
       alive = false;
