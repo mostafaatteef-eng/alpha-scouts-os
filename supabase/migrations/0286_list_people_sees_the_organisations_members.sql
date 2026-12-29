@@ -48,14 +48,17 @@ declare
   v_seen int;
   v_leak int;
 begin
+  -- The person the picker must see: active, a member of the organisation, and holding no account row. An inactive
+  -- profile is not the case this migration is about, and asking the assertion for one would fail it for the wrong reason.
   select m.organization_id, m.user_id into v_org, v_profile
     from members m
+    join profiles p on p.id = m.user_id
     left join accounts a on a.user_id = m.user_id
-   where a.user_id is null and m.organization_id is not null
+   where a.user_id is null and m.organization_id is not null and p.is_active
    limit 1;
 
   if v_org is null then
-    raise notice 'no member without an account in this database; the read is replaced, its assertion has nothing to test';
+    raise notice 'no active member without an account in this database; the read is replaced, its assertion has nothing to test';
     return;
   end if;
 
