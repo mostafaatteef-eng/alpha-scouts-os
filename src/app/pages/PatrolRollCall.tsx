@@ -44,6 +44,15 @@ export function PatrolRollCall() {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<{ written: number; corrected: number } | null>(null);
+  /**
+   * The members this person has touched since the last save, which is not the same thing as the members on screen.
+   *
+   * `marks` holds what the server recorded (0285) as well as the edits in hand, so counting its keys as "changes" told
+   * the person «فيه تغيير لسه ما اتحفظش» the moment a meeting had any attendance in it — measured on the live build
+   * 2026-12-29, after a save, with nothing touched. The note and the button follow the edits; the buttons follow the
+   * marks.
+   */
+  const [edited, setEdited] = useState<string[]>([]);
 
   const read = useCallback(async () => {
     if (!repo.isConfigured) {
@@ -89,6 +98,7 @@ export function PatrolRollCall() {
         if (row.state !== null) recorded[row.memberId] = { state: row.state, reason: row.reason ?? '' };
       }
       setMarks(recorded);
+      setEdited([]);
     });
     return () => { alive = false; };
   }, [repo, load, meetingId]);
@@ -99,22 +109,22 @@ export function PatrolRollCall() {
 
   const setState = (memberId: string, state: Mark['state']) => {
     setMarks((all) => ({ ...all, [memberId]: { state, reason: all[memberId]?.reason ?? '' } }));
+    setEdited((all) => (all.includes(memberId) ? all : [...all, memberId]));
     setOutcome(null);
     setProblem(null);
   };
 
   const setReason = (memberId: string, reason: string) => {
     setMarks((all) => (all[memberId] ? { ...all, [memberId]: { ...all[memberId], reason } } : all));
+    setEdited((all) => (all.includes(memberId) ? all : [...all, memberId]));
   };
 
-  const changed = Object.keys(marks);
-
   const save = async () => {
-    if (!meeting || busy || changed.length === 0) return;
+    if (!meeting || busy || edited.length === 0) return;
     setBusy(true);
     setProblem(null);
     setOutcome(null);
-    const entries: RollCallEntry[] = changed.map((memberId) => ({
+    const entries: RollCallEntry[] = edited.filter((memberId) => marks[memberId]).map((memberId) => ({
       memberId,
       state: marks[memberId].state,
       reason: marks[memberId].reason.trim() === '' ? null : marks[memberId].reason.trim(),
@@ -135,6 +145,7 @@ export function PatrolRollCall() {
     }
     // The write answers with what it wrote; the patrol is re-read so the next card reflects the server, not the screen.
     setOutcome({ written: result.written ?? entries.length, corrected: result.corrected ?? 0 });
+    setEdited([]);
     // The marks stay as they were written; the effect above re-reads them from the server and is what the screen shows.
     await read();
   };
@@ -249,9 +260,9 @@ export function PatrolRollCall() {
 
           <div className="mt-savebar">
             <span className="mt-savebar__state">
-              {changed.length > 0 ? t('patrols.rollCall.dirty', { count: changed.length }) : t('patrols.rollCall.unchanged')}
+              {edited.length > 0 ? t('patrols.rollCall.dirty', { count: edited.length }) : t('patrols.rollCall.unchanged')}
             </span>
-            <button type="button" className="as-btn as-btn--primary" onClick={() => void save()} disabled={busy || changed.length === 0}>
+            <button type="button" className="as-btn as-btn--primary" onClick={() => void save()} disabled={busy || edited.length === 0}>
               {busy ? t('patrols.rollCall.saving') : t('patrols.rollCall.save')}
             </button>
           </div>

@@ -78,6 +78,35 @@ describe('the patrol roll call', () => {
     ]);
   });
 
+  // The screen reads back what it wrote (0285), so the buttons and the "unsaved" note no longer come from the same
+  // place: the buttons follow the marks, the note follows the edits. Measured on the live build 2026-12-29 — a saved
+  // meeting came back with «فيه تغيير لسه ما اتحفظش» beside a button that had nothing to save.
+  it('does not call a mark it read back from the server an unsaved change', async () => {
+    const fixture = patrolsFixture();
+    screen_({
+      ...fixture,
+      rollCall: async () => ({ ok: true, data: [{ memberId: 'mb-01', state: 'present', reason: null }] }),
+    });
+
+    const [first] = await screen.findAllByRole('group');
+    expect(await within(first).findByRole('button', { name: 'حاضر' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText('مفيش تغيير.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'احفظ الحضور' })).toBeDisabled();
+  });
+
+  it('stops saying there is an unsaved change once it is saved', async () => {
+    screen_();
+
+    const [first] = await screen.findAllByRole('group');
+    await userEvent.click(within(first).getByRole('button', { name: 'حاضر' }));
+    expect(screen.getByText('فيه تغيير لسه ما اتحفظش.')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'احفظ الحضور' }));
+    expect(await screen.findByText('اتسجل الحضور.')).toBeInTheDocument();
+    expect(await screen.findByText('مفيش تغيير.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'احفظ الحضور' })).toBeDisabled();
+  });
+
   it('says the fact when the server refuses, never the server sentence', async () => {
     const refusing = patrolsFixture();
     screen_({
