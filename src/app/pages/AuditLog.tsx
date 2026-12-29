@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { Download } from 'lucide-react';
@@ -53,7 +54,8 @@ export function AuditLog() {
       setModules({ kind: 'failed', messageKey: 'audit.states.notConfigured' });
       return;
     }
-    const result = await repo.modules();
+    const result = await guard(() => repo.modules(), () => setModules({ kind: 'failed', messageKey: 'audit.states.unknown' }));
+    if (!result) return;
     setModules(result.ok ? { kind: 'ready', modules: result.data } : { kind: 'failed', messageKey: result.messageKey });
   }, [repo]);
 
@@ -65,13 +67,14 @@ export function AuditLog() {
       return;
     }
     setRows({ kind: 'loading' });
-    const result = await repo.page({
+    const result = await guard(() => repo.page({
       module: module === '' ? null : module,
       from: from === '' ? null : from,
       to: to === '' ? null : to,
       limit: PAGE_SIZE,
       offset: nextOffset,
-    });
+    }), () => setRows({ kind: 'failed', messageKey: 'audit.states.unknown', reason: 'error' }));
+    if (!result) return;
     setRows(result.ok
       ? { kind: 'ready', page: result.data }
       : { kind: 'failed', messageKey: result.messageKey, reason: result.reason });

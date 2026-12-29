@@ -10,7 +10,9 @@
 // the migrations workflow, both of which hold `SUPABASE_DB_URL`.
 //
 // Usage:
-//   node db/scripts/check-migrations-applied.mjs            # uses SUPABASE_DB_URL
+//   node db/scripts/check-migrations-applied.mjs            # compares origin/main, uses SUPABASE_DB_URL
+//   node db/scripts/check-migrations-applied.mjs --with-local
+//                                                           # compares the working tree instead (unpushed work)
 //   node db/scripts/check-migrations-applied.mjs --applied versions.txt
 //                                                           # one version per line, when there is no connection
 // Exit: 0 no drift · 1 files pending in production · 2 cannot verify (no connection and no list)
@@ -32,10 +34,36 @@ import path from 'node:path';
 
 const root = process.env.ASOS_ROOT ?? path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', '..');
 const dir = path.join(root, 'supabase', 'migrations');
-const onDisk = readdirSync(dir)
-  .filter((f) => f.endsWith('.sql'))
-  .map((f) => f.split('_')[0])
-  .sort();
+const withLocal = process.argv.includes('--with-local');
+
+// What gets deployed is `origin/main`, not this working tree: a migration written and committed but not pushed is not
+// on the branch the deploy workflow builds from, so comparing it here reports drift that does not exist and buries the
+// drift that does. `--with-local` compares the working tree, for the moment before a push when the author wants to know
+// whether the file they are holding has been applied.
+const versionOf = (f) => path.basename(f).split('_')[0];
+let onDisk;
+let comparing;
+if (withLocal) {
+  comparing = 'this working tree';
+  onDisk = readdirSync(dir).filter((f) => f.endsWith('.sql')).map(versionOf).sort();
+} else {
+  comparing = 'origin/main';
+  try {
+    const out = execFileSync('git', ['-C', root, 'ls-tree', '--name-only', 'origin/main', 'supabase/migrations/'], {
+      encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    onDisk = out.split(/\r?\n/).map((l) => l.trim()).filter((l) => l.endsWith('.sql')).map(versionOf).sort();
+  } catch (error) {
+    console.error('cannot list the migrations on origin/main:', String(error.stderr ?? error).slice(0, 300));
+    console.error('      Fetch the branch (git fetch origin) or pass --with-local to compare the working tree instead.');
+    process.exit(2);
+  }
+  if (onDisk.length === 0) {
+    console.error('origin/main carries no migration files: the branch was not fetched, or the path is wrong.');
+    console.error('      Run git fetch origin, or pass --with-local to compare the working tree instead.');
+    process.exit(2);
+  }
+}
 
 const argFile = process.argv.indexOf('--applied');
 let applied = null;
@@ -69,17 +97,17 @@ const appliedSet = new Set(applied);
 const pending = onDisk.filter((v) => !appliedSet.has(v) && !RETIRED.has(v));
 const unknown = applied.filter((v) => !onDisk.includes(v));
 
-console.log(`files on this commit: ${onDisk.length} · recorded in production: ${applied.length}`);
+console.log(`files on ${comparing}: ${onDisk.length} · recorded in production: ${applied.length}`);
 
 if (unknown.length) {
   // Not a failure: another branch may have applied something this commit does not carry yet.
-  console.log(`WARN  recorded in production and absent from this commit: ${unknown.join(', ')}`);
+  console.log(`WARN  recorded in production and absent from ${comparing}: ${unknown.join(', ')}`);
 }
 
 if (pending.length) {
-  console.error(`FAIL  on this commit and not applied to production: ${pending.join(', ')}`);
+  console.error(`FAIL  on ${comparing} and not applied to production: ${pending.join(', ')}`);
   console.error('      A deployed bundle that expects these columns or functions reads and writes them as if they exist.');
   process.exit(1);
 }
 
-console.log('PASS  every migration on this commit is recorded in production');
+console.log(`PASS  every migration on ${comparing} is recorded in production`);

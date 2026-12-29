@@ -114,3 +114,26 @@ describe('the audit log screen', () => {
     expect(screen.queryByText('مفيش تغييرات متسجلة لسه')).not.toBeInTheDocument();
   });
 });
+
+describe('the audit log screen always leaves loading', () => {
+  const throwing = (): AuditRepository => ({
+    ...makeAuditRepository(),
+    modules: () => { throw new Error('client gone'); },
+    page: () => { throw new Error('client gone'); },
+  });
+
+  it('says the read failed when the reads throw', async () => {
+    setAuditRepository(throwing());
+    at(<AuditLog />);
+    await waitFor(() => expect(screen.queryByText('بيحمّل…')).toBeNull());
+    expect(screen.getAllByText('حصلت مشكلة. جرّب تاني.').length).toBeGreaterThan(0);
+  });
+
+  it('draws an empty answer as the empty state, not as a failure', async () => {
+    const base = makeAuditRepository();
+    setAuditRepository({ ...base, modules: async () => ({ ok: true, data: [] }), page: async () => ({ ok: true, data: { rows: [], total: 0 } }) } as AuditRepository);
+    at(<AuditLog />);
+    await waitFor(() => expect(screen.queryByText('بيحمّل…')).toBeNull());
+    expect(screen.queryByText('حصلت مشكلة. جرّب تاني.')).toBeNull();
+  });
+});
