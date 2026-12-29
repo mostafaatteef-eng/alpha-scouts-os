@@ -42,18 +42,29 @@ member_badges.
 ## Row level security comes back with the data
 
 A restored database that keeps its rows and loses its policies looks healthy and leaks everything, so the drill asserts the
-policies too. `scripts/restore-drill-rls.sh` reads `public.members` as `anon` - an identity with no role - and the answer it
-wants is a refusal. Drill run 52502092659:
+policies too - and it took three runs to ask the question properly.
+
+**The first answer was the wrong question.** `set role anon` on `public.members` returns `permission denied`, and that is a
+*grant* refusal: it happens before row level security is ever consulted, so a restore that brought the data back and lost
+every policy would print the identical line. The drill proved the grants and called it the policies.
+
+**The second answer was a real finding.** Reading as `authenticated` - the role the application itself uses - was refused
+too, and `has_table_privilege('authenticated','members','select')` was false, while production says true. Two flags were
+dropping the privileges: `pg_dump --no-privileges` in `db-backup.yml` and `pg_restore --no-privileges` in the drill. A
+restore that loses privileges is not a restore; both are gone, and the drill now creates every role the dump grants to
+(`dashboard_user`, `supabase_admin`, `supabase_realtime_admin` included) before restoring.
+
+**The third answer is the one in the record.** Drill run 52515597982:
 
 ```
-restored copy, read as an identity with no role: ERROR:  permission denied for table members
-SET (psql exit 1)
-the read was refused, which is the policy holding
+anon:          ERROR:  permission denied for table members
+authenticated: 0
+has_table_privilege(authenticated, members, select) = t
+every compared table matched
 ```
 
-**The refusal is the proof, not an error to work around.** A count of zero would also pass - a policy that returns no rows is
-holding too - but «permission denied for table members» is the stronger answer, and the drill records it in those words. Any
-count above zero fails the job: a leak is not a warning.
+The application's own role reaches the table and sees nothing, which is the policies arriving with the data. Any count above
+zero fails the job: a leak is not a warning.
 
 ## What the drill tolerates, and why
 
