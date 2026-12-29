@@ -95,7 +95,7 @@ if "IMPLEMENTATION_STATUS.md" in files:
 
     # The module table is the truth; the summary must be computed from it, never written beside it.
     status_of = dict(
-        re.findall(r"^\| (M\d\d) \|[^|]*\| \*\*(built|partial|schema only|not started)\*\*", s, re.M)
+        re.findall(r"^\| (M\d\d) \|[^|]*\| \*\*(built|partial|schema only|not started|withdrawn)\*\*", s, re.M)
     )
     check("module table states a status for all 24 modules", len(status_of) == 24, f"{len(status_of)} modules")
     summary = {
