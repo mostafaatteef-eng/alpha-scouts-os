@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, BadgeCheck, Download, Link2, Plus, RefreshCw } from 'lucide-react';
 import {
@@ -39,7 +40,12 @@ export function References() {
 
   const load = useCallback(async () => {
     setRows({ kind: 'loading' });
-    const [capsAnswer, listAnswer] = await Promise.all([repo.capabilities(), repo.references()]);
+    const answers = await guard(
+      () => Promise.all([repo.capabilities(), repo.references()]),
+      () => setRows({ kind: 'failed', messageKey: 'content.states.failed' }),
+    );
+    if (!answers) return;
+    const [capsAnswer, listAnswer] = answers;
     if (capsAnswer.ok) setCaps(capsAnswer.data);
     setRows(listAnswer.ok ? { kind: 'ready', data: listAnswer.data } : { kind: 'failed', messageKey: listAnswer.messageKey });
   }, [repo]);

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, CheckCircle2, Clock, FileWarning, RefreshCw, Send } from 'lucide-react';
 import {
@@ -33,7 +34,12 @@ export function ContentReview() {
 
   const load = useCallback(async () => {
     setQueue({ kind: 'loading' });
-    const [capsAnswer, queueAnswer] = await Promise.all([repo.capabilities(), repo.queue()]);
+    const answers = await guard(
+      () => Promise.all([repo.capabilities(), repo.queue()]),
+      () => setQueue({ kind: 'failed', messageKey: 'content.states.failed' }),
+    );
+    if (!answers) return;
+    const [capsAnswer, queueAnswer] = answers;
     if (capsAnswer.ok) setCaps(capsAnswer.data);
     setQueue(queueAnswer.ok ? { kind: 'ready', data: queueAnswer.data } : { kind: 'failed', messageKey: queueAnswer.messageKey });
   }, [repo]);
