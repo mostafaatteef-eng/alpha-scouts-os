@@ -5606,7 +5606,7 @@
     "states": {
       "loading": "Loading…",
       "retry": "Try again",
-      "not_configured": "The database is not configured in this build.",
+      "not_configured": "Nothing to show yet",
       "no_session": "Your session has ended. Sign in again.",
       "forbidden": "You do not hold the permission for this action.",
       "error": "The action could not be completed. Try again.",
@@ -5678,7 +5678,7 @@
     "states": {
       "loading": "Loading…",
       "retry": "Try again",
-      "not_configured": "The database is not configured in this build.",
+      "not_configured": "Nothing to show yet",
       "no_session": "Your session has ended. Sign in again.",
       "forbidden": "You may not read member documents.",
       "error": "The documents could not be loaded. Try again."

@@ -15,7 +15,16 @@ export default defineConfig({
   // They run in the same CI step, right after this one, through playwright.layout.config.ts (`npm run test:e2e`
   // chains both), against the development server at 320, 390 and 1440: this ignore moves the three checks to where
   // they can actually measure, it does not drop them.
-  testIgnore: [/layout\.spec\.ts/, /responsive\.spec\.ts/, /a11y\.spec\.ts/, /production-smoke\.spec\.ts/],
+  // `live-loading.spec.ts` walks the published site with the fixture administrator: it belongs to
+  // `playwright.live.config.ts` (`npm run test:live`). Left here, every deploy depended on production being up and on how
+  // much text a phone-width screen draws - the gate judged the internet instead of the build.
+  testIgnore: [
+    /layout\.spec\.ts/,
+    /responsive\.spec\.ts/,
+    /a11y\.spec\.ts/,
+    /production-smoke\.spec\.ts/,
+    /live-loading\.spec\.ts/,
+  ],
   fullyParallel: true,
   forbidOnly: true,
   retries: 0,

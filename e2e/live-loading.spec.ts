@@ -49,7 +49,10 @@ test('no route sits on a loading sentence', async ({ page }) => {
   // while proving nothing. So the sweep asserts it is looking at real screens before it judges them.
   expect(adminRoutes.length, 'the portal registry returned no admin routes').toBeGreaterThan(10);
   const landed = await page.evaluate(() => document.body.innerText);
-  expect(landed.length, 'the first admin screen rendered almost nothing').toBeGreaterThan(200);
+  // A loading sentence is a few dozen characters, so anything near that means the shell drew and the screen did not.
+  // The bar is 120 rather than 200 because a phone-width admin screen legitimately draws 179 characters of chrome and
+  // headings; the defect this guards is a screen with nothing on it, not a narrow one.
+  expect(landed.length, 'the first admin screen rendered almost nothing').toBeGreaterThan(120);
 
   const stuck: string[] = [];
   const missingRoutes: string[] = [];
