@@ -80,7 +80,7 @@ jobs:
         run: |
           set -euo pipefail
           set +e
-          docker run --rm -v "$PWD/drill:/drill" --network host postgres:17             pg_restore --no-owner --no-privileges --dbname "$RESTORE_URL" "/drill/$RAW_REL" > /tmp/restore.log 2>&1
+          docker run --rm -v "$PWD/drill:/drill" --network host postgres:17             pg_restore --no-owner --dbname "$RESTORE_URL" "/drill/$RAW_REL" > /tmp/restore.log 2>&1
           STATUS=$?
           set -e
           echo "pg_restore exit $STATUS"
