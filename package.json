@@ -32,7 +32,8 @@
     "check:copy": "node scripts/check-copy.mjs",
     "test:live": "playwright test -c playwright.live.config.ts",
     "check:routes": "node scripts/check-routes.mjs",
-    "check:grants": "node db/scripts/check-grants.mjs"
+    "check:grants": "node db/scripts/check-grants.mjs",
+    "check:roster": "node db/scripts/check-roster.mjs"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "1.3.7",
