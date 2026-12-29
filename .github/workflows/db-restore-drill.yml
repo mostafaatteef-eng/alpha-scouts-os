@@ -1,10 +1,17 @@
 # The proof that the backup is a backup: restore it somewhere that is not production and compare the data.
 #
-# This is the item the final gate left open - a restore had never been run against this project. The nightly dump is
-# only worth what this drill shows: decrypt the newest artifact, load it into a postgres container in the job, and
-# compare row counts for a fixed list of tables against production itself. The result is appended to
-# docs/BACKUP-DRILL.md by hand from the run log, because a workflow that commits to main would need write access the
-# gate does not otherwise require.
+# This is the item the final gate left open - a restore had never been run against this project. The nightly dump is only
+# worth what this drill shows: decrypt the newest artifact, load it into a postgres container in the job, and compare row
+# counts for a fixed list of tables against production itself.
+#
+# Three things a bare postgres image is missing, each learned from a failed run:
+#   * the Supabase extensions (supabase_vault, pg_net, pgsodium), so every CREATE EXTENSION fails - tolerated, because the
+#     data is what this drill is about;
+#   * the roles the dump grants to (anon, authenticated, service_role, the auth and storage admin roles), so every GRANT
+#     and every policy fails - created before the restore, because a database with no roles proves nothing;
+#   * the artifact is downloaded into a subdirectory, so the restore path is relative to the drill directory, not the file
+#     name alone.
+# Any other error line stops the drill.
 name: Restore drill
 
 on:
@@ -24,6 +31,7 @@ jobs:
       SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
       BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
       COMPARE_TABLES: 'members certificates certificate_templates certificate_template_fields guardians audit_log notifications member_badges invoices payments subscription_plans'
+      RESTORE_URL: 'postgresql://postgres:drill@127.0.0.1:55432/restored'
     services:
       restore:
         image: postgres:17
@@ -43,53 +51,58 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p drill
-          RUN_ID=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow db-backup.yml --status success --limit 1 \
-                    --json databaseId --jq '.[0].databaseId')
+          RUN_ID=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow db-backup.yml --status success --limit 1                     --json databaseId --jq '.[0].databaseId')
           echo "backup run: $RUN_ID"
           echo "RUN_ID=$RUN_ID" >> "$GITHUB_ENV"
           gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --dir drill
           find drill -name '*.dump.gpg' -print -quit | grep . || { echo "no encrypted dump in that run"; exit 1; }
 
-      - name: Decrypt and restore into the container
+      - name: Decrypt the newest dump
         run: |
           set -euo pipefail
           ENC=$(find drill -name '*.dump.gpg' -print -quit)
           RAW="${ENC%.gpg}"
           gpg --decrypt --batch --yes --passphrase "$BACKUP_PASSPHRASE" --output "$RAW" "$ENC"
           SIZE=$(stat -c%s "$RAW")
-          echo "restoring $RAW ($SIZE bytes)"
+          echo "decrypted $RAW ($SIZE bytes)"
           echo "DUMP_BYTES=$SIZE" >> "$GITHUB_ENV"
-          # (the container command is below, one line, so no trailing backslash)
-          # A bare postgres has none of the roles the dump grants to, so create them first: without them every GRANT and
-          # every policy fails and the restore proves nothing about the data.
+          echo "RAW_REL=${RAW#drill/}" >> "$GITHUB_ENV"
+
+      - name: Create the roles the dump grants to
+        run: |
+          set -euo pipefail
           for R in anon authenticated service_role supabase_auth_admin supabase_storage_admin; do
-            docker run --rm --network host postgres:17 psql -q "postgresql://postgres:drill@127.0.0.1:55432/restored" -c "do $$ begin if not exists (select 1 from pg_roles where rolname = '$R') then execute format('create role %I nologin', '$R'); end if; end $$;" > /dev/null
+            docker run --rm --network host postgres:17 psql -q -v ON_ERROR_STOP=1 "$RESTORE_URL"               -c "do \$$ begin if not exists (select 1 from pg_roles where rolname = '$R') then execute format('create role %I nologin', '$R'); end if; end \$$;"
+            echo "role ready: $R"
           done
+
+      - name: Restore into the container
+        run: |
+          set -euo pipefail
           set +e
-          docker run --rm -v "$PWD/drill:/drill" --network host postgres:17 pg_restore --no-owner --no-privileges --dbname "postgresql://postgres:drill@127.0.0.1:55432/restored" "/drill/${RAW#drill/}" > /tmp/restore.log 2>&1
+          docker run --rm -v "$PWD/drill:/drill" --network host postgres:17             pg_restore --no-owner --no-privileges --dbname "$RESTORE_URL" "/drill/$RAW_REL" > /tmp/restore.log 2>&1
           STATUS=$?
           set -e
-          # The plain postgres image has none of Supabase's extensions (supabase_vault, pg_net, pgsodium), so the CREATE
-          # EXTENSION statements in the dump fail. Everything else must restore: any other error line stops the drill.
+          echo "pg_restore exit $STATUS"
           grep ERROR /tmp/restore.log | grep -v "is not available" | grep -v "Could not open extension control file" > /tmp/restore-other.log || true
-          if [ -s /tmp/restore-other.log ]; then cat /tmp/restore-other.log; exit 1; fi
-          echo "pg_restore exit $STATUS; extension errors ignored because this image carries no Supabase extensions"
-          shred -u "$RAW"
+          if [ -s /tmp/restore-other.log ]; then
+            echo "the restore failed for a reason other than a missing extension:"
+            cat /tmp/restore-other.log
+            exit 1
+          fi
+          echo "restored; extension errors ignored because this image carries no Supabase extensions"
 
       - name: Compare counts, dump against production
         run: |
           set -euo pipefail
-          PSQL_PROD="docker run --rm postgres:17 psql -At -F'|'"
-          PSQL_REST="docker run --rm --network host postgres:17 psql -At -F'|'"
           MISMATCH=0
-          printf '%-28s %10s %10s\n' table production restored | tee /tmp/compare.txt
-          for t in $COMPARE_TABLES; do
-            PROD=$($PSQL_PROD "$SUPABASE_DB_URL" -c "select count(*) from public.$t" | tr -d '[:space:]')
-            REST=$($PSQL_REST "postgresql://postgres:drill@127.0.0.1:55432/restored" -c "select count(*) from public.$t" | tr -d '[:space:]')
-            printf '%-28s %10s %10s\n' "$t" "$PROD" "$REST" | tee -a /tmp/compare.txt
+          printf '%-30s %12s %12s\n' table production restored | tee /tmp/compare.txt
+          for T in $COMPARE_TABLES; do
+            PROD=$(docker run --rm postgres:17 psql -At "$SUPABASE_DB_URL" -c "select count(*) from public.$T" | tr -d '[:space:]')
+            REST=$(docker run --rm --network host postgres:17 psql -At "$RESTORE_URL" -c "select count(*) from public.$T" | tr -d '[:space:]')
+            printf '%-30s %12s %12s\n' "$T" "$PROD" "$REST" | tee -a /tmp/compare.txt
             if [ "$PROD" != "$REST" ]; then MISMATCH=1; fi
           done
-          echo "MATCHED_TABLES=$(( $(echo $COMPARE_TABLES | wc -w) - MISMATCH ))" >> "$GITHUB_ENV"
           {
             echo "### Restore drill"
             echo ""
@@ -100,7 +113,7 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
           if [ "$MISMATCH" = "1" ]; then
-            echo "MISMATCH: the restored copy does not match production. The backup is not usable as it stands."
+            echo "MISMATCH: the restored copy does not match production."
             exit 1
           fi
           echo "every compared table matched"
