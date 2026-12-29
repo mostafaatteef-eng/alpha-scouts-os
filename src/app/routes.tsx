@@ -115,6 +115,10 @@ export const router = createHashRouter([
         ),
         children: [
       { path: 'admin', lazy: async () => ({ Component: (await import('./pages/Dashboard')).Dashboard }) },
+      // What is waiting on the person, in every portal: one screen, reached from the bell in the bar (0270).
+      { path: 'notifications', lazy: async () => ({ Component: (await import('./pages/Notifications')).Notifications }) },
+      // The audit log, for the owner: one entry, its own area key, refused by the function behind it as well.
+      { path: 'admin/audit', lazy: async () => ({ Component: (await import('./pages/AuditLog')).AuditLog }) },
       { path: 'admin/organization', lazy: async () => ({ Component: (await import('./pages/Organization')).Organization }) },
       {
         // One menu entry, three screens: the register, issuing, and the designs. A layout route of its own, a sibling of

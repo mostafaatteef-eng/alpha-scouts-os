@@ -1,0 +1,71 @@
+/* What is waiting on a person — one screen, one stylesheet. Teal for the action, gold for the figure, hairline cards. */
+.nt-page { display: flex; flex-direction: column; gap: 14px; max-width: 920px; }
+.nt-head { display: flex; flex-direction: column; gap: 4px; }
+.nt-eyebrow { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: var(--as-ink-3); }
+.nt-title { margin: 0; font-size: 26px; line-height: 34px; font-weight: 600; color: var(--as-gold-ink); }
+[data-theme="dark"] .nt-title { color: var(--as-gold); }
+.nt-sub { margin: 2px 0 0; font-size: 13px; color: var(--as-ink-2); }
+
+.nt-summary {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px;
+  padding: 12px 14px; border: 1px solid var(--as-hairline); border-radius: 12px;
+  background: var(--as-surface); box-shadow: var(--as-elev-1);
+}
+.nt-summary__figure { font-size: 28px; line-height: 32px; font-weight: 600; color: var(--as-primary); font-variant-numeric: tabular-nums; }
+.nt-summary__label { font-size: 13px; color: var(--as-ink-2); flex: 1 1 auto; }
+
+.nt-state { margin: 0; padding: 14px 0; font-size: 13px; color: var(--as-ink-3); }
+.nt-state--card {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 10px;
+  padding: 18px 16px; border: 1px solid var(--as-hairline); border-radius: 12px; background: var(--as-surface);
+}
+.nt-state--card h2 { margin: 0; font-size: 17px; }
+
+.nt-empty {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding: 28px 16px; border: 1px dashed var(--as-hairline); border-radius: 12px;
+  color: var(--as-ink-2); background: var(--as-surface-2);
+}
+.nt-empty p { margin: 0; font-size: 14px; }
+.nt-empty__hint { font-size: 12px; color: var(--as-ink-3); text-align: center; }
+
+.nt-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.nt-card {
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 12px 14px; border: 1px solid var(--as-hairline); border-radius: 12px;
+  background: var(--as-surface); box-shadow: var(--as-elev-1);
+}
+.nt-card[data-unread="true"] { border-inline-start: 3px solid var(--as-primary); }
+.nt-card__main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.nt-card__title { display: flex; align-items: center; gap: 7px; margin: 0; font-size: 14px; font-weight: 600; color: var(--as-ink); }
+.nt-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--as-primary); flex: 0 0 auto; }
+.nt-card__facts { margin: 0; font-size: 13px; color: var(--as-ink-2); overflow-wrap: anywhere; }
+.nt-token { unicode-bidi: isolate; font-variant-numeric: tabular-nums; color: var(--as-ink); }
+.nt-card__when {
+  display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 0;
+  font-size: 11px; color: var(--as-ink-3); font-variant-numeric: tabular-nums;
+}
+.nt-when { display: inline-flex; align-items: baseline; gap: 4px; }
+.nt-when__label { font-weight: 600; color: var(--as-ink-2); }
+.nt-when__label::after { content: ':'; }
+.nt-card__actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; }
+.nt-link { color: var(--as-primary); font-size: 13px; font-weight: 600; text-decoration: none; }
+.nt-link:hover { text-decoration: underline; }
+.nt-clear { display: inline-flex; align-items: center; gap: 5px; }
+.nt-cleared { font-size: 12px; color: var(--as-ink-3); }
+
+/* A wider screen puts the actions on the same line as the words, where the eye expects them. */
+@media (min-width: 720px) {
+  .nt-card { flex-direction: row; align-items: flex-start; justify-content: space-between; gap: 16px; }
+  .nt-card__actions { flex-direction: column; align-items: flex-end; flex: 0 0 auto; }
+  .nt-title { font-size: 30px; line-height: 38px; }
+}
+
+/* The bell in the bar: a count, not a badge on a picture of a bell. */
+.nt-bell { position: relative; display: inline-flex; align-items: center; gap: 6px; }
+.nt-bell__count {
+  min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--as-primary); color: var(--as-on-primary, #fff);
+  font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums;
+}

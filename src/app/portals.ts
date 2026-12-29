@@ -66,6 +66,9 @@ export const PORTALS: Record<PortalId, Portal> = {
       // Reports carry no capability key on purpose: the truth is "any one of the five report areas", and the area
       // screen reads `report_filters` (0160) to draw only the tabs the person holds.
       { key: 'reports', path: '/admin/reports', labelKey: 'nav.reports', icon: FileBarChart, screen: true, group: 'nav.group.oversight' },
+      // The log the owner opens when something changed and nobody knows who changed it (0270). Its area key is
+      // `audit`, which only the administrator holds today, so a leader never sees a link that would refuse them.
+      { key: 'audit', path: '/admin/audit', labelKey: 'nav.auditLog', capability: 'audit', icon: ShieldCheck, screen: true, group: 'nav.group.oversight' },
       { key: 'organization', path: '/admin/organization', labelKey: 'nav.organization', capability: 'organization', icon: Network, screen: true, group: 'nav.group.people' },
       // One entry for people, replacing the register and the accounts entries (owner's decision 2026-12-28: merge
       // the screen, not the data). The two screens stay reachable from a row and from the links at the bottom.

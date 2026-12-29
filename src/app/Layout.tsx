@@ -7,6 +7,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
 import { BuildWatcher } from './BuildWatcher';
+import { NotificationBell } from './components/NotificationBell';
 import { ScreenBoundary } from './ScreenBoundary';
 import { applyDocumentLocale, type Locale } from './i18n';
 import { PORTALS, splitBar, type PortalId } from './portals';
@@ -197,13 +198,14 @@ export function Layout() {
 
       <div className="as-main">
         <header className="as-topbar">
-          {/* No menu button, no global search field and no notification bell: none of them did
-              anything, and a control that looks live but is not is worse than no control. They
-              return when the behaviour behind them exists. */}
+          {/* No menu button and no global search field: neither does anything, and a control that looks live but is
+              not is worse than no control. The bell returned with 0270, because the behaviour behind it exists now:
+              a real count from the person's own rows. */}
           {/* On a phone the sidebar is gone, so the bar carries the mark: a row of buttons over an empty corner
               reads as a bar that lost its left half. */}
           <img className="as-topbar__mark" src={`${import.meta.env.BASE_URL}branding/logo-horizontal-teal.webp`} alt="" aria-hidden="true" />
           <span className="as-topbar__spacer" />
+          {shownAccount ? <NotificationBell /> : null}
           <button className="as-btn as-btn--sm" type="button" onClick={toggleLocale}>
             {locale === 'ar' ? t('actions.toggleLanguage') : t('actions.toggleLanguageAr')}
           </button>

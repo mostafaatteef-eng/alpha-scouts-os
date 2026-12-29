@@ -1404,3 +1404,54 @@ for less than an hour, on one project, by this queue alone. Production was re-ap
 
 **The lesson is not "editing applied migrations is fine".** It is that a fix validated only against production is not
 validated, and that the harness which builds from the files is the check that catches it.
+
+## 2026-12-29 — a notification is a row about one thing, produced where the thing happens
+
+**Decision.** Three kinds, each with one recipient set computed from the permission the acting screen checks
+(`app.notification_audience`), one subject, and one screen: `badge_pending` (written by a trigger on `member_badges`, in
+the award's own transaction), `meeting_register_missing` and `invoice_overdue` (written by `app.notifications_sweep`,
+called by the reader, for the caller only). A unique index on `(user_id, kind, subject_id)` makes the sweep idempotent
+and keeps a cleared row cleared.
+
+**Why the sweep is not a scheduled job.** There is no scheduler in this project's environment, and a notification nobody
+can see until they open the product gains nothing from being written at 03:00. The reader is the producer for the
+time-based conditions, in the same call that returns the count, so the number in the bar and the rows on the screen
+cannot disagree. The cost is that a condition is written when the person first looks; the state itself is computed from
+the tables every time, so nothing is stale.
+
+**What the audience function does not expand.** `delegations` and appointments are resolver branches `app.has_permission`
+has and `app.notification_audience` does not: a delegation is temporary and rare, and an appointment grants nothing today
+because `position_definitions.role_code` is empty in the data (measured by the 0256 block of `verify-schema`). A person
+who holds authority only through a delegation does not receive the row; the work is still on its own screen, which is
+where the product puts it for everybody. Reversal is one `create or replace` that adds the two branches.
+
+**Why the audit log got its own area key.** The log is read by the administrator (`0009`'s policy on the table is
+`is_admin()`), and every other area key is held by people who would be refused by the screen. `audit` is
+`is_admin() or audit.view`; the catalogue code exists since `0012` and no template grants it, so a role designed later
+can be given the log without a second migration.
+
+**Cost accepted.** The badge notification reaches administrators and holders of `progression.approve`, which by template
+is nobody but the administrator — so on a fresh database the approval queue's notification is an administrator's. That is
+the same set the queue screen admits, and it is the honest state of the roles rather than a wider audience invented here.
+
+
+## 2026-12-29 — the audit log names its columns in Arabic, and a missing actor is the system
+
+**Decision.** The field column of `/admin/audit` prints an Arabic label for every column of the fourteen audited tables
+(88 of them, `audit.field.<column>`) and falls back to the column's own identifier for anything it does not know. An
+actor the row does not have is «النظام», with a hint that the change came from a data load or an automatic step; a row
+whose account has been removed says «حساب محذوف».
+
+**Why not raw keys.** The alternative — leave every field as `unit_id` — is defensible for evidence, and it was the
+first shape of the screen. It fails the one reader this screen exists for: an owner who does not read identifiers opens
+the log to answer «what changed on this member», and `unit_id, status` is not that answer. The fallback keeps the
+evidence honest where a label is missing, because a column with no label prints its own name rather than a guess.
+
+**Why «النظام» and not «مش معروف».** `app.audit_row` writes `app.current_user_id()`, which is null when there is no
+session: a seed load, a migration, a cascade, a step the database took itself. Those are all the system acting, not an
+unknown person, and «not known» in an audit log invites the reader to suspect a gap in the record. The distinction is
+kept where it is real: an id with no name means the account is gone, and it says so.
+
+**Cost accepted.** 176 locale strings (88 per language) that a new audited column will not have until somebody adds it;
+until then it prints its identifier, which is visible and honest. The label map is data, not logic: adding one is a
+locale edit, not a migration.

@@ -1,3 +1,50 @@
+# Release verification update — 2026-12-29 (notifications and the audit read, 0277)
+
+## 2026-12-29 — the notification path and the audit log's reader
+
+**Result: every gate below was run on this tree. The two runs that did not finish inside the command ceiling are named as
+not finished, and each failing file was re-run alone.**
+
+| Gate | Result |
+|---|---|
+| TypeScript (`tsc -b`) | PASS — exit 0, no diagnostics |
+| Database / schema harness (`db/scripts/verify-schema.mjs`) | **1679 passed, 0 failed** — 208 migrations applied, 23 of the checks are `0277`'s |
+| Vitest, whole suite under `--pool=vmThreads` (fits the ceiling) | **629 passed, 5 failed (634)** — all five are environment, none is this change: four in `activation.test.ts` (`crypto.subtle` is absent in that pool's jsdom) and one in `counter-plurals.test.ts` (its file scan times out at 5s on a one-core box) |
+| The five files that failed in that run, re-run alone with default isolation | PASS — `activation` 14/14, `counter-plurals` 4/4, plus `i18n`, `nav-groups`, `date-inputs` and `dashboard-units` green |
+| Vitest, whole suite with default isolation | **NOT COMPLETED** — cut by the command ceiling three times (sharded, threaded, plain); no final count exists, so it is not reported as a pass |
+| Vitest, whole suite `--no-isolate` | **633 passed, 1 failed (634)** — `appointments.test.tsx`, which passes alone (6/6); the failure is one file's fixture repository leaking into the next through a module singleton, which is the artefact that flag is known for here |
+| Production build (`npm run build`) | PASS — `tsc -b`, `vite build`, `postbuild-pages`, `check-bundle` |
+| Bundle guard (`scripts/check-bundle.mjs`) | PASS — 202 files in `dist`; no privileged credential, no development preview, host files present |
+| Whitespace (`scripts/check-whitespace.mjs`) | PASS — 828 files clean |
+| Documentation consistency (`scripts/check-docs.py`) | PASS — 77 checks (migration count moved 206 → 207) |
+| Screens read at 390 and 1280 | PASS — `notifications` and `audit-log` previews: `scrollWidth === clientWidth` at both widths, `dir=rtl`, screenshots `/downloads/{notifications,audit-log}-{390,1280}.png` |
+| Browser suite (`playwright test`) | **NOT RUN** — it needs a backend and accounts; the two new screens were read from the development preview |
+| Applied to production | **NO** — `0277` is on disk only. This environment has no Supabase connection; the merge queue applies migrations. |
+
+**What the 23 new database checks assert.** Recording a badge writes one `badge_pending` row for the account that may
+approve it and none for the account that recorded it; editing a pending award does not write a second row; a meeting that
+finished with no register reaches the leader who takes registers, once, and taking the register does not duplicate it; a
+person can clear one row and the count falls by one; a cleared row stays cleared after the next sweep; clearing all
+leaves zero unread; an overdue invoice with a balance reaches the finance officer with the right balance and days late
+and does not reach a guardian; another account's notifications are out of reach under RLS; an administrator reads the
+log, a row names the actor and the fields that differ, the module filter keeps only that module, the module list comes
+from the log, a Cairo date finds that day's changes and a day with none returns none, a leader is refused with 42501, and
+the log is still append-only through the new read.
+
+**Three defects found by reading the screens, and fixed.** A notification card printed the meeting's own time and the
+moment the row was written as two unlabelled dates; each is labelled now, and one is drawn when both fall in the same
+minute (asserted in `notifications.test.tsx`). The audit log printed «مش معروف» for a row with no account, which is now
+«النظام» — with a hint — and «حساب محذوف» where the account is gone. The field column printed raw identifiers; the
+columns of the audited tables now have Arabic labels with the identifier as the fallback.
+
+**What the 16 new unit tests assert.** Facts cross the boundary without a stray key and a sentence is a locale key, not
+a payload string; each known kind maps to a screen that exists and an unknown kind maps to none; the screen lists what is
+waiting with a count the rows agree with, links to the acting screen, clears one row and everything, and reports a
+failure instead of an empty list; the CSV quotes every cell, keeps a comma inside its cell, guards a formula and starts
+with a byte order mark; the audit screen lists who/what/when, narrows by module, offers both ends of a date range through
+`DateField`, applies the day at both ends in Cairo time, exports and says how many rows it wrote, and draws a refusal as
+a refusal.
+
 # Release verification update — 2026-12-28 (leader portal, 0254–0255)
 
 ## 2026-12-28 — the leader enters the leader portal

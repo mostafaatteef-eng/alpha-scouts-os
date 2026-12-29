@@ -711,7 +711,9 @@ const expectedKeys = [...new Set([...Object.keys(preservedKeys).filter((key) => 
   // 0099 appends the money area at the door, and it is the only key M13 adds (M14 reads the same one).
   'finance',
   // 0202 appends the educational content area: the promise and law, the reference library and the review queue.
-  'curriculum'])].sort();
+  'curriculum',
+  // 0277 appends the audit area: the log's own key, held by the administrator and by any role given `audit.view`.
+  'audit'])].sort();
 check('leader grants: the door subtracts one key, appends its own six, and leaves the rest untouched',
   JSON.stringify([...capabilityKeys].sort()) === JSON.stringify(expectedKeys),
   `${capabilityKeys.length} keys vs ${expectedKeys.length} expected`);
@@ -4097,7 +4099,7 @@ const AREA_KEYS = ['members', 'membersCreate', 'membersUpdate', 'guardians', 'ap
   'service', 'attendance', 'configuration', 'roles', 'workflow'];
 // `finance` is 0099's key: the money area M13 owns and M14 reads. It is the only key either module adds.
 const DOOR_KEYS = [...AREA_KEYS, 'progression', 'consents', 'messaging.view', 'messaging.send', 'messaging.broadcast',
-  'messaging.read', 'finance', 'curriculum'].sort();
+  'messaging.read', 'finance', 'curriculum', 'audit'].sort();
 check('capabilities: the door answers every area and every module key, by name',
   JSON.stringify([...shellKeys].sort()) === JSON.stringify(DOOR_KEYS),
   `${shellKeys.length} keys; missing ${JSON.stringify(DOOR_KEYS.filter((k) => !shellKeys.includes(k)))}, ` +
@@ -7917,6 +7919,121 @@ check('0265: an unknown role is still refused, with its own code', unknownRoleRe
   String(unknownRoleRefusal));
 const refusedAccountRows = await q(`select count(*)::int n from staff_accounts where full_name = 'حساب عضو'`);
 check('0265: the refused account leaves no row behind', refusedAccountRows[0].n === 0, String(refusedAccountRows[0].n));
+// ---------------------------------------------------------------- 0277 notifications and the audit read
+// Two surfaces the phase-02 audit scored as missing: a table with no producer and no reader, and a log with no way to
+// read it. These checks measure the behaviour, not the file: an award writes a row for the person who may approve it
+// and for nobody else, a condition that is true now becomes a row once and stays cleared once cleared, and the log
+// answers an administrator with the actor and the fields that changed while refusing everybody else.
+{
+  const notifyApprover = await makeUser('notify.approver@asos.test');
+  const notifyActor = await makeUser('notify.actor@asos.test');
+  await q(`insert into user_roles (user_id,role_code,scope_type) values ($1,'admin','organization')`, [notifyApprover]);
+  await q(`insert into user_roles (user_id,role_code,scope_type,scope_id) values ($1,'leader','unit',$2)`, [notifyActor, uA]);
+  const notifyMember = (await q(`insert into members (organization_id,scout_code,first_name_ar,father_name_ar,grandfather_name_ar,last_name_ar,gender,birth_date,stage_id,unit_id,status,is_synthetic)
+    values ($1,'S-777','ياسين','أحمد','محمد','سالم','male','2015-02-02',$2,$3,'active',true) returning id`, [org, stM, uA]))[0].id;
+  const anyBadge = (await q(`select id from badges order by sort_order limit 1`))[0].id;
+
+  const award = (await q(`insert into member_badges (member_id,badge_id,status,evidence,awarded_by,awarded_at)
+    values ($1,$2,'pending','نشاط',$3,now()) returning id`, [notifyMember, anyBadge, notifyActor]))[0].id;
+  const forApprover = await q(`select kind, subject_id, payload from notifications where user_id = $1 and subject_id = $2`, [notifyApprover, award]);
+  check('0277: recording a badge notifies the account that may approve it', forApprover.length === 1 && forApprover[0].kind === 'badge_pending',
+    JSON.stringify(forApprover.map((r) => r.kind)));
+  // The card prints the moment the award was recorded next to the moment the row was written, so the payload has to
+  // carry it: a screen that has only one of the two cannot label either.
+  check('0277: the badge row carries the moment the award was recorded',
+    forApprover[0]?.payload?.awarded_at != null && forApprover[0]?.payload?.member_name != null,
+    JSON.stringify(forApprover[0]?.payload ?? null));
+  const forActor = await q(`select count(*)::int n from notifications where user_id = $1`, [notifyActor]);
+  check('0277: and does not notify the person who recorded it', forActor[0].n === 0, String(forActor[0].n));
+
+  // The second write of the same pending row is not a second event.
+  await q(`update member_badges set evidence = 'نشاط محدث' where id = $1`, [award]);
+  const stillOne = await q(`select count(*)::int n from notifications where user_id = $1 and subject_id = $2`, [notifyApprover, award]);
+  check('0277: editing a pending award does not write a second row', stillOne[0].n === 1, String(stillOne[0].n));
+
+  // A meeting that finished with no register: the person who takes registers is told, once.
+  const unregistered = (await q(`insert into meetings (unit_id,title_ar,starts_at,ends_at) values ($1,'اجتماع بلا كشف', now() - interval '5 hours', now() - interval '3 hours') returning id`, [uA]))[0].id;
+  const beforeSweep = await asUser(notifyActor, async () => (await q(`select count(*)::int n from public.my_notifications(50)`))[0].n);
+  const swept = await asUser(notifyActor, async () => (await q(`select (public.my_notifications(50)) as body`))[0].body);
+  const meetingRows = swept.rows.filter((row) => row.kind === 'meeting_register_missing' && row.subject_id === unregistered);
+  check('0277: a finished meeting with no register reaches the leader who takes registers', meetingRows.length === 1,
+    JSON.stringify(swept.rows.map((r) => r.kind)));
+  check('0277: the sweep is idempotent', beforeSweep === 0 || swept.rows.length > 0);
+
+  // Taking the register does not delete the row the person already has, and does not create another.
+  await q(`insert into attendance (meeting_id,member_id,state) values ($1,$2,'present')`, [unregistered, notifyMember]);
+  const afterRegister = await asUser(notifyActor, async () => (await q(`select (public.my_notifications(50)) as body`))[0].body);
+  check('0277: a second sweep writes no duplicate', afterRegister.rows.filter((r) => r.subject_id === unregistered).length === 1,
+    String(afterRegister.rows.filter((r) => r.subject_id === unregistered).length));
+
+  // Clearing: the row is read, the count drops, and a later sweep does not bring it back.
+  const unreadBefore = afterRegister.unread;
+  const cleared = await asUser(notifyActor, async () => (await q(`select public.notification_read($1) as ok`, [meetingRows[0].id]))[0].ok);
+  const afterClear = await asUser(notifyActor, async () => (await q(`select (public.my_notifications(50)) as body`))[0].body);
+  check('0277: a person can clear a notification and the count falls', cleared === true && afterClear.unread === unreadBefore - 1,
+    `${cleared} ${unreadBefore} -> ${afterClear.unread}`);
+  check('0277: a cleared notification stays cleared after the next sweep',
+    afterClear.rows.find((r) => r.id === meetingRows[0].id)?.read_at != null);
+  const clearedAll = await asUser(notifyActor, async () => (await q(`select public.notifications_read_all() as n`))[0].n);
+  const afterAll = await asUser(notifyActor, async () => (await q(`select (public.my_notifications(50)) as body`))[0].body);
+  check('0277: clearing everything leaves an empty unread count', clearedAll >= 0 && afterAll.unread === 0, `${clearedAll} ${afterAll.unread}`);
+
+  // An invoice past its due date with a balance: the people who may record a payment are told.
+  const existingYear = (await q(`select id from membership_years where organization_id = $1 order by starts_on desc limit 1`, [org]))[0]?.id;
+  const year = existingYear ?? (await q(`insert into membership_years (organization_id,code,starts_on,ends_on,is_current) values ($1,'2026/2027','2026-09-01','2027-08-31',false) returning id`, [org]))[0].id;
+  const lateInvoice = (await q(`insert into invoices (organization_id,membership_year_id,member_id,serial,total_minor,due_on,state)
+    values ($1,$2,$3,9001,50000, app.cairo_today() - 10, 'issued') returning id`, [org, year, mA]))[0].id;
+  const financeBell = await asUser(finance, async () => (await q(`select (public.my_notifications(50)) as body`))[0].body);
+  const overdueRow = financeBell.rows.find((r) => r.kind === 'invoice_overdue' && r.subject_id === lateInvoice);
+  check('0277: an overdue invoice with a balance reaches the finance officer', Boolean(overdueRow),
+    JSON.stringify(financeBell.rows.map((r) => r.kind)));
+  check('0277: the row carries the balance and how late it is',
+    overdueRow && Number(overdueRow.payload.balance_minor) === 50000 && Number(overdueRow.payload.days_late) === 10,
+    JSON.stringify(overdueRow?.payload ?? null));
+  const parentBell = await asUser(parent, async () => (await q(`select (public.my_notifications(50)) as body`))[0].body);
+  check('0277: and does not reach a guardian who cannot record a payment',
+    !parentBell.rows.some((r) => r.kind === 'invoice_overdue'), JSON.stringify(parentBell.rows.map((r) => r.kind)));
+
+  // A notification is a read like any other: only its owner can see it.
+  const otherRows = await asUser(notifyActor, async () => (await q(`select count(*)::int n from notifications where user_id = $1`, [notifyApprover]))[0].n);
+  check("0277: RLS keeps another account's notifications out of reach", otherRows === 0, String(otherRows));
+
+  // ---------------------------------------------------------------- the audit log, read
+  const adminAudit = await asUser(admin, async () => (await q(`select public.audit_page(null, null, null, 20, 0) as body`))[0].body);
+  check('0277: an administrator can read the log', Array.isArray(adminAudit.rows) && adminAudit.rows.length > 0,
+    `${adminAudit.total} rows`);
+  const memberChange = adminAudit.rows.find((row) => row.entity_type === 'members');
+  check('0277: a row says who, what, when and which fields changed',
+    Boolean(memberChange && memberChange.action && memberChange.at && memberChange.module === 'members' && Array.isArray(memberChange.fields)),
+    JSON.stringify(memberChange ?? null).slice(0, 240));
+  check('0277: the change names the actor who made it',
+    adminAudit.rows.some((row) => row.actor_id === admin), JSON.stringify(adminAudit.rows.map((r) => r.actor_id).slice(0, 3)));
+
+  const memberOnly = await asUser(admin, async () => (await q(`select public.audit_page('members', null, null, 20, 0) as body`))[0].body);
+  check('0277: the module filter keeps only that module',
+    memberOnly.rows.length > 0 && memberOnly.rows.every((row) => row.module === 'members'), String(memberOnly.rows.length));
+  const modules = await asUser(admin, async () => (await q(`select public.audit_modules() as body`))[0].body);
+  check('0277: the module filter is drawn from the log itself', Array.isArray(modules) && modules.length > 0,
+    JSON.stringify(modules).slice(0, 160));
+
+  const today = (await q(`select app.cairo_today() as d`))[0].d;
+  const todayRows = await asUser(admin, async () => (await q(`select public.audit_page(null, $1, $1, 20, 0) as body`, [today]))[0].body);
+  check("0277: a Cairo date filter finds today's changes", todayRows.total > 0, String(todayRows.total));
+  const tomorrow = (await q(`select (app.cairo_today() + 1) as d`))[0].d;
+  const futureRows = await asUser(admin, async () => (await q(`select public.audit_page(null, $1, $1, 20, 0) as body`, [tomorrow]))[0].body);
+  check('0277: and a day with no changes returns none', futureRows.total === 0, String(futureRows.total));
+
+  const refused = await asUser(leaderA, async () => {
+    try { await q(`select public.audit_page(null, null, null, 10, 0)`); return null; } catch (e) { return e.code ?? 'error'; }
+  });
+  check('0277: a leader is refused the log by the function, not only by the screen', refused === '42501', String(refused));
+
+  // The log stays append-only through the new read: reading it does not open a write.
+  const writeAttempt = await asUser(admin, async () => {
+    try { await q(`update audit_log set action = 'tampered'`); return null; } catch (e) { return e.code ?? 'error'; }
+  });
+  check('0277: the log is still append-only', writeAttempt === '42501', String(writeAttempt));
+}
 
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {

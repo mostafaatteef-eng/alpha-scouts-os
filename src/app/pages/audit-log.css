@@ -1,0 +1,68 @@
+/* The audit log — a list of changes that reads as a list on a phone and as a table on a laptop. No sideways scroll. */
+.al-page { display: flex; flex-direction: column; gap: 14px; }
+.al-head { display: flex; flex-direction: column; gap: 4px; }
+.al-eyebrow { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: var(--as-ink-3); }
+.al-title { margin: 0; font-size: 26px; line-height: 34px; font-weight: 600; color: var(--as-gold-ink); }
+[data-theme="dark"] .al-title { color: var(--as-gold); }
+.al-sub { margin: 2px 0 0; font-size: 13px; color: var(--as-ink-2); max-width: 70ch; }
+
+.al-card { background: var(--as-surface); border: 1px solid var(--as-hairline); border-radius: 12px; padding: 12px 14px; box-shadow: var(--as-elev-1); }
+.al-card__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-block-end: 6px; }
+.al-card__title { margin: 0; font-size: 14px; font-weight: 600; color: var(--as-ink); }
+.al-count { font-size: 12px; color: var(--as-ink-3); font-variant-numeric: tabular-nums; }
+
+.al-filters { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; }
+.al-field { display: flex; flex-direction: column; gap: 4px; min-width: 140px; flex: 1 1 140px; }
+.al-field__label { font-size: 12px; font-weight: 600; color: var(--as-ink-2); }
+.al-input {
+  min-height: 40px; padding: 8px 10px; border: 1px solid var(--as-hairline); border-radius: 10px;
+  background: var(--as-surface-2); color: var(--as-ink); font: inherit; font-size: 14px; width: 100%;
+}
+.al-filter-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.al-filter-actions .as-btn { display: inline-flex; align-items: center; gap: 5px; }
+.al-note { margin: 0; font-size: 12px; color: var(--as-primary); }
+
+.al-state { margin: 0; padding: 14px 0; font-size: 13px; color: var(--as-ink-3); }
+.al-state--card {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
+  padding: 18px 16px; border: 1px solid var(--as-hairline); border-radius: 12px; background: var(--as-surface);
+}
+.al-state--card h2 { margin: 0; font-size: 17px; }
+.al-state--card p { margin: 0; font-size: 13px; color: var(--as-ink-2); }
+
+/* Phone first: each change is a block, each value is labelled with its own column name. */
+.al-table { display: flex; flex-direction: column; }
+.al-row { display: flex; flex-direction: column; gap: 4px; padding: 10px 0; border-block-end: 1px solid var(--as-hairline); }
+.al-row--head { display: none; }
+.al-cell { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-size: 13px; color: var(--as-ink); overflow-wrap: anywhere; }
+.al-cell::before {
+  content: attr(data-label); flex: 0 0 auto; min-width: 68px;
+  font-size: 11px; font-weight: 600; color: var(--as-ink-3);
+}
+.al-cell--when { font-variant-numeric: tabular-nums; color: var(--as-ink-2); }
+.al-cell--fields { color: var(--as-ink-2); }
+.al-entity { display: block; font-size: 11px; color: var(--as-ink-3); }
+.al-action {
+  display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 600;
+  background: var(--as-primary-soft); color: var(--as-ink);
+}
+.al-action[data-action="delete"] { background: var(--as-danger-soft, rgba(180, 35, 24, 0.1)); color: var(--as-danger, #b42318); }
+.al-muted { color: var(--as-ink-3); font-size: 12px; }
+
+.al-pager { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding-block-start: 10px; }
+
+/* A laptop has the room for the table the owner expects. The columns are the same five, in the same order. */
+@media (min-width: 900px) {
+  .al-row--head {
+    display: grid; grid-template-columns: 200px 140px 90px 180px minmax(0, 1fr);
+    gap: 10px; padding-block: 8px; font-size: 11px; font-weight: 600; color: var(--as-ink-3);
+  }
+  .al-row {
+    display: grid; grid-template-columns: 200px 140px 90px 180px minmax(0, 1fr);
+    gap: 10px; align-items: start; padding-block: 9px;
+  }
+  .al-cell { display: block; }
+  .al-cell::before { content: none; }
+  .al-entity { display: inline; margin-inline-start: 6px; }
+  .al-title { font-size: 30px; line-height: 38px; }
+}

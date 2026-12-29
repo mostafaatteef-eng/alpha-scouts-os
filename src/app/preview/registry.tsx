@@ -107,4 +107,6 @@ export const PREVIEWS: PreviewEntry[] = [
   entry('health-incidents', 'سجل الحوادث', 'HealthIncidentsPreview', () => import('../pages/HealthIncidentsPreview').then((m) => ({ default: m.HealthIncidentsPreview }))),
   entry('health-coverage', 'أعضاء بدون بيانات طبية', 'HealthCoveragePreview', () => import('../pages/HealthCoveragePreview').then((m) => ({ default: m.HealthCoveragePreview }))),
   entry('member-health', 'السجل الطبي', 'MemberHealthPreview', () => import('../pages/MemberHealthPreview').then((m) => ({ default: m.MemberHealthPreview }))),
+  entry('notifications', 'الإشعارات', 'NotificationsPreview', () => import('../pages/NotificationsPreview').then((m) => ({ default: m.NotificationsPreview }))),
+  entry('audit-log', 'سجل التغييرات', 'AuditLogPreview', () => import('../pages/AuditLogPreview').then((m) => ({ default: m.AuditLogPreview }))),
 ];

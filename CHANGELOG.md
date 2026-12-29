@@ -1,5 +1,36 @@
 # Changelog
 
+## 2026-12-29 — notifications with a producer and a reader, and a log you can read (0277)
+
+- **Notifications, end to end.** `notifications` (0007) had a table, RLS and nothing else. `0277` gives it a unique
+  identity per event (`user_id, kind, subject_id`), an audience function (`app.notification_audience`) that reads the
+  same tables `app.has_permission` reads, and three real producers: a badge recorded and waiting for approval writes one
+  row per approver in the same transaction as the award; a meeting that finished with no register and an invoice past its
+  due date with a balance are materialised for the person who can act, when they open the bell or the screen
+  (`app.notifications_sweep`, idempotent through the unique index). Reading, clearing one row and clearing all are
+  `app.my_notifications`, `app.notification_read`, `app.notifications_read_all`. Nothing is written for anybody else.
+- **The screen and the bell.** `/notifications` lists what is waiting with its facts, the screen that acts on it and a
+  way to say it was seen; the shell's top bar carries the count, which the shell deliberately left out until it meant
+  something. A kind this build does not know draws no link rather than a guessed route.
+- **The audit log, read.** `audit_log` has recorded every change since 0008 with no reader. `app.audit_page` answers one
+  page for an administrator: who (name read at query time from `profiles`), what (action), when (Cairo), which module
+  (`app.audit_module_of`, drawn from the log itself) and the fields that actually differ. `/admin/audit` filters by
+  module and by Cairo date, pages, and exports the rows it is showing as CSV — quoted, BOM-prefixed for Excel, and
+  formula-guarded so a name is data and not a formula.
+- **One new area key.** `app.my_capabilities()` appends `audit` (`is_admin() or audit.view`), the client's
+  `CAPABILITY_KEYS` carries it, and the menu entry is absent for an account that does not hold it. The same expression
+  refuses `audit_page` and `audit_modules`, so the menu and the screen cannot disagree.
+- **After review, by looking at the screens:** a notification card printed two dates with nothing to tell them apart
+  (the meeting's own time and the moment the row was written), so each is now labelled — «الحدث» / «اتسجل» /
+  «الاستحقاق» for the event and «أُرسل» for the row — and only one is drawn when they are the same minute (the badge
+  row carries `awarded_at` for exactly this). The audit log's answer to «مين» is no longer «مش معروف»: a row with no
+  account is «النظام», with a hint that it was a data load or an automatic step, and a row whose account is gone says
+  «حساب محذوف». The field column names the 88 columns of the audited tables in Arabic and keeps the identifier for a
+  column it does not know. The module filter is «المجال», because «الوحدة» is an organisational unit elsewhere in this
+  product.
+- 23 new database checks (1679 total, 0 failed) and 16 new unit tests; two previews (`notifications`, `audit-log`) read
+  at 390 and 1280 with no sideways scroll and correct RTL.
+
 ## 2026-12-29 — the rule becomes a gate, the badge comes out, the role gets its name
 
 Three decisions from the owner after the sweep, folded into the same change.
