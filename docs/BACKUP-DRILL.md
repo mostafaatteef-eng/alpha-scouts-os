@@ -39,6 +39,22 @@ Counts, production against the restored copy, drill run 52495037785:
 Required tables asserted by `pg_restore --list` before upload: members, certificates, audit_log, notifications,
 member_badges.
 
+## Row level security comes back with the data
+
+A restored database that keeps its rows and loses its policies looks healthy and leaks everything, so the drill asserts the
+policies too. `scripts/restore-drill-rls.sh` reads `public.members` as `anon` - an identity with no role - and the answer it
+wants is a refusal. Drill run 52502092659:
+
+```
+restored copy, read as an identity with no role: ERROR:  permission denied for table members
+SET (psql exit 1)
+the read was refused, which is the policy holding
+```
+
+**The refusal is the proof, not an error to work around.** A count of zero would also pass - a policy that returns no rows is
+holding too - but «permission denied for table members» is the stronger answer, and the drill records it in those words. Any
+count above zero fails the job: a leak is not a warning.
+
 ## What the drill tolerates, and why
 
 A bare `postgres:17` image has none of Supabase's extensions, so `CREATE EXTENSION supabase_vault` fails and anything that
