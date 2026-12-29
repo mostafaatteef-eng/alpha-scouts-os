@@ -216,11 +216,15 @@ export class SupabaseMediaRepository implements MediaRepository {
 
   async loadPublic() {
     const db = getSupabaseClient(this.env);
-    // The anon grant is column by column and the policy already limits rows to published ones, so the
-    // query does not filter by status: a client that forgot to filter could not leak an unpublished row.
+    // The read says what it means instead of trusting the policy to mean it. `media_publications_public_read`
+    // limits an anonymous caller to published rows, but the staff policy beside it (`app.has_permission
+    // ('media.view')`) returns every row — so the same public URL drew four pictures for a visitor and six for
+    // an admin, two of them unpublished test artefacts that 400 on load. Measured on the live page, 29 Dec.
+    // The policy stays as the second line of defence; it is no longer the only one.
     const { data, error } = await db
       .from('media_publications')
       .select(PUBLIC_COLUMNS)
+      .eq('status', 'published')
       .order('display_order', { ascending: true })
       .order('published_at', { ascending: false });
     if (error) return { ok: false as const, reason: 'error' as const, messageKey: 'media.states.error' };
