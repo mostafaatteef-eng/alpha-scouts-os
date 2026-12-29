@@ -1539,6 +1539,52 @@ const ended = (await q(`select ends_on, ended_reason from leadership_positions w
 check('appointments: ending sets the end date to yesterday in Cairo, so it stops today',
   ended.ends_on !== null && ended.ended_reason === 'انتهى التكليف', JSON.stringify(ended));
 
+// 0296/0297: a unit leader appoints within his own unit, and nowhere else. The owner's answer, 29 Dec.
+// The four checks are named as the decision states them, because each one is a separate promise.
+const leaderUnit = (await q(`insert into units (section_id, stage_id, code, name_ar, name_en) values ($1, $2, 'ACT-LU', 'فرقة القائد', 'Leader unit') returning id`, [sameOrgSection, ownStage]))[0].id;
+const foreignUnit = (await q(`insert into units (section_id, stage_id, code, name_ar, name_en) values ($1, $2, 'ACT-FU', 'فرقة تانية للقائد', 'Foreign unit') returning id`, [sameOrgSection, ownStage]))[0].id;
+const leaderPost = (await q(`select id from position_definitions where code = 'UL'`))[0].id;
+await q(`update position_definitions set role_code = 'unit_leader' where id = $1`, [leaderPost]);
+await asRpc(admin, `select app.create_appointment($1, 'UL', 'unit', $2, app.cairo_today() - 5, null, 'قائد وحدته')`, [leaderA, leaderUnit]);
+const foreignAppointment = (await asRpc(admin,
+  `select app.create_appointment($1, 'UL', 'unit', $2, app.cairo_today() - 5, null, 'تعيين برّه')`, [leaderB, foreignUnit]))[0].create_appointment;
+
+check('0297: a unit leader holds organization.assign in his own unit',
+  (await asUserBool(leaderA, `select app.has_permission('organization.assign', '${leaderUnit}'::uuid) as r`)) === true);
+check('0297: and holds nothing at the organisation scope',
+  (await asUserBool(leaderA, `select app.has_permission('organization.assign') as r`)) === false);
+
+let ownUnitAppointment = 'refused';
+try {
+  await asRpc(leaderA, `select app.create_appointment($1, 'UL', 'unit', $2, app.cairo_today(), null, 'مساعد في وحدتي')`, [leaderB, leaderUnit]);
+  ownUnitAppointment = 'created';
+} catch (e) { ownUnitAppointment = `refused: ${e.message}`; }
+check('0296: a unit leader appoints in his own unit', ownUnitAppointment === 'created', ownUnitAppointment);
+
+let otherUnitAppointment = 'created';
+try {
+  await asRpc(leaderA, `select app.create_appointment($1, 'UL', 'unit', $2, app.cairo_today(), null, 'في وحدة تانية')`, [leaderB, foreignUnit]);
+} catch (e) { otherUnitAppointment = e.message.includes('not allowed to appoint') ? 'refused' : `refused: ${e.message}`; }
+check('0296: a unit leader appointing in another unit is refused 42501', otherUnitAppointment === 'refused', otherUnitAppointment);
+
+let orgAppointment = 'created';
+try {
+  await asRpc(leaderA, `select app.create_appointment($1, 'UL', 'organization', $2, app.cairo_today(), null, 'على مستوى المنظمة')`, [leaderB, org]);
+} catch (e) { orgAppointment = 'refused'; }
+check('0296: a unit leader appointing to an organisation-scoped post is refused', orgAppointment === 'refused', orgAppointment);
+
+let endOutside = 'ended';
+try {
+  await asRpc(leaderA, `select app.end_appointment($1, 'محاولة إنهاء برّه')`, [foreignAppointment]);
+} catch (e) { endOutside = 'refused'; }
+check('0296: a unit leader ending an appointment outside his unit is refused', endOutside === 'refused', endOutside);
+
+let selfAppointment = 'created';
+try {
+  await asRpc(leaderA, `select app.create_appointment($1, 'UL', 'unit', $2, app.cairo_today(), null, 'لنفسي')`, [leaderA, leaderUnit]);
+} catch (e) { selfAppointment = e.message.includes('person giving it') ? 'refused' : `refused: ${e.message}`; }
+check('0296: a unit leader cannot appoint himself', selfAppointment === 'refused', selfAppointment);
+
 // natural expiry keeps the holder valid through the end date, in Cairo time
 // a third unit: the second one is already held by this leader, and an overlapping appointment there is
 // refused by the rule this block is not testing
