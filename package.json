@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "ALPHA SCOUTS OS (ASOS) — scout organization management system. Stage 1: application foundation.",
+  "description": "ALPHA SCOUTS OS (ASOS) \u2014 scout organization management system. Stage 1: application foundation.",
   "engines": {
     "node": ">=22"
   },
@@ -29,7 +29,8 @@
     "db:check-key": "node db/scripts/check-encryption-key.mjs",
     "test:production": "playwright test -c playwright.production.config.ts",
     "test:supabase:staging": "node db/scripts/verify-supabase-staging.mjs",
-    "check:copy": "node scripts/check-copy.mjs"
+    "check:copy": "node scripts/check-copy.mjs",
+    "test:live": "playwright test -c playwright.live.config.ts"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "1.3.7",
