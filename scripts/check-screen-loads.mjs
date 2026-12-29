@@ -48,7 +48,8 @@ for (const file of readdirSync(dir).filter((f) => f.endsWith('.tsx')).sort()) {
     const head = window.split(/[;{}]/).pop() ?? '';
     const tail = lines.slice(i, i + 4).join('\n');
     const statement = head + '\n' + tail.split(/[;{}]/)[0];
-    if (/guard\s*\(/.test(statement)) return;
+    // `.catch(…)` on the promise is the other way a read ends in a state; the badge screens use it.
+    if (/guard\s*\(/.test(statement) || /\.catch\s*\(/.test(statement)) return;
     if (ALLOW.has(`${file}:${i + 1}`)) return;
     offenders.push(`${file}:${i + 1}  [${scope.name}]  ${line.trim().slice(0, 100)}`);
   });

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import {
   getCertificateRepository,
@@ -38,7 +39,8 @@ export function CertificateQueue() {
   const [busy, setBusy] = useState(false);
 
   const read = useCallback(async () => {
-    const result = await repo.requests('pending');
+    const result = await guard(() => repo.requests('pending'), () => setLoad({ kind: 'failed', messageKey: 'certificates.states.unknown' }));
+    if (!result) return;
     if (!result.ok) {
       setLoad({ kind: 'failed', messageKey: result.messageKey });
       return;

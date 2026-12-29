@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { KeyRound, Plus, UserPlus } from 'lucide-react';
 import {
@@ -116,7 +117,8 @@ export function Accounts() {
   const [resetBusy, setResetBusy] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const result = await repo.list();
+    const result = await guard(() => repo.list(), () => setState({ kind: 'failed', messageKey: 'accounts.states.error' }));
+    if (!result) return;
     if (result.ok) setState({ kind: 'ready', rows: result.value });
     else setState({ kind: 'failed', messageKey: result.messageKey });
   }, [repo]);

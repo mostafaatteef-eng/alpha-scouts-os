@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { getWorkflowRepository, type ActivityStatusName, type Move } from '../../core/workflow';
 import { ActivityCancel } from './ActivityCancel';
@@ -23,7 +24,8 @@ export function ActivityTransitions({ activityId, onDone }: { activityId: string
 
   const load = useCallback(async () => {
     if (!repo.isConfigured) return;
-    const result = await repo.read(activityId);
+    const result = await guard(() => repo.read(activityId), () => setProblem(t('activities.states.error')));
+    if (!result) return;
     if (!result.ok) return;
     setMoves(result.moves);
     setFrom(result.from);

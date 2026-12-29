@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { Check } from 'lucide-react';
 import { coerce, getFieldsRepository, type FieldDefinition, type FieldValue, type FieldValues } from '../../core/fields';
@@ -30,7 +31,8 @@ export function ActivityFieldsSection({ activityId }: { activityId: string | nul
       setProblem(t('fields.states.notConfigured'));
       return;
     }
-    const result = await repo.read(activityId);
+    const result = await guard(() => repo.read(activityId), () => { setState('failed'); setProblem(t('fields.states.error')); });
+    if (!result) return;
     if (!result.ok) {
       setState('failed');
       setProblem(t(result.messageKey));
