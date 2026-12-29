@@ -109,3 +109,13 @@ begin
   end if;
 end
 $do$;
+-- The file records its own version, as every migration from 0253 on does: verify-schema fails a file that
+-- does not, because a migration the drift gate cannot see is a migration production will look unapplied
+-- against forever. Production already carries this row — it was written by hand in the SQL editor when the
+-- migration was applied — so this line is a no-op there and the file, not the database, was the thing that
+-- was wrong.
+insert into supabase_migrations.schema_migrations (version, name)
+values ('0295', 'the_reason_a_member_cannot_be_given_a_code')
+on conflict (version) do nothing;
+
+commit;
