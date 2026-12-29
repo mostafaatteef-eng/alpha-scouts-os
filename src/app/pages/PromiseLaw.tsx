@@ -34,6 +34,9 @@ type Load<T> = { kind: 'loading' } | { kind: 'failed'; messageKey: string } | { 
 
 const SUBKIND_ORDER: Record<string, number> = { promise: 1, law: 2, motto: 3, principles: 4 };
 
+/** Long enough for a slow read on a phone, short enough that nobody sits in front of a spinner wondering. */
+const LOAD_DEADLINE_MS = 15000;
+
 export function PromiseLaw() {
   const { t, i18n } = useTranslation();
   const arabic = i18n.language !== 'en';
@@ -47,11 +50,30 @@ export function PromiseLaw() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
+  /**
+   * Loading always ends. `allSettled`, not `all`: one answer failing must not cancel the other, and a promise that never
+   * settles at all is turned into a failure by the watchdog rather than left spinning.
+   */
   const load = useCallback(async () => {
     setBoard({ kind: 'loading' });
-    const [capsAnswer, boardAnswer] = await Promise.all([repo.capabilities(), repo.board()]);
-    if (capsAnswer.ok) setCaps(capsAnswer.data);
-    setBoard(boardAnswer.ok ? { kind: 'ready', data: boardAnswer.data } : { kind: 'failed', messageKey: boardAnswer.messageKey });
+    const watchdog = new Promise<'watchdog'>((resolve) => setTimeout(() => resolve('watchdog'), LOAD_DEADLINE_MS));
+    const answers = await Promise.race([
+      Promise.allSettled([repo.capabilities(), repo.board()]),
+      watchdog,
+    ]);
+    if (answers === 'watchdog') {
+      setBoard({ kind: 'failed', messageKey: 'content.states.timeout' });
+      return;
+    }
+    const [capsAnswer, boardAnswer] = answers;
+    if (capsAnswer.status === 'fulfilled' && capsAnswer.value.ok) setCaps(capsAnswer.value.data);
+    if (boardAnswer.status !== 'fulfilled') {
+      setBoard({ kind: 'failed', messageKey: 'content.states.failed' });
+    } else if (boardAnswer.value.ok) {
+      setBoard({ kind: 'ready', data: boardAnswer.value.data });
+    } else {
+      setBoard({ kind: 'failed', messageKey: boardAnswer.value.messageKey });
+    }
   }, [repo]);
 
   useEffect(() => { void load(); }, [load]);

@@ -5695,7 +5695,7 @@
   "content": {
     "board": {
       "title": "Promise and law",
-      "lede": "Four texts, and an official source behind each. The board says what is missing instead of drawing an empty page: the words, the source, or the stage it serves.",
+      "lede": "The promise and the law: four texts - the promise, the law, the motto and the principles - each with its source and the stages it serves.",
       "refresh": "Refresh",
       "counters": "The register's totals",
       "counterTexts": "texts",
@@ -5773,7 +5773,7 @@
       "reference_not_approved": "The source is not approved, so it cannot be cited.",
       "reference_needs_locator": "The source has neither a link nor a document, so it cannot be approved.",
       "citation_subject_missing": "The citation names a row that does not exist.",
-      "unknown": "The request was refused without a known code."
+      "unknown": "Something went wrong. Try again, and tell an administrator if it keeps happening."
     },
     "review": {
       "title": "Content review",

@@ -197,7 +197,23 @@ class SupabaseContentRepository implements ContentRepository {
   constructor(private readonly env: AuthEnv) {}
 
   /** Every call is bounded: a screen may wait, but it may not wait for ever. */
+  /**
+   * Every read goes through here, and this method never throws.
+   *
+   * It used to: `getSupabaseClient` could throw before the first await, and `map` ran outside any guard, so a single
+   * malformed row turned into a rejected promise. The screen's `load()` awaits the answer and only then sets state, so a
+   * rejection left it in `loading` forever - «جارٍ تحميل السجل…» with no end, which tells the reader their data is still
+   * coming when it is not. A read that cannot answer says so; it does not wait.
+   */
   private async call<T>(fn: string, args: Record<string, unknown>, map: (data: unknown) => T): Promise<ContentRead<T>> {
+    try {
+      return await this.callOnce(fn, args, map);
+    } catch {
+      return { ok: false, reason: 'error', messageKey: 'content.problem.unknown' };
+    }
+  }
+
+  private async callOnce<T>(fn: string, args: Record<string, unknown>, map: (data: unknown) => T): Promise<ContentRead<T>> {
     const db = getSupabaseClient(this.env);
     const session = await withDeadline(db.auth.getSession(), READ_TIMEOUT_MS);
     if (!session) return { ok: false, reason: 'timeout', messageKey: 'content.states.timeout' };
@@ -211,7 +227,13 @@ class SupabaseContentRepository implements ContentRepository {
       const problem = contentProblem(error);
       return { ok: false, reason: 'error', messageKey: `content.problem.${problem.code}` };
     }
-    return { ok: true, data: map(data) };
+    let mapped: T;
+    try {
+      mapped = map(data);
+    } catch {
+      return { ok: false, reason: 'error', messageKey: 'content.problem.unknown' };
+    }
+    return { ok: true, data: mapped };
   }
 
   capabilities = () =>
