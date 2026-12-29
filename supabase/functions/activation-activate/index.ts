@@ -60,6 +60,7 @@ Deno.serve(async (req: Request) => {
   }
 
   const number = String(payload.membership_number ?? '').trim();
+  const guardianPhone = String(payload.guardian_phone ?? '').trim();
   const code = normaliseCode(String(payload.code ?? ''));
   const password = String(payload.password ?? '');
 
@@ -76,6 +77,88 @@ Deno.serve(async (req: Request) => {
   const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
     auth: { persistSession: false },
   });
+
+  // The guardian's side of the same door. A scout under the account age limit never gets a login of his own;
+  // the guardian holds the account and the parent portal opens on his children. The code, the validity and
+  // the audit events are the same kind of thing as a member's, so the refusals are worded the same way.
+  if (guardianPhone) {
+    const digits = guardianPhone.replace(/[^0-9]/g, '');
+    if (limited(`gid:${digits || 'blank'}`, MAX_PER_IDENTIFIER) || limited(`ip:${address}`, MAX_PER_ADDRESS)) {
+      return json({ ok: false, error: 'rate_limited' }, 429);
+    }
+    const strongEnoughG = password.length >= 8 && /[A-Za-z]/.test(password) && /\d/.test(password);
+    if (!digits || !isWellFormed(code) || !strongEnoughG) {
+      return json({ ok: false, error: 'invalid' }, 400);
+    }
+
+    const { data: guardian } = await admin
+      .from('guardians')
+      .select('id, full_name, phone, user_id')
+      .eq('phone', digits)
+      .maybeSingle();
+
+    const NO_GUARDIAN = '00000000-0000-0000-0000-000000000000';
+    const { data: liveGuardianCode } = await admin
+      .from('guardian_activation_codes')
+      .select('id, code_hash')
+      .eq('guardian_id', guardian?.id ?? NO_GUARDIAN)
+      .eq('state', 'issued')
+      .maybeSingle();
+
+    const hashToTestG = (liveGuardianCode?.code_hash as string | undefined) ?? (await placeholderHash());
+    const codeMatchesG = await verifyCode(code, hashToTestG);
+
+    if (!guardian || !liveGuardianCode || !codeMatchesG || guardian.user_id) {
+      return json({ ok: false, error: 'invalid' }, 400);
+    }
+
+    const { error: consumeGError } = await admin.rpc('consume_guardian_code', {
+      p_code_hash: liveGuardianCode.code_hash,
+    });
+    if (consumeGError) return json({ ok: false, error: 'invalid' }, 400);
+
+    const guardianEmail = `guardian-${guardian.id}@guardians.alpha-scouts.invalid`;
+    const { data: createdG, error: createGError } = await admin.auth.admin.createUser({
+      email: guardianEmail,
+      password,
+      email_confirm: true,
+    });
+    if (createGError || !createdG.user) return json({ ok: false, error: 'invalid' }, 400);
+
+    const nowG = new Date().toISOString();
+    const { error: profileGError } = await admin.from('profiles').insert({
+      id: createdG.user.id,
+      full_name_ar: guardian.full_name ?? 'ولي أمر',
+      full_name_en: null,
+      locale: 'ar',
+    });
+    if (profileGError) return json({ ok: false, error: 'invalid' }, 400);
+
+    const { error: accountGError } = await admin.from('accounts').insert({
+      user_id: createdG.user.id,
+      status: 'active',
+      activated_at: nowG,
+      password_updated_at: nowG,
+    });
+    if (accountGError) return json({ ok: false, error: 'invalid' }, 400);
+
+    const { error: linkGError } = await admin
+      .from('guardians')
+      .update({ user_id: createdG.user.id })
+      .eq('id', guardian.id);
+    if (linkGError) return json({ ok: false, error: 'invalid' }, 400);
+
+    // The parent role is organisation-scoped and carries no scope id, which is what user_roles_scope_ck allows.
+    const { error: roleGError } = await admin.from('user_roles').insert({
+      user_id: createdG.user.id,
+      role_code: 'parent',
+      scope_type: 'organization',
+      scope_id: null,
+    });
+    if (roleGError) return json({ ok: false, error: 'invalid' }, 400);
+
+    return json({ ok: true });
+  }
 
   // Every refusal takes the same time as a success up to this point. A response that is merely worded
   // the same is not enough: if "no such number" returns in 33ms and a real number in 41ms, anyone with a
