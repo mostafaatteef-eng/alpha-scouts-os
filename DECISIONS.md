@@ -1382,3 +1382,25 @@ with the serial and the code, and an administrator looks any certificate up by s
 **The consequence, stated plainly.** A certificate handed to somebody outside the group can no longer be checked by
 them. The serial on the paper is an internal reference, not a public key. That is his call, taken knowingly, and it is
 recorded here so a later run does not "restore" the public page as a missing feature.
+
+---
+
+# 0276 was edited after it had been applied (2026-12-29)
+
+The rule is that an applied migration is never edited. This is the one place it was, and the reason is worth keeping.
+
+0276 was written to fix `app.certificate_code()`, which could not resolve `gen_random_bytes` and so made every
+certificate issue fail. The first version named the generator `extensions.gen_random_bytes`. Production accepted it —
+Supabase keeps that function in an `extensions` schema — and the harness that builds a database from these files
+rejected it, because it has no such schema: `1655 passed, 1 failed: schema "extensions" does not exist`. A function
+that only resolves in production is a function that cannot be tested, which is how the original defect survived a green
+suite in the first place.
+
+So 0276 was rewritten in place to give the function its own `search_path` (`pg_catalog, public, app, extensions`) and
+call the generator unqualified, which resolves in both. It was safe to edit rather than add 0278 because the change is
+idempotent — `create or replace function` plus an assertion that produces no rows — and because the version was applied
+for less than an hour, on one project, by this queue alone. Production was re-applied and its own assertion passed;
+`verify-schema` on the tree is 1656 passed, 0 failed.
+
+**The lesson is not "editing applied migrations is fine".** It is that a fix validated only against production is not
+validated, and that the harness which builds from the files is the check that catches it.
