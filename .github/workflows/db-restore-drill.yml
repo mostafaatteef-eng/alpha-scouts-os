@@ -71,7 +71,7 @@ jobs:
       - name: Create the roles the dump grants to
         run: |
           set -euo pipefail
-          for R in anon authenticated service_role supabase_auth_admin supabase_storage_admin dashboard_user supabase_admin supabase_read_only_user pgbouncer authenticator supabase_replication_admin; do
+          for R in anon authenticated service_role supabase_auth_admin supabase_storage_admin dashboard_user supabase_admin supabase_read_only_user pgbouncer authenticator supabase_replication_admin supabase_realtime_admin; do
             docker run --rm --network host postgres:17 psql -q -v ON_ERROR_STOP=1 "$RESTORE_URL"               -c "do \$$ begin if not exists (select 1 from pg_roles where rolname = '$R') then execute format('create role %I nologin', '$R'); end if; end \$$;"
             echo "role ready: $R"
           done
@@ -88,6 +88,7 @@ jobs:
             | grep -v "is not available" \
             | grep -v "Could not open extension control file" \
             | grep -v 'extension "[a-z_]*" does not exist' \
+            | grep -v 'function vault\.' \
             | grep -v 'relation "vault\.' > /tmp/restore-other.log || true
           if [ -s /tmp/restore-other.log ]; then
             echo "the restore failed for a reason other than a missing extension:"
