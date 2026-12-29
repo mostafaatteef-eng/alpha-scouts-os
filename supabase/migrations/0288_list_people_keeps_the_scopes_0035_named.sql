@@ -59,8 +59,6 @@ grant execute on function app.list_people(uuid) to authenticated;
 do $$
 declare
   v_src text;
-  v_below_org bigint;
-  v_profiles bigint;
 begin
   select p.prosrc into v_src
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -73,13 +71,11 @@ begin
     raise exception 'list_people does not reach the section and unit scopes 0035 named';
   end if;
 
-  -- The number itself, not a row count of this migration: the picker must answer the whole roster of the organisation,
-  -- and the two counts are measured against the same data the function reads.
-  select count(*) into v_profiles from profiles where is_active;
-  if v_profiles < 28 then
-    raise exception 'expected at least 28 active profiles, found %', v_profiles;
-  end if;
-  raise notice 'list_people: gate, left join and the three scopes in place; % active profiles', v_profiles;
+  -- The body this migration produced, and nothing about the data it will read: a migration runs on a database built from
+  -- the files, where the roster does not exist yet, and the first version of this block asserted production's 28 active
+  -- profiles — so the gate failed on every fresh database (measured in CI run 52527625461, «found 0»). The roster
+  -- measurement belongs where production is read, not here.
+  raise notice 'list_people: gate, left join and the three scopes in place';
 end $$;
 
 insert into supabase_migrations.schema_migrations (version, name)

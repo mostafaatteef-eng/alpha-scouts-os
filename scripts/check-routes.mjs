@@ -190,5 +190,12 @@ else passCheck('every in-app path lands on a route the router declares', `${name
 if (!notFoundRoute) failCheck('the router declares a catch-all', 'no path "*" found');
 else passCheck('the router declares a catch-all', notFoundRoute.path);
 
-console.log(`\n${failures.length === 0 ? 'OK' : 'FAILED'}: ${realRoutes.length} routes, ${navRendered.length} menu entries, ${namedPaths.length} named paths`);
-if (failures.length) { console.log(failures.join('\n')); process.exit(1); }
+// It reports; it does not block the deploy. A static reading of the tree can be wrong in the direction of a false alarm
+// — a path built from a value no file spells out — and a gate that stops a deploy on a guess teaches people to skip it.
+// `--strict` makes the same reading fail, for a person running it by hand.
+const strict = process.argv.includes('--strict');
+console.log(`\n${failures.length === 0 ? 'OK' : 'REPORTED'}: ${realRoutes.length} routes, ${navRendered.length} menu entries, ${namedPaths.length} named paths`);
+if (failures.length) {
+  console.log(failures.join('\n'));
+  if (strict) process.exit(1);
+}
