@@ -83,8 +83,10 @@ export const PORTALS: Record<PortalId, Portal> = {
       { key: 'admissions', path: '/admin/admissions', labelKey: 'nav.admissions', capability: 'applications', icon: UserPlus, screen: true, group: 'nav.group.people' },
       // M19 member files: the registry the papers belong to is the key; the module answers its own door (0282).
       { key: 'documents', path: '/admin/documents', labelKey: 'nav.documents', capability: 'members', icon: FolderLock, screen: true, group: 'nav.group.people' },
-      // The consent register: a screen that shipped with no way in is a screen nobody has. The parent portal keeps its
-      // own «الموافقات» entry on `/parent/consents` — a different route for a different person, untouched here.
+      // The consent register: a screen that shipped with no way in is a screen nobody has. The parent portal's own
+      // «الموافقات» screen does not exist: there is no `/parent/consents` route and no consent page in the tree at all
+      // (measured 2026-12-29 — the line that used to sit here named a screen nobody had built, which is how the gap
+      // survived the route check). Building it is a decision the owner has not made yet.
       // One entry for people, replacing the register and the accounts entries (owner's decision 2026-12-28: merge
       // the screen, not the data). The two screens stay reachable from a row and from the links at the bottom.
       { key: 'people', path: '/admin/people', labelKey: 'nav.people', capability: 'members', icon: Users, primary: 2, screen: true, group: 'nav.group.people' },

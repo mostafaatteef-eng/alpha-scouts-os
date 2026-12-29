@@ -122,6 +122,26 @@ for (const file of sourceFiles) {
   }
 }
 
+/**
+ * Paths named in a comment.
+ *
+ * A comment is a claim about the system written by the hand that did the work, and it is how the parent portal's
+ * «الموافقات» screen survived a route check for a day: `portals.ts` said the entry lives on `/parent/consents`, and no
+ * such route has ever existed. A comment must therefore be checked against the router — but it must never count as a way
+ * in, because nobody can click a comment. So these are collected separately: they feed the dead-end check, and they are
+ * deliberately absent from `namedPaths`.
+ */
+const commentedPaths = [];
+for (const file of sourceFiles) {
+  const src = readFileSync(file, 'utf8');
+  const comments = [...src.matchAll(/\/\*([\s\S]*?)\*\/|(^|[^:])\/\/([^\n]*)/g)].map((m) => m[1] ?? m[3] ?? '');
+  for (const comment of comments) {
+    for (const m of comment.matchAll(/(?:^|[\s(`'"])(\/(?:admin|leader|member|parent|login|mfa|change-password|activate|notifications)(?:\/[A-Za-z0-9_\-:]*)*)/g)) {
+      commentedPaths.push({ value: m[1], file: path.relative(root, file), re: toRegex(m[1]) });
+    }
+  }
+}
+
 const routeSegments = (p) => p.split('/').filter(Boolean);
 const normaliseRoute = (p) => '/' + routeSegments(p).map((s) => (s.startsWith(':') ? 'x' : s)).join('/');
 
@@ -185,6 +205,17 @@ for (const named of namedPaths) {
 }
 if (deadEnds.length) failCheck('every in-app path lands on a route the router declares', [...new Set(deadEnds)].join(', '));
 else passCheck('every in-app path lands on a route the router declares', `${namedPaths.length} paths`);
+
+// 6. A path named in a comment that the router does not declare. This is the check that would have caught
+//    `/parent/consents`: the comment described a screen nobody had built.
+const declaredPaths = [...realRoutes, ...redirects, ...routes.filter((r) => r.notFound || r.dev)].map((r) => r.path);
+const commentedDeadEnds = [];
+for (const named of commentedPaths) {
+  if (!declaredPaths.some((d) => named.re.test(normaliseRoute(d)))) commentedDeadEnds.push(`${named.value} (${named.file})`);
+}
+if (commentedDeadEnds.length) {
+  failCheck('every path a comment names is a route the router declares', [...new Set(commentedDeadEnds)].join(', '));
+} else passCheck('every path a comment names is a route the router declares', `${commentedPaths.length} commented paths`);
 
 // 5. The catch-all is declared.
 if (!notFoundRoute) failCheck('the router declares a catch-all', 'no path "*" found');
