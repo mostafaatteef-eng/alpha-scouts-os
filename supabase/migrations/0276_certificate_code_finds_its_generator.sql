@@ -9,7 +9,9 @@
 -- caller, `app.certificates_issue`, sets `search_path = pg_catalog, public, app` — and `gen_random_bytes` lives in
 -- `extensions`. Every issue attempt therefore failed at the code assignment, after the serial had been reserved.
 --
--- The generator is now named by schema, which does not depend on any caller's path. Nothing else in the function moves:
+-- The function now carries its own search_path - `public, app, extensions` - so the generator resolves whether it lives in
+-- `extensions` (Supabase) or `public` (the harness that builds a database from these files and has no extensions schema,
+-- where a schema-qualified name failed the 0276 check outright). Nothing else in the function moves:
 -- the alphabet, the length and the loop are 0109's, verbatim.
 --
 -- Measured after this migration on production: app.certificates_issue(...) returns a certificate with a serial and a
@@ -19,10 +21,11 @@ create or replace function app.certificate_code()
 returns text
 language plpgsql
 volatile
+set search_path = pg_catalog, public, app, extensions
 as $$
 declare
   v_alphabet text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  v_bytes bytea := extensions.gen_random_bytes(10);
+  v_bytes bytea := gen_random_bytes(10);
   v_out text := '';
   i int;
 begin
