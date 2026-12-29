@@ -58,7 +58,7 @@ jobs:
           mkdir -p out
           RAW="out/asos-${STAMP}.dump"
           # postgres:17 client against a 15 server is fine; the reverse is not, so the newest client is the safe side.
-          docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/out:/out" postgres:17 \
+          docker run --rm -v "$PWD/out:/out" postgres:17 \
             pg_dump --no-owner --no-privileges --format=custom --file="/out/asos-${STAMP}.dump" "$SUPABASE_DB_URL"
           SIZE=$(stat -c%s "$RAW")
           echo "dump bytes: $SIZE"
