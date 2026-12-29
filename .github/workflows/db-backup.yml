@@ -70,7 +70,7 @@ jobs:
           LIST="$(docker run --rm -v "$PWD/out:/out" postgres:17 pg_restore --list "/out/asos-${STAMP}.dump")"
           MISSING=""
           for t in $REQUIRED_TABLES; do
-            if echo "$LIST" | grep -q "TABLE public ${t} "; then
+            if grep -q "TABLE public ${t} " <<<"$LIST"; then
               echo "present: $t"
             else
               echo "MISSING: $t"
