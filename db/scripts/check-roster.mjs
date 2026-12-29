@@ -48,14 +48,22 @@ try {
 }
 
 const [active, appointable, withoutProfile] = rows[0].split('|').map(Number);
-// The floor is the roster the picker is drawn from: an active profile is a person who can be appointed. It is not a
-// target — an imported scout with no profile is not one, and that is a product question, not a missing row.
-const FLOOR = 28;
+// The floor is the roster after the released test accounts were deleted (2026-12-29): four P4-* accounts went, so the
+// roster that must stay appointable is 24. It is a floor, not a target — an imported scout with no profile is not one,
+// and that is a product question, not a missing row.
+const FLOOR = 24;
 
 console.log(`active profiles: ${active} · appointable in the organisation: ${appointable} · member rows with no profile: ${withoutProfile}`);
 
+// The invariant that matters: the picker answers every active profile. 0286 broke exactly that — 3 of 28 — and the
+// number moving in the right direction is not the same as the number being right.
+if (appointable !== active) {
+  console.error(`FAIL  the picker can appoint ${appointable} of ${active} active profiles: ${active - appointable} are invisible to it`);
+  process.exit(1);
+}
+
 if (appointable < FLOOR) {
-  console.error(`FAIL  the picker can appoint ${appointable} people; the roster holds ${FLOOR} active profiles`);
+  console.error(`FAIL  the roster holds ${appointable} appointable people; the floor after the test-account deletions is ${FLOOR}`);
   process.exit(1);
 }
 
