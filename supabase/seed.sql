@@ -214,3 +214,11 @@ begin
     update configuration_definitions set active_version_id = v_version_id where id = v_definition_id;
   end if;
 end $$;
+
+-- ---------------------------------------------------------------- the certificate design
+-- «شهادة ألفا المصوّرة» is reference configuration, like the stages and the ranks: the print screens draw it and the
+-- issuing functions refuse without it, so it ships with the seed and not only with a migration. 0268 defines the
+-- function and calls it when the organisation already exists; here it is called after the organisation is created,
+-- which is the case of a database built migrations-first. Idempotent by code: a design the owner has edited is never
+-- reset, and a second run writes nothing.
+select app.certificate_seed_designs((select id from organizations where code = 'alpha-scouts'));

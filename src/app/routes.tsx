@@ -335,6 +335,10 @@ export const router = createHashRouter([
       { path: 'member/activities', lazy: async () => ({ Component: (await import('./pages/MemberActivities')).MemberActivities }) },
       { path: 'member/activities/:activityId', lazy: async () => ({ Component: (await import('./pages/MemberActivityDetail')).MemberActivityDetail }) },
       { path: 'member/profile', lazy: async () => ({ Component: (await import('./pages/MemberProfile')).MemberProfile }) },
+      // The scout's own certificates (0268). Two screens: the list, and the paper for one of them. Both read the
+      // caller's own record — the server takes no member id — so a scout cannot open a classmate's certificate.
+      { path: 'member/certificates', lazy: async () => ({ Component: (await import('./pages/MemberCertificates')).MemberCertificates }) },
+      { path: 'member/certificates/:certificateId', lazy: async () => ({ Component: (await import('./pages/MemberCertificatePrint')).MemberCertificatePrint }) },
       { path: 'parent', lazy: async () => ({ Component: (await import('./pages/ParentPortal')).ParentHome }) },
       { path: 'parent/attendance', lazy: async () => ({ Component: (await import('./pages/ParentAttendance')).ParentAttendance }) },
       { path: 'parent/fees', lazy: async () => ({ Component: (await import('./pages/ParentPortal')).ParentFees }) },

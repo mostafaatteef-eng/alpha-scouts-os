@@ -5998,6 +5998,98 @@ check('0241: issuing directly is the owner\'s override, so a stage leader is ref
 const askListForLeader = await asUser(leaderA, async () => q(`select id from public.certificate_requests_list('pending')`));
 check('0241: the queue a stage leader reads holds nothing of another unit', Array.isArray(askListForLeader), JSON.stringify(askListForLeader?.length));
 
+// ---------------------------------------------------------------- 0268: the design exists, and the scout reads his own
+//
+// The audit found the table the issuing functions read empty, and no way for a scout to reach a certificate of his own.
+// Both are measured here: the seed writes the design the print screens draw and writes nothing on a second run, and the
+// member's read answers for the caller only — never for a classmate, never for an id passed in.
+
+const seedFirst = (await q(`select app.certificate_seed_designs($1::uuid) as r`, [orgAlpha]))[0].r;
+check('0268: the seed writes «شهادة ألفا المصوّرة» with the eleven lines the print screens draw',
+  seedFirst?.code === 'alpha-illustrated' && seedFirst?.fields === 11 && seedFirst?.active === true,
+  JSON.stringify(seedFirst));
+
+const seedAgain = (await q(`select app.certificate_seed_designs($1::uuid) as r`, [orgAlpha]))[0].r;
+check('0268: a second run writes nothing, so a design the owner has edited is never reset',
+  seedAgain?.template === seedFirst?.template && seedAgain?.seeded === false, JSON.stringify(seedAgain));
+
+check('0268: and the seeded design is one an ask can read, which is what was missing',
+  (await q(`select count(*)::int n from certificate_templates where organization_id=$1 and code='alpha-illustrated' and is_active`,
+    [orgAlpha]))[0].n === 1);
+
+// One shape, two callers: the payload the member's print builds has to be the payload the staff print returns, or the
+// scout's paper and the office's paper drift the first time a column is added.
+const designPayload = await asUser(admin, async () =>
+  (await q(`select app.certificate_design_payload($1::uuid) as a`, [certTemplateId]))[0].a);
+check('0268: the design payload the member print builds is identical to the one the staff print returns',
+  JSON.stringify(designPayload) === JSON.stringify(certPrinted?.template),
+  'compared with the print document read above');
+
+// Two scouts, two accounts, one certificate each.
+const certScoutA = await makeUser('scout.a@asos.test');
+const certScoutB = await makeUser('scout.b@asos.test');
+await q(`update members set user_id = $2 where id = $1`, [certMembers[0], certScoutA]);
+await q(`update members set user_id = $2 where id = $1`, [certMembers[1], certScoutB]);
+
+const mineA = await asUser(certScoutA, async () => (await q(`select public.my_certificates() as r`))[0].r);
+check('0268: a scout reads his own certificates, with the serial and the ten-character code a verifier asks for',
+  (mineA?.certificates ?? []).some((c) => c.serial === certIssue.first_serial)
+    && (mineA?.certificates ?? []).every((c) => typeof c.serial === 'string' && /^[A-Z2-9]{10}$/.test(c.verification_code)),
+  JSON.stringify((mineA?.certificates ?? []).map((c) => c.serial)));
+
+const mineB = await asUser(certScoutB, async () => (await q(`select public.my_certificates() as r`))[0].r);
+check('0268: and never a classmate\u2019s, because the function takes no member id at all',
+  !(mineB?.certificates ?? []).some((c) => c.serial === certIssue.first_serial || c.serial === askApproved.serial),
+  JSON.stringify((mineB?.certificates ?? []).map((c) => c.serial)));
+
+// An open ask is the honest half of the empty state: the scout is told he is waiting for a person, not for nothing.
+const askForB = await asUser(admin, async () => (await q(
+  `select public.certificate_request($1::uuid,'participation'::app.certificate_kind,$2,'2027-05-02'::date,$3::uuid) as id`,
+  [certTemplateId, 'شهادة مشاركة في معسكر الصيف', certMembers[1]]))[0].id);
+const pendingB = await asUser(certScoutB, async () => (await q(`select public.my_certificates() as r`))[0].r);
+const pendingA = await asUser(certScoutA, async () => (await q(`select public.my_certificates() as r`))[0].r);
+check('0268: the ask still waiting for approval is shown to the scout it is about, and has no serial to print',
+  Boolean(askForB)
+    && (pendingB?.pending ?? []).some((p) => p.subject_ar === 'شهادة مشاركة في معسكر الصيف')
+    && (pendingB?.pending ?? []).every((p) => p.serial === undefined)
+    && !(pendingA?.pending ?? []).some((p) => p.subject_ar === 'شهادة مشاركة في معسكر الصيف'),
+  JSON.stringify(pendingB?.pending));
+
+const myPaper = await asUser(certScoutA, async () =>
+  (await q(`select public.my_certificate_print($1::uuid) as r`, [certRow.id]))[0].r);
+check('0268: the scout prints his own certificate, on the design it was issued on, from the frozen snapshot',
+  myPaper?.template?.fields?.length === 11
+    && myPaper?.certificates?.[0]?.serial === certRow.serial
+    && myPaper?.certificates?.[0]?.verification_code === certRow.verification_code
+    && myPaper?.certificates?.[0]?.snapshot?.member_name === 'كريم فؤاد',
+  JSON.stringify(myPaper?.certificates?.[0]?.serial));
+
+const steal = await certRefusal(certScoutB, `select public.my_certificate_print($1::uuid)`, [certRow.id]);
+check('0268: and cannot print a certificate that is not his, even holding its id',
+  steal?.code === '42501', JSON.stringify(steal));
+
+const unlinked = await makeUser('unlinked.scout@asos.test');
+const noMember = await certRefusal(unlinked, `select public.my_certificates()`);
+check('0268: an account with no member row is refused rather than answered with somebody else\u2019s certificates',
+  noMember?.code === '42501', JSON.stringify(noMember));
+
+// A withdrawn certificate stays in the list with its state: «issued and then withdrawn» is what the holder needs.
+const toWithdraw = await asUser(admin, async () => (await q(
+  `select public.certificates_issue($1::uuid,'participation'::app.certificate_kind,$2,'2027-05-10'::date,$3::uuid[]) as r`,
+  [certTemplateId, 'شهادة مشاركة في رحلة الربيع', [certMembers[0]]]))[0].r);
+const withdrawnId = (await q(`select id from certificates where serial = $1`, [toWithdraw.first_serial]))[0].id;
+await asUser(admin, async () => q(`select public.certificates_revoke($1::uuid,$2)`, [withdrawnId, 'خطأ في الاسم المطبوع']));
+const afterRevoke = await asUser(certScoutA, async () => (await q(`select public.my_certificates() as r`))[0].r);
+check('0268: a withdrawn certificate stays visible to its holder, with the state and the day it was withdrawn',
+  (afterRevoke?.certificates ?? []).some((c) => c.serial === toWithdraw.first_serial && c.state === 'revoked' && c.revoked_on !== null),
+  JSON.stringify((afterRevoke?.certificates ?? []).filter((c) => c.serial === toWithdraw.first_serial)));
+
+check('0268: the member cannot issue anything \u2014 the ask and the grant stay in two other people\u2019s hands',
+  (await certRefusal(certScoutA,
+    `select public.certificates_issue($1::uuid,'participation'::app.certificate_kind,$2,'2027-05-03'::date,$3::uuid[])`,
+    [certTemplateId, 'شهادة من العضو نفسه', [certMembers[0]]]))?.code === '42501');
+
+
 const askListForGsl = await asUser(gslUser, async () => q(`select id, state from public.certificate_requests_list('pending')`));
 check('0242: the group leader can read the queue he is asked to decide', Array.isArray(askListForGsl), JSON.stringify(askListForGsl?.length));
 

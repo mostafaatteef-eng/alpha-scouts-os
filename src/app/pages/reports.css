@@ -78,10 +78,18 @@
 .rp-print { display: none; }
 
 @media print {
-  /* Only the report document prints: the application shell, its bars and its buttons stay out of the paper. */
-  body > *:not(.rp-print) { display: none !important; }
-  .rp-print { display: block !important; }
-  @page { size: A4 landscape; margin: 10mm; }
+  /* Only the report document prints, and only while a report document exists.
+     This rule used to hide every direct child of `body` unconditionally. The report document is portalled to the body,
+     so that was right on the reports screen and wrong everywhere else: it blanked every other printed page in the
+     product, including both certificate sheets — a page that prints as one empty sheet, with no error anywhere, which
+     is why nobody saw it until a certificate was actually printed to a PDF (2026-12-29). `:has()` is what makes the
+     rule say what it always meant: when a report is on the page, hide the rest. */
+  body:has(> .rp-print) > *:not(.rp-print) { display: none !important; }
+  body:has(> .rp-print) > .rp-print { display: block !important; }
+  /* The paper is the report's, not the document's: a named page keeps this landscape size and its 10 mm margin off
+     every other print surface (the certificate sets its own `@page`, and the two used to fight). */
+  @page report-page { size: A4 landscape; margin: 10mm; }
+  .rp-print { page: report-page; }
   html, body { background: #fff !important; }
   .rp-print { color: #111; background: #fff; font-size: 10pt; }
   .rp-print h1 { font-size: 16pt; margin: 0 0 2mm; }

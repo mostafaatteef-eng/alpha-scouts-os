@@ -165,6 +165,9 @@ export const PORTALS: Record<PortalId, Portal> = {
       { key: 'promise', path: '/member/promise', labelKey: 'nav.myPromise', icon: BookOpen, screen: true },
       { key: 'activities', path: '/member/activities', labelKey: 'nav.activities', icon: CalendarCheck, screen: true },
       { key: 'announcements', path: '/member/announcements', labelKey: 'nav.announcements', icon: Megaphone, screen: true },
+      // The certificate the journey ends with. It carries no capability key, like the rest of the member portal: the
+      // screen is the scout's own, the server answers for the caller only, and an empty state is an honest answer.
+      { key: 'my-certificates', path: '/member/certificates', labelKey: 'nav.myCertificates', icon: FileBadge, screen: true },
       { key: 'profile', path: '/member/profile', labelKey: 'nav.profile', icon: User, screen: true },
     ],
   },

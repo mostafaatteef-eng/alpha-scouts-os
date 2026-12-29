@@ -38,12 +38,13 @@ describe('the phone bar, per role', () => {
     expect(taps('leader').bar).toEqual(['centre', 'attendance', 'service']);
   });
 
-  it('a parent has three destinations, so nothing is hidden from them; a member has six, so three are one tap away', () => {
+  it('a parent has three destinations, so nothing is hidden from them; a member has seven, so four are one tap away', () => {
     const parent = taps('parent');
     expect(parent.sheet, 'parent hides nothing').toEqual([]);
     const member = taps('member');
     expect(member.bar.length).toBe(BAR_LIMIT);
-    expect(member.sheet).toEqual(['activities', 'announcements', 'profile']);
+    // `my-certificates` joined on 2026-12-29: the certificate the scout's journey ends with had no way in at all.
+    expect(member.sheet).toEqual(['activities', 'announcements', 'my-certificates', 'profile']);
   });
 
   it('no screen in any portal is more than two taps away', () => {
