@@ -187,6 +187,13 @@ export function PromiseLaw() {
             </section>
           )}
 
+          {texts.length === 0 && (
+            <div className="pl-empty">
+              <h3>{t('content.board.emptyTitle')}</h3>
+              <p>{t('content.board.emptyBody')}</p>
+            </div>
+          )}
+
           <div className="pl-grid">
             {texts.map((text) => {
               const draft = drafts[text.itemId] ?? { text: '', note: '' };

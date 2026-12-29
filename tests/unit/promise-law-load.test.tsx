@@ -39,4 +39,11 @@ describe('the promise and law screen always leaves loading', () => {
     render(<MemoryRouter><PromiseLaw /></MemoryRouter>);
     await waitFor(() => expect(screen.queryByText('جارٍ تحميل السجل…')).toBeNull());
   });
+  it('explains an empty board instead of drawing four empty boxes', async () => {
+    setContentRepository(repository(async () => answer({ texts: [], uncoveredStages: [], stages: [] })));
+    render(<MemoryRouter><PromiseLaw /></MemoryRouter>);
+    await waitFor(() => expect(screen.queryByText('جارٍ تحميل السجل…')).toBeNull());
+    expect(screen.getByText('مفيش محتوى مكتوب بعد')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /حفظ/ })).toBeNull();
+  });
 });

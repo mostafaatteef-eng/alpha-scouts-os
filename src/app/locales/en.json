@@ -5914,6 +5914,8 @@
       "refresh": "Refresh",
       "counters": "The register's totals",
       "counterTexts": "texts",
+      "emptyTitle": "Nothing written yet",
+      "emptyBody": "The educational reviewer writes these texts and approves them against a source. They appear here once that is done.",
       "counterWritten": "written",
       "counterPublished": "published",
       "counterUncovered": "stages with no text",

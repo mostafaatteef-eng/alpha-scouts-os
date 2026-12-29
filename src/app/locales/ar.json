@@ -5914,6 +5914,8 @@
       "refresh": "تحديث",
       "counters": "حصيلة السجل",
       "counterTexts": "نصوص",
+      "emptyTitle": "مفيش محتوى مكتوب بعد",
+      "emptyBody": "النصوص دي بيكتبها المراجع التربوي ويعتمدها مقابل مصدر. أول ما تُكتب وتتعتمد هتظهر هنا.",
       "counterWritten": "مكتوب",
       "counterPublished": "منشور",
       "counterUncovered": "مرحلة بلا نص",
