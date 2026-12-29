@@ -60,6 +60,11 @@ jobs:
           echo "restoring $RAW ($SIZE bytes)"
           echo "DUMP_BYTES=$SIZE" >> "$GITHUB_ENV"
           # (the container command is below, one line, so no trailing backslash)
+          # A bare postgres has none of the roles the dump grants to, so create them first: without them every GRANT and
+          # every policy fails and the restore proves nothing about the data.
+          for R in anon authenticated service_role supabase_auth_admin supabase_storage_admin; do
+            docker run --rm --network host postgres:17 psql -q "postgresql://postgres:drill@127.0.0.1:55432/restored" -c "do $$ begin if not exists (select 1 from pg_roles where rolname = '$R') then execute format('create role %I nologin', '$R'); end if; end $$;" > /dev/null
+          done
           set +e
           docker run --rm -v "$PWD/drill:/drill" --network host postgres:17 pg_restore --no-owner --no-privileges --dbname "postgresql://postgres:drill@127.0.0.1:55432/restored" "/drill/${RAW#drill/}" > /tmp/restore.log 2>&1
           STATUS=$?
