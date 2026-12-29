@@ -171,7 +171,7 @@ export function Layout() {
     <div className="as-shell as-root">
       <aside className="as-sidebar">
         <div className="as-brand">
-          <img src={`${import.meta.env.BASE_URL}branding/logo-horizontal-teal.png`} alt={t('app.name')} />
+          <img src={`${import.meta.env.BASE_URL}branding/logo-horizontal-teal.webp`} alt={t('app.name')} />
           <div>
             <div className="as-brand__name">{t('app.name')}</div>
           </div>
@@ -202,7 +202,7 @@ export function Layout() {
               return when the behaviour behind them exists. */}
           {/* On a phone the sidebar is gone, so the bar carries the mark: a row of buttons over an empty corner
               reads as a bar that lost its left half. */}
-          <img className="as-topbar__mark" src={`${import.meta.env.BASE_URL}branding/logo-horizontal-teal.png`} alt="" aria-hidden="true" />
+          <img className="as-topbar__mark" src={`${import.meta.env.BASE_URL}branding/logo-horizontal-teal.webp`} alt="" aria-hidden="true" />
           <span className="as-topbar__spacer" />
           <button className="as-btn as-btn--sm" type="button" onClick={toggleLocale}>
             {locale === 'ar' ? t('actions.toggleLanguage') : t('actions.toggleLanguageAr')}

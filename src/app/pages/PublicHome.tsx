@@ -77,7 +77,7 @@ export function PublicHome() {
     <main className="lp-page" dir={arabic ? 'rtl' : 'ltr'} data-enter="1">
       <header className="lp-top">
         <Link className="lp-brand" to="/" aria-label={t('public.orgName')}>
-          <img className="lp-logo" src={`${base}branding/logo-horizontal-teal.png`} alt={t('public.orgName')} />
+          <img className="lp-logo" src={`${base}branding/logo-horizontal-teal.webp`} alt={t('public.orgName')} />
         </Link>
         <nav className="lp-nav" aria-label={t('public.orgName')}>
           <a href="#stages" onClick={(event) => { event.preventDefault(); scrollToSection('stages'); }}>{t('public.stages.title')}</a>
@@ -286,7 +286,7 @@ export function PublicHome() {
 
       {/* The closing statement: the group's own name, set as the last thing on the page. */}
       <section className="lp-close" aria-label={t('public.orgName')}>
-        <img className="lp-close__logo" src={`${base}branding/logo-horizontal-teal.png`} alt="" aria-hidden="true" />
+        <img className="lp-close__logo" src={`${base}branding/logo-horizontal-teal.webp`} alt="" aria-hidden="true" />
         <p className="lp-wordmark">{t('public.orgName')}</p>
       </section>
 

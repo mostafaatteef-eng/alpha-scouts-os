@@ -70,7 +70,7 @@ export function Login() {
       <div className="as-card" style={{ width: 'min(420px, 100%)' }}>
         <div className="as-card__body as-stack">
           <Link className="as-brand" to="/" style={{ padding: 0, display: 'block' }} aria-label={t('auth.backHome')}>
-            <img src={`${import.meta.env.BASE_URL}branding/logo-horizontal-teal.png`} alt="Alpha Scouts" />
+            <img src={`${import.meta.env.BASE_URL}branding/logo-horizontal-teal.webp`} alt="Alpha Scouts" />
           </Link>
           <div>
             <h1 className="as-h2">{t('auth.title')}</h1>
