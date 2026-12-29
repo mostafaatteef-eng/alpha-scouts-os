@@ -91,9 +91,14 @@ export function MemberHome() {
           label={t('memberPortal.home.stats.attendance')}
           value={attendance.ratePercent === null ? '—' : `${formatNumber(attendance.ratePercent)}٪`}
           hint={
-            attendance.ratePercent === null
+            // The same two facts as the card below: no meeting yet, or meetings held without a mark for this scout.
+            // A null rate means "nothing to divide by", and it has two causes — the first one used to print «no
+            // meetings» for both, which reads as if the unit had done nothing when in fact the mark is missing.
+            attendance.meetings === 0
               ? t('memberPortal.home.stats.noMeetings')
-              : t('memberPortal.home.stats.attendanceHint', {
+              : attendance.ratePercent === null
+                ? t('memberPortal.home.stats.attendanceNotMarked')
+                : t('memberPortal.home.stats.attendanceHint', {
                   count: attendance.meetings,
                   present: formatNumber(attendance.present + attendance.late),
                 })
@@ -137,8 +142,13 @@ export function MemberHome() {
             </span>
           }
         >
+          {/* Two different facts, and a scout (and his parent) must be able to tell them apart: a unit where no meeting
+              has happened yet, and a unit whose meetings were held without this scout ever being marked. One sentence
+              for both would be wrong in the second case, and the second case is the one somebody has to fix. */}
           {attendance.recent.length === 0 ? (
             <EmptyLine>{t('memberPortal.sections.attendanceEmpty')}</EmptyLine>
+          ) : attendance.recent.every((meeting) => meeting.state === null) ? (
+            <EmptyLine>{t('memberPortal.sections.attendanceUnrecorded')}</EmptyLine>
           ) : (
             <ul className="mp-list">
               {attendance.recent.map((meeting) => (
