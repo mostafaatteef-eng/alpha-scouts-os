@@ -96,7 +96,10 @@ jobs:
           fi
           echo "restored; extension errors ignored because this image carries no Supabase extensions"
 
-      - name: Compare counts, dump against production
+      - name: Row level security after restore
+        run: bash scripts/restore-drill-rls.sh "$RESTORE_URL"
+
+      - name: Compare counts
         run: |
           set -euo pipefail
           MISMATCH=0
