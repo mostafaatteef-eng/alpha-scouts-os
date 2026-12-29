@@ -1455,3 +1455,23 @@ kept where it is real: an id with no name means the account is gone, and it says
 **Cost accepted.** 176 locale strings (88 per language) that a new audited column will not have until somebody adds it;
 until then it prints its identifier, which is visible and honest. The label map is data, not logic: adding one is a
 locale edit, not a migration.
+
+## A migration records itself, and the harness proves it (2026-12-29)
+
+**Decision.** From `0279` on, every migration file ends by inserting its own version and name into
+`supabase_migrations.schema_migrations`, and `db/scripts/verify-schema.mjs` applies the file to a scratch database and
+then asserts the row is there. Two assertions per file: the source contains an insert of its own version, and the table
+holds the row after the file runs. A file that forgets fails the gate before it can reach production.
+
+**Why.** Two migrations shipped without recording themselves: `0277` and `0268`. In both cases the SQL ran, production
+had the objects, and the version row was never written. The drift gate then failed on main - `0268` was recorded by hand
+on 2026-12-29 after checking that all six of its functions existed - and a gate that is red for a bookkeeping reason is a
+gate people learn to skip. A promise to remember is not a check; this is.
+
+**Why the harness and not a grep.** A grep for the version literal passes on a comment that mentions it. Applying the file
+and then asking the table whether the row exists cannot be fooled that way. The check was proved by writing a `0279` file
+that runs but does not record itself: the harness reported both failures and then the fixture was deleted.
+
+**Why the cutover is a boundary, not a rewrite.** The 211 files before `0279` were applied by a path that recorded them;
+adding an insert to each now would prove nothing about what production actually ran. The boundary is written in the
+script, next to the check.

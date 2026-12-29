@@ -65,12 +65,34 @@ await db.exec(`
 await db.exec(await readFile(path.join(supportDir, '00-auth-shim.sql'), 'utf8'));
 const files = (await readdir(migrationsDir)).filter((f) => f.endsWith('.sql')).sort();
 check('migrations discovered', files.length >= 10, `${files.length} files`);
+
+// Every migration from RECORDS_ITSELF_FROM onwards must write its own version into supabase_migrations. Two migrations
+// shipped without doing it (0277, 0268): the SQL ran, production had the objects, and the version row was never written,
+// so the drift gate went red on main and stayed red until somebody hand-patched it. A grep for the literal cannot catch a
+// comment that says it; applying the file and then asking the table whether the row is there cannot be fooled.
+//
+// The cutover is a recorded boundary, not a silent one: the 211 files before it were applied by a path that recorded
+// them, and rewriting their history to add an insert each would prove nothing about what production ran. From 0279 on,
+// the file carries its own record and this harness proves it. The table itself arrives with 0040, which is why this
+// does not create it: a harness that pre-creates the table hides the migration that defines it.
+const RECORDS_ITSELF_FROM = '0279';
 for (const f of files) {
   try {
     await db.exec(await readFile(path.join(migrationsDir, f), 'utf8'));
     check(`migration ${f} applied`, true);
   } catch (e) {
     check(`migration ${f} applied`, false, e.message);
+    continue;
+  }
+  const version = f.slice(0, 4);
+  if (version >= RECORDS_ITSELF_FROM) {
+    const source = await readFile(path.join(migrationsDir, f), 'utf8');
+    check(`${f} records its own version`,
+      new RegExp(`insert\\s+into\\s+supabase_migrations\\.schema_migrations[^;]*'${version}'`, 'is').test(source),
+      'no insert of its own version - the drift gate cannot see a migration that does not record itself');
+    const row = await q(`select 1 as there from supabase_migrations.schema_migrations where version = '${version}'`);
+    check(`${f} left its version row behind`, row.length === 1,
+      'the file ran but the row is missing - production will look unapplied forever');
   }
 }
 
