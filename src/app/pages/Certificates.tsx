@@ -211,7 +211,7 @@ export function Certificates() {
                     {t('certificates.actions.printBatch')}
                   </Link>
                 )}
-                <Link className="cr-link" to={`/admin/certificates/print/certificate/${row.id}`}>
+                <Link className="cr-link" to={`${base}/certificates/print/certificate/${row.id}`}>
                   {t('certificates.actions.printOne')}
                 </Link>
                 {row.state === 'issued' && row.canRevoke && (

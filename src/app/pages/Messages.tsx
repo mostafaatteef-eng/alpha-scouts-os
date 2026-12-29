@@ -143,7 +143,7 @@ export function Messages() {
     }
     setCompose('none');
     setForm(EMPTY_FORM);
-    if (result.data.conversationId) navigate(`/admin/messages/${result.data.conversationId}`);
+    if (result.data.conversationId) navigate(`${base}/messages/${result.data.conversationId}`);
     else setAttempt((n) => n + 1);
   };
 
@@ -344,7 +344,7 @@ export function Messages() {
           <ul className="ms-list">
             {visible.map((row) => (
               <li key={row.conversationId} className="ms-item">
-                <Link className="ms-item__link" to={`/admin/messages/${row.conversationId}`}>
+                <Link className="ms-item__link" to={`${base}/messages/${row.conversationId}`}>
                   <span className="ms-item__who">
                     <span className="ms-item__name">
                       {row.kind === 'direct'

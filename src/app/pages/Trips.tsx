@@ -15,6 +15,7 @@ import {
 } from '../../core/transport';
 import { formatDateTime, formatNumber } from '../../core/format';
 import { DateField } from '../components/DateField';
+import { useAreaBase } from '../portalBase';
 import './transport.css';
 
 /**
@@ -46,6 +47,8 @@ const EMPTY: Draft = {
 
 export function Trips() {
   const { t, i18n } = useTranslation();
+  // The trips screen is mounted in both portals; a hardcoded /admin path takes a unit leader out of his own shell.
+  const base = useAreaBase();
   const arabic = i18n.language !== 'en';
   const repo = getTransportRepository();
 
@@ -326,7 +329,7 @@ export function Trips() {
               {trips.map((trip) => (
                 <tr key={trip.tripId} data-open={trip.openReturns > 0 ? 'true' : 'false'}>
                   <td data-label={t('transport.trips.columns.trip')}>
-                    <Link className="tr-link" to={`/admin/transport/trips/${trip.tripId}`}>{trip.title}</Link>
+                    <Link className="tr-link" to={`${base}/transport/trips/${trip.tripId}`}>{trip.title}</Link>
                     {trip.activityTitle && <span className="tr-sub-line">{trip.activityTitle}</span>}
                   </td>
                   <td data-label={t('transport.trips.columns.departs')} className="tr-num">
@@ -363,7 +366,7 @@ export function Trips() {
                   </td>
                   <td data-label={t('transport.trips.columns.actions')}>
                     <div className="tr-row-actions">
-                      <Link className="as-btn as-btn--sm" to={`/admin/transport/trips/${trip.tripId}`}>
+                      <Link className="as-btn as-btn--sm" to={`${base}/transport/trips/${trip.tripId}`}>
                         <BusFront size={13} aria-hidden="true" /> {t('transport.trips.manifest')}
                       </Link>
                       {capabilities.update && trip.state !== 'returned' && trip.state !== 'cancelled' && (
