@@ -6,6 +6,7 @@
 import { PGlite } from '@electric-sql/pglite';
 import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
 import { readdir, readFile } from 'node:fs/promises';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
@@ -8313,6 +8314,65 @@ check('0265: the refused account leaves no row behind', refusedAccountRows[0].n 
     catch { return 'denied'; }
   });
   check('0284: another unit\'s leader cannot read this unit\'s leaders', leadersDenied === 'denied', leadersDenied);
+}
+
+// ---------------------------------------------------------------- 0295: the two invariants the owner's roster decision rests on
+//
+// Both were measured by hand on production on 2026-12-29 and lived only in a report until now. A scout's account is born
+// from a member row: the activation edge function writes `members.user_id` and then the role. Two things hold that up,
+// and both are checked here so a later change cannot quietly undo them.
+
+// 1. The shape the constraint demands: an organisation-scoped role carries a null scope_id, and any other scope carries
+//    one. A screen that passes the organisation's id with `scope_type='organization'` is refused by the database, which
+//    is what happened when the throwaway account was made by hand.
+{
+  const scopeUser = await makeUser('roles.scope@asos.test');
+  const badScope = await (async () => {
+    try {
+      await q(`insert into user_roles (user_id, role_code, scope_type, scope_id) values ($1,'member','organization',$2)`, [scopeUser, uA]);
+      return 'accepted';
+    } catch (error) { return error.code ?? 'refused'; }
+  })();
+  check('0295: an organisation-scoped role with a scope id is refused', badScope === '23514', String(badScope));
+
+  const goodScope = await (async () => {
+    try {
+      await q(`insert into user_roles (user_id, role_code, scope_type, scope_id) values ($1,'member','organization',null)`, [scopeUser]);
+      return 'accepted';
+    } catch (error) { return error.code ?? 'refused'; }
+  })();
+  check('0295: an organisation-scoped role with a null scope id is accepted', goodScope === 'accepted', String(goodScope));
+  await q(`delete from user_roles where user_id = $1`, [scopeUser]);
+}
+
+// 2. Nothing in the tree writes a `member` role outside the activation path. `admin_create_account` refuses it on purpose
+//    (0265), and the activation edge function is the one place that may write it — because there the member row already
+//    exists and the link is written first. If an administrator path ever starts from the account instead, the scout ends
+//    up with an account that cannot reach a portal, and nothing on screen says so.
+{
+  const offenders = [];
+  const files = [];
+  const walkTree = (dir) => {
+    for (const name of readdirSync(dir)) {
+      const full = path.join(dir, name);
+      if (statSync(full).isDirectory()) { if (name !== 'node_modules' && name !== '.git') walkTree(full); }
+      else if (/\.(sql|ts|tsx)$/.test(name)) files.push(full);
+    }
+  };
+  walkTree(path.join(root, 'supabase'));
+
+  for (const file of files) {
+    const src = readFileSync(file, 'utf8');
+    // An insert that names the member role, or a call that sets p_role to it.
+    // A write, not a refusal: 0265 mentions the member role only to raise `member_role_needs_activation`, which is the
+    // rule this check protects rather than a violation of it.
+    const writesMemberRole = /insert\s+into\s+(public\.)?user_roles[\s\S]{0,400}?'member'/.test(src)
+      || /role_code\s*:\s*'member'/.test(src);
+    if (!writesMemberRole) continue;
+    const isActivation = /functions\/activation-activate\//.test(file) || /0029_activation_codes\.sql$/.test(file);
+    if (!isActivation) offenders.push(path.relative(root, file));
+  }
+  check('0295: the member role is written only by the activation path', offenders.length === 0, offenders.join(', '));
 }
 
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
