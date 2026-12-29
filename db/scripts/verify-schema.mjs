@@ -1541,10 +1541,22 @@ check('appointments: ending sets the end date to yesterday in Cairo, so it stops
 
 // 0296/0297: a unit leader appoints within his own unit, and nowhere else. The owner's answer, 29 Dec.
 // The four checks are named as the decision states them, because each one is a separate promise.
+// leaderA carries a `members.view` deny from an earlier check. The guard this block tests reads the same
+// `has_permission` the product reads, so the deny would refuse the ordinary case for a reason that has
+// nothing to do with appointments. It is lifted for this block and put back at the end.
+const liftedDeny = (await q(`delete from permission_overrides
+  where user_id = $1 and permission_code = 'members.view' and effect = 'deny'
+  returning permission_code, effect, reason`, [leaderA]))[0] ?? null;
+
 const leaderUnit = (await q(`insert into units (section_id, stage_id, code, name_ar, name_en) values ($1, $2, 'ACT-LU', 'فرقة القائد', 'Leader unit') returning id`, [sameOrgSection, ownStage]))[0].id;
 const foreignUnit = (await q(`insert into units (section_id, stage_id, code, name_ar, name_en) values ($1, $2, 'ACT-FU', 'فرقة تانية للقائد', 'Foreign unit') returning id`, [sameOrgSection, ownStage]))[0].id;
-const leaderPost = (await q(`select id from position_definitions where code = 'UL'`))[0].id;
-await q(`update position_definitions set role_code = 'unit_leader' where id = $1`, [leaderPost]);
+// `position_definitions` holds a row per organisation, so `code = 'UL'` is more than one row and
+// `create_appointment` takes whichever it reads first. Every one of them is set here, so the post the
+// appointer is judged against is the same post the appointment will grant.
+await q(`update position_definitions set role_code = 'unit_leader' where code = 'UL'`);
+// The post the appointee receives carries the same role as the appointer's own, so the escalation guard is
+// not what this block is measuring; the scope is.
+await q(`update position_definitions set role_code = 'unit_leader' where code = 'ACT'`);
 await asRpc(admin, `select app.create_appointment($1, 'UL', 'unit', $2, app.cairo_today() - 5, null, 'قائد وحدته')`, [leaderA, leaderUnit]);
 const foreignAppointment = (await asRpc(admin,
   `select app.create_appointment($1, 'UL', 'unit', $2, app.cairo_today() - 5, null, 'تعيين برّه')`, [leaderB, foreignUnit]))[0].create_appointment;
@@ -1556,20 +1568,22 @@ check('0297: and holds nothing at the organisation scope',
 
 let ownUnitAppointment = 'refused';
 try {
-  await asRpc(leaderA, `select app.create_appointment($1, 'UL', 'unit', $2, app.cairo_today(), null, 'مساعد في وحدتي')`, [leaderB, leaderUnit]);
+  await asRpc(leaderA, `select app.create_appointment($1, 'ACT', 'unit', $2, app.cairo_today(), null, 'مساعد في وحدتي')`, [leaderB, leaderUnit]);
   ownUnitAppointment = 'created';
 } catch (e) { ownUnitAppointment = `refused: ${e.message}`; }
 check('0296: a unit leader appoints in his own unit', ownUnitAppointment === 'created', ownUnitAppointment);
+check('0296: and the new holder holds that post’s permissions in that unit',
+  (await asUserBool(leaderB, `select app.has_permission('activities.view', '${leaderUnit}'::uuid) as r`)) === true);
 
 let otherUnitAppointment = 'created';
 try {
-  await asRpc(leaderA, `select app.create_appointment($1, 'UL', 'unit', $2, app.cairo_today(), null, 'في وحدة تانية')`, [leaderB, foreignUnit]);
+  await asRpc(leaderA, `select app.create_appointment($1, 'ACT', 'unit', $2, app.cairo_today(), null, 'في وحدة تانية')`, [leaderB, foreignUnit]);
 } catch (e) { otherUnitAppointment = e.message.includes('not allowed to appoint') ? 'refused' : `refused: ${e.message}`; }
 check('0296: a unit leader appointing in another unit is refused 42501', otherUnitAppointment === 'refused', otherUnitAppointment);
 
 let orgAppointment = 'created';
 try {
-  await asRpc(leaderA, `select app.create_appointment($1, 'UL', 'organization', $2, app.cairo_today(), null, 'على مستوى المنظمة')`, [leaderB, org]);
+  await asRpc(leaderA, `select app.create_appointment($1, 'ACT', 'organization', $2, app.cairo_today(), null, 'على مستوى المنظمة')`, [leaderB, org]);
 } catch (e) { orgAppointment = 'refused'; }
 check('0296: a unit leader appointing to an organisation-scoped post is refused', orgAppointment === 'refused', orgAppointment);
 
@@ -1581,9 +1595,20 @@ check('0296: a unit leader ending an appointment outside his unit is refused', e
 
 let selfAppointment = 'created';
 try {
-  await asRpc(leaderA, `select app.create_appointment($1, 'UL', 'unit', $2, app.cairo_today(), null, 'لنفسي')`, [leaderA, leaderUnit]);
+  await asRpc(leaderA, `select app.create_appointment($1, 'ACT', 'unit', $2, app.cairo_today(), null, 'لنفسي')`, [leaderA, leaderUnit]);
 } catch (e) { selfAppointment = e.message.includes('person giving it') ? 'refused' : `refused: ${e.message}`; }
 check('0296: a unit leader cannot appoint himself', selfAppointment === 'refused', selfAppointment);
+
+// The block puts the fixtures back: the appointments it made are ended and the units it made are deleted,
+// because later checks count scopes globally and an extra live appointment changes their answers.
+await q(`update leadership_positions
+         set ended_at = now(), ends_on = greatest(starts_on, app.cairo_today() - 1)
+         where unit_id = any($1::uuid[]) and ended_at is null`, [[leaderUnit, foreignUnit]]);
+await q(`delete from units where id = any($1::uuid[])`, [[leaderUnit, foreignUnit]]);
+if (liftedDeny) {
+  await q(`insert into permission_overrides (user_id, permission_code, effect, reason) values ($1,$2,$3,$4)`,
+    [leaderA, liftedDeny.permission_code, liftedDeny.effect, liftedDeny.reason]);
+}
 
 // natural expiry keeps the holder valid through the end date, in Cairo time
 // a third unit: the second one is already held by this leader, and an overlapping appointment there is
