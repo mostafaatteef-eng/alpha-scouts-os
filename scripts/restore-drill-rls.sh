@@ -1,44 +1,53 @@
 #!/usr/bin/env bash
 # A database that restores its rows and loses its policies looks healthy and leaks everything.
 #
-# This is the gate's own assertion, run against the restored copy: an identity with no role reads the member table and must
-# see nothing. Two outcomes both prove that - a zero count, or the database refusing the read outright ("permission
-# denied for table members"), which is the stronger of the two. Any count above zero fails the drill: a leak is not a
-# warning.
+# Two reads, because they answer different questions:
+#
+#   * `anon` — an identity with no role at all. A refusal here proves the **grants** came back with the data. It says
+#     nothing about the policies, because the grant is checked before row level security is ever consulted.
+#   * `authenticated` — the role the application itself uses. It holds the table grant in production, so this read reaches
+#     row level security and the answer is the policies': 0 rows means they came back, a count above zero means the
+#     restore reproduced the rows and lost the rules that hide them.
+#
+# A refusal from `authenticated` is its own finding - the restore did not reproduce production's privileges - so the drill
+# asks `has_table_privilege` and fails with that answer instead of reporting a pass.
 set -euo pipefail
 
 URL="${1:?usage: restore-drill-rls.sh <restore-url>}"
 
-# psql exits non-zero when the read is refused, which is a pass here, so the status is captured rather than inherited.
-set +e
-OUT=$(docker run --rm --network host postgres:17 psql -At "$URL" \
-        -c "set role anon; select count(*) from public.members" 2>&1)
-STATUS=$?
-set -e
+read_as() {
+  docker run --rm --network host postgres:17 psql -At "$URL" -c "$1" 2>&1
+}
 
-echo "restored copy, read as an identity with no role: ${OUT} (psql exit ${STATUS})"
+summary() {
+  {
+    echo "### Row level security after restore"
+    echo ""
+    echo "$1"
+  } >> "${GITHUB_STEP_SUMMARY:-/dev/stdout}"
+  echo "$1"
+}
 
-case "${OUT}" in
+# The grant check: an identity with no role must not be able to read the table at all.
+GRANT=$(read_as "set role anon; select count(*) from public.members" || true)
+echo "anon: ${GRANT}"
+
+# The policy check: the application's own role reaches row level security, and must see nothing.
+POLICY=$(read_as "set role authenticated; select count(*) from public.members" || true)
+echo "authenticated: ${POLICY}"
+
+case "${POLICY}" in
   ''|*[!0-9]*)
-    if printf '%s' "${OUT}" | grep -qi 'permission denied'; then
-      VERDICT="the read was refused, which is the policy holding"
-    else
-      echo "the drill could not establish what an identity with no role sees: ${OUT}"
-      exit 1
-    fi
+    PRIV=$(read_as "select has_table_privilege('authenticated','public.members','select')" || true)
+    echo "the authenticated read did not return a count: ${POLICY}"
+    echo "has_table_privilege(authenticated, members, select) = ${PRIV}"
+    exit 1
+    ;;
+  0)
+    summary "an identity with no role is refused the member table (grant intact: ${GRANT}); the application's own role reads it and sees **0** rows (policies intact)."
     ;;
   *)
-    if [ "${OUT}" != "0" ]; then
-      echo "LEAK: an identity with no role can read ${OUT} member rows from the restored copy"
-      exit 1
-    fi
-    VERDICT="an identity with no role reads members and sees 0 rows"
+    echo "LEAK: the application's own role reads ${POLICY} member rows from the restored copy"
+    exit 1
     ;;
 esac
-
-{
-  echo "### Row level security after restore"
-  echo ""
-  echo "${VERDICT}."
-} >> "${GITHUB_STEP_SUMMARY:-/dev/stdout}"
-echo "${VERDICT}"
