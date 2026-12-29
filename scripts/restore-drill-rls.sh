@@ -36,8 +36,10 @@ echo "anon: ${GRANT}"
 POLICY=$(read_as "set role authenticated; select count(*) from public.members" || true)
 echo "authenticated: ${POLICY}"
 
-case "${POLICY}" in
-  ''|*[!0-9]*)
+# psql prints the command tag for `set role` before the value, so the count is the last line that is only digits.
+COUNT=$(printf '%s\n' "${POLICY}" | grep -E '^[0-9]+$' | tail -1)
+case "${COUNT}" in
+  '')
     PRIV=$(read_as "select has_table_privilege('authenticated','public.members','select')" || true)
     echo "the authenticated read did not return a count: ${POLICY}"
     echo "has_table_privilege(authenticated, members, select) = ${PRIV}"
@@ -47,7 +49,7 @@ case "${POLICY}" in
     summary "an identity with no role is refused the member table (grant intact: ${GRANT}); the application's own role reads it and sees **0** rows (policies intact)."
     ;;
   *)
-    echo "LEAK: the application's own role reads ${POLICY} member rows from the restored copy"
+    echo "LEAK: the application's own role reads ${COUNT} member rows from the restored copy"
     exit 1
     ;;
 esac
