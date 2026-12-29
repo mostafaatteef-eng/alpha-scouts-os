@@ -42,6 +42,8 @@ const BANNED = [
   // the build's progress and the permission model, explained to the reader
   { name: 'the build is still being built', pattern: /بعض الشاشات لسه بتتجهز|still being built|under construction/i },
   { name: 'the permission model, described', pattern: /ما يظهر لك محدود|limited by your permissions|enforced on the server/i },
+  // a gate explaining the routing model instead of saying what to do
+  { name: 'the route explained', pattern: /المسار موجود|محتاج جلسة وصلاحية|the route exists|needs a session and a permission/i },
 ];
 
 /** The documents' own list: the engineering record keeps its vocabulary, but not the voice of the producing side. */

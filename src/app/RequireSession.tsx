@@ -124,7 +124,6 @@ export function RequireSession({ children }: { children: ReactNode }) {
     <div className="as-state" data-testid="sign-in-required">
       <LockKeyhole aria-hidden="true" className="as-state__icon" />
       <div className="as-state__title">{t('gate.title')}</div>
-      <p className="as-state__body">{t('gate.body')}</p>
       <Link className="as-btn as-btn--primary" to="/login">
         {t('gate.action')}
       </Link>

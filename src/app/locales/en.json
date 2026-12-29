@@ -218,7 +218,7 @@
       "notConfigured": "Nothing to show yet",
       "notConfiguredBody": "No structure is shown.",
       "noSession": "Sign-in required",
-      "noSessionBody": "The organisation is read with your own permissions, not a public one. Sign in to see what you are entitled to see.",
+      "noSessionBody": "Sign in to see the structure.",
       "goToSignIn": "Go to sign in",
       "error": "The structure could not be loaded",
       "errorBody": "The structure could not be loaded.",
@@ -456,7 +456,7 @@
         "no_session": "Sign in required",
         "no_sessionBody": "The distribution is read with your own permissions. Sign in to see the units you may run.",
         "forbidden": "Not permitted",
-        "forbiddenBody": "The account signed in does not hold the members area. Sign in with an account that holds it, or ask the administrator to grant it to this one.",
+        "forbiddenBody": "This account may not read members. Sign in with one that may.",
         "error": "The distribution could not be loaded",
         "errorBody": "The units could not be loaded. Try again."
       },
@@ -651,7 +651,6 @@
   "gate": {
     "checking": "Checking the session…",
     "title": "Sign-in required",
-    "body": "This page is protected. The route exists; what is behind it needs a session and a permission. Sign in and you will land back here.",
     "action": "Sign in",
     "backHome": "Back to the home page"
   },
@@ -992,7 +991,7 @@
       "noSession": "Sign-in required",
       "error": "The group's figures could not be read",
       "notConfiguredBody": "No figures are shown.",
-      "noSessionBody": "Your session has ended or you are not signed in. Sign in and try again.",
+      "noSessionBody": "Sign in to continue.",
       "errorBody": "The data could not be read. Check the connection and your permissions, then try again."
     },
     "sampleStamp": "Sample data",
@@ -1222,7 +1221,7 @@
   "appointments": {
     "eyebrow": "Leadership and appointments",
     "title": "Appointments",
-    "subtitle": "Who holds which post, where, and since when. The permission is derived from the appointment, so it falls the moment the appointment ends.",
+    "subtitle": "Who holds which post, where, and since when.",
     "includeEnded": "Show ended too",
     "filterRole": "Role",
     "allRoles": "All roles",
@@ -1417,7 +1416,7 @@
     "subtitle": "Every picture on the public site has a record here: who added it and when it went out. A picture is not shown until it is published.",
     "upload": "Upload a picture",
     "counts": "{{published}} published of {{total}}",
-    "readOnly": "Read only: publishing media needs the media.approve permission.",
+    "readOnly": "Read only. Publishing needs a higher permission.",
     "empty": "No pictures are recorded yet. Start by uploading one with its consent.",
     "states": {
       "loading": "Loading media…",
@@ -1518,7 +1517,7 @@
     "states": {
       "loading": "Reading the configuration…",
       "noSession": "The session ended. Sign in again to see the configuration.",
-      "forbidden": "This account does not edit configuration. If it should, the permission has to be granted to it.",
+      "forbidden": "This account does not change configuration. If it should, ask the system administrator.",
       "notConfigured": "Nothing to show yet",
       "error": "Reading the configuration failed.",
       "goToSignIn": "Sign in"
@@ -1616,8 +1615,8 @@
       "confirm": "Restore and publish",
       "cancel": "Cancel"
     },
-    "readOnly": "You cannot change configuration, so there is no propose button here.",
-    "readOnlyPublish": "You can propose a version; publishing needs the publish configuration permission.",
+    "readOnly": "You do not hold the permission to change configuration.",
+    "readOnlyPublish": "You can propose a version; publishing needs a higher permission.",
     "notices": {
       "proposed": "The version is saved and waiting to be published.",
       "published": "The version is published, and the form reads from it now.",
@@ -1998,7 +1997,7 @@
     "notOpen": "Recording opens when the meeting starts",
     "emptyMeetings": "No meetings for this unit yet. Start with one.",
     "noUnit": "No unit is linked to your account",
-    "noUnitHint": "The permission to record attendance is held on a unit. If you should be a unit leader, an appointment or a role is what grants it.",
+    "noUnitHint": "If you should lead a unit, ask the system administrator.",
     "notices": {
       "created": "The meeting is created."
     },
@@ -2389,7 +2388,7 @@
     "backToCentre": "Back to the leader centre",
     "totalsLink": "Hours totals",
     "noUnit": "No unit is attached to your account",
-    "noUnitHint": "Service-hours permission is held on a unit's scope. If you are meant to lead a unit, the appointment or the role is what grants it.",
+    "noUnitHint": "If you should lead a unit, ask the system administrator.",
     "states": {
       "loading": "Reading service hours…",
       "notConfigured": "Nothing to show yet",
@@ -2648,7 +2647,7 @@
     },
     "quantityCounted": "A stocktake records what is on the shelf, not a difference",
     "quantityMoved": "How many moved",
-    "readOnly": "Your permission is read-only, so nothing on this screen can be changed.",
+    "readOnly": "Read only on this screen.",
     "reason": {
       "opening": "Opening balance",
       "purchase": "Purchase",
@@ -3738,7 +3737,7 @@
   "health": {
     "eyebrow": "Health and safety",
     "title": "Incident register",
-    "subtitle": "Every health incident or injury involving a member, with its date, what was done and who reported it. The description is stored encrypted, and reading it needs an explicit permission and is logged.",
+    "subtitle": "Every health incident or injury involving a member, with its date, what was done and who reported it.",
     "tabs": {
       "label": "Health and safety sections",
       "incidents": "Incident register",
@@ -5402,7 +5401,7 @@
       "loading": "Loading…",
       "retry": "Try again",
       "noReports": "No reports are available to your permissions",
-      "noReportsHint": "Each report opens with its own area's permission: attendance, fees, progression, activities and library. If you need one of them, ask the system administrator for the permission.",
+      "noReportsHint": "Each report opens with its own area’s permission. If you need one you cannot see, ask the system administrator.",
       "forbidden": "This report is not available to your permissions",
       "forbiddenHint": "The link you opened needs its area's permission. Go back to the reports you can open.",
       "empty": "No rows in the chosen period",
