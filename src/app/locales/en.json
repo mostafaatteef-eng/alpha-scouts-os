@@ -1693,7 +1693,11 @@
       "parent": "Guardian",
       "admin": "Administrator",
       "member": "Member",
-      "finance": "Finance"
+      "finance": "Finance",
+      "gsl": "Group Scout Leader",
+      "dgsl": "Deputy Group Scout Leader",
+      "unit_leader": "Unit Leader",
+      "safety": "Safeguarding officer"
     },
     "import": {
       "title": "Import from a file",
