@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ClipboardList, TriangleAlert, UserPlus } from 'lucide-react';
@@ -34,7 +35,8 @@ export function Admissions({ initialStatus = null }: { initialStatus?: Admission
 
   const read = useCallback(async () => {
     setLoad({ kind: 'loading' });
-    const result = await repo.queue(status);
+    const result = await guard(() => repo.queue(status), () => setLoad({ kind: 'failed', messageKey: 'admission.states.error' }));
+    if (!result) return;
     if (!result.ok) { setLoad({ kind: 'failed', messageKey: result.messageKey }); return; }
     setLoad({ kind: 'ready', rows: result.data });
   }, [repo, status]);

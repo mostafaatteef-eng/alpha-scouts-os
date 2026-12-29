@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { getProgrammeRepository, type ProgrammeLadderStep } from '../../core/programme';
 import { formatNumber } from '../../core/format';
@@ -29,7 +30,8 @@ export function StageJourney() {
       setLoad({ kind: 'failed', messageKey: 'progression.states.notConfigured' });
       return;
     }
-    const result = await repo.ladder();
+    const result = await guard(() => repo.ladder(), () => setLoad({ kind: 'failed', messageKey: 'progression.states.failed' }));
+    if (!result) return;
     setLoad(result.ok ? { kind: 'ready', steps: result.data } : { kind: 'failed', messageKey: result.messageKey });
   }, [repo]);
 
