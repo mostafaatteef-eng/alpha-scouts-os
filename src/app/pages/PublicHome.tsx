@@ -6,6 +6,7 @@ import {
   Mountain, ShieldCheck, Users,
 } from 'lucide-react';
 import { getAuthProvider } from '../../core/auth';
+import { getContactRepository } from '../../core/contact';
 import { getMediaRepository, type MediaItem } from '../../core/media';
 import { HeroScene } from './HeroScene';
 import './public-home.css';
@@ -24,6 +25,30 @@ import './public-home.css';
  * information appear on this page, and the device on the hero shows the product's own screen, not a drawing of one.
  */
 export function PublicHome() {
+  const contactRepo = getContactRepository();
+  const [contact, setContact] = useState({ name: '', contact: '', message: '', website: '' });
+  const [contactState, setContactState] = useState<'idle' | 'sending' | 'sent' | 'failed' | 'rate_limited'>('idle');
+
+  /**
+   * The form posts, then says one of three things: it arrived, it was too much from this device today, or it did not go.
+   * The honeypot value goes with it and the function decides; nothing here pretends to know whether the sender is a bot.
+   */
+  const sendContact = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setContactState('sending');
+    const answer = await contactRepo.submit({
+      name: contact.name.trim(),
+      contact: contact.contact.trim(),
+      message: contact.message.trim(),
+      locale: arabic ? 'ar' : 'en',
+      website: contact.website,
+    });
+    if (!answer.ok) { setContactState('failed'); return; }
+    if (answer.data === 'rate_limited') { setContactState('rate_limited'); return; }
+    setContact({ name: '', contact: '', message: '', website: '' });
+    setContactState('sent');
+  };
+
   const { t, i18n } = useTranslation();
   const arabic = i18n.language !== 'en';
   const [media, setMedia] = useState<MediaItem[]>([]);
@@ -162,7 +187,7 @@ export function PublicHome() {
           {feature && (
             <article className="lp-feature">
               <div className="lp-feature__media">
-                <img src={feature.publicUrl} alt={pick(feature).alt} width={1080} height={1080} loading="lazy" />
+                <img src={feature.publicUrl} alt={pick(feature).alt} width={1200} height={1200} loading="lazy" />
                 <span className="lp-feature__label">{t('public.news.featured')}</span>
               </div>
               <div className="lp-feature__body">
@@ -236,6 +261,47 @@ export function PublicHome() {
             </details>
           ))}
         </div>
+      </section>
+
+      <section className="lp-band lp-contact" id="contact" aria-labelledby="lp-contact-title">
+        <h2 id="lp-contact-title" className="lp-headline">
+          <span>{t('public.contact.title')}</span>
+        </h2>
+        <p className="lp-contact__sub">{t('public.contact.sub')}</p>
+        {contactState === 'sent' ? (
+          <p className="lp-contact__done" role="status">{t('public.contact.sent')}</p>
+        ) : (
+          <form className="lp-contact__form" onSubmit={(event) => { void sendContact(event); }}>
+            <label>
+              <span>{t('public.contact.name')}</span>
+              <input className="lp-contact__field" name="name" required minLength={2} maxLength={80} value={contact.name}
+                onChange={(e) => setContact({ ...contact, name: e.target.value })} />
+            </label>
+            <label>
+              <span>{t('public.contact.contact')}</span>
+              <input className="lp-contact__field" name="contact" required minLength={5} maxLength={120} value={contact.contact}
+                onChange={(e) => setContact({ ...contact, contact: e.target.value })} />
+            </label>
+            <label className="lp-contact__wide">
+              <span>{t('public.contact.message')}</span>
+              <textarea className="lp-contact__field lp-contact__field--area" name="message" required minLength={10} maxLength={2000} rows={4} value={contact.message}
+                onChange={(e) => setContact({ ...contact, message: e.target.value })} />
+            </label>
+            {/* A field no person can see. Filled, the function answers like a success and writes nothing. */}
+            <label className="lp-contact__trap" aria-hidden="true">
+              <span>Website</span>
+              <input className="lp-contact__field" name="website" tabIndex={-1} autoComplete="off" value={contact.website}
+                onChange={(e) => setContact({ ...contact, website: e.target.value })} />
+            </label>
+            <div className="lp-contact__foot lp-contact__wide">
+              <button className="lp-cta" type="submit" disabled={contactState === 'sending'}>
+                <span>{contactState === 'sending' ? t('public.contact.sending') : t('public.contact.send')}</span>
+              </button>
+              {contactState === 'failed' && <p className="lp-contact__error" role="alert">{t('public.contact.failed')}</p>}
+              {contactState === 'rate_limited' && <p className="lp-contact__error" role="alert">{t('public.contact.rateLimited')}</p>}
+            </div>
+          </form>
+        )}
       </section>
 
       {/* The closing statement: the group's own name, set as the last thing on the page. */}

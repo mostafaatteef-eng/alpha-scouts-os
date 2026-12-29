@@ -116,6 +116,7 @@ export const router = createHashRouter([
       { path: 'admin', lazy: async () => ({ Component: (await import('./pages/Dashboard')).Dashboard }) },
       // What is waiting on the person, in every portal: one screen, reached from the bell in the bar (0270).
       { path: 'notifications', lazy: async () => ({ Component: (await import('./pages/Notifications')).Notifications }) },
+      { path: 'contact-requests', lazy: async () => ({ Component: (await import('./pages/ContactRequests')).ContactRequests }) },
       // The audit log, for the owner: one entry, its own area key, refused by the function behind it as well.
       { path: 'admin/audit', lazy: async () => ({ Component: (await import('./pages/AuditLog')).AuditLog }) },
       { path: 'admin/organization', lazy: async () => ({ Component: (await import('./pages/Organization')).Organization }) },

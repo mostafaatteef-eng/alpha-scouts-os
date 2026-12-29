@@ -68,7 +68,8 @@
     "references": "Official references",
     "progressionLevels": "Progression levels",
     "stageJourney": "Stage journey",
-    "auditLog": "Audit log"
+    "auditLog": "Audit log",
+    "contactRequests": "Contact messages"
   },
   "page": {
     "title": "Dashboard",
@@ -1385,6 +1386,20 @@
         "body": "After activation you sign in with your membership number or Google, and land on your portal."
       },
       "contact": "Cannot reach your unit leader? Contact us on the group's pages."
+    },
+    "contact": {
+      "title": "Contact us",
+      "sub": "Write to us and we will reply on whatever you leave below.",
+      "name": "Your name",
+      "contact": "Your email or phone",
+      "message": "Your message",
+      "send": "Send message",
+      "sending": "Sending…",
+      "sent": "We have your message, and we will reply.",
+      "rateLimited": "We received several messages from this device today. Try tomorrow.",
+      "tooShort": "Add a little more detail.",
+      "failed": "The message did not go through. Try again.",
+      "optional": "optional"
     }
   },
   "media": {
@@ -6053,5 +6068,31 @@
       "reported_by": "Reported by",
       "guardian_notified_at": "Guardian notified"
     }
+  },
+  "contact": {
+    "eyebrow": "Contact",
+    "title": "Contact messages",
+    "sub": "Every message that arrived from the public page, newest first.",
+    "open": "{{count}}",
+    "empty": "No new messages.",
+    "showHandled": "Show handled",
+    "hideHandled": "Hide handled",
+    "markHandled": "Mark handled",
+    "handled": "Handled on {{date}}",
+    "states": {
+      "loading": "Loading messages…",
+      "failed": "Could not load the messages.",
+      "timeout": "The request took too long. Try again.",
+      "noSession": "Sign in to see the messages.",
+      "forbidden": "You do not have permission to see the messages.",
+      "notConfigured": "We cannot load the messages right now. Try again.",
+      "goToSignIn": "Sign in"
+    },
+    "open_zero": "No messages waiting for a reply",
+    "open_one": "One message waiting for a reply",
+    "open_two": "{{count}} messages waiting for a reply",
+    "open_few": "{{count}} messages waiting for a reply",
+    "open_many": "{{count}} messages waiting for a reply",
+    "open_other": "{{count}} messages waiting for a reply"
   }
 }

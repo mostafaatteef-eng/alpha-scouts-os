@@ -600,3 +600,20 @@
   .lp-signin { min-height: 34px; padding-inline: 11px; font-size: 11px; gap: 6px; }
   .lp-logo { height: 24px; }
 }
+
+/* The contact form: the one place on this page a stranger writes back. */
+.lp-contact__sub { margin: 8px 0 0; color: var(--as-muted); max-width: 60ch; }
+.lp-contact__form { margin-top: 18px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.lp-contact__form label { display: grid; gap: 6px; font-size: 14px; }
+.lp-contact__field {
+  width: 100%; font: inherit; color: inherit; background: var(--as-surface);
+  border: 1px solid var(--as-line); border-radius: 12px; padding: 10px 12px;
+}
+.lp-contact__field--area { resize: vertical; }
+.lp-contact__wide { grid-column: 1 / -1; }
+/* Off-screen rather than display:none: a bot fills what it can find in the markup, a person never sees it. */
+.lp-contact__trap { position: absolute; inset-inline-start: -10000px; width: 1px; height: 1px; overflow: hidden; }
+.lp-contact__foot { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.lp-contact__done { margin: 14px 0 0; }
+.lp-contact__error { margin: 0; color: var(--as-danger, #b3261e); font-size: 14px; }
+@media (max-width: 640px) { .lp-contact__form { grid-template-columns: minmax(0, 1fr); } }

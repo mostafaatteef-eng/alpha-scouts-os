@@ -1,7 +1,7 @@
 import {
   ArrowDownToLine, Award, Medal, CalendarCheck, CalendarDays, ClipboardList, FilePlus2, Images, KeyRound, LayoutDashboard, Network, Settings,
   BookOpen, FileBarChart,
-  Route, FileBadge, GitBranch, ListChecks, ShieldCheck, HandHeart, HeartPulse, Megaphone, MessageSquare, Package, Receipt, SlidersHorizontal, Tent, TriangleAlert, Upload, User, UserCog, UserPlus, Users, Wallet, BusFront, ClipboardCheck, Library, Layers, type LucideIcon,
+  Route, FileBadge, GitBranch, Inbox, ListChecks, ShieldCheck, HandHeart, HeartPulse, Megaphone, MessageSquare, Package, Receipt, SlidersHorizontal, Tent, TriangleAlert, Upload, User, UserCog, UserPlus, Users, Wallet, BusFront, ClipboardCheck, Library, Layers, type LucideIcon,
 } from 'lucide-react';
 
 import type { Capability } from '../core/capabilities';
@@ -105,6 +105,7 @@ export const PORTALS: Record<PortalId, Portal> = {
       // A conversation is not oversight: it is the channel people use to reach each other, and it reads as a
       // heading of its own rather than as a second «المتابعة» further down the list.
       { key: 'messages', path: '/admin/messages', labelKey: 'nav.messages', capability: 'messaging.view', icon: MessageSquare, primary: 3, screen: true, group: 'nav.group.communication' },
+      { key: 'contact-requests', path: '/admin/contact-requests', labelKey: 'nav.contactRequests', capability: 'messaging.view', icon: Inbox, screen: true, group: 'nav.group.communication' },
       { key: 'inventory', path: '/admin/inventory', labelKey: 'nav.inventory', capability: 'inventory', icon: Package, screen: true, group: 'nav.group.stores' },
       { key: 'configuration', path: '/admin/configuration', labelKey: 'nav.configuration', capability: 'configuration', icon: SlidersHorizontal, screen: true, group: 'nav.group.governance' },
       // One entry, two screens behind a tab bar (owner's decision 2026-12-28: merge the screens, keep every function).
