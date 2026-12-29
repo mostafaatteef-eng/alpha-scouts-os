@@ -88,7 +88,6 @@ export function Certificates() {
     void read(filter);
   };
 
-  const verificationUrl = `${window.location.origin}${import.meta.env.BASE_URL}#/verify`;
 
   return (
     <div className="cr-page">
@@ -263,14 +262,6 @@ export function Certificates() {
         </ul>
       )}
 
-      <section className="cr-card cr-verify-card">
-        <h2 className="cr-card__title">{t('certificates.register.verifyTitle')}</h2>
-        <p className="cr-hint">{t('certificates.register.verifyHint')}</p>
-        <div className="cr-verify-card__row">
-          <code className="cr-mono" dir="ltr">{verificationUrl}</code>
-          <Link className="cr-link" to="/verify">{t('certificates.register.openVerify')}</Link>
-        </div>
-      </section>
     </div>
   );
 }

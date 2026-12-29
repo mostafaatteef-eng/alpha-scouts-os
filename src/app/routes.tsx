@@ -81,7 +81,6 @@ export const router = createHashRouter([
   { path: '/activate', lazy: async () => ({ Component: (await import('./pages/Activate')).Activate }) },
   // Public: whoever holds a printed certificate checks it, and they have no account here. Same reason as the
   // activation route — the person opening it is not signed in and never will be.
-  { path: '/verify', lazy: async () => ({ Component: (await import('./pages/VerifyCertificate')).VerifyCertificate }) },
   // Design review surface: a development page, outside the session gate and outside the portals.
   // The design comparison surfaces are gone: the dashboard is the real /admin screen now, and a
   // second copy of a screen is how the two drift apart. The old links still land somewhere real.

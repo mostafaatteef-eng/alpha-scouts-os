@@ -103,7 +103,6 @@ export const PREVIEWS: PreviewEntry[] = [
   entry('certificate-templates', 'قوالب الشهادات', 'CertificateTemplatesPreview', () => import('../pages/CertificateTemplatesPreview').then((m) => ({ default: m.CertificateTemplatesPreview }))),
   entry('certificate-generate', 'توليد شهادات', 'CertificateGeneratePreview', () => import('../pages/CertificateGeneratePreview').then((m) => ({ default: m.CertificateGeneratePreview }))),
   entry('certificate-print', 'طباعة شهادة', 'CertificatePrintPreview', () => import('../pages/CertificatePrintPreview').then((m) => ({ default: m.CertificatePrintPreview }))),
-  entry('verify-certificate', 'التحقق من شهادة', 'VerifyCertificatePreview', () => import('../pages/VerifyCertificatePreview').then((m) => ({ default: m.VerifyCertificatePreview }))),
   entry('health-incidents', 'سجل الحوادث', 'HealthIncidentsPreview', () => import('../pages/HealthIncidentsPreview').then((m) => ({ default: m.HealthIncidentsPreview }))),
   entry('health-coverage', 'أعضاء بدون بيانات طبية', 'HealthCoveragePreview', () => import('../pages/HealthCoveragePreview').then((m) => ({ default: m.HealthCoveragePreview }))),
   entry('member-health', 'السجل الطبي', 'MemberHealthPreview', () => import('../pages/MemberHealthPreview').then((m) => ({ default: m.MemberHealthPreview }))),

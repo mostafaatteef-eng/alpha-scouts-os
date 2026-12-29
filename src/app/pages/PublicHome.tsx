@@ -234,16 +234,6 @@ export function PublicHome() {
         </div>
       </section>
 
-      <section className="lp-verify" id="verify" aria-labelledby="lp-verify-title">
-        <div>
-          <h2 id="lp-verify-title">{t('public.verify.title')}</h2>
-          <p>{t('public.verify.body')}</p>
-        </div>
-        <Link className="lp-cta lp-cta--light" to="/verify">
-          <span>{t('public.verify.action')}</span>
-          <span className="lp-cta__circle" aria-hidden="true"><ShieldCheck size={17} /></span>
-        </Link>
-      </section>
 
       <section className="lp-band" id="faq" aria-labelledby="lp-faq-title">
         <h2 id="lp-faq-title" className="lp-headline">
@@ -293,7 +283,6 @@ export function PublicHome() {
       <footer className="lp-foot">
         <div className="lp-foot__info">
           <p>{t('public.footer')}</p>
-          <p className="lp-foot__verify"><Link to="/verify">{t('public.verifyCertificate')}</Link></p>
           <nav className="lp-social" aria-label={arabic ? 'منصات التواصل الاجتماعي' : 'Social media'}>
             {[
               { name: 'Facebook', url: 'https://www.facebook.com/share/1E1qNKmiRJ/?mibextid=wwXIfr', path: 'M14 8h3V4h-3c-3 0-5 2-5 5v3H6v4h3v8h4v-8h3l1-4h-4V9c0-.7.3-1 1-1z' },

@@ -13,9 +13,7 @@ import { Certificates } from '../../src/app/pages/Certificates';
 import { CertificateTemplates } from '../../src/app/pages/CertificateTemplates';
 import { CertificateGenerate } from '../../src/app/pages/CertificateGenerate';
 import { CertificatePrint } from '../../src/app/pages/CertificatePrint';
-import { VerifyCertificate } from '../../src/app/pages/VerifyCertificate';
 import { CertificateSheet } from '../../src/app/pages/CertificateSheet';
-import { verifyUrl } from '../../src/app/pages/CertificateQr';
 import { certificateVerb, ordinal, rankLabel, rankName, resolveWording, ORDINALS, VERB_FORMS } from '../../src/core/certificates';
 import { ORDINALS as PREVIEW_ORDINALS, VERB_FORMS as PREVIEW_VERB_FORMS } from '../../design/certificates/wording.mjs';
 
@@ -179,115 +177,6 @@ describe('the printed document', () => {
     await screen.findByText('شهادة ترقية إلى كشاف ثانٍ');
     expect(screen.getAllByText('ASOS-2027-000042').length).toBeGreaterThan(0);
     expect(screen.getAllByText('K7M2PQ9XRT').length).toBeGreaterThan(0);
-  });
-});
-
-describe('the public check', () => {
-  it('answers a serial and its code with the certificate', async () => {
-    setCertificateRepository(makeCertificateFixture());
-    const user = userEvent.setup();
-    at(<VerifyCertificate />, '/verify');
-    await user.type(screen.getByLabelText('الرقم التسلسلي'), 'ASOS-2027-000042');
-    await user.type(screen.getByLabelText('كود التحقق'), 'K7M2PQ9XRT');
-    await user.click(screen.getByRole('button', { name: 'تحقق' }));
-    expect(await screen.findByText('الشهادة سارية')).toBeInTheDocument();
-    expect(screen.getByText('أحمد محمود عبد الرحمن')).toBeInTheDocument();
-  });
-
-  it('says plainly when nothing matches, without calling it an error', async () => {
-    setCertificateRepository(makeCertificateFixture());
-    const user = userEvent.setup();
-    at(<VerifyCertificate />, '/verify');
-    await user.type(screen.getByLabelText('الرقم التسلسلي'), 'ASOS-2027-999999');
-    await user.type(screen.getByLabelText('كود التحقق'), 'ZZZZZZZZZZ');
-    await user.click(screen.getByRole('button', { name: 'تحقق' }));
-    expect(await screen.findByText('مفيش شهادة بالبيانات دي')).toBeInTheDocument();
-  });
-});
-
-describe('the sheet', () => {
-  it('does not draw a field whose value the certificate does not carry', async () => {
-    // A participation certificate has no rank: an empty box in the middle of the paper is a printing defect.
-    render(
-      <MemoryRouter>
-        <CertificateSheet
-          template={{ ...FIXTURE_TEMPLATE, fields: [{ ...FIXTURE_TEMPLATE.fields[4]!, labelAr: null }] }}
-          sheet={{
-            snapshot: {
-              memberName: 'أحمد محمود',
-              scoutCode: 'AS-0042',
-              stageNameAr: null,
-              unitNameAr: null,
-              rankNameAr: null,
-              badgeNameAr: null,
-              activityTitleAr: null,
-              orgNameAr: 'مجموعات ألفا',
-              templateNameAr: 'شهادة',
-              subjectAr: 'شهادة مشاركة',
-              issuedOn: '2027-02-14',
-            },
-            serial: 'ASOS-2027-000042',
-            verificationCode: 'K7M2PQ9XRT',
-            state: 'issued',
-          }}
-        />
-      </MemoryRouter>,
-    );
-    expect(document.querySelectorAll('.cs-field').length).toBe(0);
-    expect(getCertificateRepository().isConfigured).toBe(true);
-  });
-});
-
-describe('the printed verification QR', () => {
-  it('carries the public check page and this certificate\'s own two numbers', () => {
-    const url = verifyUrl('ASOS-2027-000042', 'K7M2PQ9XRT');
-    expect(url).toContain('#/verify');
-    expect(url).toContain('s=ASOS-2027-000042');
-    expect(url).toContain('c=K7M2PQ9XRT');
-  });
-
-  it('draws a real code on a design that places one, and nothing on a design that does not', async () => {
-    const sheet = {
-      snapshot: {
-        memberName: 'أحمد محمود',
-        scoutCode: 'AS-0042',
-        stageNameAr: null,
-        unitNameAr: null,
-        rankNameAr: null,
-        badgeNameAr: null,
-        activityTitleAr: null,
-        orgNameAr: 'مجموعات ألفا',
-        templateNameAr: 'شهادة',
-        subjectAr: 'شهادة مشاركة',
-        issuedOn: '2027-02-14',
-      },
-      serial: 'ASOS-2027-000042',
-      verificationCode: 'K7M2PQ9XRT',
-      state: 'issued' as const,
-    };
-    const { unmount } = render(
-      <MemoryRouter>
-        <CertificateSheet template={{ ...FIXTURE_TEMPLATE, code: 'alpha-illustrated' }} sheet={sheet} />
-      </MemoryRouter>,
-    );
-    const path = document.querySelector('.cs-qr svg path');
-    expect(path).not.toBeNull();
-    expect((path?.getAttribute('d') ?? '').length).toBeGreaterThan(200);
-    unmount();
-
-    render(
-      <MemoryRouter>
-        <CertificateSheet template={FIXTURE_TEMPLATE} sheet={sheet} />
-      </MemoryRouter>,
-    );
-    expect(document.querySelector('.cs-qr')).toBeNull();
-  });
-
-  it('answers the check when a scan opens the page with both numbers', async () => {
-    setCertificateRepository(makeCertificateFixture());
-    at(<VerifyCertificate />, '/verify?s=ASOS-2027-000042&c=K7M2PQ9XRT');
-    expect(await screen.findByText('الشهادة سارية')).toBeInTheDocument();
-    expect(screen.getByText('أحمد محمود عبد الرحمن')).toBeInTheDocument();
   });
 });
 

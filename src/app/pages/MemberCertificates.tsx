@@ -122,8 +122,6 @@ export function MemberCertificates() {
       <p className="mc-note">
         <ShieldCheck size={14} aria-hidden="true" />
         <span>
-          {t('memberPortal.certificates.verifyNote')}{' '}
-          <Link className="mc-note__link" to="/verify">{t('memberPortal.certificates.verifyLink')}</Link>
         </span>
       </p>
     </div>

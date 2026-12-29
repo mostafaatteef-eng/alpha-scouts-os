@@ -6,7 +6,6 @@ import {
   type SheetData,
   type TemplateField,
 } from '../../core/certificates';
-import { CertificateQr } from './CertificateQr';
 import './certificate-sheet.css';
 
 /**
@@ -119,7 +118,6 @@ export function CertificateSheet({ template, sheet, backgroundUrl, scale }: Cert
 
           {DESIGNS_WITH_QR.includes(template.code) && (
             <div className="cs-qr">
-              <CertificateQr serial={sheet.serial} code={sheet.verificationCode} />
             </div>
           )}
 
