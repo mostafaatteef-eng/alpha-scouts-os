@@ -71,6 +71,12 @@ export const PORTALS: Record<PortalId, Portal> = {
       // `audit`, which only the administrator holds today, so a leader never sees a link that would refuse them.
       { key: 'audit', path: '/admin/audit', labelKey: 'nav.auditLog', capability: 'audit', icon: ShieldCheck, screen: true, group: 'nav.group.oversight' },
       { key: 'organization', path: '/admin/organization', labelKey: 'nav.organization', capability: 'organization', icon: Network, screen: true, group: 'nav.group.people' },
+      // M02 appointments: who holds which post, where and for how long. The screen, its tab under «الأعضاء» and its
+      // links from every node of the chart all shipped; the menu entry did not, and a screen that shipped with no way
+      // in is a screen nobody has (the same defect the consents entry above carries a note about). `nav.appointments`
+      // was already in both locales, unused. It stands on `organization` because that is the area the chart it belongs
+      // to stands on; what the person may do inside is `organization.assign`, which the screen reads itself.
+      { key: 'appointments', path: '/admin/appointments', labelKey: 'nav.appointments', capability: 'organization', icon: UserCog, screen: true, group: 'nav.group.people' },
       { key: 'members', path: '/admin/members', labelKey: 'nav.members', capability: 'members', icon: Users, screen: true, group: 'nav.group.people' },
       // M03 intake: the office's queue. It stands on its own key (`applications`, 0281) because an account without
       // intake must not see an entry that refuses.

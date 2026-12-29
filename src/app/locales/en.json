@@ -1226,7 +1226,6 @@
   "appointments": {
     "eyebrow": "Leadership and appointments",
     "title": "Appointments",
-    "subtitle": "Who holds which post, where, and since when.",
     "includeEnded": "Show ended too",
     "filterRole": "Role",
     "allRoles": "All roles",
@@ -1275,7 +1274,6 @@
     "end": {
       "title": "End the appointment",
       "reason": "Reason",
-      "hint": "The permission falls immediately, and the reason is recorded in the audit trail.",
       "confirm": "End",
       "working": "Ending…",
       "cancel": "Back"
@@ -1284,7 +1282,6 @@
       "forbidden": "You do not hold the permission to appoint.",
       "error": "The action did not go through."
     },
-    "footnote": "Ending the appointment withdraws the permission at that moment.",
     "states": {
       "loading": "Loading appointments…",
       "notConfigured": "Nothing to show yet",

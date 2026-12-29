@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
-import { CalendarPlus, UserPlus } from 'lucide-react';
+import { UserPlus } from 'lucide-react';
 import { formatDate } from '../../core/format';
 import {
   getAppointmentsRepository,
@@ -158,7 +158,6 @@ export function Appointments() {
         <p className="ap-eyebrow">{t('appointments.eyebrow')}</p>
         <h1 className="ap-title">
           <span className="ap-title__gold">{t('appointments.title')}</span>
-          <span className="ap-title__sub">{t('appointments.subtitle')}</span>
         </h1>
       </div>
 
@@ -397,7 +396,6 @@ export function Appointments() {
             <label className="ap-field">
               <span>{t('appointments.end.reason')}</span>
               <input className="as-input" value={endReason} onChange={(e) => setEndReason(e.target.value)} />
-              <span className="ap-hint">{t('appointments.end.hint')}</span>
             </label>
             <div className="ap-dialog__buttons">
               <button type="button" className="as-btn" onClick={() => setEnding(null)} disabled={busy}>
@@ -416,10 +414,6 @@ export function Appointments() {
         </div>
       )}
 
-      <p className="ap-footnote">
-        <CalendarPlus size={14} aria-hidden="true" />
-        {t('appointments.footnote')}
-      </p>
     </div>
   );
 }
