@@ -42,9 +42,12 @@ for (const file of readdirSync(dir).filter((f) => f.endsWith('.tsx')).sort()) {
     if (!scope) return;
     const m = /\bawait\s+/.exec(line);
     if (!m) return;
+    // The statement is the whole call, not just what precedes `await`: `await guard(...)` puts the guard after it.
     const from = Math.max(0, i - 6);
-    const window = lines.slice(from, i).join('\n') + '\n' + line.slice(0, m.index + 6);
-    const statement = window.split(/[;{}]/).pop() ?? '';
+    const window = lines.slice(from, i).join('\n') + '\n' + line;
+    const head = window.split(/[;{}]/).pop() ?? '';
+    const tail = lines.slice(i, i + 4).join('\n');
+    const statement = head + '\n' + tail.split(/[;{}]/)[0];
     if (/guard\s*\(/.test(statement)) return;
     if (ALLOW.has(`${file}:${i + 1}`)) return;
     offenders.push(`${file}:${i + 1}  [${scope.name}]  ${line.trim().slice(0, 100)}`);
