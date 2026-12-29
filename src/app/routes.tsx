@@ -209,6 +209,20 @@ export const router = createHashRouter([
         ],
       },
       {
+        // The meetings area: one menu entry, three screens behind a tab bar — the meetings, the patrols, and the plan the
+        // leader uploads. The screens shipped without this block once, so the tab bar and the six screens were in the
+        // bundle and every path under them answered «الصفحة غير موجودة».
+        element: <MeetingsArea />,
+        children: [
+          { path: 'admin/meetings', lazy: async () => ({ Component: (await import('./pages/Meetings')).Meetings }) },
+          { path: 'admin/meetings/:meetingId', lazy: async () => ({ Component: (await import('./pages/MeetingDossier')).MeetingDossier }) },
+          { path: 'admin/meetings/:meetingId/prepare', lazy: async () => ({ Component: (await import('./pages/MeetingPreparation')).MeetingPreparation }) },
+          { path: 'admin/patrols', lazy: async () => ({ Component: (await import('./pages/Patrols')).Patrols }) },
+          { path: 'admin/patrols/:subunitId', lazy: async () => ({ Component: (await import('./pages/PatrolDetail')).PatrolDetail }) },
+          { path: 'admin/plans', lazy: async () => ({ Component: (await import('./pages/LeaderPlans')).LeaderPlans }) },
+        ],
+      },
+      {
         // One menu entry, three screens: the tab bar is a layout route, so the paths below are untouched.
         element: <InventoryArea />,
         children: [
@@ -328,6 +342,18 @@ export const router = createHashRouter([
           { path: 'leader/activities/new', lazy: async () => ({ Component: (await import('./pages/ActivityForm')).ActivityForm }) },
           { path: 'leader/activity-fields', lazy: async () => ({ Component: (await import('./pages/ActivityFields')).ActivityFields }) },
           { path: 'leader/workflow', lazy: async () => ({ Component: (await import('./pages/WorkflowSettings')).WorkflowSettings }) },
+        ],
+      },
+      {
+        // The same three screens in the leader's portal, on the same paths the tab bar builds from the area base.
+        element: <MeetingsArea />,
+        children: [
+          { path: 'leader/meetings', lazy: async () => ({ Component: (await import('./pages/Meetings')).Meetings }) },
+          { path: 'leader/meetings/:meetingId', lazy: async () => ({ Component: (await import('./pages/MeetingDossier')).MeetingDossier }) },
+          { path: 'leader/meetings/:meetingId/prepare', lazy: async () => ({ Component: (await import('./pages/MeetingPreparation')).MeetingPreparation }) },
+          { path: 'leader/patrols', lazy: async () => ({ Component: (await import('./pages/Patrols')).Patrols }) },
+          { path: 'leader/patrols/:subunitId', lazy: async () => ({ Component: (await import('./pages/PatrolDetail')).PatrolDetail }) },
+          { path: 'leader/plans', lazy: async () => ({ Component: (await import('./pages/LeaderPlans')).LeaderPlans }) },
         ],
       },
       {
