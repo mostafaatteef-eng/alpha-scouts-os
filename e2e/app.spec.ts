@@ -164,7 +164,8 @@ test('the organisational screen states its real condition and shows no invented 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('مفيش بيانات للعرض');
   // Either there is no backend in this build, or there is one and no session: both are
   // reported honestly. What must never appear is a summary of numbers that came from nowhere.
-  await expect(page.locator('.og-state--card')).toContainText('الخدمة مش متاحة دلوقتي');
+  await expect(page.locator('.og-state--card')).toContainText('مفيش هيكل معروض.');
+  await expect(page.locator('.og-state--card')).not.toContainText('الخدمة مش متاحة');
   await expect(page.getByTestId('org-summary')).toHaveCount(0);
 });
 
