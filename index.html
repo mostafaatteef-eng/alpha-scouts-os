@@ -65,9 +65,33 @@
       })();
     </script>
 
+    <!--
+      The first paint, before the bundle arrives.
+
+      A cold visit on mobile data spends a moment with nothing on screen, and the browser's own white was what a parent
+      saw first — a blank page that looks like a failure for as long as the download takes. This is the brand's own ink
+      with the organisation's name and one gold line, drawn from inline CSS so it costs no request, and React replaces
+      it the moment it mounts. Nothing here animates for anyone who asked their system to reduce motion, and the page
+      behind it is the same petrol so there is no white flash at the edges.
+    -->
+    <style id="boot-css">
+      html, body { margin: 0; background: #0C5158; }
+      #boot { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+              gap: 14px; background: #0C5158; color: #f2f6f5; font-family: "IBM Plex Sans Arabic", system-ui, sans-serif; }
+      #boot p { margin: 0; font-size: 20px; font-weight: 700; }
+      #boot span { inline-size: 132px; block-size: 3px; border-radius: 999px; background: #FBC854;
+                   transform-origin: 0 50%; animation: boot-sweep 760ms ease-in-out infinite; }
+      @keyframes boot-sweep { 0% { transform: scaleX(.12); opacity: .5 } 50% { transform: scaleX(1); opacity: 1 } 100% { transform: scaleX(.12); opacity: .5 } }
+      @media (prefers-reduced-motion: reduce) { #boot span { animation: none } }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div id="boot" role="status" aria-label="جارٍ التحميل">
+        <p>مجموعات ألفا الكشفية والإرشادية</p>
+        <span></span>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

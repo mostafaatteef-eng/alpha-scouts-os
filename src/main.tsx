@@ -95,6 +95,14 @@ try {
 }
 
 void initI18n('ar').then(() => {
+  // The first-paint loader is plain HTML in `index.html` so it can draw before this file is parsed. Once React owns the
+  // page the loader and its stylesheet are removed: leaving the stylesheet behind would keep its `html` background
+  // winning over the app's own for the rest of the session.
+  requestAnimationFrame(() => {
+    document.getElementById('boot')?.remove();
+    document.getElementById('boot-css')?.remove();
+  });
+
   createRoot(rootElement).render(
     <StrictMode>
       <RouterProvider router={router} />
