@@ -31,6 +31,7 @@ export function MemberCertificatePrint({ certificateId }: { certificateId?: stri
   const repo = getMyCertificateRepository();
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [backgroundUrl, setBackgroundUrl] = useState<string | null>(null);
+  const [backgroundPending, setBackgroundPending] = useState(false);
 
   const read = useCallback(async () => {
     if (!repo.isConfigured) {
@@ -48,8 +49,18 @@ export function MemberCertificatePrint({ certificateId }: { certificateId?: stri
       return;
     }
     setLoad({ kind: 'ready', paper: result.data });
+    // The sheet is not printable until its background is in hand: a print fired between "the facts arrived" and "the
+    // design arrived" produces a blank page, which is exactly what the gate's first PDF was. So the control stays
+    // disabled until this settles, whether the background resolves or fails.
     const path = result.data.template.backgroundPath;
-    setBackgroundUrl(path ? await repo.backgroundUrl(path) : null);
+    if (!path) {
+      setBackgroundUrl(null);
+      setBackgroundPending(false);
+      return;
+    }
+    setBackgroundPending(true);
+    setBackgroundUrl(await repo.backgroundUrl(path));
+    setBackgroundPending(false);
   }, [id, repo]);
 
   useEffect(() => {
@@ -73,7 +84,7 @@ export function MemberCertificatePrint({ certificateId }: { certificateId?: stri
         <button
           type="button"
           className="as-btn as-btn--primary"
-          disabled={load.kind !== 'ready'}
+          disabled={load.kind !== 'ready' || backgroundPending}
           onClick={() => window.print()}
         >
           <Printer size={16} aria-hidden="true" />

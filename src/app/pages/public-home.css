@@ -602,7 +602,7 @@
 }
 
 /* The contact form: the one place on this page a stranger writes back. */
-.lp-contact__sub { margin: 8px 0 0; color: var(--as-muted); max-width: 60ch; }
+.lp-contact__sub { margin: 8px auto 0; color: var(--as-muted); max-width: 60ch; text-align: center; }
 .lp-contact__form { margin-top: 18px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .lp-contact__form label { display: grid; gap: 6px; font-size: 14px; }
 .lp-contact__field {
