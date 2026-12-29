@@ -1322,7 +1322,6 @@
     },
     "footer": "Alpha Scouts and Guides — a public page. Sign in for the system.",
     "enterSystem": "Open the system",
-    "verifyCertificate": "Verify a certificate",
     "stages": {
       "title": "Scout stages",
       "subtitle": "One path from the first cub to a leader: every stage builds on the one before it.",
@@ -1368,11 +1367,6 @@
         "title": "Citizenship",
         "body": "Rights and duties, teamwork, and decisions."
       }
-    },
-    "verify": {
-      "title": "Verify a certificate",
-      "body": "Every certificate the group issues carries a verification number. Enter it here to see whether it was issued, and to whom.",
-      "action": "Open the verification page"
     },
     "faq": {
       "title": "Frequently asked",
@@ -2710,8 +2704,6 @@
       "code": "Verification code",
       "open": "Print or save",
       "missing": "This link names no certificate. Open my certificates and pick one from the list.",
-      "verifyNote": "Anyone can check the certificate with its serial and verification code.",
-      "verifyLink": "Check a certificate",
       "print": {
         "back": "Back to my certificates",
         "print": "Print / save as PDF",
@@ -4604,10 +4596,7 @@
       "unavailable": "The register is unavailable",
       "empty": "No certificates match this filter",
       "emptyHint": "Clear the filter, or issue the first batch.",
-      "revokedLine": "Revoked on {{date}} — reason: {{reason}}",
-      "verifyTitle": "The verification page",
-      "verifyHint": "Anyone holding a certificate opens this link and enters the serial and verification code printed on it.",
-      "openVerify": "Open the verification page"
+      "revokedLine": "Revoked on {{date}} — reason: {{reason}}"
     },
     "revoke": {
       "title": "Revoke certificate {{serial}}",
@@ -4768,26 +4757,6 @@
       "count_few": "{{count}} certificates",
       "count_many": "{{count}} certificates",
       "count_other": "{{count}} certificates"
-    },
-    "verify": {
-      "eyebrow": "Certificate verification",
-      "title": "Is this certificate genuine?",
-      "sub": "Enter the serial and verification code printed on the certificate.",
-      "serial": "Serial",
-      "code": "Verification code",
-      "check": "Check",
-      "checking": "Checking…",
-      "notFound": "No certificate matches those numbers",
-      "notFoundHint": "Check the serial and the code on the certificate itself. One wrong character finds nothing.",
-      "valid": "This certificate stands",
-      "revoked": "This certificate was withdrawn",
-      "holder": "Holder",
-      "subject": "Subject",
-      "issuedOn": "Issued on",
-      "org": "Issued by",
-      "revokedOn": "Withdrawn on",
-      "foot": "These certificates are issued by the group from its official system.",
-      "toApp": "Sign in"
     },
     "requests": {
       "eyebrow": "Stage leader",
