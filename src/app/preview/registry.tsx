@@ -35,6 +35,10 @@ const entry = (key: string, label: string, source: string, load: () => Promise<{
 });
 
 export const PREVIEWS: PreviewEntry[] = [
+  entry('member-files', 'مستندات الأعضاء', 'MemberFilesPreview', () => import('../pages/MemberFilesPreview').then((m) => ({ default: m.MemberFilesPreview }))),
+  entry('admissions', 'طلبات الالتحاق', 'AdmissionQueuePreview', () => import('../pages/AdmissionQueuePreview').then((m) => ({ default: m.AdmissionQueuePreview }))),
+  entry('admission-form', 'تقديم جديد', 'AdmissionFormPreview', () => import('../pages/AdmissionFormPreview').then((m) => ({ default: m.AdmissionFormPreview }))),
+  entry('admission-detail', 'طلب التحاق', 'AdmissionDetailPreview', () => import('../pages/AdmissionDetailPreview').then((m) => ({ default: m.AdmissionDetailPreview }))),
   entry('public', 'الصفحة العامة', 'PublicPreview', () => import('../pages/PublicPreview').then((m) => ({ default: m.PublicPreview }))),
   entry('messages', 'الرسائل', 'MessagesPreview', () => import('../pages/MessagesPreview').then((m) => ({ default: m.MessagesPreview }))),
   entry('message-thread', 'محادثة', 'MessageThreadPreview', () => import('../pages/MessageThreadPreview').then((m) => ({ default: m.MessageThreadPreview }))),

@@ -118,7 +118,7 @@ export function Members() {
           />
         </svg>
       </div>
-      <Link className="as-btn as-btn--primary mb-head__action" to={`${base}/members/new`}>
+      <Link className="as-btn as-btn--primary mb-head__action" to="/admin/admissions/new">
         <UserPlus size={16} aria-hidden="true" /> {t('members.newMember')}
       </Link>
     </div>

@@ -13,7 +13,7 @@ import { areaBase } from '../portalBase';
 const tabsFor = (base: string): AreaTab[] => [
   { key: 'list', to: `${base}/members`, labelKey: 'members.tabs.list', capability: null },
   { key: 'distribution', to: `${base}/members/distribution`, labelKey: 'members.tabs.distribution', capability: 'members' },
-  { key: 'new', to: `${base}/members/new`, labelKey: 'members.tabs.new', capability: 'membersCreate' },
+  { key: 'new', to: '/admin/admissions/new', labelKey: 'members.tabs.new', capability: 'membersCreate' },
   { key: 'import', to: `${base}/members/import`, labelKey: 'members.tabs.import', capability: 'membersCreate' },
   { key: 'bulk', to: `${base}/members/bulk`, labelKey: 'members.tabs.bulk', capability: 'membersCreate' },
   { key: 'appointments', to: `${base}/appointments`, labelKey: 'members.tabs.appointments', capability: 'appointments' },

@@ -682,14 +682,133 @@ const stillFunctions = (await q(`select p.proname from pg_proc p join pg_namespa
   where n.nspname in ('app','public') and p.proname = any($1::text[])`, [goneFunctions])).map((row) => row.proname);
 check('enrolment: and so are the functions that served them', stillFunctions.length === 0, JSON.stringify(stillFunctions));
 
-const leftInCatalogue = (await q(`select count(*)::int as n from permissions where module = 'applications'`))[0].n;
-check('enrolment: the permission module leaves the catalogue with it', leftInCatalogue === 0, String(leftInCatalogue));
+// M03 came back in 0281 with exactly five codes: the ones its functions ask for, and no others. A module re-published
+// whole would offer the roles screen ten codes nothing honours, which is the shape the owner rejected.
+const applicationCatalogue = (await q(`select code from permissions where module = 'applications' order by code`)).map((row) => row.code);
+const M03_CODES = ['applications.approve', 'applications.archive', 'applications.create', 'applications.review', 'applications.view'];
+check('enrolment: the module publishes exactly the five codes M03 asks for',
+  JSON.stringify(applicationCatalogue) === JSON.stringify(M03_CODES), JSON.stringify(applicationCatalogue));
 
 const catalogue = await asUser(admin, async () => q(`select code from app.list_permissions() where code like 'applications.%'`));
-check('enrolment: the roles screen is offered no application permission', catalogue.length === 0, JSON.stringify(catalogue));
+check('enrolment: the roles screen is offered those five and no more', catalogue.length === 5, JSON.stringify(catalogue));
 
 const dashboardKeys = await asUser(admin, async () => Object.keys((await q(`select public.dashboard_summary($1) as s`, [org]))[0].s));
 check('enrolment: the dashboard no longer counts applications', !dashboardKeys.includes('applicationTotal'), JSON.stringify(dashboardKeys));
+
+// ---------------------------------------------------------------- M03 admission (0281/0283)
+// The conversion is the only path from an application to a member, so the rules it enforces are the product's rules:
+// a place in the unit, a stage the unit belongs to, and one guardian row per parent however the phone was typed.
+const adStage = (await q(`select id, code, gender::text as gender from scout_stages where organization_id=$1 order by sort_order limit 1`, [org]))[0];
+// A unit of its own: the members these checks create must not land in a unit a later check counts.
+const adSection0 = (await q(`select id from organizational_sections where organization_id=$1 limit 1`, [org]))[0].id;
+const adUnitId = await asUser(admin, async () => (await q(
+  `select public.create_unit($1::uuid, $2::uuid, $3, $4, $5, 10) as id`,
+  [adSection0, adStage.id, 'ADM-0', 'فرقة اختبار التقديم', 'Admission test unit']))[0].id);
+const adUnit = (await q(`select u.id, u.code, u.capacity from units u where u.id=$1::uuid`, [adUnitId]))[0];
+const adGender = adStage.gender === 'female' ? 'female' : 'male';
+const adRecord = async (over = {}) => asUser(admin, async () => (await q(
+  `select * from app.record_admission($1::jsonb, $2::uuid)`,
+  [JSON.stringify({ first_name_ar: 'متقدم', father_name_ar: 'أحمد', last_name_ar: 'علي', gender: adGender,
+    birth_date: '2016-04-01', guardian_name: 'أحمد علي', guardian_relation: 'الأب', guardian_phone: '01099887766',
+    requested_stage_id: adStage.id, requested_unit_id: adUnit.id, ...over }), org]))[0]);
+const adDecide = async (id, over = {}) => asUser(admin, async () => (await q(
+  `select * from app.decide_admission($1::uuid, $2::app.admission_decision, $3::text, $4::uuid, $5::uuid)`,
+  [id, over.decision ?? 'accepted', over.reason ?? 'استوفى الأوراق والمقابلة', over.stage ?? null, over.unit ?? null]))[0]);
+const adRefusal = async (id, over = {}) => {
+  try { await adDecide(id, over); return null; } catch (e) { return { code: e.code, message: e.message, detail: e.detail }; }
+};
+
+const ad1 = await adRecord();
+check('admission: an application is recorded with a reference the office can quote',
+  /^APP-\d{4}-\d{4}$/.test(ad1.reference), JSON.stringify(ad1));
+const adAccepted = await adDecide(ad1.application_id);
+const adMember = (await q(`select m.id, m.scout_code, m.status, m.unit_id, m.father_name_ar from members m where m.id=$1::uuid`, [adAccepted.member_id]))[0];
+check('admission: acceptance creates the member, in the unit decided, with a number the registry issued',
+  Boolean(adMember) && adMember.status === 'active' && adMember.unit_id === adUnit.id
+    && /^[A-Za-z0-9-]{2,20}$/.test(adMember.scout_code) && adMember.scout_code === adAccepted.membership_number,
+  JSON.stringify({ adAccepted, adMember }));
+
+// The same parent, typed differently at the counter and at the old form. One guardian row, or the family splits in two.
+const ad2 = await adRecord({ first_name_ar: 'أخت', guardian_phone: '0109 988 7766' });
+const adAccepted2 = await adDecide(ad2.application_id);
+const adGuardians = (await q(`select count(*)::int n from guardians where phone='+201099887766'`))[0].n;
+const adShared = (await q(`select count(distinct guardian_id)::int n from member_guardians where member_id in ($1::uuid,$2::uuid)`,
+  [adAccepted.member_id, adAccepted2.member_id]))[0].n;
+check('admission: one parent typed two ways is one guardian row shared by both children',
+  adGuardians === 1 && adShared === 1, JSON.stringify({ adGuardians, adShared }));
+
+const adWrongUnit = await adRecord({ requested_unit_id: (await q(`select u.id from units u join organizational_sections s on s.id=u.section_id
+  where s.organization_id=$1 and u.stage_id <> $2 limit 1`, [org, adStage.id]))[0]?.id ?? adUnit.id });
+const adWrong = await adRefusal(adWrongUnit.application_id);
+check('admission: a unit from another stage is refused with the code and both names',
+  adWrong?.message === 'unit_not_in_stage' && adWrong.detail.includes('unit') && adWrong.detail.includes('stage'),
+  JSON.stringify(adWrong));
+
+// A unit built for the rule: one place, filled by the first acceptance, and the second refused by name.
+const adSection = (await q(`select id from organizational_sections where organization_id=$1 limit 1`, [org]))[0].id;
+const adTiny = await asUser(admin, async () => (await q(
+  `select public.create_unit($1::uuid, $2::uuid, $3, $4, $5, 1) as id`,
+  [adSection, adStage.id, 'ADM-1', 'فرقة مقعد واحد', 'One-place unit']))[0].id);
+const adTinyFirst = await adRecord({ requested_unit_id: adTiny });
+await adDecide(adTinyFirst.application_id);
+const adTinySecond = await adRecord({ first_name_ar: 'تاني', requested_unit_id: adTiny });
+const adFull = await adRefusal(adTinySecond.application_id);
+check('admission: a full unit is refused with the code and the unit it names',
+  adFull?.message === 'unit_full' && adFull.detail.includes('ADM-1'), JSON.stringify(adFull));
+
+// A refusal is not a decision: the application is still open, and no member was written for it.
+const adStillOpen = (await q(`select status::text as status from admission_applications where id=$1::uuid`, [adTinySecond.application_id]))[0].status;
+const adNoMember = (await q(`select count(*)::int n from members m where m.first_name_ar='تاني'`))[0].n;
+check('admission: a refused conversion leaves the application open and writes no member',
+  adStillOpen === 'received' && adNoMember === 0, JSON.stringify({ adStillOpen, adNoMember }));
+
+// ---------------------------------------------------------------- M19 member files (0282)
+// The papers the office holds, over the links 0122 stores: a state computed from the expiry day, an archive that keeps
+// the row and its reason, and an audit entry for taking a link down.
+const mfInsert = async (over = {}) => asUser(admin, async () => (await q(
+  `insert into member_document_links (member_id, kind, description, external_url, document_date, expires_on, created_by, updated_by)
+   values ($1::uuid, 'birth_certificate', 'شهادة ميلاد', 'https://example.org/birth.pdf', $2::date, $3::date, $4::uuid, $4::uuid)
+   returning id`,
+  [adAccepted.member_id, over.document_date ?? '2026-01-01', over.expires_on ?? null, admin]))[0].id);
+const mfLive = await mfInsert();
+const mfExpired = await mfInsert({ document_date: '2020-01-01', expires_on: '2021-01-01' });
+
+const mfRows = await asUser(admin, async () => q(`select * from app.member_documents_overview(null)`));
+const mfLiveRow = mfRows.find((r) => r.document_id === mfLive);
+const mfExpiredRow = mfRows.find((r) => r.document_id === mfExpired);
+check('documents: the overview answers each link with its state, from the expiry day',
+  mfLiveRow?.state === 'valid' && mfExpiredRow?.state === 'expired'
+    && mfLiveRow?.member_id === adAccepted.member_id && mfLiveRow?.scout_code === adAccepted.membership_number,
+  JSON.stringify({ live: mfLiveRow?.state, expired: mfExpiredRow?.state }));
+
+const mfFiltered = await asUser(admin, async () => q(`select document_id from app.member_documents_overview('expired')`));
+check('documents: the filter answers the rows of that state and no others',
+  mfFiltered.every((r) => r.document_id === mfExpired) && mfFiltered.some((r) => r.document_id === mfExpired),
+  JSON.stringify(mfFiltered.map((r) => r.document_id)));
+
+const mfNoReason = await (async () => {
+  try { await asUser(admin, async () => q(`select app.archive_member_document($1::uuid, $2::text)`, [mfLive, '   '])); return null; }
+  catch (e) { return e.message; }
+})();
+check('documents: taking a link down without a reason is refused',
+  mfNoReason === 'taking a document down needs a reason', String(mfNoReason));
+
+await asUser(admin, async () => q(`select app.archive_member_document($1::uuid, $2::text)`, [mfLive, 'رُبط بعضو آخر بالخطأ']));
+const mfArchivedRow = (await q(`select archived_at, archived_reason, external_url from member_document_links where id=$1::uuid`, [mfLive]))[0];
+check('documents: archiving keeps the row, records the reason and leaves the link itself',
+  mfArchivedRow.archived_at !== null && mfArchivedRow.archived_reason === 'رُبط بعضو آخر بالخطأ'
+    && mfArchivedRow.external_url === 'https://example.org/birth.pdf',
+  JSON.stringify(mfArchivedRow));
+
+const mfAudit = (await q(`select count(*)::int n from audit_events
+  where event_type = 'member.document_link_update' and resource_id = $1::uuid`, [mfLive]))[0].n;
+check('documents: taking a link down is audited with the row it changed', mfAudit === 1, String(mfAudit));
+
+const mfArchivedState = await asUser(admin, async () => q(`select state from app.member_documents_overview('archived')`));
+check('documents: an archived link is in the archived state and out of the live one',
+  mfArchivedState.some((r) => r.state === 'archived')
+    && !(await asUser(admin, async () => q(`select document_id from app.member_documents_overview('valid')`))).some((r) => r.document_id === mfLive),
+  JSON.stringify(mfArchivedState.map((r) => r.state)));
 
 // ---------------------------------------------------------------- leader grants (0082)
 // The owner's review of the roles against «the system is for leaders» found three grants that were never made. Each is
@@ -721,8 +840,10 @@ check('leader grants: the governance tabs belong to the administrator alone', go
 
 const capabilitiesNow = await asUser(admin, async () => q(`select app.my_capabilities() as c`));
 const capabilityKeys = Object.keys(capabilitiesNow[0].c);
-check('leader grants: the capabilities answer carries no dead key', !capabilityKeys.includes('applications'),
-  JSON.stringify(capabilityKeys));
+// 0077 removed the key with the feature; 0281 puts it back, and for the administrator it must be alive rather than a
+// key nobody can reach. The leader's answer is checked separately below: present and false, so the menu hides it.
+check('leader grants: the capabilities answer carries the admission key, and it is alive for the administrator',
+  capabilitiesNow[0].c.applications === true, JSON.stringify({ applications: capabilitiesNow[0].c.applications }));
 
 // 0085 is the door: it preserves the body it found (renamed, never replaced), subtracts the dead key, and appends the
 // messaging keys itself. So the door's answer must be exactly that body's keys, minus `applications`, plus the four
@@ -735,8 +856,10 @@ const expectedKeys = [...new Set([...Object.keys(preservedKeys).filter((key) => 
   // 0202 appends the educational content area: the promise and law, the reference library and the review queue.
   'curriculum',
   // 0277 appends the audit area: the log's own key, held by the administrator and by any role given `audit.view`.
-  'audit'])].sort();
-check('leader grants: the door subtracts one key, appends its own six, and leaves the rest untouched',
+  'audit',
+  // 0281 appends admission the same way, chained on the door it found.
+  'applications'])].sort();
+check('leader grants: the door subtracts one key, appends its own, and leaves the rest untouched',
   JSON.stringify([...capabilityKeys].sort()) === JSON.stringify(expectedKeys),
   `${capabilityKeys.length} keys vs ${expectedKeys.length} expected`);
 
@@ -2907,30 +3030,54 @@ const msRefusal = async (body, id = null) => {
 };
 
 const msBefore = (await q(`select count(*)::int n from members`))[0].n;
-const msCreated = await msCall(msBody());
-check('members_save: a member is created from the form and gets the registry\'s own number',
+
+// A member is created by an approved admission (0281/0283). The form that used to create one is closed, so the checks
+// that proved the registry's creation rules now prove them where creation happens: record the application, then decide.
+const msAdmit = async (body = {}) => {
+  const application = await asUser(admin, async () => (await q(
+    `select * from app.record_admission($1::jsonb, $2::uuid)`,
+    [JSON.stringify({ first_name_ar: 'عضو', father_name_ar: 'محمد', grandfather_name_ar: 'علي', last_name_ar: 'جديد',
+      gender: msGender, birth_date: '2015-06-01', guardian_name: 'ولي الأمر', guardian_relation: 'أب',
+      guardian_phone: '01099887766', requested_stage_id: msStage.id, requested_unit_id: msUnit.id, ...body }), msOrg]))[0]);
+  const decided = await asUser(admin, async () => (await q(
+    `select * from app.decide_admission($1::uuid, 'accepted'::app.admission_decision, $2::text, $3::uuid, $4::uuid)`,
+    [application.application_id, 'استوفى الأوراق', null, null]))[0]);
+  return { member_id: decided.member_id, scout_code: decided.membership_number, created: true, application_id: application.application_id };
+};
+const msAdmitRefusal = async (body = {}) => {
+  try { await msAdmit(body); return null; } catch (e) { return { code: e.code, message: e.message, detail: e.detail }; }
+};
+
+const msCreated = await msAdmit();
+check('members: a member is created by an approved admission and gets the registry\'s own number',
   typeof msCreated.member_id === 'string' && msCreated.created === true
     && /^[A-Za-z0-9-]{2,20}$/.test(msCreated.scout_code), JSON.stringify(msCreated));
-check('members_save: the new member is in the registry, in the unit and stage the form sent',
+check('members: the new member is in the registry, in the unit and stage the application asked for',
   (await q(`select count(*)::int n from members where id=$1::uuid and unit_id=$2::uuid and stage_id=$3::uuid and status='active'`,
     [msCreated.member_id, msUnit.id, msStage.id]))[0].n === 1, 'placed');
 
+// The door itself: the client's save refuses to create, and says which door to use.
+const msClosed = await msRefusal(msBody());
+check('members: the client\'s save refuses to create a member, and names the door',
+  msClosed?.code === '22023' && msClosed.message === 'member_creation_via_admission', JSON.stringify(msClosed));
+
 // A refusal is a code and its parameters — the sentence is the interface's.
-const msWrongUnit = await msRefusal(msBody({ unit_id: (await q(`select u.id from units u join organizational_sections s on s.id=u.section_id
-  where s.organization_id=$1 and u.stage_id <> $2 limit 1`, [msOrg, msStage.id]))[0]?.id ?? msUnit.id }));
-check('members_save: a unit from another stage is refused with the code unit_not_in_stage',
+const msWrongUnit = await msAdmitRefusal({ requested_unit_id: (await q(`select u.id from units u join organizational_sections s on s.id=u.section_id
+  where s.organization_id=$1 and u.stage_id <> $2 limit 1`, [msOrg, msStage.id]))[0]?.id ?? msUnit.id });
+check('admission: a unit from another stage is refused with the code unit_not_in_stage',
   msWrongUnit?.code === '22023' && msWrongUnit.message === 'unit_not_in_stage', JSON.stringify(msWrongUnit));
-check('members_save: the refusal carries the parameters the sentence needs, not a sentence',
+check('admission: the refusal carries the parameters the sentence needs, not a sentence',
   typeof msWrongUnit?.detail === 'string' && msWrongUnit.detail.startsWith('{')
     && !/[\u0600-\u06FF]/.test(msWrongUnit.detail), String(msWrongUnit?.detail));
 
-const msNoName = await msRefusal(msBody({ first_name_ar: '' }));
-check('members_save: a member with no first name is refused as first_name_required',
+const msNoName = await msAdmitRefusal({ first_name_ar: '' });
+check('admission: an application with no first name is refused as first_name_required',
   msNoName?.message === 'first_name_required', JSON.stringify(msNoName));
-const msNoFather = await msRefusal(msBody({ father_name_ar: '' }));
-check('members_save: a member with no father name is refused as father_name_required', msNoFather?.message === 'father_name_required', JSON.stringify(msNoFather));
-const msNoGrandfather = await msRefusal(msBody({ grandfather_name_ar: '' }));
-check('members_save: a member with no grandfather name is refused as grandfather_name_required', msNoGrandfather?.message === 'grandfather_name_required', JSON.stringify(msNoGrandfather));
+const msNoFather = await msAdmitRefusal({ father_name_ar: '' });
+check('admission: an application with no father name is refused as father_name_required', msNoFather?.message === 'father_name_required', JSON.stringify(msNoFather));
+const msNoGuardian = await msAdmitRefusal({ guardian_phone: '' });
+check('admission: an application with no guardian phone is refused as guardian_phone_required',
+  msNoGuardian?.message === 'guardian_phone_required', JSON.stringify(msNoGuardian));
 
 const msUnknown = await msRefusal(msBody(), '00000000-0000-4000-8000-000000000000');
 check('members_save: editing a member that does not exist is refused as member_not_found',
@@ -2944,11 +3091,11 @@ check('members_save: an edit changes the name and leaves the membership number a
   JSON.stringify({ row: msRow, result: msEdited }));
 
 // The guardian: one per phone, normalised, and the same parent for a second child.
-const msGuardian = await msCall(msBody({ first_name_ar: 'أخ', guardian_name: 'ولي الأمر', guardian_phone: '01099887766', guardian_relation: 'أب' }));
-const msSecond = await msCall(msBody({ first_name_ar: 'أخت', guardian_name: 'ولي الأمر', guardian_phone: '01099887766', guardian_relation: 'أب' }));
-check('members_save: the guardian phone is stored in the form the system uses',
+const msGuardian = await msAdmit({ first_name_ar: 'أخ', guardian_name: 'ولي الأمر', guardian_phone: '01099887766', guardian_relation: 'أب' });
+const msSecond = await msAdmit({ first_name_ar: 'أخت', guardian_name: 'ولي الأمر', guardian_phone: '0109 988 7766', guardian_relation: 'أب' });
+check('admission: the guardian phone is stored in the form the system uses',
   (await q(`select count(*)::int n from guardians where phone='+201099887766'`))[0].n === 1, 'one guardian row');
-check('members_save: two children with one phone share one guardian',
+check('admission: two children with one phone, typed two ways, share one guardian',
   (await q(`select count(distinct guardian_id)::int n from member_guardians where member_id in ($1::uuid, $2::uuid)`,
     [msGuardian.member_id, msSecond.member_id]))[0].n === 1, 'shared');
 
@@ -2957,8 +3104,8 @@ const msFullUnit = (await q(`select id, code, capacity from units u
   where u.stage_id=$1 and u.capacity <= (select count(*) from members m where m.unit_id=u.id and m.status='active')
   limit 1`, [msStage.id]))[0];
 let msFull = null;
-if (msFullUnit) msFull = await msRefusal(msBody({ unit_id: msFullUnit.id }));
-check('members_save: an active member into a full unit is refused with unit_full',
+if (msFullUnit) msFull = await msAdmitRefusal({ requested_unit_id: msFullUnit.id });
+check('admission: an active member into a full unit is refused with unit_full',
   !msFullUnit || (msFull?.message === 'unit_full' && msFull.detail.includes(msFullUnit.code)),
   msFullUnit ? JSON.stringify(msFull) : 'no full unit in the fixture');
 
@@ -2968,16 +3115,15 @@ const msTinySection = (await q(`select id from organizational_sections where org
 const msTinyUnit = await asUser(admin, async () => (await q(
   `select public.create_unit($1::uuid, $2::uuid, $3, $4, $5, 2) as id`,
   [msTinySection, msStage.id, 'CAP-2', 'فرقة سعة اتنين', 'Two-place unit']))[0].id);
-const msTinyBody = (over = {}) => msBody({ unit_id: msTinyUnit, ...over });
-const msFirst = await msCall(msTinyBody({ first_name_ar: 'أول' }));
-const msSecondMember = await msCall(msTinyBody({ first_name_ar: 'تاني' }));
-const msThird = await msRefusal(msTinyBody({ first_name_ar: 'تالت' }));
-check('members_save: a unit of two takes two members and refuses the third, naming the unit',
+const msFirst = await msAdmit({ unit_requested: null, requested_unit_id: msTinyUnit, first_name_ar: 'أول' });
+const msSecondMember = await msAdmit({ requested_unit_id: msTinyUnit, first_name_ar: 'تاني' });
+const msThird = await msAdmitRefusal({ requested_unit_id: msTinyUnit, first_name_ar: 'تالت' });
+check('admission: a unit of two takes two members and refuses the third, naming the unit',
   msFirst.created === true && msSecondMember.created === true && msThird?.message === 'unit_full'
     && msThird.detail.includes('CAP-2') && msThird.detail.includes('2'),
   JSON.stringify({ first: msFirst.created, second: msSecondMember.created, third: msThird }));
 // The same member can still be edited while the unit is full: capacity is about joining, not about correcting a record.
-const msEditFull = await msCall(msTinyBody({ first_name_ar: 'أول معدّل' }), msFirst.member_id);
+const msEditFull = await msCall(msBody({ first_name_ar: 'أول معدّل' }), msFirst.member_id);
 check('members_save: editing a member in a full unit is allowed', msEditFull.created === false, JSON.stringify(msEditFull));
 
 // The form's read: the values it starts from, including the guardian it shows.
@@ -2987,13 +3133,13 @@ check('member_for_edit: the form gets all four name parts, the placement, the st
     && msEdit.status === 'active' && msEdit.guardian_phone === '+201099887766' && msEdit.guardian_relation === 'أب',
   JSON.stringify(msEdit));
 
-check('members_save: writing a member is audited',
+check('members: writing a member is audited',
   (await q(`select count(*)::int n from audit_events where event_type='members.created' and resource_id=$1::uuid`,
     [msCreated.member_id]))[0].n === 1, 'audited');
 check('members_save: editing a member is audited as an update',
   (await q(`select count(*)::int n from audit_events where event_type='members.updated' and resource_id=$1::uuid`,
     [msCreated.member_id]))[0].n === 1, 'audited');
-check('members_save: a refused write leaves the registry as it was',
+check('members: a refused write leaves the registry as it was',
   (await q(`select count(*)::int n from members`))[0].n === msBefore + 5, `${(await q(`select count(*)::int n from members`))[0].n} vs ${msBefore + 5}`);
 
 // ---------------------------------------------------------------- announcements (0061)
@@ -4120,14 +4266,15 @@ const AREA_KEYS = ['members', 'membersCreate', 'membersUpdate', 'guardians', 'ap
   'activation', 'activities', 'announcements', 'media', 'calendar', 'activityFields', 'inventory', 'inventoryMove',
   'service', 'attendance', 'configuration', 'roles', 'workflow'];
 // `finance` is 0099's key: the money area M13 owns and M14 reads. It is the only key either module adds.
+// `applications` is 0281's key: M03's intake queue, appended at the door the same way `finance` was.
 const DOOR_KEYS = [...AREA_KEYS, 'progression', 'consents', 'messaging.view', 'messaging.send', 'messaging.broadcast',
-  'messaging.read', 'finance', 'curriculum', 'audit'].sort();
+  'messaging.read', 'finance', 'curriculum', 'audit', 'applications'].sort();
 check('capabilities: the door answers every area and every module key, by name',
   JSON.stringify([...shellKeys].sort()) === JSON.stringify(DOOR_KEYS),
   `${shellKeys.length} keys; missing ${JSON.stringify(DOOR_KEYS.filter((k) => !shellKeys.includes(k)))}, ` +
   `unexpected ${JSON.stringify(shellKeys.filter((k) => !DOOR_KEYS.includes(k)))}`);
-check('capabilities: the dead application key is gone from the door', shellAnswer.applications === undefined,
-  String(shellAnswer.applications));
+check('capabilities: the admission key is answered at the door, and the administrator holds it',
+  shellAnswer.applications === true, String(shellAnswer.applications));
 // The client's list against the door's keys. This is the check for the defect that hid the messages menu: the shell
 // read `my_capabilities`, kept only the keys its own list knew, and dropped `messaging.*` without an error anywhere. A
 // key added to the database without `CAPABILITY_KEYS` now fails here.
@@ -4760,8 +4907,8 @@ const nobody = await makeUser('nobody@asos.test');
 const appsGone = (await q(`select count(*)::int n from information_schema.tables
   where table_schema = 'public' and table_name = 'applications'`))[0].n === 0;
 const capsAdmin2 = await asUser(admin, async () => (await q(`select public.my_capabilities() as c`))[0].c);
-check('capabilities: the progression area is present, and the enrolment area is gone once its tables are',
-  capsAdmin2.progression === true && (appsGone ? capsAdmin2.applications === undefined : true),
+check('capabilities: the progression area is present, and the admission area answers the administrator',
+  capsAdmin2.progression === true && capsAdmin2.applications === true,
   JSON.stringify({ progression: capsAdmin2.progression, applications: capsAdmin2.applications, appsGone }));
 const capsParent = await asUser(nobody, async () => (await q(`select public.my_capabilities() as c`))[0].c);
 check('progression: an account with no role does not get the area', capsParent.progression === false, JSON.stringify(capsParent));
@@ -5079,7 +5226,7 @@ check('distribution: a unit carries its member count and the places left',
 
 // Three members waiting in the intake unit — the state the owner is in when he opens the screen.
 const dWaiting = [];
-for (const n of [1, 2, 3]) dWaiting.push(await msCall(msBody({ first_name_ar: `موزع ${n}`, unit_id: dIntake })));
+for (const n of [1, 2, 3]) dWaiting.push(await msAdmit({ first_name_ar: `موزع ${n}`, requested_unit_id: dIntake }));
 const dIds = dWaiting.map((m) => m.member_id);
 const dWaitingCount = (await asUser(admin, async () => (await q(
   `select * from public.unit_distribution($1::uuid)`, [msOrg])))).find((r) => r.unit_id === dIntake)?.members;
@@ -5128,9 +5275,14 @@ const dEmpty = await dRefusal([], dTarget);
 check('distribution: an empty selection is refused as members_required',
   dEmpty?.message === 'members_required', JSON.stringify(dEmpty));
 
-const dFull = await dRefusal([dIds[0]], msTinyUnit);
+// A unit built for this rule alone: one place, filled by one admission, so the refusal cannot depend on another block's
+// leftovers.
+const dFullUnit = await asUser(admin, async () => (await q(
+  `select public.create_unit($1::uuid,$2::uuid,'FULL-1','فرقة ممتلئة','Full unit',1) as id`, [dSection, dStage.id]))[0].id);
+await msAdmit({ first_name_ar: 'مالي', requested_unit_id: dFullUnit });
+const dFull = await dRefusal([dIds[0]], dFullUnit);
 check('distribution: a member cannot be pushed into a full unit',
-  dFull?.message === 'unit_full' && dFull.detail.includes('CAP-2'), JSON.stringify(dFull));
+  dFull?.message === 'unit_full' && dFull.detail.includes('FULL-1'), JSON.stringify(dFull));
 check('distribution: a refused act moved nobody',
   (await q(`select count(*)::int n from members where id = $1::uuid and unit_id = $2::uuid`, [dIds[0], dTarget]))[0].n === 1,
   'still in the target unit');
@@ -5167,7 +5319,13 @@ check('designation: before anybody designates, the code-named unit is the waitin
   diByCode?.is_intake === true && diByCode?.intake_designated === false,
   JSON.stringify({ is_intake: diByCode?.is_intake, designated: diByCode?.intake_designated }));
 
-const diNamed = msTinyUnit; // a unit of the same stage holding two active members, with an ordinary code
+// A unit of the same stage holding two active members, with an ordinary code — built here rather than borrowed from
+// another block, so the count this check asserts cannot depend on what that block left behind.
+const diNamed = await asUser(admin, async () => (await q(
+  `select public.create_unit($1::uuid,$2::uuid,'DI-2','فرقة التسمية','Designation unit',2) as id`,
+  [dSection, diStage.id]))[0].id);
+await msAdmit({ first_name_ar: 'اسم1', requested_unit_id: diNamed });
+await msAdmit({ first_name_ar: 'اسم2', requested_unit_id: diNamed });
 const diSet = await asUser(admin, async () => (await q(
   `select public.set_intake_unit($1::uuid, $2::uuid) as m`, [diStage.id, diNamed]))[0].m);
 check('designation: naming a unit records it for that stage', diSet[diStage.id]?.unit === diNamed,

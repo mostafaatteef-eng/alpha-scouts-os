@@ -21,8 +21,10 @@ import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
  * noticed. `db/scripts/verify-schema.mjs` now compares the two lists and fails on any difference, so a key added to the
  * database without this list breaks the gate rather than a screen.
  */
+// M03 admission adds `applications` (0281): the office's intake queue. A person without it sees no entry at all.
 export const CAPABILITY_KEYS = [
   'members', 'membersCreate', 'membersUpdate', 'guardians', 'appointments', 'organization', 'activation',
+  'applications',
   // The consent permission still exists in the database: the digital consent screens are gone, but the grant row is
   // not, and the gate compares these two lists exactly. Removing it here without removing it there fails the gate.
   'consents',

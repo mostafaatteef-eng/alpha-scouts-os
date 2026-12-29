@@ -16,6 +16,8 @@ import { ReportsArea } from './pages/ReportsArea';
 import { CertificatesArea } from './pages/CertificatesArea';
 import { HealthArea } from './pages/HealthArea';
 import { TransportArea } from './pages/TransportArea';
+import { AdmissionArea } from './pages/AdmissionArea';
+import { DocumentsArea } from './pages/DocumentsArea';
 import { AccessArea } from './pages/AccessArea';
 
 /**
@@ -149,13 +151,35 @@ export const router = createHashRouter([
           { path: 'admin/members/bulk', lazy: async () => ({ Component: (await import('./pages/BulkEntry')).BulkEntry }) },
                         ],
       },
+      {
+        // M03: one menu entry, two screens and one application. The tab bar is a layout route, a sibling of the other
+        // areas, so no area's bar is ever drawn inside another's. An application's own record is a detail route of the
+        // queue, not a tab.
+        element: <AdmissionArea />,
+        children: [
+          { path: 'admin/admissions', lazy: async () => ({ Component: (await import('./pages/Admissions')).Admissions }) },
+          { path: 'admin/admissions/new', lazy: async () => ({ Component: (await import('./pages/AdmissionForm')).AdmissionForm }) },
+          { path: 'admin/admissions/:applicationId', lazy: async () => ({ Component: (await import('./pages/AdmissionDetail')).AdmissionDetail }) },
+        ],
+      },
+      {
+        // M19: one menu entry, four states of one list. The tab bar is a layout route, a sibling of the other areas.
+        element: <DocumentsArea />,
+        children: [
+          { path: 'admin/documents', lazy: async () => ({ Component: (await import('./pages/MemberFiles')).MemberFiles }) },
+          { path: 'admin/documents/expiring', lazy: async () => ({ Component: (await import('./pages/MemberFilesExpiring')).MemberFilesExpiring }) },
+          { path: 'admin/documents/expired', lazy: async () => ({ Component: (await import('./pages/MemberFilesExpired')).MemberFilesExpired }) },
+          { path: 'admin/documents/archived', lazy: async () => ({ Component: (await import('./pages/MemberFilesArchived')).MemberFilesArchived }) },
+        ],
+      },
       { path: 'admin/announcements', lazy: async () => ({ Component: (await import('./pages/Announcements')).Announcements }) },
       { path: 'leader/announcements', lazy: async () => ({ Component: (await import('./pages/AnnouncementFeed')).AnnouncementFeed }) },
       { path: 'member/announcements', lazy: async () => ({ Component: (await import('./pages/AnnouncementFeed')).AnnouncementFeed }) },
       { path: 'admin/messages', lazy: async () => ({ Component: (await import('./pages/Messages')).Messages }) },
       { path: 'admin/messages/:conversationId', lazy: async () => ({ Component: (await import('./pages/MessageThread')).MessageThread }) },
       { path: 'parent/announcements', lazy: async () => ({ Component: (await import('./pages/AnnouncementFeed')).AnnouncementFeed }) },
-      { path: 'admin/members/new', lazy: async () => ({ Component: (await import('./pages/MemberForm')).MemberForm }) },
+      // The direct «عضو جديد» form is closed (0283): a member row is created by an approved admission.
+      { path: 'admin/members/new', element: <Navigate to="/admin/admissions/new" replace /> },
       { path: 'admin/members/:memberId', lazy: async () => ({ Component: (await import('./pages/MemberDetail')).MemberDetail }) },
       { path: 'admin/members/:memberId/edit', lazy: async () => ({ Component: (await import('./pages/MemberForm')).MemberForm }) },
       { path: 'admin/activation', lazy: async () => ({ Component: (await import('./pages/ActivationCodes')).ActivationCodes }) },

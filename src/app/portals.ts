@@ -1,7 +1,8 @@
 import {
   ArrowDownToLine, Award, Medal, CalendarCheck, CalendarDays, ClipboardList, FilePlus2, Images, KeyRound, LayoutDashboard, Network, Settings,
-  BookOpen, FileBarChart,
-  Route, FileBadge, GitBranch, Inbox, ListChecks, ShieldCheck, HandHeart, HeartPulse, Megaphone, MessageSquare, Package, Receipt, SlidersHorizontal, Tent, TriangleAlert, Upload, User, UserCog, UserPlus, Users, Wallet, BusFront, ClipboardCheck, Library, Layers, type LucideIcon,
+  BookOpen, FileBarChart, Route, Inbox, Tent, ClipboardCheck, Library, Layers, FolderLock,
+  BusFront, FileBadge, GitBranch, ListChecks, ShieldCheck, HandHeart, HeartPulse, Megaphone, MessageSquare, Package, Receipt,
+  SlidersHorizontal, TriangleAlert, Upload, User, UserCog, UserPlus, Users, Wallet, type LucideIcon,
 } from 'lucide-react';
 
 import type { Capability } from '../core/capabilities';
@@ -70,6 +71,14 @@ export const PORTALS: Record<PortalId, Portal> = {
       // `audit`, which only the administrator holds today, so a leader never sees a link that would refuse them.
       { key: 'audit', path: '/admin/audit', labelKey: 'nav.auditLog', capability: 'audit', icon: ShieldCheck, screen: true, group: 'nav.group.oversight' },
       { key: 'organization', path: '/admin/organization', labelKey: 'nav.organization', capability: 'organization', icon: Network, screen: true, group: 'nav.group.people' },
+      { key: 'members', path: '/admin/members', labelKey: 'nav.members', capability: 'members', icon: Users, screen: true, group: 'nav.group.people' },
+      // M03 intake: the office's queue. It stands on its own key (`applications`, 0281) because an account without
+      // intake must not see an entry that refuses.
+      { key: 'admissions', path: '/admin/admissions', labelKey: 'nav.admissions', capability: 'applications', icon: UserPlus, screen: true, group: 'nav.group.people' },
+      // M19 member files: the registry the papers belong to is the key; the module answers its own door (0282).
+      { key: 'documents', path: '/admin/documents', labelKey: 'nav.documents', capability: 'members', icon: FolderLock, screen: true, group: 'nav.group.people' },
+      // The consent register: a screen that shipped with no way in is a screen nobody has. The parent portal keeps its
+      // own «الموافقات» entry on `/parent/consents` — a different route for a different person, untouched here.
       // One entry for people, replacing the register and the accounts entries (owner's decision 2026-12-28: merge
       // the screen, not the data). The two screens stay reachable from a row and from the links at the bottom.
       { key: 'people', path: '/admin/people', labelKey: 'nav.people', capability: 'members', icon: Users, primary: 2, screen: true, group: 'nav.group.people' },

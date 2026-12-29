@@ -187,7 +187,7 @@ describe('application shell and portal routes', () => {
     expect(hrefs).toEqual([
       '/admin/members',
       '/admin/members/distribution',
-      '/admin/members/new',
+      '/admin/admissions/new',
       '/admin/members/import',
       '/admin/members/bulk',
       '/admin/appointments',
