@@ -27,9 +27,9 @@ const failed=(reason:string,messageKey:string)=>setMemberRepository({isConfigure
 const expectHeading=async(text:string)=>{renderPage();expect(await screen.findByRole('heading',{name:text})).toBeInTheDocument()};
 it('says the identifier in the link is wrong',async()=>{failed('invalid_identifier','members.form.errors.invalid_identifier');await expectHeading('معرّف العضو في الرابط غير صالح. تحقّق من الرابط أو افتح العضو من قائمة الأعضاء.')});
 it('says the member is not there',async()=>{failed('not_found','members.form.errors.not_found');await expectHeading('العضو غير موجود، أو خارج نطاق صلاحيتك.')});
-it('says the server could not be reached',async()=>{failed('network','members.form.errors.network');await expectHeading('تعذّر الوصول إلى الخادم. تحقّق من الاتصال ثم أعد المحاولة.')});
+it('says the server could not be reached, in the words the screen now uses',async()=>{failed('network','members.form.errors.network');await expectHeading('تعذّر الاتصال. تحقّق من الإنترنت ثم أعد المحاولة.');expect(screen.queryByText(/تعذّر الوصول إلى الخادم/)).toBeNull()});
 it('says the permission is missing',async()=>{failed('forbidden','members.form.errors.forbidden');await expectHeading('لا تملك صلاحية لهذا الإجراء.')});
 it('and keeps the generic sentence only for what is genuinely unknown',async()=>{failed('unknown','members.form.errors.unknown');await expectHeading('حدث خطأ غير معروف. أعد المحاولة، وإذا تكرّر فأبلغ المسؤول.')});
 it('no two of the five share a sentence',async()=>{
-const sentences=['معرّف العضو في الرابط غير صالح. تحقّق من الرابط أو افتح العضو من قائمة الأعضاء.','العضو غير موجود، أو خارج نطاق صلاحيتك.','تعذّر الوصول إلى الخادم. تحقّق من الاتصال ثم أعد المحاولة.','لا تملك صلاحية لهذا الإجراء.','حدث خطأ غير معروف. أعد المحاولة، وإذا تكرّر فأبلغ المسؤول.'];
+const sentences=['معرّف العضو في الرابط غير صالح. تحقّق من الرابط أو افتح العضو من قائمة الأعضاء.','العضو غير موجود، أو خارج نطاق صلاحيتك.','تعذّر الاتصال. تحقّق من الإنترنت ثم أعد المحاولة.','لا تملك صلاحية لهذا الإجراء.','حدث خطأ غير معروف. أعد المحاولة، وإذا تكرّر فأبلغ المسؤول.'];
 expect(new Set(sentences).size).toBe(5)})});

@@ -169,7 +169,8 @@ describe('the import screen', () => {
     open();
     const button = await screen.findByRole('button', { name: /تراجع/ });
     await userEvent.click(button);
-    expect(await screen.findByText('السيرفر رفض الملف. بص على الصفوف المرفوضة.')).toBeInTheDocument();
+    expect(await screen.findByText('الملف اترفض. بص على الصفوف المرفوضة.')).toBeInTheDocument();
+    expect(screen.queryByText(/السيرفر رفض الملف/)).toBeNull();
   });
 
   it('refuses a file whose header is missing a required column, and reads nothing', async () => {

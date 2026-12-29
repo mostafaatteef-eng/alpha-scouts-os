@@ -114,7 +114,7 @@ describe('the attendance register', () => {
     // The numbers on the screen are the server's answer, not the screen's own arithmetic.
     expect(await screen.findByText('صف واحد اتكتب')).toBeInTheDocument();
     expect(screen.getByText('مفيش تصحيح')).toBeInTheDocument();
-    expect(screen.getByText('السيرفر ردّ إنه حفظ:')).toBeInTheDocument();
+    expect(screen.queryByText('السيرفر ردّ إنه حفظ:')).toBeNull();
     // The rows come back from the server after a save, so the screen shows what is stored.
     await waitFor(() => expect(register).toHaveBeenCalledTimes(2));
   });

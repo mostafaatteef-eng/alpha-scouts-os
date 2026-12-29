@@ -74,7 +74,8 @@ describe('a register the network did not answer for', () => {
     await userEvent.click(screen.getByRole('button', { name: /حفظ/ }));
 
     await waitFor(() => expect(screen.getByText('الكشف محفوظ على الجهاز')).toBeTruthy());
-    expect(screen.getByText(/مش على السيرفر لسه/)).toBeTruthy();
+    expect(screen.getByText(/الكشف محفوظ على الجهاز بالتاريخ اللي اتسجل بيه/)).toBeTruthy();
+    expect(screen.queryByText(/مش على السيرفر لسه/)).toBeNull();
     // The one sentence that must never appear here.
     expect(screen.queryByText(/تم الحفظ على السيرفر|saved on the server/i)).toBeNull();
   });

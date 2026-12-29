@@ -419,7 +419,7 @@ describe('the distribution screen', () => {
     renderScreen();
 
     expect(await screen.findByText('مالكش صلاحية')).toBeInTheDocument();
-    expect(screen.getByText(/الحساب اللي داخل دلوقتي مش عليه صلاحية عرض الأعضاء/)).toBeInTheDocument();
+    expect(screen.queryByText(/الحساب اللي داخل دلوقتي مش عليه صلاحية عرض الأعضاء/)).toBeNull();
     // Both ways out are on the screen: the account that holds the area, and another try with this one.
     expect(screen.getByRole('link', { name: 'الذهاب إلى تسجيل الدخول' })).toHaveAttribute('href', '/login');
 

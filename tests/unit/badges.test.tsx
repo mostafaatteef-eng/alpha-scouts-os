@@ -210,7 +210,8 @@ describe('the roster read always ends', () => {
       roster: () => Promise.resolve({ ok: false as const, reason: 'timeout' as const, messageKey: 'badges.states.timeout' }),
     }));
     render(<MemoryRouter><Badges /></MemoryRouter>);
-    await waitFor(() => expect(screen.getByText(/لم يستجب الخادم خلال/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/الطلب اتأخر أكتر من 12 ثانية/)).toBeTruthy());
+    expect(screen.queryByText(/لم يستجب الخادم خلال/)).toBeNull();
     expect(screen.queryByText(loading)).toBeNull();
   });
 

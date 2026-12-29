@@ -1349,3 +1349,22 @@ verbatim, with one predicate narrowed.
 
 **Way back.** One migration that restores the two-argument guard and the door's third disjunct. Nothing else depends on
 it.
+
+---
+
+# The badge wording is the source's, not ours (owner's answer, 2026-12-29)
+
+Three badge pages were held back for `needs_visual_review`: `baraem-12` carries «(5) دقائق» inside its first
+requirement, and `kashafa-78` and `kashafa-87` say «7 متطلبات مما يلي» over eight listed requirements. The owner read
+all three verbatim, as stored, and answered «كله تمام».
+
+**The ruling.** Nothing changes.
+
+- The «(5)» is part of the requirement's text. It is not a placeholder and not a column that failed to fill.
+- «7 متطلبات» over eight lines is intentional: it means seven of the eight, and it is consistent with the curriculum.
+  **Do not correct it to 8 and do not delete a requirement to make the numbers match.**
+- The spelling in the source («لكي يتحصل»، «من إختياره») stays. The product shows the curriculum's text, not a
+  corrected edition of it.
+
+**If a check ever flags this, the check is wrong.** `check-copy`'s families and any requirement-count assertion must
+not treat these as defects. A future run that reads eight-versus-seven as a bug will silently destroy the source text.
