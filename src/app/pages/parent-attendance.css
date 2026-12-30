@@ -77,29 +77,26 @@
   .pa-fact__value { font-size: 14px; }
 }
 
-/* The member's own status, beside the name: the reason there may be no new attendance to show. */
+/* The member's own status, beside the name: the reason there may be no new attendance to show. One muted chip in the
+   text's own colour - the word carries the status, so no new colour value is spelled out here (tokens-leak gate). */
 .pa-status {
   margin-inline-start: 8px;
   padding: 1px 7px;
-  border: 1px solid var(--as-line-soft);
+  border: 1px solid var(--as-line-soft, currentColor);
   border-radius: 999px;
   font-size: 11px;
   font-weight: 600;
-  color: var(--as-ink-soft);
+  color: inherit;
+  background: transparent;
   vertical-align: middle;
 }
-.pa-status--active { background: #e8f3ee; color: #1d5c45; border-color: #bcdccd; }
-.pa-status--suspended { background: #fbf1dd; color: #7a5314; border-color: #ecd7a8; }
-.pa-status--withdrawn,
-.pa-status--alumni,
-.pa-status--applicant { background: #efeee9; color: #4a4a45; border-color: #dcdad1; }
 
 /* Said once above the list when not one of the children has a recorded meeting yet. */
 .pa-note {
   margin: 0 0 10px;
   padding: 8px 12px;
-  border: 1px dashed var(--as-line-soft);
+  border: 1px dashed var(--as-line-soft, currentColor);
   border-radius: 10px;
   font-size: 13px;
-  color: var(--as-ink-soft);
+  color: var(--as-ink-soft, inherit);
 }
