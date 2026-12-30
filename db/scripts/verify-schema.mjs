@@ -8411,7 +8411,7 @@ check('0265: the refused account leaves no row behind', refusedAccountRows[0].n 
   check('0295: the member role is written only by the activation path', offenders.length === 0, offenders.join(', '));
 }
 
-// ---------------------------------------------------------------- 0307: the contact ceiling counts the connection
+// ---------------------------------------------------------------- 0307 / 0308: the public door and the helpers behind it
 {
   // 0307: the daily ceiling counts the connection. Two anonymous requests that claim two different networks must land
   // in one bucket, and neither claimed address may be the bucket.
@@ -8434,6 +8434,15 @@ check('0265: the refused account leaves no row behind', refusedAccountRows[0].n 
     buckets.join(', '),
   );
 
+  // 0308: the two login helpers are the service role's, not a signed-in client's.
+  const grants = (await q(`select
+      has_function_privilege('authenticated', 'app.resolve_membership_login(text, inet)', 'execute') as authenticated_resolve,
+      has_function_privilege('authenticated', 'app.record_login_attempt(text, inet, boolean)', 'execute') as authenticated_record,
+      has_function_privilege('service_role', 'app.resolve_membership_login(text, inet)', 'execute') as service_resolve,
+      has_function_privilege('service_role', 'app.record_login_attempt(text, inet, boolean)', 'execute') as service_record`))[0];
+  check('0308: a signed-in client cannot call the membership resolver', grants.authenticated_resolve === false, JSON.stringify(grants));
+  check('0308: a signed-in client cannot call the attempt recorder', grants.authenticated_record === false, JSON.stringify(grants));
+  check('0308: the service role keeps both helpers', grants.service_resolve === true && grants.service_record === true, JSON.stringify(grants));
 }
 
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
