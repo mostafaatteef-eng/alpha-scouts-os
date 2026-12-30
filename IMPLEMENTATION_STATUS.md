@@ -10,7 +10,7 @@
 - Main has moved past that gate: M22's five reports read one read model (`0160`-`0161`), and `0162` removes the
   authenticator requirement, reversing the TOTP/AAL2 enforcement `0153` added. `0153` stays applied and unedited, as
   an applied migration must; the reversal is its own file.
-- 143 migrations exist on disk and the highest is `0162`. `0143` and `0144` name no file in this tree and are never
+- 241 migrations exist on disk and the highest is `0308`. `0143` and `0144` name no file in this tree and are never
   cited as evidence for anything; the same is true of `0136`-`0150`.
 - Hosted staging remains unverified until a separate Supabase project and its GitHub environment secrets are
   provisioned. Backup/restore rehearsal, a searchable audit-log UI and export, authenticated live role tests and
@@ -62,13 +62,9 @@ and 97 checks against a tree holding 45 and 396).
 
 | Fact | Value | Where it comes from |
 |---|---|---|
-| Migrations | **146** (`0001` … `0100`, `0104`–`0135`, `0151`–`0162`, `0281`–`0283`; 0048, 0072, 0073, `0101`–`0103`, `0119` and `0136`–`0150` free) | `ls supabase/migrations` |
-| Migrations | **104** (`0001` … `0086`, `0090` … `0099`, `0100` … `0103` for M14, `0120`; 0072/0073 reserved for M16, 0087–0089 free) | `ls supabase/migrations` |
-| Database checks | **958 passed, 0 failed** | `node db/scripts/verify-schema.mjs` |
-| Unit tests (Vitest) | **381 passed, 0 failed**, 50 files | `npx vitest run` |
-| Migrations | **209**, highest `0276` (`0048`, `0072`, `0073`, `0087`-`0089`, `0101`-`0103`, `0119` and `0136`-`0150` name no file; `0142` is a recorded no-op that closes a production version with no file) | `ls supabase/migrations` |
-| Database checks | **958 passed, 0 failed** (last recorded run, `e0c53b8`) | `node db/scripts/verify-schema.mjs` |
-| Unit tests (Vitest) | **381 passed, 0 failed**, 50 files (last recorded run, `e0c53b8`) | `npx vitest run` |
+| Migrations | **241**, highest `0308` (`0048`, `0072`-`0073`, `0087`-`0089`, `0101`-`0103`, `0119`, `0136`-`0141`, `0143`-`0150`, `0164`-`0167`, `0181`-`0183`, `0186`, `0195`, `0198`-`0222`, `0227`-`0229`, `0233`-`0234`, `0248`, `0266`-`0267`, `0269`-`0275` name no file; `0142` is a recorded no-op that closes a production version with no file) | `ls supabase/migrations` |
+| Database checks | **958 passed, 0 failed** (last recorded run, `e0c53b8`; not re-measured on this tree) | `node db/scripts/verify-schema.mjs` |
+| Unit tests (Vitest) | **381 passed, 0 failed**, 50 files (last recorded run, `e0c53b8`; not re-measured on this tree) | `npx vitest run` |
 | Type check | **0 errors**, application and functions | `tsc -p tsconfig.json --noEmit`, `tsc -p tsconfig.functions.json` |
 | Production build | clean; bundle credential guard clean | `npm run verify` |
 | Routes | **124** `path:` entries | `grep -c "path: '" src/app/routes.tsx` |

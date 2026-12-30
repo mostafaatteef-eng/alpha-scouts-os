@@ -1,6 +1,11 @@
 # ARCHITECTURE.md — ALPHA SCOUTS OS (ASOS)
 
-**Stage:** 0 — design baseline. Nothing in this document is implemented yet.
+**Stage:** 0 — design baseline, kept as the record of the choices it made. **The implementation does not follow
+the stack below.** The application is a Vite + React single-page build with a hash router, and Supabase
+(Postgres, Auth, Edge Functions) instead of Next.js; the server logic lives in PL/pgSQL migrations under
+`supabase/migrations` (highest `0308` at the time of writing) instead of Drizzle, and the section numbers and
+module directories below describe the design, not the tree. Read this file for the reasoning and `src/` with
+`supabase/` for what is actually there.
 **Version:** 0.1 — 2026-12-26
 Every choice marked *(assumed)* has an ADR in `DECISIONS.md` and is reversible at low cost until the corresponding stage begins.
 
