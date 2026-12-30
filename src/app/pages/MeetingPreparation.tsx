@@ -125,6 +125,27 @@ export function MeetingPreparation({ previewMeetingId }: { previewMeetingId?: st
     };
   }, [repo, load]);
 
+  useEffect(() => {
+    if (load.kind !== 'ready') return;
+    let alive = true;
+    void repo.meetings(load.data.meeting.unitId).then((result) => {
+      if (!alive || !result.ok) return;
+      const now = Date.now();
+      const past = result.data
+        .filter((row) => new Date(row.startsAt).getTime() < now && row.memberCount > 0 && row.recordedCount > 0)
+        .sort((a, b) => new Date(b.startsAt).getTime() - new Date(a.startsAt).getTime())
+        .slice(0, 6)
+        .reverse()
+        .map((row) => ({
+          label: new Intl.DateTimeFormat(arabic ? 'ar-EG' : 'en-GB', { day: '2-digit', month: '2-digit' }).format(new Date(row.startsAt)),
+          done: row.recordedCount,
+          total: row.memberCount,
+        }));
+      if (past.length > 1) setTrend(past);
+    });
+    return () => { alive = false; };
+  }, [load, repo, arabic]);
+
   const current = useMemo(() => JSON.stringify({ notes, parts }), [notes, parts]);
   const dirty = load.kind === 'ready' && current !== initial;
 
@@ -184,27 +205,6 @@ export function MeetingPreparation({ previewMeetingId }: { previewMeetingId?: st
           };
         }),
     };
-  useEffect(() => {
-    if (load.kind !== 'ready') return;
-    let alive = true;
-    void repo.meetings(load.data.meeting.unitId).then((result) => {
-      if (!alive || !result.ok) return;
-      const now = Date.now();
-      const past = result.data
-        .filter((row) => new Date(row.startsAt).getTime() < now && row.memberCount > 0 && row.recordedCount > 0)
-        .sort((a, b) => new Date(b.startsAt).getTime() - new Date(a.startsAt).getTime())
-        .slice(0, 6)
-        .reverse()
-        .map((row) => ({
-          label: new Intl.DateTimeFormat(arabic ? 'ar-EG' : 'en-GB', { day: '2-digit', month: '2-digit' }).format(new Date(row.startsAt)),
-          done: row.recordedCount,
-          total: row.memberCount,
-        }));
-      if (past.length > 1) setTrend(past);
-    });
-    return () => { alive = false; };
-  }, [load, repo, arabic]);
-
     const result = await repo.savePreparation(meetingId, input);
     setBusy(false);
     if (!result.ok) {
