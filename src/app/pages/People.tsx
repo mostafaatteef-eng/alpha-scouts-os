@@ -49,9 +49,9 @@ export function People() {
           {state.kind === 'loading' ? <p className="as-sm">{t('people.states.loading')}</p> : null}
           {state.kind === 'failed' ? <p className="as-sm">{t(state.messageKey)}</p> : null}
           {state.kind === 'ready' && state.rows.length === 0 ? <p className="as-sm">{t('people.empty')}</p> : null}
+          {/* The table is wider than a phone. Scrolled inside its own box rather than clipped: the action column is the
+              way into the record and the account, and a column nobody can reach is a screen that offers nothing. */}
           {state.kind === 'ready' && state.rows.length > 0 ? (
-            {/* The table is wider than a phone. Scrolled inside its own box rather than clipped: the action column is
-                the way into the record and the account, and a column nobody can reach is a screen that offers nothing. */}
             <div style={{ overflowX: 'auto' }}>
             <table className="as-table">
               <thead>
