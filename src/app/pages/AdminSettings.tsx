@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { KeyRound, UserRound } from 'lucide-react';
 import { getAuthProvider } from '../../core/auth';
+import { getPeopleRepository } from '../../core/people';
 import { PortalHome } from './PortalHome';
 
 /**
@@ -25,9 +26,21 @@ export function AdminSettings() {
     void (async () => {
       const provider = getAuthProvider();
       if (!provider.getAccount) return;
-      const found = await provider.getAccount();
+      const [found, session] = await Promise.all([provider.getAccount(), provider.getSession()]);
       if (!alive || !found) return;
-      setAccount({ name: found.name, loginCode: found.loginCode ?? null });
+      // The login code is not in the session's metadata for every account (the owner's has none), so it is read from
+      // the directory the accounts screen reads - the same row, the same code. «—» would be a claim that there is no
+      // code, and there is one.
+      let loginCode = found.loginCode ?? null;
+      if (!loginCode && session) {
+        const people = await getPeopleRepository().list();
+        if (!alive) return;
+        if (people.ok) {
+          const row = people.rows.find((candidate) => candidate.userId === session.userId);
+          loginCode = row?.loginCode ?? null;
+        }
+      }
+      setAccount({ name: found.name, loginCode });
     })();
     return () => {
       alive = false;
