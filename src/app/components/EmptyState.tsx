@@ -13,7 +13,7 @@ import './empty-state.css';
  * money with no entries, a calendar with one day marked for a week with nothing on it. One stroke weight, one grid,
  * the palette's own ink, and no character — nothing here needs a face to explain itself.
  */
-export type EmptyMark = 'roster' | 'ledger' | 'calendar';
+export type EmptyMark = 'roster' | 'ledger' | 'calendar' | 'messages' | 'files' | 'badges';
 
 const MARK_VIEWBOX = '0 0 96 72';
 
@@ -53,7 +53,37 @@ function Calendar() {
   );
 }
 
-const MARKS: Record<EmptyMark, () => ReactElement> = { roster: Roster, ledger: Ledger, calendar: Calendar };
+function Messages() {
+  return (
+    <svg className="es-mark" viewBox={MARK_VIEWBOX} role="img" aria-hidden="true">
+      <path d="M14 22h68a4 4 0 0 1 4 4v26a4 4 0 0 1-4 4H14a4 4 0 0 1-4-4V26a4 4 0 0 1 4-4z" />
+      <path d="M10 25l38 24 38-24" />
+      <path d="M72 36h10v8H72z" className="es-mark__accent" />
+    </svg>
+  );
+}
+
+function Files() {
+  return (
+    <svg className="es-mark" viewBox={MARK_VIEWBOX} role="img" aria-hidden="true">
+      <path d="M10 22h26l7 8h43v32a4 4 0 0 1-4 4H14a4 4 0 0 1-4-4z" />
+      <path d="M48 40h18v16H48z" className="es-mark__accent" />
+      <path d="M48 46h18M48 51h11" />
+    </svg>
+  );
+}
+
+function Badges() {
+  return (
+    <svg className="es-mark" viewBox={MARK_VIEWBOX} role="img" aria-hidden="true">
+      <circle cx="48" cy="28" r="17" />
+      <path d="M41 43 37 64l11-6 11 6-4-21" />
+      <path d="M48 20l2.6 5.4 5.9.7-4.4 4.1 1.2 5.9-5.3-3-5.3 3 1.2-5.9-4.4-4.1 5.9-.7z" className="es-mark__accent" />
+    </svg>
+  );
+}
+
+const MARKS: Record<EmptyMark, () => ReactElement> = { roster: Roster, ledger: Ledger, calendar: Calendar, messages: Messages, files: Files, badges: Badges };
 
 export function EmptyState({
   mark,

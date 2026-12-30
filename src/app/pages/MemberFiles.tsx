@@ -9,6 +9,7 @@ import {
   type DocumentState, type MemberFileRow, type MemberFilesCapabilities,
 } from '../../core/memberFiles';
 import './member-files.css';
+import { EmptyState } from '../components/EmptyState';
 
 /**
  * M19 — the office's view of the papers it holds, over the links 0122 stores.
@@ -91,10 +92,7 @@ export function MemberFiles({ state = null }: { state?: DocumentState | null } =
       {notice && <p className="mf-notice" role="status">{notice}</p>}
 
       {rows.length === 0 ? (
-        <section className="mf-empty">
-          <FolderLock size={26} />
-          <p>{t(`documents.empty.${state ?? 'valid'}`)}</p>
-        </section>
+        <EmptyState mark="files" title={t(`documents.empty.${state ?? 'valid'}`)} />
       ) : (
         <div className="mf-table" role="table">
           <div className="mf-row mf-row--head" role="row">

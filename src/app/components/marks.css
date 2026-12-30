@@ -1,0 +1,27 @@
+/* The drawn marks: badges, register answers, the quorum ring. Same grid and stroke as the empty-state marks. */
+.mk-badge {
+  inline-size: 32px; block-size: 35px; flex: none;
+  fill: none; stroke: var(--as-line-strong); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
+}
+.mk-badge__ribbon { stroke: var(--as-line-strong); }
+.mk-badge__disc { fill: var(--as-surface); }
+.mk-badge--earned .mk-badge__disc { fill: var(--as-gold); stroke: var(--as-gold); }
+.mk-badge--earned .mk-badge__ribbon { stroke: var(--as-gold-ink); }
+.mk-badge--earned .mk-badge__star { fill: var(--as-on-gold); stroke: none; }
+.mk-badge--partial .mk-badge__share { stroke: var(--as-gold-ink); stroke-width: 3; fill: none; }
+[data-theme="dark"] .mk-badge--partial .mk-badge__share { stroke: var(--as-gold); }
+.mk-badge--locked { stroke: var(--as-ink-3); }
+.mk-badge--locked .mk-badge__disc { fill: var(--as-surface-2); }
+.mk-badge--locked .mk-badge__lock { stroke: var(--as-ink-3); stroke-width: 1.4; fill: none; }
+
+.mk-roll { inline-size: 16px; block-size: 16px; flex: none; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.mk-roll--present { stroke: var(--as-success-ink); }
+.mk-roll--absent { stroke: var(--as-danger); }
+.mk-roll--excused { stroke: var(--as-info); }
+.mk-roll--late { stroke: var(--as-warning-ink); }
+
+.mk-ring { position: relative; display: grid; place-items: center; inline-size: 96px; block-size: 96px; flex: none; }
+.mk-ring__art { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
+.mk-ring__track { fill: none; stroke: var(--as-surface-3); stroke-width: 9; }
+.mk-ring__arc { fill: none; stroke: var(--as-primary); stroke-width: 9; stroke-linecap: round; }
+.mk-ring__figure { position: relative; font-size: 19px; font-weight: 700; color: var(--as-ink); font-variant-numeric: tabular-nums; }

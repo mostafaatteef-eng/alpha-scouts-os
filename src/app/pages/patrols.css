@@ -98,6 +98,7 @@
 .pt-roll { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .pt-roll__btn {
   min-height: 44px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
   padding: 6px 4px;
   border: 1px solid var(--as-hairline);
   border-radius: 10px;
@@ -111,6 +112,7 @@
 .pt-roll__btn:focus-visible { outline: 2px solid var(--as-primary); outline-offset: 2px; }
 .pt-roll__btn:disabled { cursor: not-allowed; color: var(--as-ink-3); }
 .pt-roll__btn[aria-pressed="true"] { font-weight: 700; color: #fff; }
+@media (max-width: 480px) { .pt-roll__btn { flex-direction: column; gap: 2px; font-size: 11px; } }
 .pt-row[data-state="present"] { background: var(--as-primary-soft); border-inline-start-color: var(--as-primary); }
 .pt-row[data-state="absent"] { background: var(--as-danger-soft); border-inline-start-color: var(--as-danger); }
 .pt-row[data-state="excused"] { background: var(--as-info-soft); border-inline-start-color: var(--as-info); }

@@ -17,6 +17,8 @@ import {
 import type { ProgrammeState } from '../../core/programme';
 import { formatDate, formatNumber } from '../../core/format';
 import './badges.css';
+import { BadgeMark } from '../components/Marks';
+import { EmptyState } from '../components/EmptyState';
 
 /**
  * The badge screen: the three acts the curriculum's badge system needs — منح، اعتماد، سحب — over the 233 badges.
@@ -355,7 +357,7 @@ export function Badges() {
                 <p className="bd-shown">{t('badges.filters.shown', { count: shown.length, total: current.badges.length })}</p>
               </div>
 
-              {shown.length === 0 && <p className="bd-state">{t('badges.panel.empty')}</p>}
+              {shown.length === 0 && <EmptyState mark="badges" title={t('badges.panel.empty')} />}
               <ul className="bd-badges">
                 {shown.map((badge) => (
                   <BadgeRow
@@ -539,6 +541,7 @@ function BadgeRow({
   return (
     <li className={`bd-badge bd-badge--${badge.state}`}>
       <div className="bd-badge__head">
+        <BadgeMark state={badge.state === 'approved' ? 'earned' : badge.state === 'pending' ? 'partial' : 'locked'} />
         <span className="bd-badge__name">{badge.nameAr ?? t('badges.badges.unnamed')}</span>
         <span className={`bd-chip bd-chip--${badge.state}`}>{t(`badges.state.${badge.state}`)}</span>
       </div>

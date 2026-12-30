@@ -3,6 +3,7 @@ import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { Inbox, Megaphone, MessageSquarePlus, Send } from 'lucide-react';
+import { EmptyState } from '../components/EmptyState';
 import {
   getMessagingRepository,
   type Audience,
@@ -342,7 +343,7 @@ export function Messages() {
         </div>
 
         {visible.length === 0 ? (
-          <p className="ms-empty">{rows.length === 0 ? t('messaging.list.empty') : t('messaging.list.noMatch')}</p>
+          <EmptyState mark="messages" title={rows.length === 0 ? t('messaging.list.empty') : t('messaging.list.noMatch')} />
         ) : (
           <ul className="ms-list">
             {visible.map((row) => (

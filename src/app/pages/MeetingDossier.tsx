@@ -7,6 +7,7 @@ import { getMeetingsRepository, type MeetingDossierData } from '../../core/meeti
 import { formatDate, formatDateTime, formatNumber, formatTime } from '../../core/format';
 import { useAreaBase } from '../portalBase';
 import './meetings.css';
+import { QuorumRing } from '../components/Marks';
 
 /**
  * One meeting, opened.
@@ -189,6 +190,7 @@ export function MeetingDossier({ previewMeetingId }: { previewMeetingId?: string
         </div>
 
         <div className="mt-attendance">
+          <QuorumRing done={attendance.recorded} total={attendance.members} />
           <div className="mt-attendance__figure">
             <Users size={15} aria-hidden="true" />
             <span>{t('meetings.dossier.attendanceRecorded', { done: formatNumber(attendance.recorded), total: formatNumber(attendance.members) })}</span>

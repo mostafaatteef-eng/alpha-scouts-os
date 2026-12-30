@@ -11,6 +11,7 @@ import {
 } from '../../core/patrols';
 import { formatDateTime, formatNumber } from '../../core/format';
 import './patrols.css';
+import { RollMark } from '../components/Marks';
 // The save bar is the preparation sheet's (`.mt-savebar`), borrowed rather than copied: a product where one save bar is
 // laid out one way and the next one another way reads as two products.
 import './meetings.css';
@@ -253,6 +254,7 @@ export function PatrolRollCall() {
                         disabled={busy}
                         onClick={() => setState(member.memberId, state)}
                       >
+                        <RollMark state={state} />
                         {t(`patrols.rollCall.state.${state}`)}
                       </button>
                     ))}
