@@ -297,25 +297,21 @@
   padding: 6px;
   border-radius: var(--as-radius-lg);
   background: var(--as-petrol);
-  --as-band-ink: var(--as-on-primary);
-  --as-band-muted: color-mix(in srgb, var(--as-on-dark) 78%, transparent);
-  --as-band-line: color-mix(in srgb, var(--as-on-dark) 22%, transparent);
 }
-[data-theme="dark"] .dsh-kpis {
-  --as-band-muted: color-mix(in srgb, var(--as-on-primary) 78%, transparent);
-  --as-band-line: color-mix(in srgb, var(--as-on-primary) 22%, transparent);
-}
+/* `--as-on-primary` is the readable counterpart of `--as-petrol` in both themes (white on the dark band, near-black on
+   the light one), so the cells take their ink from it and the separators are the same ink at 22%. No new custom property
+   is declared here: the design system owns the names. */
 .dsh-kpis > .dsh-kpi {
   background: transparent; border: 0; box-shadow: none; border-radius: 0;
-  border-inline-start: 1px solid var(--as-band-line);
-  --as-ink: var(--as-band-ink);
-  --as-ink-2: var(--as-band-muted);
-  --as-ink-3: var(--as-band-muted);
+  border-inline-start: 1px solid color-mix(in srgb, var(--as-on-primary) 22%, transparent);
+  --as-ink: var(--as-on-primary);
+  --as-ink-2: color-mix(in srgb, var(--as-on-primary) 78%, transparent);
+  --as-ink-3: color-mix(in srgb, var(--as-on-primary) 78%, transparent);
 }
 .dsh-kpis > .dsh-kpi:nth-child(3n + 1) { border-inline-start: 0; }
 @media (max-width: 1100px) {
-  .dsh-kpis > .dsh-kpi:nth-child(3n + 1) { border-inline-start: 1px solid var(--as-band-line); }
+  .dsh-kpis > .dsh-kpi:nth-child(3n + 1) { border-inline-start: 1px solid color-mix(in srgb, var(--as-on-primary) 22%, transparent); }
   .dsh-kpis > .dsh-kpi:nth-child(odd) { border-inline-start: 0; }
 }
-.dsh-kpis .dsh-kpi__label svg { color: var(--as-band-muted); }
+.dsh-kpis .dsh-kpi__label svg { color: color-mix(in srgb, var(--as-on-primary) 78%, transparent); }
 .dsh-kpis .dsh-arch { background: var(--as-gold); color: var(--as-on-gold); }
