@@ -116,7 +116,7 @@ describe('the camp screen', () => {
     });
     renderCamp();
     await waitFor(() => expect(screen.getByText('رافض')).toBeTruthy());
-    expect(screen.getByText(/إداري/)).toBeTruthy();
+    expect(screen.getAllByText('إداري').length).toBeGreaterThan(0);
   });
 
   it('shows an unknown actual as unknown and says how many lines are unknown', async () => {

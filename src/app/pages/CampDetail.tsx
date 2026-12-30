@@ -210,7 +210,7 @@ export function CampDetail() {
             </dl>
             {budget.data.totals.linesWithoutActual > 0 && (
               <p className="cp-state__note">
-                {t('camps.budget.unknownLines', { count: formatNumber(budget.data.totals.linesWithoutActual) })}
+                {t('camps.budget.unknownLines', { count: budget.data.totals.linesWithoutActual })}
               </p>
             )}
             {budget.data.lines.length === 0 ? (

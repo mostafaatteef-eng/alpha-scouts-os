@@ -73,7 +73,7 @@
     "auditLog": "Audit log",
     "contactRequests": "Contact messages",
     "meetings": "Meetings and patrols",
-    "camps": "Camps"
+    "camps": "Camp files"
   },
   "page": {
     "title": "Dashboard",
@@ -6765,7 +6765,13 @@
         "equipment": "Equipment",
         "activities": "Activities",
         "other": "Other"
-      }
+      },
+      "unknownLines_zero": "No lines are missing an actual amount.",
+      "unknownLines_one": "1 line has no actual amount yet — it is not counted as zero.",
+      "unknownLines_two": "2 lines have no actual amount yet — they are not counted as zero.",
+      "unknownLines_few": "{{count}} lines have no actual amount yet — they are not counted as zero.",
+      "unknownLines_many": "{{count}} lines have no actual amount yet — they are not counted as zero.",
+      "unknownLines_other": "{{count}} lines have no actual amount yet — they are not counted as zero."
     },
     "consent": {
       "title": "Guardian consent",
