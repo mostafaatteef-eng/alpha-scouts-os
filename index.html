@@ -24,10 +24,12 @@
       (function () {
         try {
           var stored = localStorage.getItem('asos:theme');
+          // Light is the default for anyone who has not chosen: a phone set to dark used to open the portal dark,
+          // which is not what the owner asked for. `system` stays available as a choice, and once someone chooses
+          // dark or light it is stored and wins here for ever.
           var dark =
             stored === 'dark' ||
-            ((stored === null || stored === 'system') &&
-              window.matchMedia('(prefers-color-scheme: dark)').matches);
+            (stored === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
           document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
         } catch (e) {
           /* storage disabled: the default in the html attribute stands */

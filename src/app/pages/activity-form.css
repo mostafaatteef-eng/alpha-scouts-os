@@ -31,8 +31,8 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.af-save.is-dirty { border-color: var(--as-warning-soft); background: var(--as-warning-soft); color: var(--as-warning); }
-.af-save.is-saved { border-color: var(--as-success-soft); background: var(--as-success-soft); color: var(--as-success); }
+.af-save.is-dirty { border-color: var(--as-warning-soft); background: var(--as-warning-soft); color: var(--as-warning-ink); }
+.af-save.is-saved { border-color: var(--as-success-soft); background: var(--as-success-soft); color: var(--as-success-ink); }
 .af-spin { animation: af-spin 900ms linear infinite; }
 @keyframes af-spin { to { transform: rotate(360deg); } }
 
@@ -248,7 +248,7 @@
   border: 1px solid transparent;
 }
 .af-notice--error { background: var(--as-danger-soft); border-color: var(--as-danger-soft); color: var(--as-danger); }
-.af-notice--ok { background: var(--as-success-soft); border-color: var(--as-success-soft); color: var(--as-success); }
+.af-notice--ok { background: var(--as-success-soft); border-color: var(--as-success-soft); color: var(--as-success-ink); }
 .af-notice__detail { font-size: 12px; opacity: 0.85; direction: ltr; text-align: start; }
 
 /* ---- footer ---- */

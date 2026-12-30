@@ -10,7 +10,7 @@
 .hs-summary__cell { background: var(--as-surface); border: 1px solid var(--as-hairline); border-radius: 12px; padding: 10px 12px; box-shadow: var(--as-elev-1); }
 .hs-summary__cell dt { font-size: 11px; font-weight: 600; color: var(--as-ink-3); }
 .hs-summary__cell dd { margin: 2px 0 0; font-size: 22px; line-height: 28px; font-weight: 600; color: var(--as-ink); font-variant-numeric: tabular-nums; }
-.hs-summary__cell.is-attention dd { color: var(--as-warning); }
+.hs-summary__cell.is-attention dd { color: var(--as-warning-ink); }
 .hs-summary__cell.is-unknown dd { font-size: 14px; font-weight: 600; color: var(--as-ink-3); }
 
 .hs-card { background: var(--as-surface); border: 1px solid var(--as-hairline); border-radius: 12px; padding: 14px 16px; box-shadow: var(--as-elev-1); display: flex; flex-direction: column; gap: 10px; }
@@ -28,7 +28,7 @@
 .hs-field__input:focus-visible { outline: 2px solid var(--as-primary); outline-offset: 1px; }
 .hs-field__input:disabled { opacity: 0.65; }
 .hs-field--wide { flex: 1 1 220px; min-width: 0; }
-.hs-field__problem { margin: 0; min-height: 16px; font-size: 11px; font-weight: 600; color: var(--as-warning); }
+.hs-field__problem { margin: 0; min-height: 16px; font-size: 11px; font-weight: 600; color: var(--as-warning-ink); }
 
 .hs-textarea { width: 100%; min-width: 0; min-height: 74px; padding: 8px 10px; border: 1px solid var(--as-hairline); border-radius: 10px; background: var(--as-surface-2); color: var(--as-ink); font: inherit; font-size: 13px; resize: vertical; }
 .hs-textarea:focus-visible { outline: 2px solid var(--as-primary); outline-offset: 1px; }
@@ -58,9 +58,9 @@
 .hs-item__label { font-size: 11px; font-weight: 600; color: var(--as-ink-3); }
 
 .hs-chip { display: inline-block; padding: 1px 8px; border-radius: var(--as-radius-pill); background: var(--as-surface-3); color: var(--as-ink-2); font-size: 11px; font-weight: 600; }
-.hs-chip--injury { background: var(--as-warning-soft); color: var(--as-warning); }
+.hs-chip--injury { background: var(--as-warning-soft); color: var(--as-warning-ink); }
 .hs-chip--illness { background: var(--as-primary-soft); color: var(--as-primary); }
-.hs-chip--allergy { background: var(--as-warning-soft); color: var(--as-warning); }
+.hs-chip--allergy { background: var(--as-warning-soft); color: var(--as-warning-ink); }
 .hs-chip--ok { background: var(--as-primary-soft); color: var(--as-primary); }
 
 .hs-empty { margin: 0; padding: 16px; border: 1px dashed var(--as-hairline-strong); border-radius: 10px; text-align: center; color: var(--as-ink-2); font-size: 13px; }

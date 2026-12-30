@@ -9,7 +9,7 @@
 .gd-summary__cell { background: var(--as-surface); border: 1px solid var(--as-hairline); border-radius: 12px; padding: 10px 12px; box-shadow: var(--as-elev-1); }
 .gd-summary__cell dt { font-size: 11px; font-weight: 600; color: var(--as-ink-3); }
 .gd-summary__cell dd { margin: 2px 0 0; font-size: 22px; line-height: 28px; font-weight: 600; color: var(--as-ink); font-variant-numeric: tabular-nums; }
-.gd-summary__cell.is-attention dd { color: var(--as-warning); }
+.gd-summary__cell.is-attention dd { color: var(--as-warning-ink); }
 
 .gd-notice { margin: 0; padding: 8px 10px; border-radius: 10px; background: var(--as-primary-soft); font-size: 13px; }
 .gd-problem { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--as-warning-soft); border: 1px solid var(--as-hairline); font-size: 13px; font-weight: 600; }
@@ -70,9 +70,9 @@
 .gd-field { display: flex; flex-direction: column; gap: 4px; }
 .gd-field > span { font-size: 12px; font-weight: 600; color: var(--as-ink-2); }
 .gd-field .gd-control[rows] { min-height: 70px; resize: none; }
-.gd-field--required > span::after { content: ' *'; color: var(--as-warning); }
+.gd-field--required > span::after { content: ' *'; color: var(--as-warning-ink); }
 .gd-field__problem { margin: 0; min-height: 16px; font-size: 11px; color: transparent; }
-.gd-field__problem[role="alert"] { color: var(--as-warning); font-weight: 600; }
+.gd-field__problem[role="alert"] { color: var(--as-warning-ink); font-weight: 600; }
 .gd-check { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--as-ink-2); }
 .gd-check__box { width: 16px; height: 16px; accent-color: var(--as-primary); }
 

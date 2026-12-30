@@ -20,7 +20,7 @@
 .mt-empty { margin: 0; font-size: 14px; color: var(--as-ink-2); }
 .mt-notes { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--as-surface-2); border: 1px solid var(--as-hairline); font-size: 13px; color: var(--as-ink); white-space: pre-wrap; }
 .mt-note { margin: 0; font-size: 12px; }
-.mt-note[data-tone="warn"] { color: var(--as-warning); font-weight: 600; }
+.mt-note[data-tone="warn"] { color: var(--as-warning-ink); font-weight: 600; }
 .mt-note[data-tone="muted"] { color: var(--as-ink-3); }
 
 .mt-state { margin: 0; padding: 20px 0; font-size: 13px; color: var(--as-ink-3); }
@@ -30,7 +30,7 @@
 
 .mt-problem { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--as-danger-soft); border: 1px solid var(--as-hairline); font-size: 13px; color: var(--as-ink); }
 .mt-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--as-success-soft); border: 1px solid var(--as-hairline); font-size: 13px; color: var(--as-ink); }
-.mt-notice svg { color: var(--as-success); }
+.mt-notice svg { color: var(--as-success-ink); }
 .mt-notice__count { font-weight: 600; }
 
 .mt-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--as-hairline); background: var(--as-surface-2); color: var(--as-ink-2); font-size: 12px; white-space: nowrap; }

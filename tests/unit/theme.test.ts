@@ -33,13 +33,15 @@ describe('theme', () => {
     expect(readThemePreference(storage)).toBe('dark');
   });
 
-  it('follows the device when nothing was stored, rather than guessing light', () => {
-    expect(readThemePreference({ getItem: () => null })).toBe('system');
-    expect(readThemePreference(null)).toBe('system');
+  it('opens light when nothing was stored, whatever the device asks for', () => {
+    // The owner's decision on 30 December: light is the first impression, dark is a choice from the toggle. `system`
+    // remains a choice someone can make, and once made it is stored and wins.
+    expect(readThemePreference({ getItem: () => null })).toBe('light');
+    expect(readThemePreference(null)).toBe('light');
   });
 
   it('ignores a value that is not one of the three', () => {
-    expect(readThemePreference({ getItem: () => 'sepia' })).toBe('system');
+    expect(readThemePreference({ getItem: () => 'sepia' })).toBe('light');
     expect(isThemePreference('sepia')).toBe(false);
     expect(isThemePreference('system')).toBe(true);
   });

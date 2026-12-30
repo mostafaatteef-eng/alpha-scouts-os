@@ -45,7 +45,7 @@
 
 .ud-notice {
   margin: 0 0 10px; padding: 10px 14px;
-  background: var(--as-success-soft); color: var(--as-success);
+  background: var(--as-success-soft); color: var(--as-success-ink);
   border-radius: 10px; font-size: 14px; font-weight: 500;
 }
 .ud-problem {
@@ -110,8 +110,8 @@
 .ud-row__name { font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ud-row__code { font-size: 12px; color: var(--as-ink-3); font-variant-numeric: tabular-nums; }
 .ud-row__status { font-size: 12px; color: var(--as-ink-2); white-space: nowrap; }
-.ud-row__status--active { color: var(--as-success); }
-.ud-row__status--applicant { color: var(--as-warning); }
+.ud-row__status--active { color: var(--as-success-ink); }
+.ud-row__status--applicant { color: var(--as-warning-ink); }
 .ud-row__status--suspended { color: var(--as-danger); }
 .ud-row__unit { margin-inline-start: auto; font-size: 12px; color: var(--as-ink-3); white-space: nowrap; }
 

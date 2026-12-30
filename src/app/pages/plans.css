@@ -20,7 +20,7 @@
 
 .pl-problem { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--as-danger-soft); border: 1px solid var(--as-hairline); font-size: 13px; color: var(--as-ink); }
 .pl-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--as-success-soft); border: 1px solid var(--as-hairline); font-size: 13px; color: var(--as-ink); }
-.pl-notice svg { color: var(--as-success); }
+.pl-notice svg { color: var(--as-success-ink); }
 .pl-notice__count { font-weight: 600; }
 
 .pl-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--as-hairline); background: var(--as-surface-2); color: var(--as-ink-2); font-size: 12px; }

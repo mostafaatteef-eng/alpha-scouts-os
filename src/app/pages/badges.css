@@ -80,10 +80,10 @@
 .bd-count--pending { background: var(--as-warning-soft); border-color: var(--as-warning-soft); }
 /* One size for the number, one for the label, and nothing else — the type scale does the work. */
 .bd-count__n { font-size: clamp(22px, 2.2vw, 30px); line-height: 1.1; font-weight: 700; color: var(--as-ink); font-variant-numeric: tabular-nums; }
-.bd-count--approved .bd-count__n { color: var(--as-success); }
-.bd-count--pending .bd-count__n { color: var(--as-warning); }
+.bd-count--approved .bd-count__n { color: var(--as-success-ink); }
+.bd-count--pending .bd-count__n { color: var(--as-warning-ink); }
 .bd-count__l { font-size: var(--as-text-xs); color: var(--as-ink-2); }
-.bd-pending-note { margin: 0; padding: 9px 12px; border-radius: var(--as-radius); background: var(--as-warning-soft); color: var(--as-warning); font-size: var(--as-text-xs); line-height: 1.8; }
+.bd-pending-note { margin: 0; padding: 9px 12px; border-radius: var(--as-radius); background: var(--as-warning-soft); color: var(--as-warning-ink); font-size: var(--as-text-xs); line-height: 1.8; }
 .bd-rank { margin: 0; padding: 11px 14px; border-inline-start: 3px solid var(--as-gold); border-radius: var(--as-radius-sm); background: var(--as-gold-soft); color: var(--as-gold-ink); font-size: var(--as-text-sm); line-height: 1.8; }
 
 .bd-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 12px; padding-block-start: 4px; border-block-start: 1px solid var(--as-line); }
@@ -107,12 +107,12 @@
   flex: none; padding: 3px 9px; border-radius: var(--as-radius-pill);
   background: var(--as-surface-3); color: var(--as-ink-2); font-size: 11px; font-weight: 600; white-space: nowrap;
 }
-.bd-chip--approved { background: var(--as-success-soft); color: var(--as-success); }
-.bd-chip--pending { background: var(--as-warning-soft); color: var(--as-warning); }
+.bd-chip--approved { background: var(--as-success-soft); color: var(--as-success-ink); }
+.bd-chip--pending { background: var(--as-warning-soft); color: var(--as-warning-ink); }
 .bd-chip--rejected, .bd-chip--revoked { background: var(--as-danger-soft); color: var(--as-danger); }
 .bd-chip--none { background: var(--as-surface-3); color: var(--as-ink-3); }
 .bd-badge__meta { margin: 0; font-size: var(--as-text-xs); line-height: 1.85; color: var(--as-ink-3); }
-.bd-badge__flag { color: var(--as-warning); font-weight: 600; }
+.bd-badge__flag { color: var(--as-warning-ink); font-weight: 600; }
 .bd-badge__due { color: var(--as-primary-ink); }
 .bd-badge__late { color: var(--as-danger); font-weight: 600; }
 .bd-badge__note { margin: 0; font-size: var(--as-text-xs); line-height: 1.85; color: var(--as-ink-2); }
@@ -145,7 +145,7 @@
 .bd-qrow__name { font-size: var(--as-text-sm); font-weight: 700; color: var(--as-ink); }
 .bd-qrow__badge-name { font-size: var(--as-text-sm); color: var(--as-ink); }
 .bd-qrow__meta { font-size: var(--as-text-xs); color: var(--as-ink-3); }
-.bd-qrow__waiting { font-size: var(--as-text-xs); font-weight: 600; color: var(--as-warning); }
+.bd-qrow__waiting { font-size: var(--as-text-xs); font-weight: 600; color: var(--as-warning-ink); }
 .bd-qrow__do { display: flex; flex-wrap: wrap; gap: 7px; justify-content: end; }
 
 /* ---- the twelve rules ------------------------------------------------------------------------------------ */
@@ -156,7 +156,7 @@
 .bd-rule__ref { flex: none; font-size: var(--as-text-xs); color: var(--as-gold-ink); font-weight: 600; }
 
 .bd-problem { margin: 0; padding: 10px 13px; border-radius: var(--as-radius); background: var(--as-danger-soft); color: var(--as-danger); font-size: var(--as-text-sm); }
-.bd-notice { margin: 0; padding: 10px 13px; border-radius: var(--as-radius); background: var(--as-success-soft); color: var(--as-success); font-size: var(--as-text-sm); }
+.bd-notice { margin: 0; padding: 10px 13px; border-radius: var(--as-radius); background: var(--as-success-soft); color: var(--as-success-ink); font-size: var(--as-text-sm); }
 
 /* Rows arrive in sequence the first time the screen opens; the register is the product's, not this page's. */
 [data-enter="1"] .bd-badge, [data-enter="1"] .bd-qrow, [data-enter="1"] .bd-row {

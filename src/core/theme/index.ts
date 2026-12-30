@@ -25,14 +25,20 @@ export function isThemePreference(value: unknown): value is ThemePreference {
   return value === 'light' || value === 'dark' || value === 'system';
 }
 
-/** What the person chose. Anything unreadable means "follow the device", never a guess at light or dark. */
+/**
+ * What the person chose.
+ *
+ * Nothing stored means light, not "follow the device": a phone set to dark used to open the portal dark, and the owner
+ * asked for light as the first impression with dark available from the toggle. `system` is still a choice someone can
+ * make, and a stored choice - either way - is what wins.
+ */
 export function readThemePreference(storage: Pick<Storage, 'getItem'> | null | undefined): ThemePreference {
   try {
     const stored = storage?.getItem(THEME_STORAGE_KEY);
-    return isThemePreference(stored) ? stored : 'system';
+    return isThemePreference(stored) ? stored : 'light';
   } catch {
     // Storage can throw when it is disabled. The preference then simply does not persist.
-    return 'system';
+    return 'light';
   }
 }
 

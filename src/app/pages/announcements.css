@@ -29,11 +29,11 @@
 }
 .an-field--wide { grid-column: 1 / -1; }
 /* The required marker is drawn by the label itself, so the field's accessible name stays the label. */
-.an-field--required > span::after { content: ' *'; color: var(--as-warning); }
+.an-field--required > span::after { content: ' *'; color: var(--as-warning-ink); }
 
 /* A refusal keeps its line whether or not it is showing, so the form does not jump when one appears. */
 .an-field__problem { margin: 0; min-height: 16px; font-size: 11px; color: transparent; }
-.an-field__problem[role="alert"] { color: var(--as-warning); font-weight: 600; }
+.an-field__problem[role="alert"] { color: var(--as-warning-ink); font-weight: 600; }
 
 .an-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .an-actions .as-btn { min-height: 40px; }
@@ -51,7 +51,7 @@
 }
 .an-item--live { border-inline-start-color: var(--as-primary); }
 .an-item--scheduled { border-inline-start-color: var(--as-gold); }
-.an-item--expired { border-inline-start-color: var(--as-warning); }
+.an-item--expired { border-inline-start-color: var(--as-warning-ink); }
 .an-item--archived { border-inline-start-color: var(--as-line-strong); background: var(--as-surface-2); }
 .an-item--archived .an-item__title, .an-item--archived .an-item__body { color: var(--as-ink-3); }
 
@@ -61,7 +61,7 @@
 .an-item__body { margin: 0; font-size: 13px; line-height: 21px; color: var(--as-ink-2); white-space: pre-wrap; }
 .an-item__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 2px 0 0; font-size: 11px; color: var(--as-ink-3); }
 .an-item__dot { opacity: 0.6; }
-.an-item__archive { margin: 2px 0 0; font-size: 11px; color: var(--as-warning); }
+.an-item__archive { margin: 2px 0 0; font-size: 11px; color: var(--as-warning-ink); }
 .an-item__actions { display: flex; flex-wrap: wrap; gap: 6px; }
 
 .an-chip {
@@ -72,7 +72,7 @@
 .an-chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: 0.8; }
 .an-chip--live { background: var(--as-primary-soft); color: var(--as-primary); }
 .an-chip--scheduled { background: var(--as-gold-soft); color: var(--as-gold-ink); }
-.an-chip--expired { background: var(--as-warning-soft); color: var(--as-warning); }
+.an-chip--expired { background: var(--as-warning-soft); color: var(--as-warning-ink); }
 .an-chip--archived { background: var(--as-surface-3); color: var(--as-ink-3); }
 
 .an-dialog { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px; background: var(--as-overlay); }

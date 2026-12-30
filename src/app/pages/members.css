@@ -107,9 +107,9 @@
   width: 7px; height: 7px; border-radius: 999px;
   background: var(--as-ink-3);
 }
-.mb-status--active { color: var(--as-success); }
+.mb-status--active { color: var(--as-success-ink); }
 .mb-status--active::before { background: var(--as-success); }
-.mb-status--applicant { color: var(--as-warning); }
+.mb-status--applicant { color: var(--as-warning-ink); }
 .mb-status--applicant::before { background: var(--as-warning); }
 .mb-status--suspended { color: var(--as-danger); }
 .mb-status--suspended::before { background: var(--as-danger); }

@@ -29,8 +29,8 @@
 .mp-stat { background: var(--as-surface); border: 1px solid var(--as-hairline); border-radius: var(--as-radius-lg); padding: 14px 16px; box-shadow: var(--as-elev-1); display: flex; flex-direction: column; gap: 4px; }
 .mp-stat__label { margin: 0; font-size: 12px; font-weight: 600; color: var(--as-ink-3); }
 .mp-stat__value { margin: 0; font-size: 30px; line-height: 38px; font-weight: 600; color: var(--as-ink); font-variant-numeric: tabular-nums; }
-.mp-stat__value.is-good { color: var(--as-success); }
-.mp-stat__value.is-warn { color: var(--as-warning); }
+.mp-stat__value.is-good { color: var(--as-success-ink); }
+.mp-stat__value.is-warn { color: var(--as-warning-ink); }
 .mp-stat__hint { margin: 0; font-size: 12px; line-height: 18px; color: var(--as-ink-2); }
 
 /* ---------------------------------------------------------------- badges */
@@ -49,7 +49,7 @@
 .mp-badge__fill { display: block; height: 100%; background: var(--as-primary); border-radius: var(--as-radius-pill); }
 .mp-badge.is-earned .mp-badge__fill { background: var(--as-success); }
 .mp-badge__state { margin: 2px 0 0; font-size: 11px; font-weight: 600; color: var(--as-ink-3); }
-.mp-badge.is-earned .mp-badge__state { color: var(--as-success); }
+.mp-badge.is-earned .mp-badge__state { color: var(--as-success-ink); }
 
 /* ---------------------------------------------------------------- sections */
 
@@ -77,8 +77,8 @@
 .mp-note__body { margin: 4px 0 0; font-size: 12px; line-height: 20px; color: var(--as-ink-2); white-space: pre-wrap; }
 
 .mp-pill { padding: 3px 9px; border-radius: var(--as-radius-pill); font-size: 11px; font-weight: 600; white-space: nowrap; }
-.mp-pill.is-good { background: var(--as-success-soft); color: var(--as-success); }
-.mp-pill.is-warn { background: var(--as-warning-soft); color: var(--as-warning); }
+.mp-pill.is-good { background: var(--as-success-soft); color: var(--as-success-ink); }
+.mp-pill.is-warn { background: var(--as-warning-soft); color: var(--as-warning-ink); }
 .mp-pill.is-bad { background: var(--as-danger-soft); color: var(--as-danger); }
 .mp-pill.is-muted { background: var(--as-surface-3); color: var(--as-ink-3); }
 
