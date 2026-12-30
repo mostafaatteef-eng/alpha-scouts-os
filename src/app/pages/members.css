@@ -95,24 +95,17 @@
 }
 .mb-unit { color: var(--as-ink-2); }
 
-/* status: a dot and a word, one colour per state */
+/* status: a drawn mark and a word. The shape carries the state, so the column still reads without colour. */
 .mb-status {
   display: inline-flex; align-items: center; gap: 6px;
   font-size: 13px; font-weight: 500;
   color: var(--as-ink-2);
   white-space: nowrap;
 }
-.mb-status::before {
-  content: "";
-  width: 7px; height: 7px; border-radius: 999px;
-  background: var(--as-ink-3);
-}
+
 .mb-status--active { color: var(--as-success-ink); }
-.mb-status--active::before { background: var(--as-success); }
 .mb-status--applicant { color: var(--as-warning-ink); }
-.mb-status--applicant::before { background: var(--as-warning); }
 .mb-status--suspended { color: var(--as-danger); }
-.mb-status--suspended::before { background: var(--as-danger); }
 
 @media (max-width: 900px) {
   .mb-title__gold { font-size: 30px; line-height: 36px; }

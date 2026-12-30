@@ -32,6 +32,31 @@ export function BadgeMark({ state, label }: { state: BadgeState; label?: string 
   );
 }
 
+export type MemberStatusState = 'applicant' | 'active' | 'suspended' | 'alumni' | 'withdrawn';
+
+/** The member's state in a table row: a shape first, so the column still reads when the colour does not. */
+export function MemberStatusMark({ state }: { state: MemberStatusState }) {
+  return (
+    <svg className={`mk-status mk-status--${state}`} viewBox="0 0 16 16" aria-hidden="true">
+      {state === 'active' && <path d="M3.4 8.5 6.4 11.4 12.7 4.9" />}
+      {state === 'applicant' && (
+        <>
+          <circle cx="8" cy="8" r="5.7" />
+          <path d="M8 4.6v3.7l2.3 1.5" />
+        </>
+      )}
+      {state === 'suspended' && <path d="M6.2 4.8v6.4M9.8 4.8v6.4" />}
+      {state === 'alumni' && (
+        <>
+          <circle cx="8" cy="8" r="5.7" />
+          <path d="M5.2 8.3 7.2 10.3 10.9 6" />
+        </>
+      )}
+      {state === 'withdrawn' && <path d="M4.4 8h7.2" />}
+    </svg>
+  );
+}
+
 export type RollState = 'present' | 'absent' | 'excused' | 'late';
 
 /** The register's four answers as marks, so a column of rows can be read without reading the words. */

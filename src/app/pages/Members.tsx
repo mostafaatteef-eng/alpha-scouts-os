@@ -13,6 +13,7 @@ import { getDistributionRepository } from '../../core/members/distribution';
 import { EmptyState } from '../components/EmptyState';
 import { useAreaBase } from '../portalBase';
 import './members.css';
+import { MemberStatusMark } from '../components/Marks';
 
 type ViewState =
   | { kind: 'loading' }
@@ -275,6 +276,7 @@ export function Members() {
                     <td className="mb-unit">{name(member.unitNameAr, member.unitNameEn)}</td>
                     <td>
                       <span className={`mb-status mb-status--${member.status}`}>
+                        <MemberStatusMark state={member.status} />
                         {t(`members.status.${member.status}`)}
                       </span>
                     </td>

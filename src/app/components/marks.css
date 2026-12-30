@@ -25,3 +25,10 @@
 .mk-ring__track { fill: none; stroke: var(--as-surface-3); stroke-width: 9; }
 .mk-ring__arc { fill: none; stroke: var(--as-primary); stroke-width: 9; stroke-linecap: round; }
 .mk-ring__figure { position: relative; font-size: 19px; font-weight: 700; color: var(--as-ink); font-variant-numeric: tabular-nums; }
+
+.mk-status { inline-size: 15px; block-size: 15px; flex: none; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.mk-status--active { stroke: var(--as-success-ink); }
+.mk-status--applicant { stroke: var(--as-warning-ink); }
+.mk-status--suspended { stroke: var(--as-danger); }
+.mk-status--alumni { stroke: var(--as-primary-ink); }
+.mk-status--withdrawn { stroke: var(--as-ink-3); }
