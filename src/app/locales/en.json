@@ -4350,7 +4350,9 @@
     },
     "empty": {
       "title": "No children linked to this account",
-      "body": "If you are a guardian and cannot see your child, the administration links your account to the child."
+      "body": "If you are a guardian and cannot see your child, the administration links your account to the child.",
+      "noRecordsTitle": "No attendance records",
+      "noRecordsBody": "Your child is linked to this account, but their unit has no recorded meetings yet."
     }
   },
   "finance": {

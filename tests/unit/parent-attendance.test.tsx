@@ -10,6 +10,7 @@ import {
   type GuardianAttendanceRepository,
   type GuardianChild,
 } from '../../src/core/attendance/guardian';
+import { setParentRepository, type ParentRepository } from '../../src/core/parent';
 
 /**
  * The parent's attendance screen.
@@ -26,6 +27,7 @@ const child = (overrides: Partial<GuardianChild> = {}): GuardianChild => ({
   unitNameAr: 'فرقة الفهود',
   relation: 'father',
   isPrimary: true,
+  status: 'active',
   meetings: 10,
   attended: 8,
   absent: 1,
@@ -55,6 +57,20 @@ function fake(overrides: {
   return repo;
 }
 
+/**
+ * The screen that lists the children (`/parent`) and this one must answer "is this account linked?" from the same
+ * read. The stub is `my_children`, and the tests below drive the two answers apart on purpose.
+ */
+function fakeParent(linked: boolean) {
+  const repo = {
+    isConfigured: true,
+    children: vi.fn(async () => ({ ok: true as const, data: { linked, children: [] } })),
+    fees: vi.fn(async () => ({ ok: true as const, data: { linked, children: [], outstandingMinor: 0 } })),
+  } as unknown as ParentRepository;
+  setParentRepository(repo);
+  return repo;
+}
+
 const renderPage = () =>
   render(
     <MemoryRouter>
@@ -68,6 +84,7 @@ beforeAll(async () => {
 
 afterEach(() => {
   setGuardianAttendanceRepository(null);
+  setParentRepository(null);
 });
 
 describe('the parent attendance screen', () => {
@@ -127,9 +144,37 @@ describe('the parent attendance screen', () => {
     await waitFor(() => expect(screen.getByText('الحساب ده مش مربوط كولي أمر بأي ابن.')).toBeTruthy());
   });
 
-  it('shows an empty state that says the link is the administration’s job', async () => {
+  it('shows an empty state that says the link is the administration’s job, when the children read says unlinked', async () => {
     fake({ children: [] });
+    fakeParent(false);
     renderPage();
     await waitFor(() => expect(screen.getByText('مفيش أبناء مربوطين بحسابك')).toBeTruthy());
+  });
+
+  it('never says "no children linked" when /parent says the account is linked', async () => {
+    // The defect measured on production on 30 December: a withdrawn child was on /parent and this screen said the
+    // account had no children. The link is not this screen's question, so its answer is not this screen's sentence.
+    fake({ children: [] });
+    const mine = fakeParent(true);
+    renderPage();
+    await waitFor(() => expect(screen.getByText('مفيش سجلات حضور')).toBeTruthy());
+    expect(mine.children).toHaveBeenCalled();
+    expect(screen.queryByText('مفيش أبناء مربوطين بحسابك')).toBeNull();
+  });
+
+  it('says nothing about the link when the children read does not answer', async () => {
+    fake({ children: [] });
+    setParentRepository(null); // unconfigured: the read fails, so the answer is unknown, not "unlinked"
+    renderPage();
+    await waitFor(() => expect(screen.getByText('مفيش سجلات حضور')).toBeTruthy());
+    expect(screen.queryByText('مفيش أبناء مربوطين بحسابك')).toBeNull();
+  });
+
+  it('names the member’s own status beside the name', async () => {
+    fake({ children: [child({ status: 'withdrawn', meetings: 0, ratePercent: null, attended: 0, monthAbsent: 0 })] });
+    fakeParent(true);
+    renderPage();
+    await waitFor(() => expect(screen.getByText('منسحب')).toBeTruthy());
+    expect(screen.getByText('أحمد علي')).toBeTruthy();
   });
 });

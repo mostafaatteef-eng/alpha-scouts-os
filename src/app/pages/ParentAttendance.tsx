@@ -8,6 +8,7 @@ import {
   type GuardianChild,
   type GuardianMeeting,
 } from '../../core/attendance/guardian';
+import { getParentRepository } from '../../core/parent';
 import './parent-attendance.css';
 
 /**
@@ -19,6 +20,11 @@ import './parent-attendance.css';
  *    unknown rate, not a zero — and a zero on a parent's screen reads as "your son never comes".
  *  * it never counts a meeting nobody recorded as an absence. `not_recorded` is shown as its own state, because the
  *    register not being filled is the leader's gap, not the child's.
+ *  * it never says "no children linked" from a different source than the screen that lists the children. Whether the
+ *    account is linked is read from `app.my_children` — the same read `/parent` makes — and this screen's own summary is
+ *    only ever about attendance. Measured on production on 30 December: a withdrawn child was listed on /parent and
+ *    then this screen answered "no children linked to this account", because its summary filtered `status = 'active'`.
+ *    A sentence about the link must come from the read that knows about the link.
  *  * it never explains the numbers differently from the leader's screen. The rate is the database's (0131, one
  *    definition with 0060) and this screen only formats it.
  */
@@ -44,6 +50,8 @@ export function ParentAttendance() {
 
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [detail, setDetail] = useState<Detail>({ kind: 'idle' });
+  // `null` while unknown: the not-linked sentence is only allowed to be drawn from a read that answered.
+  const [linked, setLinked] = useState<boolean | null>(null);
 
   const read = useCallback(async () => {
     if (!repo.isConfigured) {
@@ -51,6 +59,10 @@ export function ParentAttendance() {
       return;
     }
     setLoad({ kind: 'loading' });
+    // The link is `/parent`'s question, so it is `/parent`'s read. If this one fails we keep `null` and this screen
+    // says nothing about the link at all.
+    const mine = await getParentRepository().children();
+    setLinked(mine.ok ? mine.data.linked : null);
     const result = await guard(() => repo.summary(), () => setLoad({ kind: 'failed', messageKey: 'parentAttendance.states.error', reason: 'error' }));
     if (!result) return;
     if (!result.ok) {
@@ -113,13 +125,18 @@ export function ParentAttendance() {
   }
 
   if (load.children.length === 0) {
+    // Two different sentences, because they are two different facts. "Not linked" is only said when the read that
+    // knows about the link said so.
+    const unlinked = linked === false;
     return (
       <div className="pa-page">
         {head}
         <div className="pa-state pa-state--card">
           <Users size={18} aria-hidden="true" />
-          <h2>{t('parentAttendance.empty.title')}</h2>
-          <p className="pa-state__note">{t('parentAttendance.empty.body')}</p>
+          <h2>{t(unlinked ? 'parentAttendance.empty.title' : 'parentAttendance.empty.noRecordsTitle')}</h2>
+          <p className="pa-state__note">
+            {t(unlinked ? 'parentAttendance.empty.body' : 'parentAttendance.empty.noRecordsBody')}
+          </p>
         </div>
       </div>
     );
@@ -129,6 +146,10 @@ export function ParentAttendance() {
     <div className="pa-page">
       {head}
 
+      {load.children.every((child) => child.meetings === 0) && (
+        <p className="pa-note">{t('parentAttendance.empty.noRecordsTitle')}</p>
+      )}
+
       <ul className="pa-list">
         {load.children.map((child) => {
           const open = detail.kind !== 'idle' && detail.memberId === child.memberId;
@@ -136,7 +157,12 @@ export function ParentAttendance() {
             <li key={child.memberId} className="pa-child">
               <div className="pa-child__head">
                 <div className="pa-child__who">
-                  <span className="pa-child__name">{child.name}</span>
+                  <span className="pa-child__name">
+                    {child.name}
+                    {child.status && (
+                      <span className={`pa-status pa-status--${child.status}`}>{t(`parent.status.${child.status}`, { defaultValue: child.status })}</span>
+                    )}
+                  </span>
                   <span className="pa-child__meta" dir="auto">
                     <span className="pa-code" dir="ltr">{child.scoutCode}</span>
                     <span>{child.unitNameAr}</span>

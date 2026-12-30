@@ -31,6 +31,9 @@ export interface GuardianChild {
   unitNameAr: string;
   relation: string | null;
   isPrimary: boolean;
+  /** The member's own status (`active`, `withdrawn`, …). The screen names it, so a parent can see why there is no
+   *  new attendance instead of being told the child is not linked. */
+  status: string;
   meetings: number;
   attended: number;
   absent: number;
@@ -91,6 +94,7 @@ const toChild = (row: RawChild): GuardianChild => ({
   unitNameAr: String(row.unit_name_ar ?? ''),
   relation: (row.relation as string | null) ?? null,
   isPrimary: row.is_primary === true,
+  status: String(row.status ?? ''),
   meetings: Number(row.meetings ?? 0),
   attended: Number(row.attended ?? 0),
   absent: Number(row.absent ?? 0),
