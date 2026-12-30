@@ -70,7 +70,8 @@ export function MemberHealth() {
       setLoad({ kind: 'failed', messageKey: record.messageKey, reason: record.reason });
       return;
     }
-    const incidents = await repo.incidents(memberId, null);
+    const incidents = await guard(() => repo.incidents(memberId, null), () => setLoad({ kind: 'failed', messageKey: 'health.states.error', reason: 'error' }));
+    if (!incidents) return;
     const next = fromRecord(record.data);
     setValues(next);
     setSaved(next);

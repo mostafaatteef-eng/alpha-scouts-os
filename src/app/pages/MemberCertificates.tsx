@@ -10,6 +10,7 @@ import {
 } from '../../core/member/certificates';
 import { SectionCard, StatePill } from './member/Pieces';
 import './member-certificates.css';
+import { guard } from '../guard';
 
 /**
  * The scout's own certificates: what was issued to him, its serial and its verification code, and a way to the paper.
@@ -42,7 +43,8 @@ export function MemberCertificates() {
       return;
     }
     setLoad({ kind: 'loading' });
-    const result = await repo.load();
+    const result = await guard(() => repo.load(), () => setLoad({ kind: 'failed', messageKey: 'memberPortal.states.error' }));
+    if (!result) return;
     setLoad(result.ok ? { kind: 'ready', data: result.data } : { kind: 'failed', messageKey: result.messageKey });
   }, [repo]);
 

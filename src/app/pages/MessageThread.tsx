@@ -61,7 +61,8 @@ export function MessageThread({ conversationId: fixedId }: { conversationId?: st
     }
     setState({ kind: 'ready', thread: thread.data });
     // Reading is a write to the receipt table; the screen does not decide whether it happened, the server does.
-    if (capabilities.data.read) await repo.markRead(conversationId);
+    // Marking the thread read is best effort: a failure here must not hide the messages that did load.
+    if (capabilities.data.read) await guard(() => repo.markRead(conversationId), () => {});
   }, [conversationId, repo]);
 
   useEffect(() => {
