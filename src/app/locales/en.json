@@ -671,7 +671,16 @@
         "resetOnce": "The temporary password is shown once. Hand it over; the person changes it at the first sign-in.",
         "resetFailed": "The reset did not go through: {{reason}}",
         "dismiss": "Done",
-        "unknown": "We could not read the account state just now."
+        "unknown": "We could not read the account state just now.",
+        "issue": "Issue an activation code",
+        "issuing": "Issuing…",
+        "issueOnce": "This code is shown once. Hand it over; it cannot be shown again.",
+        "issuedWaiting": "A code was issued and is waiting for activation.",
+        "copy": "Copy the code",
+        "copied": "Copied",
+        "expiresOn": "Valid until {{date}}",
+        "notEligible": "This member cannot have a login: the age has to be 10 or more.",
+        "issueFailed": "The code could not be issued: {{reason}}"
       }
     },
     "showTest": "Show test data"
@@ -3198,7 +3207,8 @@
       "unlink": "Unlink",
       "exempt": "Record an exception",
       "clearExemption": "Remove the exception",
-      "addMember": "Add a member to this guardian"
+      "addMember": "Add a member to this guardian",
+      "issueCode": "Issue an activation code"
     },
     "without": {
       "title": "Members with no guardian",
@@ -3272,7 +3282,8 @@
     "code": {
       "title": "Activation code",
       "hint": "This code is shown once. Write it down or print it for the guardian — the system does not keep it.",
-      "done": "Done, dismiss it"
+      "done": "Done, dismiss it",
+      "issuing": "Issuing…"
     }
   },
   "messaging": {

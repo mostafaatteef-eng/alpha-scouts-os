@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { Link2, Search, ShieldCheck, Unlink, UserPlus, Users } from 'lucide-react';
+import { KeyRound, Link2, Search, ShieldCheck, Unlink, UserPlus, Users } from 'lucide-react';
 import {
   PROBLEM_FIELD,
   RELATIONS,
@@ -73,6 +73,24 @@ export function Guardians() {
   const [reason, setReason] = useState('');
   const [problem, setProblem] = useState<GuardianProblem | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [codeBusy, setCodeBusy] = useState<string | null>(null);
+  const [codeProblem, setCodeProblem] = useState<string | null>(null);
+
+  /**
+   * Issues one guardian's activation code and shows it once, in the block this screen already had for it. The plaintext
+   * lives in that state and nowhere else: it is not stored, logged or sent anywhere.
+   */
+  async function issueGuardianCode(guardianId: string) {
+    setCodeBusy(guardianId);
+    setCodeProblem(null);
+    const result = await repo.issueCode(guardianId);
+    setCodeBusy(null);
+    if (!result.ok) {
+      setCodeProblem(t(result.messageKey));
+      return;
+    }
+    setIssuedCode(result.data.code);
+  }
   /** The code a registration produced, held until the administrator dismisses it: it exists nowhere else. */
   const [issuedCode, setIssuedCode] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -254,6 +272,11 @@ export function Guardians() {
           {notice}
         </p>
       )}
+      {codeProblem && (
+        <p className="gd-problem" role="alert">
+          {codeProblem}
+        </p>
+      )}
       {issuedCode && (
         <section className="gd-card gd-code" aria-label={t('guardians.code.title')}>
           <h2 className="gd-card__title">{t('guardians.code.title')}</h2>
@@ -368,9 +391,22 @@ export function Guardians() {
                         </tbody>
                       </table>
                       {canWrite && (
-                        <button type="button" className="as-btn as-btn--sm" onClick={() => openDialog({ kind: 'link-existing', guardian: row })}>
-                          <Link2 size={14} aria-hidden="true" /> {t('guardians.actions.addMember')}
-                        </button>
+                        <>
+                          <button type="button" className="as-btn as-btn--sm" onClick={() => openDialog({ kind: 'link-existing', guardian: row })}>
+                            <Link2 size={14} aria-hidden="true" /> {t('guardians.actions.addMember')}
+                          </button>
+                          {/* The guardian signs in with a code, and the code is issued here. The account itself is
+                              created when he redeems it (0317) - nothing is written to auth.users from this screen. */}
+                          <button
+                            type="button"
+                            className="as-btn as-btn--sm"
+                            disabled={codeBusy === row.guardianId}
+                            onClick={() => void issueGuardianCode(row.guardianId)}
+                          >
+                            <KeyRound size={14} aria-hidden="true" />
+                            {codeBusy === row.guardianId ? t('guardians.code.issuing') : t('guardians.actions.issueCode')}
+                          </button>
+                        </>
                       )}
                     </div>
                   )}

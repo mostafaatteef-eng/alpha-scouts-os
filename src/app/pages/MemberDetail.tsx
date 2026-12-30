@@ -9,6 +9,7 @@ import { formatDate } from '../../core/format';
 import { getAuthProvider } from '../../core/auth';
 import { getAccountsRepository } from '../../core/accounts';
 import { getPeopleRepository } from '../../core/people';
+import { getActivationRepository, type IssuedCode } from '../../core/activation';
 import { DateField } from '../components/DateField';
 import { getMemberRepository, type MemberRecord } from '../../core/members/form';
 import {
@@ -60,11 +61,22 @@ export function MemberDetail({ previewMemberId }: { previewMemberId?: string } =
   const [account, setAccount] = useState<{ userId: string; loginCode: string | null } | null>(null);
   // «لا أعرف» is not «لا يوجد»: a directory that could not be read must not be reported as a person without an
   // account.
-  const [accountState, setAccountState] = useState<'loading' | 'found' | 'none' | 'unknown'>('loading');
+  const [accountState, setAccountState] = useState<'loading' | 'found' | 'none' | 'unknown' | 'issued'>('loading');
   const [ownFile, setOwnFile] = useState(false);
   const [reset, setReset] = useState<{ loginCode: string; password: string } | null>(null);
   const [resetBusy, setResetBusy] = useState(false);
   const [accountProblem, setAccountProblem] = useState('');
+  /**
+   * The activation code, once.
+   *
+   * The account is not created here and cannot be: `admin_create_account` refuses the member role by design (0265),
+   * and the product's own path is an activation code the person redeems. So the button says what it does - «إصدار كود
+   * تفعيل» - and the code is shown once, in this card, with the warning that it will not be shown again.
+   */
+  const [issued, setIssued] = useState<IssuedCode | null>(null);
+  const [issueBusy, setIssueBusy] = useState(false);
+  const [issueProblem, setIssueProblem] = useState('');
+  const [copied, setCopied] = useState(false);
 
   const documentsRepo = getMemberDocumentsRepository();
   const load = useCallback(async () => {
@@ -145,6 +157,37 @@ export function MemberDetail({ previewMemberId }: { previewMemberId?: string } =
       alive = false;
     };
   }, [memberId]);
+
+  async function issueCode() {
+    setIssueBusy(true);
+    setIssueProblem('');
+    setIssued(null);
+    const result = await getActivationRepository().issue([memberId], 7);
+    setIssueBusy(false);
+    if (!result.ok) {
+      // The age rule is the database's (`account_allowed_for_member`, ten years): a raw error would tell the reader
+      // nothing, so the refusal is said in words.
+      setIssueProblem(
+        result.reason === 'not_eligible'
+          ? t('members.detail.account.notEligible')
+          : t('members.detail.account.issueFailed', { reason: result.detail ?? result.reason }),
+      );
+      return;
+    }
+    const first = result.codes[0] ?? null;
+    setIssued(first);
+    setAccountState(first ? 'issued' : 'none');
+  }
+
+  async function copyCode() {
+    if (!issued) return;
+    try {
+      await navigator.clipboard.writeText(issued.code);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  }
 
   async function resetPassword() {
     if (!account) return;
@@ -250,8 +293,31 @@ export function MemberDetail({ previewMemberId }: { previewMemberId?: string } =
                   </div>
                 ) : null}
               </>
+            ) : accountState === 'issued' ? (
+              <div className="as-stack">
+                <p className="as-sm">{t('members.detail.account.issuedWaiting')}</p>
+                {issued ? (
+                  <>
+                    <p className="as-sm">{t('members.detail.account.issueOnce')}</p>
+                    <p className="as-sm" dir="ltr"><b>{issued.code}</b></p>
+                    <p className="as-xs as-muted">
+                      {t('members.detail.account.expiresOn', { date: issued.expiresAt.slice(0, 10) })}
+                    </p>
+                    <button type="button" className="as-btn as-btn--sm" onClick={() => void copyCode()}>
+                      {copied ? t('members.detail.account.copied') : t('members.detail.account.copy')}
+                    </button>
+                  </>
+                ) : null}
+              </div>
             ) : accountState === 'none' ? (
-              <p className="as-sm">{t('members.detail.account.none')}</p>
+              <>
+                <p className="as-sm">{t('members.detail.account.none')}</p>
+                <button type="button" className="as-btn as-btn--sm" disabled={issueBusy} onClick={() => void issueCode()}>
+                  <KeyRound size={14} aria-hidden="true" />
+                  {issueBusy ? t('members.detail.account.issuing') : t('members.detail.account.issue')}
+                </button>
+                {issueProblem ? <p className="as-error-text" role="alert">{issueProblem}</p> : null}
+              </>
             ) : accountState === 'unknown' ? (
               <p className="as-sm">{t('members.detail.account.unknown')}</p>
             ) : null}

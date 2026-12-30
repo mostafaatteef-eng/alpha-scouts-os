@@ -137,6 +137,12 @@ export interface GuardiansRepository {
   /** One call for the link and the code (0312): the code comes back for the screen to show once. */
   register(input: GuardianLinkInput): Promise<GuardiansRegister>;
   unlink(memberId: string, guardianId: string): Promise<GuardiansWrite>;
+  /**
+   * An activation code for a guardian (0324's sibling path, `app.issue_guardian_code`). The code is generated here and
+   * only its hash is stored, exactly as the member's activation code is, so the plaintext exists in this process and on
+   * the screen that shows it once - nowhere else.
+   */
+  issueCode(guardianId: string, validDays?: number): Promise<GuardiansRead<{ code: string; expiresAt: string }>>;
   setExemption(memberId: string, reason: string): Promise<GuardiansWrite>;
   clearExemption(memberId: string): Promise<GuardiansWrite>;
 }
@@ -189,6 +195,9 @@ export class UnconfiguredGuardiansRepository implements GuardiansRepository {
   }
   async clearExemption() {
     return refused('not_configured');
+  }
+  async issueCode(): Promise<GuardiansRead<{ code: string; expiresAt: string }>> {
+    return { ok: false, reason: 'not_configured', messageKey: 'guardians.states.notConfigured' };
   }
 }
 
@@ -431,6 +440,30 @@ export class SupabaseGuardiansRepository implements GuardiansRepository {
         expiresAt: String(body.expires_at ?? ''),
       },
     };
+  }
+
+  /**
+   * An activation code for a guardian. The plaintext is generated here, hashed here, and the hash is what is stored
+   * (`app.issue_guardian_code`, 0317); the guardian redeems the code with his phone on the activation page and the
+   * account is linked to him there. Nothing is written to `auth.users` from this path.
+   */
+  async issueCode(guardianId: string, validDays = 7): Promise<GuardiansRead<{ code: string; expiresAt: string }>> {
+    const { db, signedIn } = await this.context();
+    if (!signedIn) return { ok: false, reason: 'no_session', messageKey: 'guardians.states.noSession' };
+
+    const code = generateActivationCode();
+    const hash = await hashActivationCode(code);
+    const { data, error } = await db.rpc('issue_guardian_code', {
+      p_guardian: guardianId,
+      p_code_hash: hash,
+      p_delivery: 'guardian_message',
+      p_valid_days: validDays,
+    });
+    if (error) return { ok: false, reason: 'error', messageKey: 'guardians.states.error' };
+
+    const body = (data ?? {}) as Record<string, unknown> | Record<string, unknown>[];
+    const row = (Array.isArray(body) ? body[0] : body) ?? {};
+    return { ok: true, data: { code, expiresAt: String(row.expires_at ?? '') } };
   }
 
   async unlink(memberId: string, guardianId: string): Promise<GuardiansWrite> {

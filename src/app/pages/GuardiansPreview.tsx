@@ -79,6 +79,9 @@ const fixture: GuardiansRepository = {
   async clearExemption() {
     return { ok: true as const, data: { memberId: 'm-7' } };
   },
+  async issueCode() {
+    return { ok: true as const, data: { code: 'ABCD1234', expiresAt: '2027-01-06T00:00:00Z' } };
+  },
 };
 
 export function GuardiansPreview() {
