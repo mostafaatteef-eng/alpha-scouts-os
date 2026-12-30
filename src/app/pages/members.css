@@ -153,4 +153,4 @@
   font-size: 13px; color: var(--as-ink-3);
   flex: 0 1 auto; min-width: 0;
 }
-.mb-test-toggle input { inline-size: 16px; block-size: 16px; accent-color: var(--as-primary); }
+.mb-test-toggle__box { inline-size: 16px; block-size: 16px; accent-color: var(--as-primary); }

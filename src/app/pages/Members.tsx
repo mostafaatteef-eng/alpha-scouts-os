@@ -194,6 +194,7 @@ export function Members() {
         {/* The rows the tests made are off the roster by default; this is the only way back to them (0314). */}
         <label className="mb-test-toggle">
           <input
+            className="mb-test-toggle__box"
             type="checkbox"
             checked={showTest}
             onChange={(event) => { setOffset(0); setShowTest(event.target.checked); }}
