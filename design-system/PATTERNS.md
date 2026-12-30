@@ -73,3 +73,26 @@ Rules:
 - The tokens are `--as-safe-top`, `--as-safe-bottom`, `--as-safe-start`, `--as-safe-end`, each an `env()` with a `0px` fallback.
 - Fixed bars and sheets take the bottom inset as padding. Page content takes the top inset once, in the shell — never per screen, or the gap doubles.
 - Horizontal insets apply in landscape only; a full-width element pads with `max(16px, var(--as-safe-start))`.
+
+## 5. One accent per screen (owner's decision, 2026-12-30)
+
+Gold is the accent and petrol is the structure. On any one screen:
+
+- **At most one marked word in a heading** — `.as-mark`, gold, bold. Not two, not a whole title.
+- **No second accent.** A chip, a count, a rule and a heading do not all get gold; if everything is accented, nothing is.
+- **Petrol carries structure**: titles, fills, the current state. Gold marks the one thing the screen wants read first.
+- The badge and stage colours (yellow, green, crimson, red) stay *named facts* on a card, never fills — green and red
+  already mean «fine» and «stopped» elsewhere in the product.
+
+## 6. The five moves taken from khotwa.work (2026-12-30)
+
+| # | Pattern | Class / token | Where it applies |
+|---|---|---|---|
+| 1 | inset ring instead of a border | `--as-ring`, `.as-ring` | every card, chip and field; the ring never shifts layout and never renders as a half-pixel hairline |
+| 2 | one accent word in a heading | `.as-mark` | screen headers; exactly one word per heading |
+| 3 | the numbers band | `.as-numbers`, `.as-numbers__item` | the dashboard's KPI row — applied in `dashboard.css` |
+| 4 | numbered steps, the current one filled | `.as-steps`, `.as-step`, `.as-step.is-current` | the stage journey's cards — applied in `stage-journey.css` |
+| 5 | the reading measure | `--as-measure`, `.as-measure` | every paragraph on a wide screen; 720px, the measure khotwa uses |
+
+Applied in this patch: 3 (dashboard KPI row, CSS only, no markup change), 4 (stage journey cards, CSS only), 1 (the two
+components this branch owns). The rest is the queue's sweep, with the tokens already in place.

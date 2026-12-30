@@ -63,6 +63,54 @@
 .as-safe-bottom { padding-block-end: var(--as-safe-bottom); }
 .as-safe-top { padding-block-start: var(--as-safe-top); }
 
+
+/* ---- surfaces: the ring instead of the border ---------------------------------------------------------------
+   Applied to anything that used to carry `border: 1px solid var(--as-line)`. The ring is inside the box, so a row does
+   not change height when a state appears, and it cannot be eaten by a padding reset the way the old borders were. */
+.as-ring { box-shadow: var(--as-ring); }
+.as-ring--strong { box-shadow: var(--as-ring-strong); }
+
+/* ---- the reading measure ----------------------------------------------------------------------------------- */
+.as-measure { max-inline-size: var(--as-measure); }
+
+/* ---- the one accent word -----------------------------------------------------------------------------------
+   The owner's decision (2026-12-30): one accent per screen, and it is gold. A heading may carry exactly one marked
+   word; nothing else on the screen uses the accent for text. Petrol stays the structure ink. */
+.as-mark { color: var(--as-gold-ink); font-weight: 700; }
+[data-theme="dark"] .as-mark { color: var(--as-gold); }
+
+/* ---- the numbers band --------------------------------------------------------------------------------------
+   The dashboard's figures on one dark band instead of four white cards: the numbers are what a leader came for, and a
+   dark surface is what makes them the first thing the eye lands on. */
+.as-numbers {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 0;
+  padding: 6px; border-radius: var(--as-radius-lg); background: var(--as-petrol); color: var(--as-on-dark);
+}
+.as-numbers__item { padding: 14px 16px 16px; min-inline-size: 0; border-inline-start: 1px solid rgba(255, 255, 255, .16); }
+.as-numbers__item:first-child { border-inline-start: 0; }
+.as-numbers__label { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; font-size: 12px; font-weight: 600; color: var(--as-on-dark); opacity: .82; }
+.as-numbers__value { margin: 0; font-size: 34px; line-height: 38px; font-weight: 700; color: var(--as-on-dark); font-variant-numeric: tabular-nums; }
+.as-numbers__note { margin: 4px 0 0; font-size: 12px; line-height: 16px; color: var(--as-on-dark); opacity: .72; }
+
+/* ---- numbered steps, the current one filled ---------------------------------------------------------------- */
+.as-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.as-step {
+  display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px; align-items: start;
+  padding: 14px 16px; border-radius: var(--as-radius-lg); background: var(--as-surface);
+  box-shadow: var(--as-ring); color: var(--as-ink);
+}
+.as-step__n {
+  display: grid; place-items: center; inline-size: 44px; block-size: 44px; border-radius: var(--as-radius-pill);
+  background: var(--as-surface-3); color: var(--as-ink-2); font-size: 16px; font-weight: 700;
+}
+.as-step__title { margin: 0; font-size: var(--as-text-sm); font-weight: 700; }
+.as-step__text { margin: 2px 0 0; font-size: var(--as-text-xs); line-height: 1.8; color: var(--as-ink-3); }
+/* The stage someone is in now. Petrol fill, white numerals — the only filled step in the list. */
+.as-step.is-current { background: var(--as-petrol); box-shadow: none; }
+.as-step.is-current .as-step__n { background: var(--as-gold); color: var(--as-on-gold); }
+.as-step.is-current .as-step__title { color: var(--as-on-dark); }
+.as-step.is-current .as-step__text { color: var(--as-on-dark); opacity: .82; }
+
 @media (prefers-reduced-motion: reduce) {
   .as-skeleton::after { animation: none; }
 }
