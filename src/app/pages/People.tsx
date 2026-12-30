@@ -72,29 +72,28 @@ export function People() {
                       {row.hasAccount && row.loginCode ? row.loginCode : null}
                     </td>
                     <td>
-                      {row.memberId ? (
-                        <Link className="as-btn as-btn--sm" to={`/admin/members/${row.memberId}`}>
-                          {t('people.actions.openRecord')}
-                        </Link>
-                      ) : (
-                        <Link className="as-btn as-btn--sm" to="/admin/accounts">
-                          {t('people.actions.openAccounts')}
-                        </Link>
-                      )}
+                      {/* Both of a person's sides sit in one cell, side by side: the record and the account are two
+                          things a person can have, not two screens to choose between. The footer that sent the reader
+                          to «سجل الأعضاء» and «الحسابات» is gone for the same reason — the owner's words: the accounts
+                          belong beside each person's record, so that this is one screen. */}
+                      <span className="as-row">
+                        {row.memberId ? (
+                          <Link className="as-btn as-btn--sm" to={`/admin/members/${row.memberId}`}>
+                            {t('people.actions.openRecord')}
+                          </Link>
+                        ) : null}
+                        {row.hasAccount ? (
+                          <Link className="as-btn as-btn--sm" to="/admin/accounts">
+                            {t('people.actions.openAccounts')}
+                          </Link>
+                        ) : null}
+                      </span>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           ) : null}
-          <div className="as-row">
-            <Link className="as-btn as-btn--sm" to="/admin/members">
-              {t('people.links.register')}
-            </Link>
-            <Link className="as-btn as-btn--sm" to="/admin/accounts">
-              {t('people.links.accounts')}
-            </Link>
-          </div>
         </div>
       </section>
     </div>
