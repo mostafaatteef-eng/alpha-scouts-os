@@ -78,3 +78,9 @@ $$;
 
 comment on function public.submit_contact_request(uuid, jsonb, inet) is
   'Public contact form. The daily ceiling counts inet_client_addr(); the third argument is accepted for the deployed signature and ignored.';
+
+-- The version row is part of the migration: a file that ran without recording itself leaves production
+-- looking unapplied for ever, and the drift gate reading a database that is already changed.
+insert into supabase_migrations.schema_migrations (version, name)
+values ('0307', 'the_contact_ceiling_counts_the_connection')
+on conflict (version) do nothing;

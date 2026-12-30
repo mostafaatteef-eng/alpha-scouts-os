@@ -116,3 +116,9 @@ end $$;
 
 revoke all on function app.resolve_membership_login(text, inet) from public, anon, authenticated;
 grant execute on function app.resolve_membership_login(text, inet) to service_role;
+
+-- The version row is part of the migration: a file that ran without recording itself leaves production
+-- looking unapplied for ever, and the drift gate reading a database that is already changed.
+insert into supabase_migrations.schema_migrations (version, name)
+values ('0309', 'the_login_limiter_delays_instead_of_locking')
+on conflict (version) do nothing;
