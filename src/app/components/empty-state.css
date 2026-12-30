@@ -1,0 +1,20 @@
+/* An empty screen: one drawn mark, one sentence that says what will appear here, and one way forward. */
+.es {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding: 34px 18px 38px; text-align: center;
+}
+.es-mark {
+  inline-size: 96px; block-size: 72px; margin-block-end: 6px;
+  fill: none; stroke: var(--as-line-strong); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
+}
+.es-mark__accent { stroke: var(--as-gold-ink); }
+[data-theme="dark"] .es-mark__accent { stroke: var(--as-gold); }
+.es-title { margin: 0; color: var(--as-ink); font-size: var(--as-text-sm); font-weight: 700; }
+.es-hint { margin: 0; max-inline-size: 34ch; color: var(--as-ink-3); font-size: var(--as-text-xs); line-height: 1.9; }
+.es-action {
+  margin-block-start: 8px; padding: 7px 14px; border: 1px solid var(--as-line); border-radius: var(--as-radius-pill);
+  background: var(--as-surface); color: var(--as-primary); font: inherit; font-size: var(--as-text-xs); font-weight: 700;
+  text-decoration: none; cursor: pointer;
+}
+.es-action:hover { background: var(--as-primary-soft); border-color: var(--as-primary); }
+.es-action:focus-visible { outline: 2px solid var(--as-primary); outline-offset: 2px; }

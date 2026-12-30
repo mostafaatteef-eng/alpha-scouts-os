@@ -93,6 +93,7 @@ export const PREVIEWS: PreviewEntry[] = [
   entry('member-detail', 'ملف العضو الرقمي', 'MemberDetailPreview', () => import('../pages/MemberDetailPreview').then((m) => ({ default: m.MemberDetailPreview }))),
   entry('announcements', 'الإعلانات', 'AnnouncementsPreview', () => import('../pages/AnnouncementsPreview').then((m) => ({ default: m.AnnouncementsPreview }))),
   entry('member-progress', 'ترقي العضو', 'MemberProgressPreview', () => import('../pages/MemberProgressPreview').then((m) => ({ default: m.MemberProgressPreview }))),
+  entry('empty-states', 'الشاشات الفاضية', 'EmptyStatesPreview', () => import('../pages/EmptyStatesPreview').then((m) => ({ default: m.EmptyStatesPreview }))),
   entry('language-curtain', 'ستارة تغيير اللغة', 'LanguageCurtainPreview', () => import('../pages/LanguageCurtainPreview').then((m) => ({ default: m.LanguageCurtainPreview }))),
   entry('progression', 'الترقي والشارات', 'ProgressionPreview', () => import('../pages/ProgressionPreview').then((m) => ({ default: m.ProgressionPreview }))),
   entry('stage-advance', 'انتقال المراحل', 'StageAdvancePreview', () => import('../pages/StageAdvancePreview').then((m) => ({ default: m.StageAdvancePreview }))),

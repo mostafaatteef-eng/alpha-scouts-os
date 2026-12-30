@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="stylesheet" href="/design-system/tokens.css" />
+<link rel="stylesheet" href="/design-system/fonts.css" />
+<link rel="stylesheet" href="/src/app/components/empty-state.css" />
+<style>
+  body { margin: 0; padding: 16px; background: var(--as-canvas); font-family: var(--as-font); display: grid; gap: 16px; }
+  section { border: 1px solid var(--as-line-soft); border-radius: 12px; background: var(--as-surface); }
+  .as-state { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 34px 18px; text-align: center; color: var(--as-ink-3); }
+  .as-state__title { color: var(--as-ink); font-size: 14px; font-weight: 700; }
+  .as-state__body { margin: 0; font-size: 12px; }
+</style>
+</head>
+<body>
+  <section>
+    <div class="as-state">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.6"/><path d="M15 14.2c2.9 0 5.3 2.4 5.3 5.8"/></svg>
+      <div class="as-state__title">لا يوجد أعضاء بعد — قبل</div>
+      <p class="as-state__body">مفيش أعضاء لسه.</p>
+    </div>
+  </section>
+  <section>
+    <div class="es">
+      <svg class="es-mark" viewBox="0 0 96 72" aria-hidden="true">
+        <path d="M6 58h84"/><path d="M20 58 46 20l26 38"/><path d="M46 20v-9"/><path d="M46 11h16l-4 5 4 5H46" class="es-mark__accent"/><path d="M38 58l8-13 8 13"/>
+      </svg>
+      <p class="es-title">لا يوجد أعضاء بعد</p>
+      <p class="es-hint">الأعضاء اللي تنضاف للفرق هتظهر هنا بالاسم والفرقة والمرحلة، وتقدر تفتح أي عضو وتشوف ملفه.</p>
+      <button type="button" class="es-action">أضف عضوًا</button>
+    </div>
+  </section>
+  <section>
+    <div class="es">
+      <svg class="es-mark" viewBox="0 0 96 72" aria-hidden="true">
+        <path d="M24 10h40a4 4 0 0 1 4 4v44a4 4 0 0 1-4 4H24a4 4 0 0 1-4-4V14a4 4 0 0 1 4-4z"/><path d="M30 24h20"/><path d="M30 34h28"/><path d="M30 44h16"/><circle cx="66" cy="50" r="10" class="es-mark__accent"/><path d="M66 45v10" class="es-mark__accent"/>
+      </svg>
+      <p class="es-title">مفيش فواتير في الشهر ده</p>
+      <p class="es-hint">كل فاتورة بتتصدر هتظهر هنا بمبلغها وحالتها، والمتأخر منها بيتحسب لوحده.</p>
+    </div>
+  </section>
+  <section>
+    <div class="es">
+      <svg class="es-mark" viewBox="0 0 96 72" aria-hidden="true">
+        <path d="M18 18h60a4 4 0 0 1 4 4v36a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4V22a4 4 0 0 1 4-4z"/><path d="M14 30h68"/><path d="M30 12v10M66 12v10"/><path d="M40 42h10v10H40z" class="es-mark__accent"/>
+      </svg>
+      <p class="es-title">مفيش اجتماعات في الأسبوع ده</p>
+      <p class="es-hint">الاجتماعات والأنشطة بتظهر هنا بالتاريخ، وتقدر تفتح أي واحد وتشوف أجندته.</p>
+    </div>
+  </section>
+</body>
+</html>

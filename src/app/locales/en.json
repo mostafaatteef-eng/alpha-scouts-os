@@ -343,6 +343,8 @@
       "error": "The registry could not be loaded",
       "errorBody": "The registry could not be loaded. Try again.",
       "empty": "No members yet",
+      "emptyHint": "Members appear here with their name, unit and stage as soon as they are added, and any of them opens on their own record.",
+      "emptyAction": "Add a member",
       "emptyBody": "No members yet."
     },
     "eyebrow": "Registry",

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { TriangleAlert, UserPlus, Users } from 'lucide-react';
+import { TriangleAlert, UserPlus } from 'lucide-react';
 import { formatCode, formatNumber } from '../../core/format';
 import {
   getMembersRepository,
@@ -10,6 +10,7 @@ import {
   type MembersPage,
 } from '../../core/members';
 import { getDistributionRepository } from '../../core/members/distribution';
+import { EmptyState } from '../components/EmptyState';
 import { useAreaBase } from '../portalBase';
 import './members.css';
 
@@ -212,10 +213,12 @@ export function Members() {
       {state.kind === 'loading' ? (
         <p className="as-sm as-muted">{t('members.states.loading')}</p>
       ) : state.page.rows.length === 0 ? (
-        <div className="as-state">
-          <Users aria-hidden="true" className="as-state__icon" />
-          <div className="as-state__title">{t('members.states.empty')}</div>
-        </div>
+        <EmptyState
+          mark="roster"
+          title={t('members.states.empty')}
+          hint={t('members.states.emptyHint')}
+          action={{ label: t('members.states.emptyAction'), href: `${base}/members/new` }}
+        />
       ) : (
         <>
           <div className="mb-count" data-testid="members-count">
