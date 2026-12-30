@@ -51,6 +51,8 @@ export function Members() {
   const [unitId, setUnitId] = useState('');
   const [units, setUnits] = useState<UnitChoice[]>([]);
   const [offset, setOffset] = useState(0);
+  /** Off by default: the rows the tests made are not on a school's roster (0314). */
+  const [showTest, setShowTest] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const pageSize = 50;
   const repo = getMembersRepository();
@@ -85,7 +87,7 @@ export function Members() {
   useEffect(() => {
     let alive = true;
     setState({ kind: 'loading' });
-    void repo.search({ search: applied, status, unitId: unitId || null, limit: pageSize, offset }).then((result) => {
+    void repo.search({ search: applied, status, unitId: unitId || null, limit: pageSize, offset, includeSynthetic: showTest }).then((result) => {
       if (!alive) return;
       if (result.ok && offset > 0 && offset >= result.page.total) {
         setOffset(Math.max(0, Math.floor((result.page.total - 1) / pageSize) * pageSize));
@@ -96,7 +98,7 @@ export function Members() {
     return () => {
       alive = false;
     };
-  }, [repo, applied, status, unitId, offset, attempt]);
+  }, [repo, applied, status, unitId, offset, attempt, showTest]);
 
   const arabic = i18n.language !== 'en';
   const name = (ar: string, en: string | null) => (arabic ? ar : (en ?? ar));
@@ -188,6 +190,16 @@ export function Members() {
             </button>
           ))}
         </div>
+
+        {/* The rows the tests made are off the roster by default; this is the only way back to them (0314). */}
+        <label className="mb-test-toggle">
+          <input
+            type="checkbox"
+            checked={showTest}
+            onChange={(event) => { setOffset(0); setShowTest(event.target.checked); }}
+          />
+          <span>{t('members.showTest')}</span>
+        </label>
 
         {units.length > 0 ? (
           <label className="mb-unit-filter">

@@ -656,7 +656,8 @@
         "error": "The link could not be saved. Check your connection and permissions."
       },
       "unknown": "Something went wrong reading the member. Try again."
-    }
+    },
+    "showTest": "Show test data"
   },
   "gate": {
     "checking": "Checking the session…",

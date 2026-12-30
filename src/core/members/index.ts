@@ -46,6 +46,8 @@ export interface MembersQuery {
   unitId?: string | null;
   limit?: number;
   offset?: number;
+  /** Rows the tests made are off the roster unless the screen asks for them (0314). */
+  includeSynthetic?: boolean;
 }
 
 export interface MembersRepository {
@@ -103,6 +105,7 @@ export class SupabaseMembersRepository implements MembersRepository {
       p_status: query.status ?? null,
       p_limit: query.limit ?? 50,
       p_offset: query.offset ?? 0,
+      p_include_synthetic: query.includeSynthetic === true,
     });
     if (error) return failure('error', 'members.states.error');
 
@@ -124,7 +127,12 @@ export class SupabaseMembersRepository implements MembersRepository {
     }));
     let total = rows.length > 0 ? (data as SearchRow[])[0].total_count : 0;
     if (rows.length === 0 && (query.offset ?? 0) > 0) {
-      const result = await db.rpc('count_members', { p_organization: org.id, p_query: query.search?.trim() || null, p_status: query.status ?? null });
+      const result = await db.rpc('count_members', {
+        p_organization: org.id,
+        p_query: query.search?.trim() || null,
+        p_status: query.status ?? null,
+        p_include_synthetic: query.includeSynthetic === true,
+      });
       if (result.error || typeof result.data !== 'number') return failure('error', 'members.states.error');
       total = result.data;
     }
