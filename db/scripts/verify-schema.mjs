@@ -906,19 +906,19 @@ check('registry: allocating a number requires the members permission', numberDen
 await expectError('registry: an issued membership number cannot be rewritten',
   `update members set scout_code = 'S-999' where id = $1`, [mA]);
 
-const adminSearch = await asUser(admin, async () => q(`select scout_code, total_count from app.search_members($1)`, [org]));
+const adminSearch = await asUser(admin, async () => q(`select scout_code, total_count from app.search_members($1, null, null, null, null, 50, 0, true)`, [org]));
 check('registry: an administrator sees the whole registry with a total',
   adminSearch.length >= 4 && adminSearch[0].total_count === adminSearch.length, `${adminSearch.length} rows`);
-const leaderSearch = await asUser(leaderA, async () => q(`select scout_code from app.search_members($1)`, [org]));
+const leaderSearch = await asUser(leaderA, async () => q(`select scout_code from app.search_members($1, null, null, null, null, 50, 0, true)`, [org]));
 check('registry: a unit leader sees only their unit',
   leaderSearch.length === 1 && leaderSearch[0].scout_code === 'S-001', JSON.stringify(leaderSearch));
 const applicantSearch = await asUser(admin, async () =>
-  q(`select scout_code from app.search_members($1, null, null, null, 'applicant')`, [org]));
+  q(`select scout_code from app.search_members($1, null, null, null, 'applicant', 50, 0, true)`, [org]));
 check('registry: the status filter narrows the result', applicantSearch.every((r) => r.scout_code === 'S-102'), JSON.stringify(applicantSearch));
-const byName = await asUser(admin, async () => q(`select scout_code, full_name_ar from app.search_members($1, 'أحمد')`, [org]));
+const byName = await asUser(admin, async () => q(`select scout_code, full_name_ar from app.search_members($1, 'أحمد', null, null, null, 50, 0, true)`, [org]));
 check('registry: search matches an Arabic name', byName.some((r) => r.scout_code === 'S-001'), JSON.stringify(byName));
 check('registry: search returns the complete four-part Arabic name', byName.some((r) => r.scout_code === 'S-001' && r.full_name_ar === 'أحمد محمد علي حسن'), JSON.stringify(byName));
-const byGrandfather = await asUser(admin, async () => q(`select scout_code from app.search_members($1, 'علي حسن')`, [org]));
+const byGrandfather = await asUser(admin, async () => q(`select scout_code from app.search_members($1, 'علي حسن', null, null, null, 50, 0, true)`, [org]));
 check('registry: search matches the grandfather and family parts', byGrandfather.some((r) => r.scout_code === 'S-001'), JSON.stringify(byGrandfather));
 
 const card = await asUser(admin, async () => (await q(`select * from app.member_card($1)`, [mA]))[0]);
@@ -957,8 +957,8 @@ const asRpc = (userId, sql, params) => asUser(userId, async () => q(sql, params)
 //    Expectations are computed from the data, not hardcoded, so this keeps proving the property
 //    as the fixture grows.
 const allMembers = await q(`select scout_code from members order by 1`); // owner: bypasses RLS on purpose
-const unitASet = await asRpc(admin, `select scout_code from public.search_members($1, null, null, $2) order by 1`, [org, uA]);
-const leaderRows = await asRpc(leaderA, `select scout_code, total_count from public.search_members($1)`, [org]);
+const unitASet = await asRpc(admin, `select scout_code from public.search_members($1, null, null, $2, null, 50, 0, true) order by 1`, [org, uA]);
+const leaderRows = await asRpc(leaderA, `select scout_code, total_count from public.search_members($1, null, null, null, null, 50, 0, true)`, [org]);
 check('wrapper: leader sees exactly their unit, row for row',
   eq(leaderRows.map((r) => r.scout_code).sort(), unitASet.map((r) => r.scout_code).sort()),
   `${leaderRows.length} rows vs ${unitASet.length} in unit A`);
@@ -967,16 +967,16 @@ check('wrapper: the leader total_count is their real count, not the organisation
   `total_count=${leaderRows[0]?.total_count}, unit=${unitASet.length}, organisation=${allMembers.length}`);
 
 // 2. a guardian: own children only
-const guardianRows = await asRpc(parent, `select scout_code from public.search_members($1)`, [org]);
+const guardianRows = await asRpc(parent, `select scout_code from public.search_members($1, null, null, null, null, 50, 0, true)`, [org]);
 check('wrapper: guardian sees only their own children', eq(guardianRows.map((r) => r.scout_code), ['S-001']), JSON.stringify(guardianRows));
 
 // 3. an ordinary member: not the registry
-const memberRows = await asRpc(childUser, `select scout_code from public.search_members($1)`, [org]);
+const memberRows = await asRpc(childUser, `select scout_code from public.search_members($1, null, null, null, null, 50, 0, true)`, [org]);
 check('wrapper: a member does not get the registry (own record at most)',
   memberRows.length === 1 && memberRows[0].scout_code === 'S-001', JSON.stringify(memberRows));
 
 // 4. an administrator: everyone
-const adminRows = await asRpc(admin, `select scout_code from public.search_members($1)`, [org]);
+const adminRows = await asRpc(admin, `select scout_code from public.search_members($1, null, null, null, null, 50, 0, true)`, [org]);
 check('wrapper: admin sees every member in the organisation',
   eq(adminRows.map((r) => r.scout_code).sort(), allMembers.map((r) => r.scout_code).sort()),
   `${adminRows.length} of ${allMembers.length}`);
@@ -991,7 +991,7 @@ check('wrapper: a leader can read the tree', (await asRpc(leaderA, `select * fro
 let anonRefused = 0;
 for (const sql of [
   `select * from public.org_tree($1)`,
-  `select * from public.search_members($1)`,
+  `select * from public.search_members($1, null, null, null, null, 50, 0, true)`,
 ]) {
   await db.exec(`reset role`);
   await db.exec(`set role anon`);
@@ -2251,27 +2251,27 @@ try {
     from generate_series(1,5000) g join units u on u.code='PERF-U-' || lpad(((g-1)/40+1)::text,3,'0')
     where u.section_id=(select section_id from units where id=$3)`, [org,stM,uA]);
   const expected = (await q(`select count(*)::int n from members where organization_id=$1`, [org]))[0].n;
-  const first = await asRpc(admin,`select scout_code,total_count from public.search_members($1,null,null,null,null,500,0)`,[org]);
+  const first = await asRpc(admin,`select scout_code,total_count from public.search_members($1,null,null,null,null,500,0,true)`,[org]);
   check('perf: page cap remains 200 but total is complete', first.length===200 && first.every(r=>r.total_count===expected), String(expected));
-  const second = await asRpc(admin,`select scout_code,total_count from public.search_members($1,null,null,null,null,50,200)`,[org]);
+  const second = await asRpc(admin,`select scout_code,total_count from public.search_members($1,null,null,null,null,50,200,true)`,[org]);
   check('perf: later page has full total and disjoint rows',second.length===50 && second.every(r=>r.total_count===expected && !first.some(f=>f.scout_code===r.scout_code)));
-  const empty = await asRpc(admin,`select * from public.search_members($1,null,null,null,null,50,99999)`,[org]);
-  const count = await asRpc(admin,`select public.count_members($1) n`,[org]);
+  const empty = await asRpc(admin,`select * from public.search_members($1,null,null,null,null,50,99999,true)`,[org]);
+  const count = await asRpc(admin,`select public.count_members($1, null, null, true) n`,[org]);
   check('perf: empty page does not imply zero registry',empty.length===0 && count[0].n===expected);
-  const filtered = await asRpc(admin,`select public.count_members($1,'PERF-','active') n`,[org]);
+  const filtered = await asRpc(admin,`select public.count_members($1,'PERF-','active',true) n`,[org]);
   check('perf: filtered count matches 5000 synthetic rows',filtered[0].n===5000);
   const summary = (await asRpc(admin,`select public.dashboard_summary($1) s`,[org]))[0].s;
   const active = (await q(`select count(*)::int n from members where organization_id=$1 and status='active'`,[org]))[0].n;
   check('perf: dashboard totals and stage sum are exact',summary.memberTotal===expected && summary.activeTotal===active && summary.stages.reduce((n,r)=>n+r.count,0)===active);
   const guardian = (await asRpc(parent,`select public.dashboard_summary($1) s`,[org]))[0].s;
-  const guardianCount = (await asRpc(parent,`select public.count_members($1) n`,[org]))[0].n;
+  const guardianCount = (await asRpc(parent,`select public.count_members($1, null, null, true) n`,[org]))[0].n;
   check('perf: guardian aggregates remain scoped',guardian.memberTotal===guardianCount && guardianCount<expected);
   const leader = (await asRpc(leaderA,`select public.dashboard_summary($1) s`,[org]))[0].s;
-  const leaderCount = (await asRpc(leaderA,`select public.count_members($1) n`,[org]))[0].n;
+  const leaderCount = (await asRpc(leaderA,`select public.count_members($1, null, null, true) n`,[org]))[0].n;
   check('perf: leader aggregate matches visible registry',leader.memberTotal===leaderCount && leaderCount<expected);
   check('perf: summary omits identity and guardian data',! /birthDate|guardianPhone|scoutCode|full_name_ar/.test(JSON.stringify(summary)));
   const acl = await q(`select has_function_privilege('anon','public.dashboard_summary(uuid)','EXECUTE') a,
-    has_function_privilege('anon','public.count_members(uuid,text,text)','EXECUTE') b,
+    has_function_privilege('anon','public.count_members(uuid,text,text,boolean)','EXECUTE') b,
     has_function_privilege('authenticated','public.dashboard_summary(uuid)','EXECUTE') c`);
   check('perf: aggregate RPCs deny anonymous execution',!acl[0].a && !acl[0].b && acl[0].c);
 } finally { await db.exec('rollback'); }
@@ -3871,8 +3871,8 @@ check('scope: an account with no service permission gets no units', strangerUnit
 
 // ---------------------------------------------------------------- the registry reads by role permission (0066)
 const registryOf = (user) => asUser(user, async () => ({
-  rows: (await q(`select scout_code from public.search_members($1) order by 1`, [org])).map((row) => row.scout_code),
-  total: (await q(`select public.count_members($1) as n`, [org]))[0].n,
+  rows: (await q(`select scout_code from public.search_members($1, null, null, null, null, 50, 0, true) order by 1`, [org])).map((row) => row.scout_code),
+  total: (await q(`select public.count_members($1, null, null, true) as n`, [org]))[0].n,
 }));
 
 const leaderRegistry = await registryOf(leaderA);
@@ -4038,8 +4038,8 @@ await q(`insert into member_guardians (member_id,guardian_id,relation,is_primary
 const plainGuardianView = await asUser(plainGuardian, async () => ({
   hasView: (await q(`select app.has_permission('members.view', null) as a`))[0].a,
   units: (await q(`select count(*)::int n from app.member_registry_units()`))[0].n,
-  rows: (await q(`select scout_code from public.search_members($1) order by 1`, [org])).map((row) => row.scout_code),
-  total: (await q(`select public.count_members($1) as n`, [org]))[0].n,
+  rows: (await q(`select scout_code from public.search_members($1, null, null, null, null, 50, 0, true) order by 1`, [org])).map((row) => row.scout_code),
+  total: (await q(`select public.count_members($1, null, null, true) as n`, [org]))[0].n,
 }));
 check('registry: a guardian with no administrative grant holds no members.view',
   plainGuardianView.hasView === false && plainGuardianView.units === 0, JSON.stringify(plainGuardianView));
@@ -4051,7 +4051,7 @@ const orgWideGrant = await makeUser('override.org@asos.test');
 await q(`insert into permission_overrides (user_id,permission_code,effect,scope_type,reason)
   values ($1,'members.view','allow','organization','the whole registry, on purpose')`, [orgWideGrant]);
 const orgWideUnits = await asUser(orgWideGrant, async () => (await q(`select count(*)::int n from app.member_registry_units()`))[0].n);
-const orgWideRows = await asUser(orgWideGrant, async () => (await q(`select public.count_members($1) as n`, [org]))[0].n);
+const orgWideRows = await asUser(orgWideGrant, async () => (await q(`select public.count_members($1, null, null, true) as n`, [org]))[0].n);
 check('registry: an organisation-wide grant opens every unit — the scope it was given, not a bug',
   orgWideUnits >= 3 && orgWideRows === (await q(`select count(*)::int n from members where organization_id = $1`, [org]))[0].n,
   JSON.stringify({ units: orgWideUnits, rows: orgWideRows }));
@@ -8591,6 +8591,24 @@ check('0265: the refused account leaves no row behind', refusedAccountRows[0].n 
   check('0312: a signed-in caller reaches both doors and an anonymous one reaches neither',
     doors.guardian_auth === true && doors.guardian_anon === false && doors.leader_auth === true && doors.leader_anon === false,
     JSON.stringify(doors));
+}
+
+// ---------------------------------------------------------------- 0314: a test row is not on the roster
+// The fixtures' members carry is_synthetic = true, so the switch is measured on them: hidden by default, listed when
+// the screen asks for test data, and the count agreeing with the list on both sides.
+{
+  const roster = await asUser(admin, async () =>
+    (await q(`select scout_code from public.search_members($1)`, [org])).map((r) => r.scout_code));
+  const withTests = await asUser(admin, async () =>
+    (await q(`select scout_code from public.search_members($1, null, null, null, null, 50, 0, true)`, [org]))
+      .map((r) => r.scout_code));
+  check('0314: a row the tests made is off the roster until it is asked for',
+    !roster.includes('S-001') && withTests.includes('S-001'), JSON.stringify({ roster, withTests }));
+
+  const counts = await asUser(admin, async () =>
+    (await q(`select public.count_members($1) a, public.count_members($1, null, null, true) b`, [org]))[0]);
+  check('0314: the count follows the same switch as the list',
+    counts.a === roster.length && counts.b === withTests.length, JSON.stringify(counts));
 }
 
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
