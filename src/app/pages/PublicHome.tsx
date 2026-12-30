@@ -283,7 +283,7 @@ export function PublicHome() {
           <span>{t('public.faq.title')}</span>
         </h2>
         <div className="lp-faq">
-          {(['q1', 'q2'] as const).map((key) => (
+          {(['q1', 'q2', 'q3', 'q4', 'q5'] as const).map((key) => (
             <details className="lp-faq__item" key={key}>
               <summary>{t(`public.faq.${key}.q`)}</summary>
               <p>{t(`public.faq.${key}.a`)}</p>
