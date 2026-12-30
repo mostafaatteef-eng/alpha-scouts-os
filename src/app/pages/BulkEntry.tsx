@@ -63,14 +63,16 @@ export function BulkEntry() {
 
   const readMissing = useCallback(async (unit: string) => {
     setMissing({ kind: 'loading' });
-    const result = await repo.missingGuardians(unit || null);
+    const result = await guard(() => repo.missingGuardians(unit || null), () => setMissing({ kind: 'failed', messageKey: 'bulk.states.failed' }));
+    if (!result) return;
     setMissing(result.ok ? { kind: 'ready', data: result.data } : { kind: 'failed', messageKey: result.messageKey });
   }, [repo]);
 
   const readMembers = useCallback(async (unit: string) => {
     if (!unit) return;
     setMembers({ kind: 'loading' });
-    const result = await membersRepo.search({ unitId: unit, limit: 200, offset: 0 });
+    const result = await guard(() => membersRepo.search({ unitId: unit, limit: 200, offset: 0 }), () => setMembers({ kind: 'failed', messageKey: 'bulk.states.failed' }));
+    if (!result) return;
     setMembers(result.ok ? { kind: 'ready', data: result.page.rows } : { kind: 'failed', messageKey: 'bulk.states.failed' });
   }, [membersRepo]);
 

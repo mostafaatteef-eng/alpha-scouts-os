@@ -58,7 +58,8 @@ export function FeesSubscriptions() {
 
   const readPlans = useCallback(async () => {
     if (yearId === '') return;
-    const result = await repo.plans(yearId);
+    const result = await guard(() => repo.plans(yearId), () => setPlans([]));
+    if (!result) return;
     if (result.ok) {
       setPlans(result.data.filter((plan) => plan.isActive));
       setPlanId((current) => (current !== '' ? current : result.data.find((plan) => plan.isActive)?.id ?? ''));
@@ -70,7 +71,8 @@ export function FeesSubscriptions() {
   const readMembers = useCallback(async () => {
     if (yearId === '') return;
     setMembers({ kind: 'loading' });
-    const result = await repo.members(yearId, search);
+    const result = await guard(() => repo.members(yearId, search), () => setMembers({ kind: 'failed', messageKey: 'fees.states.unknown' }));
+    if (!result) return;
     setMembers(result.ok ? { kind: 'ready', rows: result.data } : { kind: 'failed', messageKey: result.messageKey });
   }, [repo, yearId, search]);
 
