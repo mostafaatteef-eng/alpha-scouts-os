@@ -1492,3 +1492,27 @@ that runs but does not record itself: the harness reported both failures and the
 **Why the cutover is a boundary, not a rewrite.** The 211 files before `0279` were applied by a path that recorded them;
 adding an insert to each now would prove nothing about what production actually ran. The boundary is written in the
 script, next to the check.
+
+## A success clears the identifier's count, and the address keeps its window (0310)
+
+**Decision.** `0310` redefines `app.record_login_attempt` so that a successful attempt is stored with no address. A
+success therefore resets the identifier's failure count, which `app.login_backoff` (0309) measures from the last success
+on that hash, and leaves the address's count untouched, because the address's failures are a fifteen-minute window that
+no single success can clear. The signature, the callers (`public.record_login_attempt` for the sign-in edge function, and
+the two resolvers in `0168`/`0171`) and the grants from `0308` are unchanged.
+
+**Why the two counts are different kinds of number.** The identifier count is a courtesy: a person who mistypes twice and
+then gets it right should not carry a delay afterwards, so their own success resets their own count. The address count is
+a spray signal: many failures from one address, whatever the identifiers. Under the shared "measured from the last
+success" rule, one success from that address cleared it, so an attacker could clear the spray ceiling by signing in to
+their own account between rounds, and the address dimension 0309 added would never reach its ceiling where it matters.
+The delay ladder itself is unchanged; only what a success resets changed.
+
+**Cost accepted.** `login_attempts` no longer records which address a successful sign-in came from. Failures keep their
+address, which is what the limiter and any review of a spray need. A record of successes by address, if it is ever
+wanted, belongs in its own table and not in a counter that a success can reset.
+
+**How the file proves it.** The migration asserts the value it produced rather than a row count: it records one success
+and one failure through the function against a documentation address (`203.0.113.0/24`), asserts the success row carries
+no address and the failure row keeps its own, and deletes both rows before the block ends. No production row is read or
+asserted, and applying the file leaves nothing behind.
