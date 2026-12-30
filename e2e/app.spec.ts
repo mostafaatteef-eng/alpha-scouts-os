@@ -159,7 +159,9 @@ test('the language switch flips direction and the theme switch applies dark mode
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   // A choice sticks: dark never falls back to light on its own, not after a reload either.
   await page.reload();
-  await expect(page.getByRole('button', { name: /Change theme/ })).toHaveAttribute('data-theme-preference', 'dark');
+  // By selector, not by role: the reload restores the app's language too, so the button's accessible name is not a
+  // stable handle across it. The attribute is the thing being asserted anyway.
+  await expect(page.locator('[data-theme-preference]')).toHaveAttribute('data-theme-preference', 'dark');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });
 
