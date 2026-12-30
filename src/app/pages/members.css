@@ -118,7 +118,14 @@
 @media (max-width: 640px) {
   /* Then the unit, so the status column is never pushed off the edge of the card. */
   .mb-table thead th:nth-child(4), .mb-table tbody td:nth-child(4) { display: none; }
-  .mb-person__name { max-width: 42vw; }
+  /* The three columns left share the card instead of sizing themselves: a name that is too long gives way with an
+     ellipsis, so the status stays inside the card rather than scrolling off its edge (measured at 390: the table was
+     458px inside a 366px card and the status sat at x = -81). */
+  .mb-table { table-layout: fixed; width: 100%; }
+  .mb-table thead th:nth-child(1) { width: 42%; }
+  .mb-table thead th:nth-child(2) { width: 32%; }
+  .mb-table thead th:nth-child(5) { width: 26%; }
+  .mb-person__name { max-width: none; }
   .mb-card { overflow-x: auto; }
 }
 
