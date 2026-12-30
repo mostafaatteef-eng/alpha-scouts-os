@@ -8660,6 +8660,54 @@ check('0265: the refused account leaves no row behind', refusedAccountRows[0].n 
   if (!grantedRefused || !anonymousRefusal) console.log('    (the refused statements named above are the expected errors)');
 }
 
+// ---------------------------------------------------------------- 0320: the camp screen's reads, and its one write
+// The camp screen shows four sections. Three of them read functions that already existed (0289-0291); this checks the
+// three added here: the camp header, the participants' answers with how each was taken, and the administration
+// recording an answer. What matters is that "not answered" is not a refusal, and that a recorded answer says staff.
+{
+  const campId = (await q(`insert into activities (organization_id, title_ar, kind, status, starts_at, ends_at, location, capacity)
+    values ($1, 'معسكر الفحص ٢', 'camp', 'approved', now() + interval '30 days', now() + interval '32 days', 'مركز التدريب', 24)
+    returning id`, [org]))[0].id;
+  await q(`insert into activity_registrations (activity_id, member_id) values ($1,$2)`, [campId, childOne]);
+
+  const header = await asUser(admin, async () => (await q(`select app.camp_detail($1) as c`, [campId]))[0].c);
+  check('0320: the camp header carries its dates, place, capacity and registered count',
+    header?.title_ar === 'معسكر الفحص ٢' && header?.location === 'مركز التدريب'
+      && header?.capacity === 24 && header?.registered === 1,
+    JSON.stringify({ title: header?.title_ar, place: header?.location, capacity: header?.capacity, registered: header?.registered }));
+
+  const before = await asUser(admin, async () => (await q(`select * from app.camp_consents($1)`, [campId]))[0]);
+  check('0320: a participant nobody answered for reads as none, not as a refusal',
+    before?.consent_status === 'none' && before?.recorded_channel === null,
+    JSON.stringify({ status: before?.consent_status, channel: before?.recorded_channel }));
+
+  const recorded = await asUser(admin, async () => (await q(`select app.camp_consent_record($1,$2,'granted') as r`, [campId, childOne]))[0].r);
+  const afterGrant = await asUser(admin, async () => (await q(`select * from app.camp_consents($1)`, [campId]))[0]);
+  check('0320: a granted answer is stored as granted, recorded by staff, with the date it was taken',
+    recorded === 'granted' && afterGrant?.consent_status === 'granted'
+      && afterGrant?.recorded_channel === 'staff' && afterGrant?.answered_at !== null,
+    JSON.stringify({ status: afterGrant?.consent_status, channel: afterGrant?.recorded_channel }));
+
+  const consentRow = (await q(`select granted_by_guardian_id, recorded_by, status from consents
+    where member_id=$1 and activity_id=$2 and kind='camp'`, [childOne, campId]))[0];
+  check('0320: the row names the guardian it came from and the person who took it',
+    consentRow?.granted_by_guardian_id !== null && consentRow?.recorded_by === admin && consentRow?.status === 'granted',
+    JSON.stringify(consentRow));
+
+  await asUser(admin, async () => q(`select app.camp_consent_record($1,$2,'refused')`, [campId, childOne]));
+  const afterRefusal = await asUser(admin, async () => (await q(`select * from app.camp_consents($1)`, [campId]))[0]);
+  const refusedRow = (await q(`select granted_by_guardian_id, recorded_by, status from consents
+    where member_id=$1 and activity_id=$2 and kind='camp'`, [childOne, campId]))[0];
+  check('0320: a refusal replaces the answer, drops the guardian, and keeps who recorded it',
+    afterRefusal?.consent_status === 'refused' && refusedRow?.granted_by_guardian_id === null
+      && refusedRow?.recorded_by === admin,
+    JSON.stringify({ status: afterRefusal?.consent_status, guardian: refusedRow?.granted_by_guardian_id }));
+
+  const notRegistered = await expectError('0320: an answer for a member who is not on the camp is refused',
+    `select app.camp_consent_record($1,$2,'granted')`, [campId, mB]);
+  if (!notRegistered) console.log('    (the refused statement above is the expected error)');
+}
+
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {
   console.log('\nFailures:');
