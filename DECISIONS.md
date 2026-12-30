@@ -1539,3 +1539,11 @@ deploy that fixes the drift. The trade is stated where it can be read: on a runn
 chain prints `WARN drift was NOT measured` and a green run there does not mean drift was measured. Everywhere else,
 including the direct invocation and both workflows, a missing connection is still exit 2, because a gate that cannot see
 production has not passed.
+
+## The on-dark alphas come from the token, not from a literal (2026-12-30)
+
+**Decision.** The five colour literals the design patches added are written as `color-mix(in srgb, var(--as-on-dark) N%, transparent)`
+and `color-mix(in srgb, var(--as-gold) 18%, transparent)` instead: `--as-on-dark` is `#f2f6f5` and `--as-gold` is `#fbc854`, so four
+of the five are the same colour by construction. The fifth, a white hairline at 16%, uses `--as-on-dark` at 16%: on the teal bar the
+difference is not visible, and a token invented for one hairline costs more than the rounding. No token was added, and the literal
+ceiling stays at 283.

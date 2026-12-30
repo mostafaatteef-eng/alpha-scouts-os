@@ -40,11 +40,11 @@
 @media (max-width: 520px) { .dsh-kpis { grid-template-columns: minmax(0, 1fr); } }
 .dsh-kpi {
   padding: 14px 16px 16px; display: flex; flex-direction: column; min-width: 0;
-  border-inline-start: 1px solid rgba(255, 255, 255, .16); color: var(--as-on-dark);
+  border-inline-start: 1px solid color-mix(in srgb, var(--as-on-dark) 16%, transparent); color: var(--as-on-dark);
 }
 .dsh-kpis > .dsh-kpi:first-child { border-inline-start: 0; }
 @media (max-width: 900px) { .dsh-kpis > .dsh-kpi:nth-child(odd) { border-inline-start: 0; } }
-.dsh-kpis > .dsh-kpi { --as-ink: var(--as-on-dark); --as-ink-3: rgba(242, 246, 245, .78); }
+.dsh-kpis > .dsh-kpi { --as-ink: var(--as-on-dark); --as-ink-3: color-mix(in srgb, var(--as-on-dark) 78%, transparent); }
 .dsh-kpi__label {
   display: flex; align-items: center; gap: 6px;
   font-size: 12px; font-weight: 600; color: var(--as-ink-3);
