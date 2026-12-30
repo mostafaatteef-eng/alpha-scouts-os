@@ -91,6 +91,7 @@ function fake(over: Partial<GuardiansRepository> = {}): GuardiansRepository {
       data: [member(), member({ memberId: 'm-7', firstNameAr: 'خالد', lastNameAr: 'منير', exemptionReason: 'مستقل بقرار اللجنة' })],
     }),
     link: async () => ({ ok: true, data: { guardianId: 'g-1', memberId: 'm-5' } }),
+    register: async () => ({ ok: true, data: { guardianId: 'g-1', memberId: 'm-5', code: 'ABCD2345', expiresAt: '2027-01-06T00:00:00Z' } }),
     unlink: async () => ({ ok: true, data: { memberId: 'm-1' } }),
     setExemption: async () => ({ ok: true, data: { memberId: 'm-5' } }),
     clearExemption: async () => ({ ok: true, data: { memberId: 'm-7' } }),
@@ -133,9 +134,13 @@ describe('the guardians screen', () => {
     expect(within(row).getByText('أساسي')).toBeInTheDocument();
   });
 
-  it('sends a new guardian for the member whose row was used, with the relation chosen', async () => {
+  it('registers a new guardian for the member whose row was used, and shows the code it answered, once', async () => {
+    const register = vi.fn(async () => ({
+      ok: true as const,
+      data: { guardianId: 'g-9', memberId: 'm-5', code: 'ABCD2345', expiresAt: '2027-01-06T00:00:00Z' },
+    }));
     const link = vi.fn(async () => ({ ok: true as const, data: { guardianId: 'g-9', memberId: 'm-5' } }));
-    setGuardiansRepository(fake({ link }));
+    setGuardiansRepository(fake({ register, link }));
     open();
 
     await userEvent.click(await screen.findByRole('button', { name: /اربط ولي أمر/ }));
@@ -144,12 +149,19 @@ describe('the guardians screen', () => {
     await userEvent.selectOptions(screen.getByLabelText('نوع العلاقة'), 'father');
     await userEvent.click(screen.getByRole('button', { name: 'اربط' }));
 
-    expect(link).toHaveBeenCalledTimes(1);
-    const [input] = link.mock.calls[0] as unknown as [GuardianLinkInput];
+    // One call, not two: the link and the code are the same fact (0312).
+    expect(register).toHaveBeenCalledTimes(1);
+    expect(link).not.toHaveBeenCalled();
+    const [input] = register.mock.calls[0] as unknown as [GuardianLinkInput];
     expect(input.memberId).toBe('m-5');
     expect(input.fullName).toBe('سيد رمضان');
     expect(input.relation).toBe('father');
     expect(input.guardianId ?? null).toBeNull();
+
+    // The code is on the screen, and dismissing it takes it away.
+    expect(await screen.findByText('ABCD-2345')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /قفلته/ }));
+    expect(screen.queryByText('ABCD-2345')).not.toBeInTheDocument();
   });
 
   it('links an existing guardian to a second member, which is how siblings are made', async () => {
@@ -169,7 +181,7 @@ describe('the guardians screen', () => {
 
   it('writes a refusal under the field the server named, with its value', async () => {
     setGuardiansRepository(
-      fake({ link: async () => ({ ok: false, problem: { code: 'guardian_phone_taken', params: { name: 'حسن محمود' } } }) }),
+      fake({ register: async () => ({ ok: false, problem: { code: 'guardian_phone_taken', params: { name: 'حسن محمود' } } }) }),
     );
     open();
 
