@@ -14,14 +14,16 @@ import type { Session, SupabaseClient } from '@supabase/supabase-js';
  */
 const SESSION_WAIT_MS = 2000;
 
-let remembered: Session | null = null;
+/**
+ * The last session seen, per client. Keyed by the client, not by the module: a module-level value leaked one test's
+ * session into the next and one account's session into another, which showed up as a read answering `ok` where the test
+ * expected `no_session`. A client is the right unit - it is one connection with one signed-in person.
+ */
+const remembered = new WeakMap<SupabaseClient, Session>();
 
-export function rememberSession(session: Session | null): void {
-  remembered = session;
-}
-
-export function rememberedSession(): Session | null {
-  return remembered;
+export function rememberSession(db: SupabaseClient, session: Session | null): void {
+  if (session) remembered.set(db, session);
+  else remembered.delete(db);
 }
 
 export async function currentSession(db: SupabaseClient): Promise<{ session: Session | null }> {
@@ -30,8 +32,10 @@ export async function currentSession(db: SupabaseClient): Promise<{ session: Ses
     new Promise<null>((resolve) => setTimeout(() => resolve(null), SESSION_WAIT_MS)),
   ]);
   if (answer) {
-    remembered = answer;
+    remembered.set(db, answer);
     return { session: answer };
   }
-  return { session: remembered };
+  const cached = remembered.get(db) ?? null;
+  const usable = cached && (!cached.expires_at || cached.expires_at * 1000 > Date.now());
+  return { session: usable ? cached : null };
 }
