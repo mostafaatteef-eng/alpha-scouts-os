@@ -73,7 +73,9 @@ export function MeetingRegister() {
 
   const refreshQueue = useCallback(
     async (id: string | null) => {
-      setQueued(id ? await queue.pendingFor(id) : []);
+      const pending = id ? await guard(() => queue.pendingFor(id), () => setQueued([])) : [];
+      if (pending === null) return;
+      setQueued(pending);
     },
     [queue],
   );
@@ -89,7 +91,8 @@ export function MeetingRegister() {
       setLoad({ kind: 'failed', messageKey: units.messageKey, reason: units.reason });
       return;
     }
-    const lists = await Promise.all(units.data.map((unit) => repo.meetings(unit.id)));
+    const lists = await guard(() => Promise.all(units.data.map((unit) => repo.meetings(unit.id))), () => setLoad({ kind: 'failed', messageKey: 'centre.states.error', reason: 'error' }));
+    if (!lists) return;
     const failed = lists.find((list) => !list.ok);
     if (failed && !failed.ok) {
       setLoad({ kind: 'failed', messageKey: failed.messageKey, reason: failed.reason });

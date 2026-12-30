@@ -17,6 +17,7 @@ import {
 import { formatDateTime, formatNumber } from '../../core/format';
 import { useAreaBase } from '../portalBase';
 import './member-import.css';
+import { guard } from '../guard';
 
 /**
  * Importing members from a sheet.
@@ -50,7 +51,8 @@ export function MemberImport() {
   const rows: ImportRow[] = useMemo(() => file?.rows ?? [], [file]);
 
   const readBatches = useCallback(async () => {
-    const result = await repo.batches();
+    const result = await guard(() => repo.batches(), () => {});
+    if (!result) return;
     if (result.ok) setBatches(result.data);
   }, [repo]);
 

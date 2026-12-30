@@ -16,6 +16,7 @@ import {
 } from '../../core/members/documents';
 import { useAreaBase } from '../portalBase';
 import './member-detail.css';
+import { guard } from '../guard';
 
 type State =
   | { kind: 'loading' }
@@ -48,7 +49,8 @@ export function MemberDetail({ previewMemberId }: { previewMemberId?: string } =
   const documentsRepo = getMemberDocumentsRepository();
   const load = useCallback(async () => {
     setState({ kind: 'loading' });
-    const result = await getMemberRepository().read(memberId);
+    const result = await guard(() => getMemberRepository().read(memberId), () => setState({ kind: 'failed', message: 'members.detail.unknown' }));
+    if (!result) return;
     if (!result.ok) {
       setState({ kind: 'failed', message: result.messageKey });
       return;
@@ -71,7 +73,8 @@ export function MemberDetail({ previewMemberId }: { previewMemberId?: string } =
 
   const loadDocuments = useCallback(async () => {
     setFilesState('loading');
-    const result = await documentsRepo.list(memberId);
+    const result = await guard(() => documentsRepo.list(memberId), () => setFilesState('failed'));
+    if (!result) return;
     if (result.ok) { setDocuments(result.documents); setFilesState('ready'); }
     else setFilesState('failed');
   }, [documentsRepo, memberId]);

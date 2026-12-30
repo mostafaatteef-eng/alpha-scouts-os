@@ -61,7 +61,9 @@ export function MemberCertificatePrint({ certificateId }: { certificateId?: stri
       return;
     }
     setBackgroundPending(true);
-    setBackgroundUrl(await repo.backgroundUrl(path));
+    const url = await guard(() => repo.backgroundUrl(path), () => setBackgroundPending(false));
+    if (url === null) return;
+    setBackgroundUrl(url);
     setBackgroundPending(false);
   }, [id, repo]);
 

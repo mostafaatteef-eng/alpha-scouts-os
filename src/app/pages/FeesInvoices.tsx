@@ -83,7 +83,8 @@ export function FeesInvoices() {
   const readRows = useCallback(async () => {
     if (yearId === '') return;
     setRows({ kind: 'loading' });
-    const result = await repo.invoices(yearId, state === '' ? null : state);
+    const result = await guard(() => repo.invoices(yearId, state === '' ? null : state), () => setRows({ kind: 'failed', messageKey: 'fees.states.unknown' }));
+    if (!result) return;
     setRows(result.ok ? { kind: 'ready', rows: result.data } : { kind: 'failed', messageKey: result.messageKey });
   }, [repo, yearId, state]);
 
@@ -95,7 +96,8 @@ export function FeesInvoices() {
       return;
     }
     setDetail({ kind: 'loading' });
-    const result = await repo.invoice(selected);
+    const result = await guard(() => repo.invoice(selected), () => setDetail({ kind: 'failed', messageKey: 'fees.states.unknown' }));
+    if (!result) return;
     setDetail(result.ok ? { kind: 'ready', data: result.data } : { kind: 'failed', messageKey: result.messageKey });
   }, [repo, selected]);
 

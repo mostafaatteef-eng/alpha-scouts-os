@@ -654,7 +654,8 @@
         "invalid_url": "Enter a valid HTTPS URL without embedded credentials.",
         "invalid_input": "Check the document type, description and date.",
         "error": "The link could not be saved. Check your connection and permissions."
-      }
+      },
+      "unknown": "Something went wrong reading the member. Try again."
     }
   },
   "gate": {
