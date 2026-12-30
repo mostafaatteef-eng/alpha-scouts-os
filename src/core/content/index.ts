@@ -15,6 +15,7 @@
 import { getSupabaseClient } from '../supabase/client';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 import { withDeadline, READ_TIMEOUT_MS } from '../badges';
+import { currentSession } from '../supabase/session';
 
 export type ContentFailure = 'not_configured' | 'no_session' | 'forbidden' | 'error' | 'timeout';
 
@@ -215,9 +216,10 @@ class SupabaseContentRepository implements ContentRepository {
 
   private async callOnce<T>(fn: string, args: Record<string, unknown>, map: (data: unknown) => T): Promise<ContentRead<T>> {
     const db = getSupabaseClient(this.env);
-    const session = await withDeadline(db.auth.getSession(), READ_TIMEOUT_MS);
-    if (!session) return { ok: false, reason: 'timeout', messageKey: 'content.states.timeout' };
-    if (!session.data.session) return { ok: false, reason: 'no_session', messageKey: 'content.states.noSession' };
+    // The session is read through its own short deadline, not the read deadline: a stuck auth lock must not consume
+    // the whole budget and must not stop the request from being sent at all.
+    const session = await currentSession(db);
+    if (!session) return { ok: false, reason: 'no_session', messageKey: 'content.states.noSession' };
 
     const answer = await withDeadline(db.rpc(fn, args), READ_TIMEOUT_MS);
     if (!answer) return { ok: false, reason: 'timeout', messageKey: 'content.states.timeout' };

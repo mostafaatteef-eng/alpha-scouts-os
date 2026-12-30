@@ -27,6 +27,10 @@ export function getSupabaseClient(env: AuthEnv): SupabaseClient {
       // the URL fragment (#access_token=...), which the router would read as a route.
       // PKCE returns a ?code= query parameter instead, so the two never collide.
       flowType: 'pkce',
+      // The default lock is the Web Locks API, and two reads racing on one screen wait on each other instead of
+      // answering. This client serves one tab, so the lock only has to serialise within the tab, which the single
+      // JS thread already does.
+      lock: (_name, _acquireTimeout, run) => run(),
     },
   });
   cached = { key, client };
