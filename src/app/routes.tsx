@@ -303,7 +303,7 @@ export const router = createHashRouter([
         ],
       },
       { path: 'admin/accounts', lazy: async () => ({ Component: (await import('./pages/Accounts')).Accounts }) },
-      { path: 'admin/settings', element: <PortalHome portal="admin" /> },
+      { path: 'admin/settings', lazy: async () => ({ Component: (await import('./pages/AdminSettings')).AdminSettings }) },
       { path: 'leader', lazy: async () => ({ Component: (await import('./pages/LeaderCentre')).LeaderCentre }) },
       { path: 'leader/service', lazy: async () => ({ Component: (await import('./pages/ServiceHours')).ServiceHours }) },
       { path: 'leader/service/totals', lazy: async () => ({ Component: (await import('./pages/ServiceTotals')).ServiceTotals }) },

@@ -6864,5 +6864,13 @@
       "incidents": "الحوادث",
       "writtenBy": "كتبه"
     }
+  },
+  "settings": {
+    "title": "الإعداد",
+    "profile": {
+      "title": "ملفي",
+      "name": "الاسم",
+      "code": "كود الدخول"
+    }
   }
 }

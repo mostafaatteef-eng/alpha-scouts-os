@@ -180,7 +180,7 @@ const ENTRY = new Set(['/login', '/mfa', '/change-password', '/activate', '/', '
 // Paths kept alive for links written elsewhere, each with the reason it has no entry of its own. An entry here is a
 // decision that the route is meant to be typed, not a way of silencing the check.
 const KEPT = new Map([
-  ['/admin/settings', 'the administration portal home under its old name, kept so a saved link still lands'],
+  ['/admin/settings', 'the settings screen, which still draws the administration portal home below the account card so a saved link lands where it did'],
 ]);
 const unreachable = realRoutes
   .filter((r) => !ENTRY.has(r.path))
