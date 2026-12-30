@@ -58,6 +58,9 @@ export function MemberDetail({ previewMemberId }: { previewMemberId?: string } =
    * pretending to know it in advance.
    */
   const [account, setAccount] = useState<{ userId: string; loginCode: string | null } | null>(null);
+  // «لا أعرف» is not «لا يوجد»: a directory that could not be read must not be reported as a person without an
+  // account.
+  const [accountState, setAccountState] = useState<'loading' | 'found' | 'none' | 'unknown'>('loading');
   const [ownFile, setOwnFile] = useState(false);
   const [reset, setReset] = useState<{ loginCode: string; password: string } | null>(null);
   const [resetBusy, setResetBusy] = useState(false);
@@ -125,11 +128,18 @@ export function MemberDetail({ previewMemberId }: { previewMemberId?: string } =
       ]);
       if (!alive) return;
       const me = session?.userId ?? null;
-      if (!people.ok) return;
+      if (!people.ok) {
+        setAccountState('unknown');
+        return;
+      }
       const row = people.rows.find((candidate) => candidate.memberId === memberId);
-      if (!row || !row.hasAccount || !row.userId) return;
+      if (!row || !row.hasAccount || !row.userId) {
+        setAccountState('none');
+        return;
+      }
       setAccount({ userId: row.userId, loginCode: row.loginCode });
       setOwnFile(me !== null && row.userId === me);
+      setAccountState('found');
     })();
     return () => {
       alive = false;
@@ -240,9 +250,11 @@ export function MemberDetail({ previewMemberId }: { previewMemberId?: string } =
                   </div>
                 ) : null}
               </>
-            ) : (
+            ) : accountState === 'none' ? (
               <p className="as-sm">{t('members.detail.account.none')}</p>
-            )}
+            ) : accountState === 'unknown' ? (
+              <p className="as-sm">{t('members.detail.account.unknown')}</p>
+            ) : null}
           </section>
           <section className="md-card">
             <header><UserRound size={17}/><h3>{t('members.detail.personal')}</h3></header>
