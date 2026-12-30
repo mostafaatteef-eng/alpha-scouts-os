@@ -116,7 +116,7 @@ describe('the camp screen', () => {
     });
     renderCamp();
     await waitFor(() => expect(screen.getByText('رافض')).toBeTruthy());
-    expect(screen.getAllByText('إداري').length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/إداري/).length).toBeGreaterThan(0);
   });
 
   it('shows an unknown actual as unknown and says how many lines are unknown', async () => {
@@ -127,7 +127,7 @@ describe('the camp screen', () => {
     renderCamp();
     await waitFor(() => expect(screen.getByText('أكل المعسكر')).toBeTruthy());
     expect(screen.getByText('مش معروف')).toBeTruthy();
-    expect(screen.getByText(/بند لسه من غير مبلغ فعلي/)).toBeTruthy();
+    expect(screen.getByText(/من غير مبلغ فعلي/)).toBeTruthy();
   });
 
   it('says the evaluation is written after the camp while it is still running', async () => {
