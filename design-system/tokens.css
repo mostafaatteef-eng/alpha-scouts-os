@@ -107,6 +107,43 @@
   --as-sidebar-w-collapsed: 72px;
   --as-topbar-h: 64px;
   --as-content-max: 1280px;
+  /* ---- the patterns the owner asked to be specified from the system (2026-12-29) --------------------------
+     A bottom sheet, a skeleton and the spring that carries them. The durations and the two easings already existed;
+     nothing here re-states one of those, because a token that exists twice is a token that will disagree with itself.
+     What is new is the spring, the sheet's geometry, the skeleton's colours and the safe area. */
+  --as-dur-instant: 90ms;
+  /* The spring: the only curve allowed past 1, and only on something entering. Nothing that leaves uses it. The two
+     numbers describe the same motion as the curve for anything that needs a real spring (a drag released, a sheet
+     settling) rather than a bezier. */
+  --as-ease-spring: cubic-bezier(0.34, 1.32, 0.44, 1);
+  --as-spring-stiffness: 380;
+  --as-spring-damping: 34;
+  --as-spring-mass: 1;
+
+  --as-sheet-max-w: 640px;
+  --as-sheet-radius: var(--as-radius-lg);
+  --as-sheet-peek: 45vh;
+  --as-sheet-half: 62vh;
+  --as-sheet-full: 85vh;
+  --as-sheet-handle-w: 40px;
+  --as-sheet-handle-h: 4px;
+  --as-sheet-dismiss-distance: 120px;
+  --as-sheet-dismiss-velocity: 0.6px;
+  --as-sheet-scrim: rgba(14, 26, 27, 0.44);
+
+  /* surface-3 on a paper canvas is a block you can see; surface-2 was invisible on it. The sheen is the lighter
+     surface, so the band reads as light moving across the block rather than a second grey. */
+  --as-skeleton-base: var(--as-surface-3);
+  --as-skeleton-sheen: var(--as-surface);
+  --as-skeleton-dur: 1400ms;
+  --as-skeleton-radius: var(--as-radius-sm);
+
+  /* `viewport-fit=cover` in index.html makes these real on an iPhone; everywhere else they resolve to 0. */
+  --as-safe-top: env(safe-area-inset-top, 0px);
+  --as-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --as-safe-start: env(safe-area-inset-left, 0px);
+  --as-safe-end: env(safe-area-inset-right, 0px);
+
   --as-z-sticky: 20;
   --as-z-bar: 30;
   --as-z-sheet: 60;

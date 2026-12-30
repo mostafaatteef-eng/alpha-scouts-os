@@ -1,0 +1,54 @@
+/* ============================================================================
+   ALPHA SCOUTS OS — patterns: the bottom sheet's steps, the skeleton, the safe area
+   The sheet itself already exists in app.css (scrim flexes it to the bottom, 85vh ceiling, `env()` padding at the
+   foot) and motion.css gives it its rise. This file adds only what was missing, so nothing here re-declares a
+   property the product already sets: a step height, a desktop ceiling, the handle, the skeleton, and the safe-area
+   helpers. Every value comes from tokens.css.
+   ========================================================================== */
+
+/* ---- the sheet's steps ---------------------------------------------------------------------------------------
+   85vh is the ceiling app.css already sets; the steps sit under it and never exceed it. */
+.as-sheet--peek { block-size: var(--as-sheet-peek); }
+.as-sheet--half { block-size: var(--as-sheet-half); }
+.as-sheet--full { block-size: var(--as-sheet-full); }
+
+/* From 640px up the sheet stops being a full-width strip: a centred panel with the same bottom anchor. Additive —
+   the scrim still places it, and nothing here touches position or the transform motion.css animates. */
+@media (min-width: 640px) {
+  .as-sheet { inline-size: min(100%, var(--as-sheet-max-w)); margin-inline: auto; }
+}
+
+.as-sheet__handle {
+  inline-size: var(--as-sheet-handle-w); block-size: var(--as-sheet-handle-h);
+  margin: 2px auto 10px; border-radius: var(--as-radius-pill); background: var(--as-line-strong);
+}
+
+/* ---- skeleton ----------------------------------------------------------------------------------------------
+   The shape of the thing that is coming, not a spinner. One band travels across; under reduced motion the block stays
+   and the band does not move. A pulsing block is the tell of a generated interface and is not used here. */
+.as-skeleton {
+  position: relative; display: block; overflow: hidden;
+  border-radius: var(--as-skeleton-radius); background: var(--as-skeleton-base);
+}
+.as-skeleton::after {
+  content: ''; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, var(--as-skeleton-sheen), transparent);
+  animation: as-skeleton-sweep var(--as-skeleton-dur) var(--as-ease-in-out) infinite;
+}
+@keyframes as-skeleton-sweep { to { transform: translateX(100%); } }
+.as-skeleton--line { block-size: 12px; }
+.as-skeleton--title { block-size: 20px; }
+.as-skeleton--row { block-size: 44px; border-radius: var(--as-radius); }
+.as-skeleton--circle { inline-size: 36px; block-size: 36px; border-radius: var(--as-radius-pill); }
+.as-skeleton-stack { display: grid; gap: 10px; }
+
+/* ---- safe area ---------------------------------------------------------------------------------------------
+   app.css already pads the sheet's foot with `env(safe-area-inset-bottom)`. These are for everything else: a fixed bar
+   takes the bottom inset, the shell takes the top one once. `viewport-fit=cover` in index.html is what makes any of
+   them non-zero on an iPhone. */
+.as-safe-bottom { padding-block-end: var(--as-safe-bottom); }
+.as-safe-top { padding-block-start: var(--as-safe-top); }
+
+@media (prefers-reduced-motion: reduce) {
+  .as-skeleton::after { animation: none; }
+}

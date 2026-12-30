@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<link rel="stylesheet" href="/design-system/tokens.css" />
+<link rel="stylesheet" href="/design-system/fonts.css" />
+<link rel="stylesheet" href="/design-system/app.css" />
+<link rel="stylesheet" href="/design-system/motion.css" />
+<link rel="stylesheet" href="/design-system/patterns.css" />
+<style>
+  body { margin: 0; background: var(--as-canvas); font-family: var(--as-font); color: var(--as-ink); }
+  .demo { padding: 16px; display: grid; gap: 14px; }
+  .stage { position: relative; block-size: 560px; border: 1px solid var(--as-line-soft); border-radius: var(--as-radius-lg); overflow: hidden; background: var(--as-surface); }
+  .stage .as-sheet { position: absolute; inset-inline: 0; inset-block-end: 0; animation: none; }
+  h2 { font-size: 14px; margin: 0 0 6px; color: var(--as-petrol); }
+</style>
+</head>
+<body>
+<div class="demo">
+  <section><h2>ورقة سفلية — نصف</h2>
+    <div class="stage"><div class="as-sheet as-sheet--half is-open">
+      <span class="as-sheet__handle"></span>
+      <div class="as-sheet__head"><p class="as-sheet__title">سجّل حضور العضو</p><p class="as-sheet__sub">الاجتماع ١٢ — فرقة الفتيان</p></div>
+      <div class="as-sheet__body"><div class="as-skeleton-stack"><span class="as-skeleton as-skeleton--title" style="inline-size:60%"></span><span class="as-skeleton as-skeleton--line"></span><span class="as-skeleton as-skeleton--line" style="inline-size:80%"></span></div></div>
+      <div class="as-sheet__foot"><button type="button" style="padding:8px 16px;border:0;border-radius:999px;background:var(--as-primary);color:var(--as-on-primary);font:inherit;font-weight:700">تأكيد</button><button type="button" style="padding:8px 16px;border:1px solid var(--as-line);border-radius:999px;background:var(--as-surface);color:var(--as-primary);font:inherit;font-weight:700">إلغاء</button></div>
+    </div></div>
+  </section>
+  <section><h2>سكيلتون — صفوف</h2>
+    <div class="as-skeleton-stack">
+      <span class="as-skeleton as-skeleton--row"></span>
+      <span class="as-skeleton as-skeleton--row"></span>
+      <span class="as-skeleton as-skeleton--row"></span>
+    </div>
+  </section>
+  <section><h2>سكيلتون — عنوان وسطور</h2>
+    <div class="as-skeleton-stack">
+      <span class="as-skeleton as-skeleton--title" style="inline-size:45%"></span>
+      <span class="as-skeleton as-skeleton--line"></span>
+      <span class="as-skeleton as-skeleton--line" style="inline-size:72%"></span>
+    </div>
+  </section>
+</div>
+</body>
+</html>
