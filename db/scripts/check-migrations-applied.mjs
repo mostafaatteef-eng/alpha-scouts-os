@@ -9,7 +9,8 @@
 // The local gate cannot see production, so this check runs where the connection string exists.
 //
 // Usage:
-//   node db/scripts/check-migrations-applied.mjs            # compares origin/main, uses SUPABASE_DB_URL
+//   node db/scripts/check-migrations-applied.mjs            # compares origin/main, uses SUPABASE_DB_URL,
+//                                                           # ASOS_DRIFT_DB_URL, or ~/.asos-drift-db-url
 //   node db/scripts/check-migrations-applied.mjs --with-local
 //                                                           # compares the working tree instead (unpushed work)
 //   node db/scripts/check-migrations-applied.mjs --applied versions.txt
@@ -39,6 +40,7 @@ const RETIRED = new Map([
 import { readdirSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
+import { homedir } from 'node:os';
 
 const root = process.env.ASOS_ROOT ?? path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', '..');
 const dir = path.join(root, 'supabase', 'migrations');
@@ -73,6 +75,21 @@ if (withLocal) {
   }
 }
 
+// Where the connection string comes from. A CI runner passes SUPABASE_DB_URL in the environment. A workstation reads
+// the drift reader's own connection from a file outside the repository, because the credential belongs to the machine,
+// not to the commit: the read-only role `asos_drift` can select the applied-migration list and nothing else.
+const driftDbUrl = () => {
+  if (process.env.SUPABASE_DB_URL) return process.env.SUPABASE_DB_URL;
+  if (process.env.ASOS_DRIFT_DB_URL) return process.env.ASOS_DRIFT_DB_URL;
+  const file = process.env.ASOS_DRIFT_DB_URL_FILE ?? path.join(homedir(), '.asos-drift-db-url');
+  try {
+    const fromFile = readFileSync(file, 'utf8').trim();
+    return fromFile || null;
+  } catch {
+    return null;
+  }
+};
+
 const argFile = process.argv.indexOf('--applied');
 let applied = null;
 
@@ -81,11 +98,11 @@ if (argFile !== -1 && process.argv[argFile + 1]) {
     .split(/\r?\n/)
     .map((l) => l.trim())
     .filter(Boolean);
-} else if (process.env.SUPABASE_DB_URL) {
+} else if (driftDbUrl()) {
   try {
     const out = execFileSync(
       'psql',
-      [process.env.SUPABASE_DB_URL, '-At', '-c', 'select version from supabase_migrations.schema_migrations order by version'],
+      [driftDbUrl(), '-At', '-c', 'select version from supabase_migrations.schema_migrations order by version'],
       { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
     );
     applied = out.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
@@ -97,11 +114,11 @@ if (argFile !== -1 && process.argv[argFile + 1]) {
 
 if (applied === null) {
   if (process.argv.includes('--warn-when-unmeasured')) {
-    console.log('WARN  drift was NOT measured: no SUPABASE_DB_URL and no --applied list, so the applied set cannot be read from here.');
+    console.log('WARN  drift was NOT measured: no connection string and no --applied list, so the applied set cannot be read from here.');
     console.log('      This is a skip, not a pass. Run `npm run db:drift` where the production connection exists.');
     process.exit(0);
   }
-  console.log('SKIP  no SUPABASE_DB_URL and no --applied list: the applied set cannot be read from here.');
+  console.log('SKIP  no connection string and no --applied list: the applied set cannot be read from here.');
   console.log('      This check is only meaningful where the production connection exists (deploy and migrations workflows).');
   process.exit(2);
 }
