@@ -125,7 +125,11 @@
   .mb-table thead th:nth-child(1) { width: 42%; }
   .mb-table thead th:nth-child(2) { width: 32%; }
   .mb-table thead th:nth-child(5) { width: 26%; }
-  .mb-person__name { max-width: none; }
+  /* A fixed column only holds its content if the content can give way: the person line is a flex row that sizes to its
+     text, so it takes the cell's width and the name clips with an ellipsis instead of spilling over the number. */
+  .mb-table thead th, .mb-table tbody td { overflow: hidden; }
+  .mb-person { display: flex; min-width: 0; }
+  .mb-person__name { min-width: 0; max-width: none; }
   .mb-card { overflow-x: auto; }
 }
 
