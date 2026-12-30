@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
-import { Grid2x2, Monitor, Moon, Sun } from 'lucide-react';
+import { Grid2x2, Monitor, Moon, Sun, KeyRound } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { getAuthProvider } from '../core/auth';
 import { forgetReturnRoute } from '../core/auth/urls';
@@ -257,6 +257,18 @@ export function Layout() {
                   </span>
                 );
               })()}
+              {/* The way to change the password sits with the account, not in the menu: it is about the session the
+                  bar is showing, and the screen it opens is the same one the forced change uses. */}
+              <Link
+                className="as-btn as-btn--sm as-account__pw"
+                to="/change-password"
+                data-testid="change-password-link"
+                aria-label={t('actions.changePassword')}
+                title={t('actions.changePassword')}
+              >
+                <KeyRound size={14} aria-hidden="true" />
+                <span className="as-account__pw-text">{t('actions.changePassword')}</span>
+              </Link>
               <button className="as-btn as-btn--sm" type="button" onClick={signOut}>
                 {t('actions.signOut')}
               </button>

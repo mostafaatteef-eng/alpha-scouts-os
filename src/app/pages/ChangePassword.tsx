@@ -6,17 +6,22 @@ import { getAccountsRepository } from '../../core/accounts';
 import { resolveHomePath } from '../../core/member/portal';
 
 /**
- * The one screen a staff account must pass through after an administrator hands it a temporary password.
+ * The one screen that replaces a password: the forced change after an administrator hands over a temporary one, and
+ * the ordinary change a person starts from the account menu in the header.
  *
  * The accounts screen says the temporary password is handed over once and changed on the first sign-in, and
  * `staff_accounts.must_change_password` is what makes that true rather than a promise. The gate in
  * `RequireSession` sends the account here while the flag is set; this screen replaces the password and then asks the
  * database to record it (0176). If the record fails, the screen says so instead of letting the person believe the
  * change took effect — the flag is the thing that decides whether they are asked again.
+ *
+ * The current password is required either way and is checked against the account before anything is replaced: a
+ * session left open on a shared machine is not permission to take the account over.
  */
 export function ChangePassword() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const [current, setCurrent] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -26,6 +31,10 @@ export function ChangePassword() {
     event.preventDefault();
     if (busy) return;
     setError(null);
+    if (current === '') {
+      setError(t('password.errors.currentRequired'));
+      return;
+    }
     if (password.length < 12) {
       setError(t('password.errors.tooShort'));
       return;
@@ -36,6 +45,13 @@ export function ChangePassword() {
     }
     setBusy(true);
     try {
+      // The current password is checked before anything is replaced. Without it, anyone who walked up to an open
+      // session could set a new password and lock the owner out of his own account.
+      const known = await getAuthProvider().verifyPassword(current);
+      if (!known) {
+        setError(t('password.errors.currentWrong'));
+        return;
+      }
       const changed = await getAuthProvider().updatePassword(password);
       if (!changed.ok) {
         setError(t('password.errors.failed'));
@@ -67,6 +83,18 @@ export function ChangePassword() {
             <p className="as-sm as-muted">{t('password.subtitle')}</p>
           </div>
           <form className="as-stack" onSubmit={onSubmit} noValidate>
+            <div className="as-field">
+              <label className="as-label" htmlFor="current-password">{t('password.current')}</label>
+              <input
+                id="current-password"
+                className="as-input"
+                type="password"
+                autoComplete="current-password"
+                dir="ltr"
+                value={current}
+                onChange={(e) => setCurrent(e.target.value)}
+              />
+            </div>
             <div className="as-field">
               <label className="as-label" htmlFor="new-password">{t('password.new')}</label>
               <input

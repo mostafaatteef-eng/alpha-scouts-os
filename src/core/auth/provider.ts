@@ -64,8 +64,14 @@ export interface AuthProvider {
   readonly id: 'supabase' | 'unconfigured';
   readonly isConfigured: boolean;
   signInWithMembershipNumber(input: MembershipSignInInput): Promise<AuthResult>;
-  /** Replaces the signed-in account's password. Used only by the forced change after a temporary one (0176). */
+  /** Replaces the signed-in account's password. Used by the forced change after a temporary one (0176) and by the
+   * ordinary change from the account menu. */
   updatePassword(password: string): Promise<PasswordChangeResult>;
+  /**
+   * True when the given password is the signed-in account's current one. The change screen asks before replacing, so a
+   * person who walked up to an open session cannot set a new password without knowing the old one.
+   */
+  verifyPassword(password: string): Promise<boolean>;
   signOut(): Promise<void>;
   getSession(): Promise<AuthSession | null>;
   /** Server-side role check; true for administrators and active finance-authorised accounts. */

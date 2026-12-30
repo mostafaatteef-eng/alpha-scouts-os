@@ -30,6 +30,10 @@ const STUB: AuthProvider = {
   async updatePassword() {
     return { ok: true as const };
   },
+  async verifyPassword() {
+    // The synthetic session has no password to check against, so the change screen is never completed through it.
+    return false;
+  },
   async signOut() {},
   async getSession() {
     return SESSION;

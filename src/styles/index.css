@@ -31,3 +31,10 @@
   line-height: 1.25;
   text-align: end;
 }
+
+/* The way to the password screen in the account area. The bar carries the person's name, the theme toggle and two
+   buttons; at phone widths the label is what gives way, and the key alone stays with its accessible name. */
+.as-account__pw { display: inline-flex; align-items: center; gap: 6px; }
+@media (max-width: 640px) {
+  .as-account__pw-text { display: none; }
+}

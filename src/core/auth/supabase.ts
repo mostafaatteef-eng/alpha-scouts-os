@@ -1,4 +1,4 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { getSupabaseClient } from '../supabase/client';
 import type { AuthEnv } from './env';
 import type {
@@ -30,11 +30,13 @@ export class SupabaseAuthProvider implements AuthProvider {
   readonly id = 'supabase' as const;
   readonly isConfigured = true;
   private readonly client: SupabaseClient;
+  private readonly env: AuthEnv;
 
   constructor(env: AuthEnv) {
     if (!env.VITE_SUPABASE_URL || !env.VITE_SUPABASE_ANON_KEY) {
       throw new Error('SupabaseAuthProvider requires a URL and an anon key');
     }
+    this.env = env;
     this.client = getSupabaseClient(env);
   }
 
@@ -165,6 +167,30 @@ export class SupabaseAuthProvider implements AuthProvider {
     const { data, error } = await this.client.auth.updateUser({ password });
     if (error || !data.user) return { ok: false, reason: 'provider_error', messageKey: 'auth.errors.generic' };
     return { ok: true };
+  }
+
+  /**
+   * True when the password belongs to the signed-in account.
+   *
+   * The check runs on a second client, not the one holding the session: a password grant replaces the session in hand,
+   * and on an account with a second factor it would leave the shell on a session that has not passed it. This probe
+   * keeps its answer in memory only and is dropped straight away.
+   */
+  async verifyPassword(password: string): Promise<boolean> {
+    const url = this.env.VITE_SUPABASE_URL;
+    const anonKey = this.env.VITE_SUPABASE_ANON_KEY;
+    if (password === '' || !url || !anonKey) return false;
+    const { data } = await this.client.auth.getUser();
+    const email = data.user?.email;
+    if (!email) return false;
+    const probe = createClient(url, anonKey, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, flowType: 'pkce' },
+    });
+    const { error } = await probe.auth.signInWithPassword({ email, password });
+    if (error) return false;
+    // Ends the probe's own session; the session in hand is untouched.
+    await probe.auth.signOut().catch(() => undefined);
+    return true;
   }
 
   async signOut(): Promise<void> {

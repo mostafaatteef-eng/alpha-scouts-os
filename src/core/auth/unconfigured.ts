@@ -22,6 +22,10 @@ export class UnconfiguredAuthProvider implements AuthProvider {
     return { ok: false, reason: 'not_configured', messageKey: 'auth.notConfigured' };
   }
 
+  async verifyPassword(): Promise<boolean> {
+    return false;
+  }
+
   async signOut(): Promise<void> {
     return Promise.resolve();
   }
