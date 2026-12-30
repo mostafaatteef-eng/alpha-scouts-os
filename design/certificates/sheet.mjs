@@ -9,7 +9,6 @@
  */
 import { readFileSync, mkdirSync } from 'node:fs';
 import { chromium } from '@playwright/test';
-import QRCode from 'qrcode';
 import path from 'node:path';
 import { resolveWording } from './wording.mjs';
 
@@ -19,14 +18,12 @@ const root = path.resolve(here, '../..');
 // The logo is inlined: setContent has no base URL, and a file:// image is blocked there. The bytes are the
 // organisation's own supplied file, unchanged (AGENTS.md rule 18).
 const LOGO = `data:image/png;base64,${readFileSync(path.join(root, 'public/branding/logo-horizontal-teal.png')).toString('base64')}`;
-// The illustrated frame is inlined for the same reason as the logo, and the QR is a real one: it encodes the public
-// verification URL with this certificate's code, so a scanner lands on the page that answers the question.
+// The illustrated frame is inlined for the same reason as the logo. There is no QR: the product's sheet stopped
+// drawing one when the public check page was taken off the site (2026-12-29), and a preview that draws a square the
+// paper does not is a preview that approves a design nobody can print.
 const FRAME = `data:image/svg+xml;base64,${readFileSync(path.join(here, 'frame.svg')).toString('base64')}`;
 // setContent has no base URL, so the stylesheet's own image URLs are swapped for data URIs in the preview only.
 const EMBLEM = `data:image/png;base64,${readFileSync(path.join(root, 'public/branding/emblem-ink.png')).toString('base64')}`;
-// The same URL the sheet component builds (`verifyUrl` in src/app/pages/CertificateQr.tsx): the public check page with
-// this certificate's own two numbers in it. Change one and change the other.
-const VERIFY_BASE = 'https://mostafaatteef-eng.github.io/alpha-scouts-os/#/verify';
 const sheetCss = readFileSync(path.join(root, 'src/app/pages/certificate-sheet.css'), 'utf8');
 // The font files are inlined: setContent has no base URL, so a relative url() in @font-face never resolves and the
 // page silently falls back to a serif. That is why the first render's numerals looked like a different typeface.
@@ -94,19 +91,16 @@ function stylesHtml() {
     inset: 0; border: 0; outline: 0;
     background-image: url("${FRAME}"); background-size: 100% 100%; background-repeat: no-repeat;
   }
-  .cs-qr svg { inline-size: 100%; block-size: 100%; display: block; }
 </style>`;
 }
 
 /** One sheet, as markup. Shared by the single-page render and the comparison render. */
 export function sheetMarkup(template, sample = SAMPLE, gender = sample.memberGender ?? null) {
-  const qrSvg = QRCodeSync(sample.serial, sample.verification_code);
   return `<article class="cs-sheet cs-sheet--${template.orientation}" data-template="${template.code}" dir="rtl" lang="ar"
   style="width:297mm;height:210mm;background-color:${template.backgroundColor};--cs-border:${template.borderColor};--cs-accent:${template.accentColor}">
   ${template.borderStyle !== 'none' ? `<div class="cs-frame cs-frame--${template.borderStyle}" aria-hidden="true"></div>` : ''}
   ${template.logo ? `<img class="cs-logo" src="${LOGO}" alt="" />` : ''}
   ${template.seal ? sealHtml() : ''}
-  ${template.code === 'alpha-illustrated' ? `<div class="cs-qr" aria-hidden="true">${qrSvg}</div>` : ''}
   ${template.fields.map((f) => fieldHtml(f, sample, gender)).join('\n  ')}
 </article>`;
 }
@@ -171,23 +165,6 @@ ${body}
   } finally {
     await browser.close();
   }
-}
-
-/**
- * The QR is generated synchronously so the page builder can stay a plain function. `qrcode`'s `toString` with a
- * callback resolves on the same tick for a string payload, which is what this needs.
- */
-const qrCache = new Map();
-function QRCodeSync(serial, code) {
-  const payload = `${VERIFY_BASE}?s=${encodeURIComponent(serial)}&c=${encodeURIComponent(code)}`;
-  if (qrCache.has(payload)) return qrCache.get(payload);
-  let out = '';
-  QRCode.toString(payload, { type: 'svg', margin: 0, errorCorrectionLevel: 'M' }, (_err, svg) => {
-    out = svg;
-  });
-  if (!out) throw new Error(`QR code for ${code} did not render synchronously`);
-  qrCache.set(payload, out);
-  return out;
 }
 
 /** Renders one PNG per job. A job is `{ file, template, sample }`. */

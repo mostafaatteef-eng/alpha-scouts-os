@@ -6243,8 +6243,11 @@ check('0241: the queue a stage leader reads holds nothing of another unit', Arra
 // member's read answers for the caller only — never for a classmate, never for an id passed in.
 
 const seedFirst = (await q(`select app.certificate_seed_designs($1::uuid) as r`, [orgAlpha]))[0].r;
-check('0268: the seed writes «شهادة ألفا المصوّرة» with the eleven lines the print screens draw',
-  seedFirst?.code === 'alpha-illustrated' && seedFirst?.fields === 11 && seedFirst?.active === true,
+// The seed writes the standard eleven lines; 0313 then places them for this design's own furniture and takes the line
+// of scripture off the paper (the owner's decision, 2026-12-30), so the design the print screens read is active with
+// ten lines. Both halves are asserted here.
+check('0268: the design the print screens read exists and is active, with the lines it prints',
+  seedFirst?.code === 'alpha-illustrated' && seedFirst?.active === true && seedFirst?.fields === 10,
   JSON.stringify(seedFirst));
 
 const seedAgain = (await q(`select app.certificate_seed_designs($1::uuid) as r`, [orgAlpha]))[0].r;
@@ -6254,6 +6257,80 @@ check('0268: a second run writes nothing, so a design the owner has edited is ne
 check('0268: and the seeded design is one an ask can read, which is what was missing',
   (await q(`select count(*)::int n from certificate_templates where organization_id=$1 and code='alpha-illustrated' and is_active`,
     [orgAlpha]))[0].n === 1);
+
+// ---------------------------------------------------------------- 0313: the lines clear the furniture
+//
+// The seeded layout is the standard eleven, drawn for a design with nothing at the head or in the corners. This design
+// has a logo at the head, an emblem at the foot and reference matter in the top corner, so the standard placement
+// printed the serial through the corner art and the verification code across the emblem. Measured here on the printed
+// page's own geometry: every line inside the frame's inner rule, none of them over the emblem.
+
+// `seed.sql` calls the placement function after it writes the design, which is the migrations-first path; this is the
+// state it leaves. Production takes the other path: 0313's own block calls the same function.
+const certPlacedAgain = (await q(`select app.certificate_place_illustrated($1::uuid) as r`, [orgAlpha]))[0].r;
+check('0313: a design whose lines have been placed is never written over again \u2014 the owner\u2019s own placement wins',
+  certPlacedAgain?.placed === 0 && /placed by hand/.test(String(certPlacedAgain?.skipped)),
+  JSON.stringify(certPlacedAgain));
+
+const certPlacedCount = (await q(`
+  select count(*)::int n,
+         count(*) filter (where f.y_pct = 15.4)::int serials,
+         count(*) filter (where f.x_pct = 14 and f.width_pct = 26)::int signatures
+    from certificate_template_fields f
+    join certificate_templates t on t.id = f.template_id
+   where t.organization_id = $1 and t.code = 'alpha-illustrated'`, [orgAlpha]))[0];
+check('0313: the illustrated design carries its own layout, placed — ten lines, not the standard eleven',
+  certPlacedCount.n === 10 && certPlacedCount.serials === 1 && certPlacedCount.signatures === 1,
+  JSON.stringify(certPlacedCount));
+
+// The name is on the paper, on the line the scripture used to hold, and the scripture is not: both are the owner's
+// decision of 2026-12-30, and a migration that quietly reversed either would be a rule about his taste.
+const namedLines = (await q(`
+  select count(*) filter (where f.field_key = 'org_name')::int names,
+         count(*) filter (where f.field_key = 'header')::int headers
+    from certificate_template_fields f
+    join certificate_templates t on t.id = f.template_id
+   where t.organization_id = $1 and t.code = 'alpha-illustrated'`, [orgAlpha]))[0];
+check('0313: the organisation\u2019s name is on the paper and the line of scripture is not',
+  namedLines.names === 1 && namedLines.headers === 0, JSON.stringify(namedLines));
+
+// The geometry, from the rows themselves: x is measured from the inline-start edge, so a line's left edge is
+// 100 - x - width. The emblem is 29mm square, 14mm from the foot and 14mm from the inline-end edge.
+const collisions = (await q(`
+  select f.field_key
+    from certificate_template_fields f
+    join certificate_templates t on t.id = f.template_id
+   where t.organization_id = $1 and t.code = 'alpha-illustrated'
+     and (100 - f.x_pct - f.width_pct) < (14.0 + 29.0) / 297 * 100
+     and (100 - f.x_pct) > 14.0 / 297 * 100
+     and f.y_pct < (210.0 - 14.0) / 210 * 100
+     and f.y_pct + f.font_size * 1.5 * 0.3528 / 210 * 100 > (210.0 - 14.0 - 29.0) / 210 * 100`,
+  [orgAlpha])).map((r) => r.field_key);
+check('0313: no line of the paper is printed over the emblem', collisions.length === 0, JSON.stringify(collisions));
+
+const outsideFrame = (await q(`
+  select f.field_key
+    from certificate_template_fields f
+    join certificate_templates t on t.id = f.template_id
+   where t.organization_id = $1 and t.code = 'alpha-illustrated'
+     and ((100 - f.x_pct - f.width_pct) < 13.4 / 297 * 100 - 0.01
+       or (100 - f.x_pct) > 100 - 13.4 / 297 * 100 + 0.01
+       or f.y_pct < 13.4 / 210 * 100 - 0.01
+       or f.y_pct + f.font_size * 1.5 * 0.3528 / 210 * 100 > 100 - 13.4 / 210 * 100 + 0.01)`,
+  [orgAlpha])).map((r) => r.field_key);
+check('0313: and every line sits inside the frame\u2019s inner rule', outsideFrame.length === 0, JSON.stringify(outsideFrame));
+
+// The reference matter is where a reader looks for it, and the name is still the page's centre of gravity.
+const geometry = Object.fromEntries((await q(`
+  select f.field_key, f.x_pct::float x, f.y_pct::float y
+    from certificate_template_fields f
+    join certificate_templates t on t.id = f.template_id
+   where t.organization_id = $1 and t.code = 'alpha-illustrated'`, [orgAlpha])).map((r) => [r.field_key, r]));
+check('0313: the serial and the code share the top corner, the name keeps the middle of the page, and the group\u2019s name holds the first line',
+  geometry.serial?.y === 15.4 && geometry.verification_code?.y === 18.6
+    && geometry.org_name?.y === 7.2
+    && geometry.member_name?.y === 36.5 && geometry.signature?.y === 79.5 && geometry.date?.y === 70,
+  JSON.stringify({ serial: geometry.serial, code: geometry.verification_code, name: geometry.member_name }));
 
 // One shape, two callers: the payload the member's print builds has to be the payload the staff print returns, or the
 // scout's paper and the office's paper drift the first time a column is added.

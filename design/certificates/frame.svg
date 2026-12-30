@@ -32,7 +32,12 @@
 
   <!-- 1. the paper: a warm wash under a fine grain, so the stock is not a flat cream fill -->
   <rect width="297" height="210" fill="url(#wash)"/>
-  <rect width="297" height="210" filter="url(#grain)" opacity=".045"/>
+  <!-- the grain is drawn as a 24mm tile and repeated: a full-page filter is rasterised at print resolution
+       as one 3509x2481 layer (14.7 MB of a 15.5 MB PDF), a tile is 283x283. -->
+  <pattern id="grainTile" width="24" height="24" patternUnits="userSpaceOnUse">
+    <rect width="24" height="24" filter="url(#grain)"/>
+  </pattern>
+  <rect width="297" height="210" fill="url(#grainTile)" opacity=".045"/>
 
   <!-- 2. the contour field: one direction, even spacing, a single wavelength and amplitude, and it keeps out of the
        middle column. Top band runs either side of the mark; the foot band runs between the seal and the code. -->

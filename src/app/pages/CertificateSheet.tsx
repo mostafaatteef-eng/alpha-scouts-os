@@ -34,13 +34,17 @@ const PX_PER_MM = 96 / 25.4;
 const LABELLED: TemplateField['fieldKey'][] = ['serial', 'verification_code'];
 
 /**
- * The designs whose paper carries a printed verification QR.
+ * The printed sheet carries no verification QR, and the removal is deliberate.
  *
- * A design that wants the QR is a design whose stylesheet places it (`.cs-qr`); the list lives here, not in the
- * database, because a template flag would be a migration and the merge queue owns those. When the design editor can
- * carry the flag, this list goes away.
+ * The QR encoded the public check page, and the owner took that page off the site on 2026-12-29 (DECISIONS.md,
+ * «الشهادات من داخل السيستم وليس خارجها»): a certificate is checked in the register, by its serial and its code, by
+ * somebody signed in. What the removal left behind was an empty white square in the corner of every printed sheet — a
+ * place that looks like a code and carries nothing, on the one document whose whole value is that it can be trusted.
+ * The square is gone; the serial and the verification code stay printed, and they are what the register looks up.
+ *
+ * A design that wants a code back needs two things this file cannot invent: a page that answers the scan, and a rule
+ * for what a certificate without one means. Until both exist, no square.
  */
-const DESIGNS_WITH_QR = ['alpha-illustrated'];
 
 export interface CertificateSheetProps {
   template: CertificateTemplate;
@@ -114,11 +118,6 @@ export function CertificateSheet({ template, sheet, backgroundUrl, scale }: Cert
               alt=""
               aria-hidden="true"
             />
-          )}
-
-          {DESIGNS_WITH_QR.includes(template.code) && (
-            <div className="cs-qr">
-            </div>
           )}
 
           {template.seal && (

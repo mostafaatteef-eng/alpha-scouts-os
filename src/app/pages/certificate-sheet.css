@@ -3,7 +3,12 @@
    the same composition at two sizes. The screen scales the whole sheet; it never re-flows it. */
 
 .cs-viewport { width: 100%; }
-.cs-stage { position: relative; overflow: hidden; }
+/* The stage is a box, not a page: it lays its one child out left to right on purpose. The sheet is A4 wide and is
+   scaled down to fit this box, and a child laid out from the inline-start edge of an RTL box hangs off the left of it
+   — the scale is applied from the top-left corner, so the paper stayed where it was put. On a 390 screen that put the
+   whole certificate 745px off the page: the member opened «شهاداتي», pressed «اطبع أو نزّل», and saw an empty screen
+   (measured 2026-12-30). The sheet keeps its own `dir` from the component, so the Arabic page is unaffected. */
+.cs-stage { position: relative; overflow: hidden; direction: ltr; }
 
 .cs-sheet {
   position: relative;
@@ -198,11 +203,13 @@
   background-size: 100% 100%;
   background-repeat: no-repeat;
 }
-/* the mark is the header, centred and large, not a corner ornament */
+/* the mark is the header, centred and large, not a corner ornament. It starts at 21mm because the organisation's
+   name holds the first line inside the frame, and at 19mm the logo's own box began before that line ended: the two
+   printed through each other on the first real PDF (measured 2026-12-30). */
 .cs-sheet[data-template="alpha-illustrated"] .cs-logo {
   inset-inline: 0;
   margin-inline: auto;
-  inset-block-start: 15mm;
+  inset-block-start: 21mm;
   height: 21mm;
 }
 /* The seal is the group's own emblem, stamped: a single ink, a degree and a half off true, ink that has bled a
@@ -256,23 +263,11 @@
   margin-block-end: 1.6mm;
   background: var(--cs-border);
 }
-/* the QR sits at the foot, inline-start, with the serial under it. It is drawn by the sheet for the designs that place
-   it, and it is the verification URL with this certificate's own numbers in it — a decorative square on a paper that
-   claims to be checkable would be worse than no square at all. */
-.cs-qr { display: none; }
-.cs-sheet[data-template="alpha-illustrated"] .cs-qr {
-  display: block;
-  position: absolute;
-  inset-block-end: 16mm;
-  inset-inline-start: 16mm;
-  inline-size: 22mm;
-  block-size: 22mm;
-  padding: 1mm;
-  background: #fff;
-  border: 0.25mm solid var(--cs-border);
-  color: var(--cs-border);
-}
-.cs-sheet[data-template="alpha-illustrated"] .cs-qr svg { display: block; inline-size: 100%; block-size: 100%; }
+/* There is no verification square on the paper, and no rule here for one.
+   The sheet used to draw an empty white box in this corner: the QR that filled it encoded the public check page, that
+   page was taken off the site on 2026-12-29, and the box stayed behind drawing nothing. A square that looks like a code
+   and carries nothing is worse than no square — it tells a verifier the paper is checkable and then answers with
+   silence. The serial and the verification code are printed as words instead, which is what the register reads. */
 
 /* ---- the illustrated design: type -----------------------------------------
    One family (IBM Plex Sans Arabic, the platform's own), so every step in the hierarchy is a measured one: size,

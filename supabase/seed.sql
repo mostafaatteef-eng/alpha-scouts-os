@@ -222,3 +222,9 @@ end $$;
 -- which is the case of a database built migrations-first. Idempotent by code: a design the owner has edited is never
 -- reset, and a second run writes nothing.
 select app.certificate_seed_designs((select id from organizations where code = 'alpha-scouts'));
+
+-- And its eleven lines are placed for the paper it is printed on — the logo at the head, the emblem at the foot, the
+-- reference matter in the corner — rather than for a blank page. 0313 defines the function and calls it when the
+-- organisation already exists; here it runs after the design was written, which is the case of a database built
+-- migrations-first. Idempotent, and it refuses to touch a design the owner has moved on the screen.
+select app.certificate_place_illustrated((select id from organizations where code = 'alpha-scouts'));
