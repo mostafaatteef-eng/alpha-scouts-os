@@ -6221,7 +6221,7 @@
       "photo_path": "Photo",
       "national_id_enc": "National ID",
       "notes": "Notes",
-      "is_synthetic": "Synthetic",
+      "is_synthetic": "Sample data",
       "created_at": "Created",
       "updated_at": "Last updated",
       "father_name_ar": "Father",
