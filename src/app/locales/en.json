@@ -72,7 +72,8 @@
     "stageJourney": "Stage journey",
     "auditLog": "Audit log",
     "contactRequests": "Contact messages",
-    "meetings": "Meetings and patrols"
+    "meetings": "Meetings and patrols",
+    "camps": "Camps"
   },
   "page": {
     "title": "Dashboard",
@@ -6716,6 +6717,83 @@
   "progress": {
     "states": {
       "unknown": "Something went wrong. Try again."
+    }
+  },
+  "camps": {
+    "eyebrow": "Camps",
+    "title": "Camps",
+    "hint": "A camp is an activity of kind camp. Open one for its risks, budget, each participant's guardian answer, and the evaluation after it ends.",
+    "back": "Back to camps",
+    "states": {
+      "loading": "Loading…",
+      "error": "Could not read this camp.",
+      "not_configured": "Nothing to show.",
+      "no_session": "Sign in first.",
+      "forbidden": "This account may not read this camp.",
+      "retry": "Try again"
+    },
+    "empty": {
+      "title": "No camps yet",
+      "body": "A camp is created from the activities screen with kind camp; it then appears here with its four sections.",
+      "create": "Create an activity"
+    },
+    "status": {
+      "draft": "Draft",
+      "approved": "Approved",
+      "open": "Registration open",
+      "closed": "Closed",
+      "cancelled": "Cancelled"
+    },
+    "risks": {
+      "title": "Risks",
+      "empty": "No risks recorded for this camp.",
+      "owner": "Owner",
+      "reviewed": "Last reviewed"
+    },
+    "budget": {
+      "title": "Budget",
+      "planned": "Planned",
+      "actual": "Actual",
+      "difference": "Difference",
+      "unknown": "Not known",
+      "unknownLines": "{{count}} lines have no actual amount yet — they are not counted as zero.",
+      "empty": "No budget lines recorded.",
+      "category": {
+        "transport": "Transport",
+        "food": "Food",
+        "site": "Site",
+        "equipment": "Equipment",
+        "activities": "Activities",
+        "other": "Other"
+      }
+    },
+    "consent": {
+      "title": "Guardian consent",
+      "note": "Answers are recorded here by the administration or the leader only — the guardian portal has no consents screen. Each answer is stored with who recorded it and when, and it is marked as recorded by the administration.",
+      "empty": "No participants registered on this camp yet.",
+      "channel": "Recorded by",
+      "channelStaff": "Administration",
+      "channelPortal": "Guardian portal",
+      "channelNone": "Not recorded",
+      "answered": "Answered on",
+      "state": {
+        "granted": "Agreed",
+        "refused": "Refused",
+        "none": "Not yet"
+      },
+      "recordGranted": "Record: guardian agreed",
+      "recordRefused": "Record: guardian refused",
+      "error": "Could not record the answer. Try again."
+    },
+    "evaluation": {
+      "title": "Evaluation after the camp",
+      "after": "The evaluation is written after the camp ends.",
+      "missing": "The camp has ended and no evaluation is written yet.",
+      "worked": "What worked",
+      "change": "What to change",
+      "attendance": "Attended",
+      "incidents": "Incidents",
+      "writtenBy": "Written by"
     }
   }
 }

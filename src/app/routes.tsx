@@ -205,6 +205,8 @@ export const router = createHashRouter([
         element: <ActivitiesArea />,
         children: [
           { path: 'admin/activities', lazy: async () => ({ Component: (await import('./pages/Activities')).Activities }) },
+          { path: 'admin/camps', lazy: async () => ({ Component: (await import('./pages/Camps')).Camps }) },
+          { path: 'admin/camps/:activityId', lazy: async () => ({ Component: (await import('./pages/CampDetail')).CampDetail }) },
           { path: 'admin/activities/new', lazy: async () => ({ Component: (await import('./pages/ActivityForm')).ActivityForm }) },
           { path: 'admin/activity-fields', lazy: async () => ({ Component: (await import('./pages/ActivityFields')).ActivityFields }) },
           { path: 'admin/workflow', lazy: async () => ({ Component: (await import('./pages/WorkflowSettings')).WorkflowSettings }) },
@@ -341,6 +343,8 @@ export const router = createHashRouter([
         element: <ActivitiesArea />,
         children: [
           { path: 'leader/activities', lazy: async () => ({ Component: (await import('./pages/Activities')).Activities }) },
+          { path: 'leader/camps', lazy: async () => ({ Component: (await import('./pages/Camps')).Camps }) },
+          { path: 'leader/camps/:activityId', lazy: async () => ({ Component: (await import('./pages/CampDetail')).CampDetail }) },
           { path: 'leader/activities/new', lazy: async () => ({ Component: (await import('./pages/ActivityForm')).ActivityForm }) },
           { path: 'leader/activity-fields', lazy: async () => ({ Component: (await import('./pages/ActivityFields')).ActivityFields }) },
           { path: 'leader/workflow', lazy: async () => ({ Component: (await import('./pages/WorkflowSettings')).WorkflowSettings }) },

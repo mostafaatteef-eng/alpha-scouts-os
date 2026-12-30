@@ -96,6 +96,7 @@ export const PORTALS: Record<PortalId, Portal> = {
       // screens read themselves.
       { key: 'health', path: '/admin/health', labelKey: 'nav.health', capability: 'members', icon: HeartPulse, screen: true, group: 'nav.group.people' },
       { key: 'activities', path: '/admin/activities', labelKey: 'nav.activities', capability: 'activities', icon: CalendarCheck, screen: true, group: 'nav.group.programme' },
+      { key: 'camps', path: '/admin/camps', labelKey: 'nav.camps', capability: 'activities', icon: Tent, screen: true, group: 'nav.group.programme' },
       { key: 'badges', path: '/admin/badges', labelKey: 'nav.badges', capability: 'progression', icon: Medal, screen: true, group: 'nav.group.programme' },
       // The promise and the law stand on the curriculum key, which the catalogue has carried since 0012. The board
       // answers the finer questions itself (`app.promise_law_capabilities`, 0202): writing the text, reviewing it and
@@ -163,6 +164,7 @@ export const PORTALS: Record<PortalId, Portal> = {
       { key: 'meetings', path: '/leader/meetings', labelKey: 'nav.meetings', capability: 'attendance', icon: ClipboardList, screen: true },
       { key: 'members', path: '/leader/members', labelKey: 'nav.unitMembers', capability: 'members', icon: Users, screen: true },
       { key: 'activities', path: '/leader/activities', labelKey: 'nav.activities', capability: 'activities', icon: CalendarCheck, screen: true },
+      { key: 'camps', path: '/leader/camps', labelKey: 'nav.camps', capability: 'activities', icon: Tent, screen: true },
       // Transport rides on the programme's own key, exactly as in the administrative portal: M18 is planned per
       // activity, and the person who runs the programme is the person who moves the children.
       { key: 'transport', path: '/leader/transport', labelKey: 'nav.transport', capability: 'activities', icon: BusFront, screen: true },
