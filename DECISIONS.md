@@ -1516,3 +1516,27 @@ wanted, belongs in its own table and not in a counter that a success can reset.
 and one failure through the function against a documentation address (`203.0.113.0/24`), asserts the success row carries
 no address and the failure row keeps its own, and deletes both rows before the block ends. No production row is read or
 asserted, and applying the file leaves nothing behind.
+## The drift gate is a script, not a workflow step (2026-12-30)
+
+**Decision.** The migration drift check is `npm run db:drift`, and `npm run verify` runs it as its last step. The
+command is `node db/scripts/check-migrations-applied.mjs --warn-when-unmeasured`. The same check still runs in the
+migrations workflow after a push, and the deploy workflow keeps the step it already has. Nothing new is added to a
+workflow file.
+
+**Why.** A commit that put the gate inside `deploy.yml` was refused by GitHub: the repository's push credential may not
+create or update `.github/workflows/deploy.yml` without workflow scope, and the owner will not be asked for a broader
+token. A check that lives inside a workflow file can only be changed by a credential the repository does not hold, so the
+gate moves to the place every push already goes through: `npm run verify`, run by whoever is pushing, on the machine that
+has the connection.
+
+**What it measures.** The same thing it measured in the workflow: every migration file on `origin/main` is recorded in
+`supabase_migrations.schema_migrations` in production. The run that produced this decision read 242 files and 242
+recorded rows.
+
+**Cost accepted.** `--warn-when-unmeasured` makes the absence of `SUPABASE_DB_URL` a loud WARN and exit 0 rather than
+exit 2. Without that, a runner that builds the app without the production secret would fail every deploy, including the
+deploy that fixes the drift. The trade is stated where it can be read: on a runner without the credential, the verify
+chain prints `WARN drift was NOT measured` and a green run there does not mean drift was measured. Everywhere else,
+including the direct invocation and both workflows, a missing connection is still exit 2, because a gate that cannot see
+production has not passed.
+

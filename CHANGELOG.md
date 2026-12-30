@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-12-30: a success clears the identifier's count and leaves the address's window (0310)
+
+- **The address count stops being clearable by one success.** `0309` started counting failed sign-ins by address as well
+  as by identifier, and measured both from the last success. One successful sign-in therefore wiped the address's count
+  too, so the spray ceiling `0309` added could be reset at will by signing in to any account from the same address.
+  `0310` records a success without an address: the identifier's count still resets (a person who mistypes and then gets it
+  right is not punished afterwards), and the address keeps its fifteen minutes of failures. The ladder in
+  `supabase/functions/_shared/backoff.ts` is unchanged.
+- **The drift gate is a script now.** `npm run db:drift` runs `db/scripts/check-migrations-applied.mjs` and `npm run
+  verify` calls it last, so the check that production has applied every migration on the branch runs on every push from
+  the machine that holds the connection. `--warn-when-unmeasured` makes a runner without `SUPABASE_DB_URL` print WARN and
+  exit 0 instead of failing every deploy; the warning says the check did not happen.
+- `0310` asserts the value it produced rather than a row count, using a documentation address and deleting its own rows;
+  1823 database checks pass (was 1679 at the previous entry).
+
 ## 2026-12-29 — notifications with a producer and a reader, and a log you can read (0277)
 
 - **Notifications, end to end.** `notifications` (0007) had a table, RLS and nothing else. `0277` gives it a unique

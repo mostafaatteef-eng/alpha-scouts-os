@@ -6,8 +6,7 @@
 // dropped by the database, with no error and no trace. Every local check was green, because every local check runs
 // against a database built from these same files.
 //
-// The local gate cannot see production, so this check runs where the connection string exists: the deploy workflow and
-// the migrations workflow, both of which hold `SUPABASE_DB_URL`.
+// The local gate cannot see production, so this check runs where the connection string exists.
 //
 // Usage:
 //   node db/scripts/check-migrations-applied.mjs            # compares origin/main, uses SUPABASE_DB_URL
@@ -15,11 +14,20 @@
 //                                                           # compares the working tree instead (unpushed work)
 //   node db/scripts/check-migrations-applied.mjs --applied versions.txt
 //                                                           # one version per line, when there is no connection
+//   node db/scripts/check-migrations-applied.mjs --warn-when-unmeasured
+//                                                           # exit 0 and say so when the applied set cannot be read
 // Exit: 0 no drift · 1 files pending in production · 2 cannot verify (no connection and no list)
 //
-// Where it runs, and how it blocks: the deploy workflow runs it before the build, and the migrations workflow after the
-// push. Both pass SUPABASE_DB_URL, and both treat exit 2 as a failure — a gate that cannot see production has not
-// passed, it has only failed to look.
+// Where it runs, and how it blocks. `npm run verify` runs it through `npm run db:drift`, which is where the gate lives
+// now: the repository owns it, and every push runs it on the machine that holds the connection. The migrations workflow
+// runs it after the push and treats exit 2 as a failure. The deploy workflow still has a step for it (see DECISIONS.md,
+// "the drift gate is a script, not a workflow step"): it passes SUPABASE_DB_URL and fails the deploy on drift.
+//
+// `--warn-when-unmeasured` is for the verify chain only. A runner that builds the app without the production secret
+// cannot see production, and failing there would stop every deploy including the one that fixes the drift. It prints
+// WARN and exits 0, and the warning says the check did not happen, so a green run is never read as "drift was measured".
+// Everywhere else the absence of a connection is exit 2: a gate that cannot see production has not passed, it has only
+// failed to look.
 //
 // Exceptions: there are none, and there is no list of tolerated files. Every file on the commit must be recorded in
 // production. A migration that genuinely must never be applied (a module that was retired before it ran) belongs in
@@ -88,6 +96,11 @@ if (argFile !== -1 && process.argv[argFile + 1]) {
 }
 
 if (applied === null) {
+  if (process.argv.includes('--warn-when-unmeasured')) {
+    console.log('WARN  drift was NOT measured: no SUPABASE_DB_URL and no --applied list, so the applied set cannot be read from here.');
+    console.log('      This is a skip, not a pass. Run `npm run db:drift` where the production connection exists.');
+    process.exit(0);
+  }
   console.log('SKIP  no SUPABASE_DB_URL and no --applied list: the applied set cannot be read from here.');
   console.log('      This check is only meaningful where the production connection exists (deploy and migrations workflows).');
   process.exit(2);

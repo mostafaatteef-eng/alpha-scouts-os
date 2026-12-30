@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "ALPHA SCOUTS OS (ASOS) — scout organization management system. Stage 1: application foundation.",
+  "description": "ALPHA SCOUTS OS (ASOS) \u2014 scout organization management system. Stage 1: application foundation.",
   "engines": {
     "node": ">=22"
   },
@@ -17,9 +17,10 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test && playwright test -c playwright.layout.config.ts",
     "db:verify": "node db/scripts/verify-schema.mjs",
+    "db:drift": "node db/scripts/check-migrations-applied.mjs --warn-when-unmeasured",
     "db:verify:access": "node db/scripts/verify-access.mjs",
     "db:seed": "node db/scripts/seed.mjs",
-    "verify": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.functions.json && vitest run && node db/scripts/verify-schema.mjs && node db/scripts/seed.mjs && vite build && node scripts/postbuild-pages.mjs && node scripts/check-bundle.mjs && node scripts/check-whitespace.mjs && node scripts/check-copy.mjs && node scripts/check-routes.mjs && node scripts/check-deps.mjs",
+    "verify": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.functions.json && vitest run && node db/scripts/verify-schema.mjs && node db/scripts/seed.mjs && vite build && node scripts/postbuild-pages.mjs && node scripts/check-bundle.mjs && node scripts/check-whitespace.mjs && node scripts/check-copy.mjs && node scripts/check-routes.mjs && node scripts/check-deps.mjs && npm run db:drift",
     "check:bundle": "node scripts/check-bundle.mjs",
     "build:pages": "VITE_BASE_PATH=/alpha-scouts-os/ npm run build",
     "typecheck:functions": "tsc -p tsconfig.functions.json",
