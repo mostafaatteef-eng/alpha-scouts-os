@@ -1539,4 +1539,3 @@ deploy that fixes the drift. The trade is stated where it can be read: on a runn
 chain prints `WARN drift was NOT measured` and a green run there does not mean drift was measured. Everywhere else,
 including the direct invocation and both workflows, a missing connection is still exit 2, because a gate that cannot see
 production has not passed.
-
