@@ -248,7 +248,9 @@ describe('service totals', () => {
     expect(await screen.findByText(/إجمالي الفرق لكل المجموعة محتاج صلاحية/)).toBeInTheDocument();
     // The rest of the screen still works: a refused section is not a broken screen.
     const table = await screen.findByRole('region', { name: 'إجمالي كل عضو' });
-    expect(within(table).getByText('أحمد علي')).toBeInTheDocument();
+    // The region is drawn before its rows are filled, so the row is waited for. Asserting it the instant the region
+    // appears made this fail on a slow runner and pass on a fast one.
+    expect(await within(table).findByText('أحمد علي')).toBeInTheDocument();
   });
 });
 
