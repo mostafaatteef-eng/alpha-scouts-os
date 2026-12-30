@@ -120,13 +120,6 @@
   --as-spring-damping: 34;
   --as-spring-mass: 1;
 
-  /* An inset ring instead of a border: a border takes layout space and shifts a row when it appears, and a 1px border
-     on a phone's 2x screen renders as a half-pixel hairline. A ring never moves anything. */
-  --as-ring: inset 0 0 0 1px var(--as-line);
-  --as-ring-strong: inset 0 0 0 1px var(--as-field-line);
-  /* The reading measure: a paragraph on a 1440 screen runs the whole width today, which is a wall of text. */
-  --as-measure: 720px;
-
   --as-sheet-max-w: 640px;
   --as-sheet-radius: var(--as-radius-lg);
   --as-sheet-peek: 45vh;

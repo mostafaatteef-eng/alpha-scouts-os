@@ -12,7 +12,7 @@
 .es-title { margin: 0; color: var(--as-ink); font-size: var(--as-text-sm); font-weight: 700; }
 .es-hint { margin: 0; max-inline-size: 34ch; color: var(--as-ink-3); font-size: var(--as-text-xs); line-height: 1.9; }
 .es-action {
-  margin-block-start: 8px; padding: 7px 14px; border: 0; box-shadow: var(--as-ring); border-radius: var(--as-radius-pill);
+  margin-block-start: 8px; padding: 7px 14px; border: 1px solid var(--as-line); border-radius: var(--as-radius-pill);
   background: var(--as-surface); color: var(--as-primary); font: inherit; font-size: var(--as-text-xs); font-weight: 700;
   text-decoration: none; cursor: pointer;
 }

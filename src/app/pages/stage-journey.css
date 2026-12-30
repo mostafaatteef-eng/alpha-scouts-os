@@ -45,24 +45,14 @@
 .sj-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 @media (min-width: 820px) { .sj-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .sj-card {
-  background: var(--as-surface); border: 0; box-shadow: var(--as-ring); border-radius: 14px;
+  background: var(--as-surface); border: 1px solid var(--as-line-soft); border-radius: 14px;
   padding: 14px 16px 16px; box-shadow: var(--as-elev-1); min-width: 0;
 }
 .sj-card__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
 .sj-card__level {
-  display: grid; place-items: center; inline-size: 30px; block-size: 30px; border-radius: var(--as-radius-pill);
-  background: var(--as-surface-3); color: var(--as-ink-2); font-size: 14px; font-weight: 700;
-  font-variant-numeric: tabular-nums;
+  padding: 2px 8px; border-radius: 999px; background: var(--as-primary-soft); color: var(--as-primary);
+  font-size: 11px; font-weight: 700;
 }
-/* The stage a member is in now: the same card, filled. Nothing else on the page is filled, so the eye lands on it. */
-.sj-card.is-current { background: var(--as-petrol); border-color: var(--as-petrol); }
-.sj-card.is-current .sj-card__level { background: var(--as-gold); color: var(--as-on-gold); }
-.sj-card.is-current .sj-card__name { color: var(--as-on-dark); }
-.sj-card.is-current .sj-card__slogan { color: var(--as-gold); }
-.sj-card.is-current .sj-facts dt { color: rgba(242, 246, 245, .7); }
-.sj-card.is-current .sj-facts dd { color: var(--as-on-dark); }
-.sj-card.is-current .sj-card__ref { color: rgba(242, 246, 245, .6); }
-.sj-card.is-current .sj-card__badges { background: rgba(251, 200, 84, .18); color: var(--as-gold); }
 .sj-card__name { margin: 0; font-size: 17px; line-height: 24px; font-weight: 600; color: var(--as-ink); }
 .sj-card__band { font-size: 13px; font-weight: 700; color: var(--as-gold-ink); }
 [data-theme="dark"] .sj-card__band { color: var(--as-gold); }
