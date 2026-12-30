@@ -1,5 +1,20 @@
 # DECISIONS.md — ALPHA SCOUTS OS (ASOS)
 
+## ADR-DB-07 — a migration applied by hand records itself (2026-12-30)
+
+**Context.** `0307` and `0308` were applied to production through the SQL editor. The statements took effect — the
+`revoke` in `0308` was measurable with `has_function_privilege` — but production's `schema_migrations` still ended at
+`0306`, so the drift gate read 241 files on `main` against 239 recorded and failed the deploy. A migration that ran is
+not a migration that is recorded.
+
+**Decision.** Applying a migration by hand means running its version row in the same session, not only its statements:
+`insert into supabase_migrations.schema_migrations (version, name) … on conflict (version) do nothing`. The version row
+is part of the migration, which is why `0306` carries one at its end.
+
+**Consequence.** A hand application that skips the row leaves the repository and production disagreeing while the
+database is already changed — the worst of both states, because the next gate reports drift that the code no longer has.
+Check `schema_migrations` after any hand application, and run the drift script before calling it done.
+
 ## ADR-COPY-02 — the empty state carries the state, the gate carries the rule (2026-12-29)
 
 **Context.** After the sweep the owner removed the advice itself («شيل كل التعليمات دي أصلا»), removed the preview badge
