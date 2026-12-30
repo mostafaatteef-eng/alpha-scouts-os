@@ -15,6 +15,7 @@
 //   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_ANON_KEY
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.121.0';
+import { clientAddress } from '../_shared/request-address.ts';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -43,7 +44,8 @@ Deno.serve(async (request: Request) => {
   const url = Deno.env.get('SUPABASE_URL')!;
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
   const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
-  const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? null;
+  // The address the edge recorded, never the first entry of a header the caller wrote: see _shared/request-address.ts.
+  const ip = clientAddress(request);
 
   const admin = createClient(url, serviceKey, { auth: { persistSession: false } });
 

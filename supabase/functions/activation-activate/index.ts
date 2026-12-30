@@ -20,6 +20,7 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { constantTimeEqual, isWellFormed, normaliseCode, placeholderHash, verifyCode } from '../_shared/activation.ts';
+import { clientAddress } from '../_shared/request-address.ts';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -52,7 +53,8 @@ Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return json({ ok: false, error: 'method' }, 405);
 
-  const address = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown';
+  // The last hop the edge appended, not the first entry the caller wrote: see _shared/request-address.ts.
+  const address = clientAddress(req) ?? 'unknown';
   let payload: Record<string, unknown>;
   try {
     payload = await req.json();
