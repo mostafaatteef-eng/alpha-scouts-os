@@ -16,6 +16,7 @@ import { DateField } from '../components/DateField';
 import { getHealthRepository } from '../../core/health';
 import { useAreaBase } from '../portalBase';
 import './member-form.css';
+import { guard } from '../guard';
 
 const STATUSES = ['applicant', 'active', 'suspended', 'alumni', 'withdrawn'] as const;
 
@@ -44,7 +45,8 @@ export function MemberForm() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const read = await repo.read(memberId);
+    const read = await guard(() => repo.read(memberId), () => { setProblem({ code: 'unknown', params: {} }); setLoading(false); });
+    if (!read) return;
     if (!read.ok) {
       setProblem({ code: read.reason, params: {} });
       setLoading(false);

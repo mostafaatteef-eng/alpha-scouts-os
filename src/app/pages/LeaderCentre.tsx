@@ -50,7 +50,8 @@ export function LeaderCentre() {
       setLoad({ kind: 'ready', units: [], meetings: [] });
       return;
     }
-    const lists = await Promise.all(units.data.map((unit) => repo.meetings(unit.id)));
+    const lists = await guard(() => Promise.all(units.data.map((unit) => repo.meetings(unit.id))), () => setLoad({ kind: 'failed', messageKey: 'centre.states.error' }));
+    if (!lists) return;
     const failed = lists.find((list) => !list.ok);
     if (failed && !failed.ok) {
       setLoad({ kind: 'failed', messageKey: failed.messageKey, reason: failed.reason });

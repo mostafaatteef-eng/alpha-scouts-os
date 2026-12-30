@@ -424,7 +424,8 @@
         "not_configured": "This cannot be completed right now.",
         "no_session": "The session ended. Sign in again.",
         "father_name_required": "Father's name is required",
-        "grandfather_name_required": "Grandfather's name is required"
+        "grandfather_name_required": "Grandfather's name is required",
+        "unknown": "Something went wrong while reading. Try again."
       },
       "noCreatePermission": "You do not have permission to add a member. Ask an administrator.",
       "noUpdatePermission": "You do not have permission to edit a member. Ask an administrator.",

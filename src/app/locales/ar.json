@@ -424,7 +424,8 @@
         "not_configured": "مش قادرين نكمّل دلوقتي.",
         "no_session": "الجلسة انتهت. سجّل الدخول تاني.",
         "father_name_required": "اسم الأب مطلوب",
-        "grandfather_name_required": "اسم الجد مطلوب"
+        "grandfather_name_required": "اسم الجد مطلوب",
+        "unknown": "حصلت مشكلة في القراءة. جرّب تاني."
       },
       "noCreatePermission": "مالكش صلاحية تضيف عضو. اطلب من مدير النظام.",
       "noUpdatePermission": "مالكش صلاحية تعدّل عضو. اطلب من مدير النظام.",

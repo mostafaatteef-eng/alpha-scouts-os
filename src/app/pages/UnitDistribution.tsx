@@ -19,6 +19,7 @@ import { getAuthProvider } from '../../core/auth';
 import { useCapabilities } from '../useCapabilities';
 import { useAreaBase } from '../portalBase';
 import './unit-distribution.css';
+import { guard } from '../guard';
 
 type Panel = 'waiting' | 'units' | 'moves';
 
@@ -124,7 +125,8 @@ export function UnitDistribution() {
   const loadList = useCallback(
     async (key: string, unitIds: string[]) => {
       setLists((prev) => ({ ...prev, [key]: { kind: 'loading' } }));
-      const answers = await Promise.all(unitIds.map((unitId) => memberRepo.search({ unitId, limit: PAGE, offset: 0 })));
+      const answers = await guard(() => Promise.all(unitIds.map((unitId) => memberRepo.search({ unitId, limit: PAGE, offset: 0 }))), () => setLists((prev) => ({ ...prev, [key]: { kind: 'failed' } })));
+      if (!answers) return;
       const failed = answers.some((answer) => !answer.ok);
       if (failed) {
         setLists((prev) => ({ ...prev, [key]: { kind: 'failed' } }));
