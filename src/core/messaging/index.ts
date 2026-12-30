@@ -18,7 +18,7 @@ import { currentSession } from '../supabase/session';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 
 export type ConversationKind = 'direct' | 'broadcast';
-export type AudienceKind = 'unit' | 'section' | 'leadership';
+export type AudienceKind = 'unit' | 'section' | 'leadership' | 'guardians';
 
 export interface MessagingCapabilities {
   view: boolean;

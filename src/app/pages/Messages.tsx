@@ -185,7 +185,9 @@ export function Messages() {
 
   const problemField = problem ? PROBLEM_FIELD[problem.code] ?? null : null;
   const audienceLabel = (row: Audience) =>
-    row.kind === 'leadership' ? t('messaging.audience.leadership') : (row.labelAr ?? '');
+    row.kind === 'leadership' || row.kind === 'guardians'
+      ? t(`messaging.audience.${row.kind}`)
+      : (row.labelAr ?? '');
 
   return (
     <div className="ms-page">
@@ -359,8 +361,8 @@ export function Messages() {
                       {row.kind === 'broadcast'
                         ? t('messaging.list.broadcastTo', {
                             audience:
-                              row.audienceKind === 'leadership'
-                                ? t('messaging.audience.leadership')
+                              row.audienceKind === 'leadership' || row.audienceKind === 'guardians'
+                                ? t(`messaging.audience.${row.audienceKind}`)
                                 : (row.audienceNameAr ?? ''),
                           })
                         : t('messaging.list.direct')}

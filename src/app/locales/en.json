@@ -3349,7 +3349,8 @@
       }
     },
     "audience": {
-      "leadership": "the leadership"
+      "leadership": "the leadership",
+      "guardians": "Every guardian"
     },
     "list": {
       "label": "Messages",
@@ -5936,6 +5937,11 @@
         "hint": "If the print comes out blank, wait for the certificate to finish loading and try again.",
         "unavailable": "The certificate is not available"
       }
+    },
+    "messages": {
+      "title": "Messages from the group",
+      "subtitle": "What the group has written to every guardian.",
+      "empty": "No messages to guardians yet."
     }
   },
   "leaderCentre": {

@@ -214,6 +214,9 @@ export const PORTALS: Record<PortalId, Portal> = {
       // The certificates a child was issued. The guardian reads them through the link the registry recorded (0324),
       // and the paper is the same sheet the scout and the administrator print.
       { key: 'certificates', path: '/parent/certificates', labelKey: 'nav.myCertificates', icon: FileBadge, screen: true },
+      // What the organisation wrote to the guardians (0325). A broadcast, read back - not a conversation the guardian
+      // is a party to.
+      { key: 'messages', path: '/parent/messages', labelKey: 'nav.messages', icon: Megaphone, screen: true },
     ],
   },
 };
