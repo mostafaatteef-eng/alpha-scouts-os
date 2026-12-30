@@ -11,6 +11,7 @@
  * a parent reads is the screen's, written in the locale they chose.
  */
 import { getSupabaseClient } from '../supabase/client';
+import { currentSession } from '../supabase/session';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 import type { AttendanceResult, AttendanceState } from './index';
 
@@ -107,7 +108,7 @@ export class SupabaseGuardianAttendanceRepository implements GuardianAttendanceR
 
   private async client() {
     const db = getSupabaseClient(this.env);
-    const { data } = await db.auth.getSession();
+    const data = await currentSession(db);
     return { db, signedIn: Boolean(data.session) };
   }
 

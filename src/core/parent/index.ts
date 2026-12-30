@@ -14,6 +14,7 @@
  * Money is integer piastres, as everywhere else in the product (0006). The screen formats; nothing here divides.
  */
 import { getSupabaseClient } from '../supabase/client';
+import { currentSession } from '../supabase/session';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 
 export interface ParentChild {
@@ -120,7 +121,7 @@ export class SupabaseParentRepository implements ParentRepository {
 
   private async client() {
     const db = getSupabaseClient(this.env);
-    const { data } = await db.auth.getSession();
+    const data = await currentSession(db);
     return { db, signedIn: Boolean(data.session) };
   }
 

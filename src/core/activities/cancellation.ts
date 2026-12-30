@@ -8,6 +8,7 @@
  * locale files.
  */
 import { getSupabaseClient } from '../supabase/client';
+import { currentSession } from '../supabase/session';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 
 export interface CancelPreview {
@@ -125,7 +126,7 @@ export class SupabaseCancellationRepository implements ActivityCancellationRepos
 
   private async client() {
     const db = getSupabaseClient(this.env);
-    const { data } = await db.auth.getSession();
+    const data = await currentSession(db);
     return data.session ? db : null;
   }
 

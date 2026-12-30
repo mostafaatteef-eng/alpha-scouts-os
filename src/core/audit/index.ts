@@ -12,6 +12,7 @@
  *  * the export is the same rows the screen shows, built by `auditCsv` here, so the file and the screen cannot disagree.
  */
 import { classifyFailure, type FailureKind } from '../errors';
+import { currentSession } from '../supabase/session';
 import { getSupabaseClient } from '../supabase/client';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 
@@ -67,7 +68,7 @@ export class SupabaseAuditRepository implements AuditRepository {
 
   private async client() {
     const db = getSupabaseClient(this.env);
-    const { data } = await db.auth.getSession();
+    const data = await currentSession(db);
     return { db, signedIn: Boolean(data.session) };
   }
 

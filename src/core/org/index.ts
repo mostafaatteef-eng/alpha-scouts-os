@@ -6,6 +6,7 @@
  * Row level security decides what comes back; this layer only maps it.
  */
 import { getSupabaseClient, getOrganizationInFlight } from '../supabase/client';
+import { currentSession } from '../supabase/session';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 import { getPermissionRepository, type PermissionScope } from '../permissions';
 
@@ -228,7 +229,7 @@ export class SupabaseOrgRepository implements OrgRepository {
 
   async load(): Promise<OrgResult> {
     const db = getSupabaseClient(this.env);
-    const { data: sessionData } = await db.auth.getSession();
+    const sessionData = await currentSession(db);
     if (!sessionData.session) return failure('no_session', 'org.states.noSession');
 
     const { data: org, error: orgError } = await getOrganizationInFlight(db, sessionData.session.user.id);
@@ -297,7 +298,7 @@ export class SupabaseOrgRepository implements OrgRepository {
   }
   async chart(): Promise<ChartResult> {
     const db = getSupabaseClient(this.env);
-    const { data: sessionData } = await db.auth.getSession();
+    const sessionData = await currentSession(db);
     if (!sessionData.session) return { ok: false, reason: 'no_session', messageKey: 'org.states.noSession' };
 
     const { data: org, error: orgError } = await getOrganizationInFlight(db, sessionData.session.user.id);
@@ -366,7 +367,7 @@ export class SupabaseOrgRepository implements OrgRepository {
 
   private async write(fn: string, args: Record<string, unknown>): Promise<WriteResult> {
     const db = getSupabaseClient(this.env);
-    const { data: sessionData } = await db.auth.getSession();
+    const sessionData = await currentSession(db);
     if (!sessionData.session) return { ok: false, reason: 'not_configured', message: 'org.states.noSession' };
     const { error } = await db.rpc(fn, args);
     if (!error) return { ok: true };
@@ -379,7 +380,7 @@ export class SupabaseOrgRepository implements OrgRepository {
 
   async stages(): Promise<StagesResult> {
     const db = getSupabaseClient(this.env);
-    const { data: sessionData } = await db.auth.getSession();
+    const sessionData = await currentSession(db);
     if (!sessionData.session) return { ok: false, reason: 'no_session', messageKey: 'org.states.noSession' };
 
     const { data: org, error: orgError } = await getOrganizationInFlight(db, sessionData.session.user.id);
@@ -411,7 +412,7 @@ export class SupabaseOrgRepository implements OrgRepository {
 
   private async sectionWrite(input: SectionInput): Promise<WriteResult> {
     const db = getSupabaseClient(this.env);
-    const { data: sessionData } = await db.auth.getSession();
+    const sessionData = await currentSession(db);
     if (!sessionData.session) return { ok: false, reason: 'not_configured', message: 'org.states.noSession' };
     const { data: org, error: orgError } = await getOrganizationInFlight(db, sessionData.session.user.id);
     if (orgError || !org) return { ok: false, reason: 'error', message: 'org.states.error' };

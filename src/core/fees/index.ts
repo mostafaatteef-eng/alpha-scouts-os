@@ -9,6 +9,7 @@
  * Nothing here divides by 100: `formatMoneyMinor` does that once, for display.
  */
 import { classifyFailure, type FailureKind } from '../errors';
+import { currentSession } from '../supabase/session';
 import { getSupabaseClient, getOrganizationInFlight } from '../supabase/client';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 
@@ -159,7 +160,7 @@ export class SupabaseFeesRepository implements FeesRepository {
 
   private async client() {
     const db = getSupabaseClient(this.env);
-    const { data } = await db.auth.getSession();
+    const data = await currentSession(db);
     if (!data.session) return { db, signedIn: false };
     // The organization is read once per session by the client; the fees reads do not need it, but the call keeps the
     // shape identical to every other module's repository and fails early on a misconfigured project.

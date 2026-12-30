@@ -1,4 +1,5 @@
 import { getSupabaseClient } from '../supabase/client';
+import { currentSession } from '../supabase/session';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 
 /**
@@ -46,7 +47,7 @@ export class SupabasePeopleRepository implements PeopleRepository {
 
   async list(): Promise<PeopleResult> {
     const db = getSupabaseClient(this.env);
-    const { data: session } = await db.auth.getSession();
+    const session = await currentSession(db);
     if (!session.session) return { ok: false, reason: 'no_session', messageKey: 'people.states.noSession' };
     const { data, error } = await db.rpc('people_directory', { p_limit: 500, p_offset: 0 });
     if (error) return { ok: false, reason: 'error', messageKey: 'people.states.error' };

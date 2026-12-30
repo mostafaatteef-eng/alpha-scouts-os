@@ -11,6 +11,7 @@
  * moments, and the second one is the only one that writes a member's placement.
  */
 import { getSupabaseClient } from '../supabase/client';
+import { currentSession } from '../supabase/session';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 import { todayInCairo } from '../service';
 import type { ProgrammeState } from '../programme';
@@ -176,7 +177,7 @@ export class SupabaseAdvancementRepository implements AdvancementRepository {
 
   async read(memberId: string): Promise<AdvanceRead<MemberAdvancement>> {
     const db = getSupabaseClient(this.env);
-    const { data: session } = await db.auth.getSession();
+    const session = await currentSession(db);
     if (!session.session) return { ok: false, reason: 'no_session', messageKey: 'advancement.states.noSession' };
     const { data, error } = await db.rpc('member_advancement', { p_member: memberId });
     if (error) {
@@ -191,7 +192,7 @@ export class SupabaseAdvancementRepository implements AdvancementRepository {
 
   private async write(fn: string, args: Record<string, unknown>): Promise<AdvanceWrite> {
     const db = getSupabaseClient(this.env);
-    const { data: session } = await db.auth.getSession();
+    const session = await currentSession(db);
     if (!session.session) return { ok: false, problem: { code: 'no_session', params: {} } };
     const { data, error } = await db.rpc(fn, args);
     if (error) return { ok: false, problem: problemFrom(error) };

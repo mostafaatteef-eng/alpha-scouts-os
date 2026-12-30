@@ -13,6 +13,7 @@
  *    exists to change.
  */
 import { getSupabaseClient } from '../supabase/client';
+import { currentSession } from '../supabase/session';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 
 export type AccessScopeType = 'organization' | 'section' | 'unit';
@@ -316,7 +317,7 @@ export class SupabaseAccessRepository implements AccessRepository {
 
   private async db() {
     const client = getSupabaseClient(this.env);
-    const { data } = await client.auth.getSession();
+    const data = await currentSession(client);
     return { client, signedIn: Boolean(data.session) };
   }
 

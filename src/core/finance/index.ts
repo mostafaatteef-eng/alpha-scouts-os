@@ -17,6 +17,7 @@
  *    figure labelled "income" here would be a second source for a number another module owns.
  */
 import { getSupabaseClient, getOrganizationInFlight } from '../supabase/client';
+import { currentSession } from '../supabase/session';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 
 export interface FinanceCapabilities {
@@ -291,7 +292,7 @@ export class SupabaseFinanceRepository implements FinanceRepository {
 
   private async organization() {
     const db = getSupabaseClient(this.env);
-    const { data } = await db.auth.getSession();
+    const data = await currentSession(db);
     if (!data.session) return { ok: false as const, reason: 'no_session' as const };
     const { data: org, error } = await getOrganizationInFlight(db, data.session.user.id);
     if (error || !org) return { ok: false as const, reason: 'error' as const };

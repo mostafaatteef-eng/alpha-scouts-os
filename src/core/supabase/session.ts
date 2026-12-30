@@ -24,14 +24,14 @@ export function rememberedSession(): Session | null {
   return remembered;
 }
 
-export async function currentSession(db: SupabaseClient): Promise<Session | null> {
+export async function currentSession(db: SupabaseClient): Promise<{ session: Session | null }> {
   const answer = await Promise.race([
     db.auth.getSession().then((r) => r.data.session ?? null).catch(() => null),
     new Promise<null>((resolve) => setTimeout(() => resolve(null), SESSION_WAIT_MS)),
   ]);
   if (answer) {
     remembered = answer;
-    return answer;
+    return { session: answer };
   }
-  return remembered;
+  return { session: remembered };
 }

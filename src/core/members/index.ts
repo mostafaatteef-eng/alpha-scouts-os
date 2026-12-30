@@ -6,6 +6,7 @@
  * role in the browser, because a browser filter is not an authorization boundary.
  */
 import { getSupabaseClient, getOrganizationInFlight } from '../supabase/client';
+import { currentSession } from '../supabase/session';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 
 export type MemberStatus = 'applicant' | 'active' | 'suspended' | 'alumni' | 'withdrawn';
@@ -87,7 +88,7 @@ export class SupabaseMembersRepository implements MembersRepository {
   async search(query: MembersQuery): Promise<MembersResult> {
     try {
     const db = getSupabaseClient(this.env);
-    const { data: sessionData } = await db.auth.getSession();
+    const sessionData = await currentSession(db);
     if (!sessionData.session) return failure('no_session', 'members.states.noSession');
 
     const { data: org, error: orgError } = await getOrganizationInFlight(db, sessionData.session.user.id);

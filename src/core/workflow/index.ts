@@ -6,6 +6,7 @@
  * `app.transition_activity`, and this file is only the shape of the answer.
  */
 import { getSupabaseClient } from '../supabase/client';
+import { currentSession } from '../supabase/session';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 
 export type ActivityStatusName = 'draft' | 'approved' | 'open' | 'closed' | 'cancelled';
@@ -171,7 +172,7 @@ export class SupabaseWorkflowRepository implements WorkflowRepository {
 
   private async client() {
     const db = getSupabaseClient(this.env);
-    const { data } = await db.auth.getSession();
+    const data = await currentSession(db);
     return { db, signedIn: Boolean(data.session) };
   }
 

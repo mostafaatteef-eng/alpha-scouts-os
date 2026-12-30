@@ -9,6 +9,7 @@
  * shape 0122 settled for a member's file (B-04), never bytes.
  */
 import { getSupabaseClient } from '../supabase/client';
+import { currentSession } from '../supabase/session';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 
 export type AdmissionStatus = 'received' | 'under_review' | 'info_requested' | 'accepted' | 'rejected' | 'withdrawn';
@@ -114,7 +115,7 @@ export class SupabaseAdmissionRepository implements AdmissionRepository {
 
   private async db() {
     const client = getSupabaseClient(this.env);
-    const { data } = await client.auth.getSession();
+    const data = await currentSession(client);
     return { client, session: data.session };
   }
 

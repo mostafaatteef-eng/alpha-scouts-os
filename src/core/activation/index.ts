@@ -10,6 +10,7 @@
  *    in memory for the print sheet and never writes them to storage, a log or an analytics event.
  */
 import { getSupabaseClient } from '../supabase/client';
+import { currentSession } from '../supabase/session';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 
 export type CandidateReason = 'ok' | 'too_young' | 'has_account' | 'status';
@@ -121,7 +122,7 @@ export class SupabaseActivationRepository implements ActivationRepository {
 
   async candidates(query: CandidateQuery): Promise<CandidatesResult> {
     const db = getSupabaseClient(this.env);
-    const { data: sessionData } = await db.auth.getSession();
+    const sessionData = await currentSession(db);
     if (!sessionData.session) return fail('no_session', 'activation.states.noSession');
 
     const { data: org, error: orgError } = await db
@@ -164,7 +165,7 @@ export class SupabaseActivationRepository implements ActivationRepository {
 
   async issue(memberIds: string[], validDays: number): Promise<IssueResult> {
     const db = getSupabaseClient(this.env);
-    const { data: sessionData } = await db.auth.getSession();
+    const sessionData = await currentSession(db);
     if (!sessionData.session) return fail('no_session', 'activation.states.noSession');
 
     // The gateway checks `apikey` before the function's own code runs, and it no longer accepts the

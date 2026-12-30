@@ -6,6 +6,7 @@
  * stays, which is what the audit reads later.
  */
 import { getSupabaseClient } from '../supabase/client';
+import { currentSession } from '../supabase/session';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 
 export type DocumentState = 'valid' | 'expiring' | 'expired' | 'archived';
@@ -65,7 +66,7 @@ export class SupabaseMemberFilesRepository implements MemberFilesRepository {
 
   private async db() {
     const client = getSupabaseClient(this.env);
-    const { data } = await client.auth.getSession();
+    const data = await currentSession(client);
     return { client, session: data.session };
   }
 

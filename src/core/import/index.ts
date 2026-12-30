@@ -12,6 +12,7 @@
  * The preview and the write call the same server function, so what the preview says is what the write does.
  */
 import { getSupabaseClient, getOrganizationInFlight } from '../supabase/client';
+import { currentSession } from '../supabase/session';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 
 /** The columns the server reads. A file may carry more; the extra ones are ignored. */
@@ -311,7 +312,7 @@ export class SupabaseImportRepository implements ImportRepository {
 
   private async client() {
     const db = getSupabaseClient(this.env);
-    const { data } = await db.auth.getSession();
+    const data = await currentSession(db);
     if (!data.session) return { db, org: null, signedIn: false };
     const { data: org } = await getOrganizationInFlight(db, data.session.user.id);
     return { db, org, signedIn: true };

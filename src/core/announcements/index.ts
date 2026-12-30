@@ -11,6 +11,7 @@
  *     in the browser is not an authorization boundary.
  */
 import { getSupabaseClient, getOrganizationInFlight } from '../supabase/client';
+import { currentSession } from '../supabase/session';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 import { getPermissionRepository } from '../permissions';
 
@@ -255,7 +256,7 @@ export class SupabaseAnnouncementRepository implements AnnouncementRepository {
 
   private async context() {
     const db = getSupabaseClient(this.env);
-    const { data } = await db.auth.getSession();
+    const data = await currentSession(db);
     if (!data.session) return { db, org: null, signedIn: false };
     const { data: org } = await getOrganizationInFlight(db, data.session.user.id);
     return { db, org, signedIn: true };

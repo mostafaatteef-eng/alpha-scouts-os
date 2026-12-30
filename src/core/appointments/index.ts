@@ -6,6 +6,7 @@
  * This layer reads and writes the appointment; it never decides what an appointment means.
  */
 import { getSupabaseClient } from '../supabase/client';
+import { currentSession } from '../supabase/session';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 import { getPermissionRepository, type PermissionScope } from '../permissions';
 
@@ -119,7 +120,7 @@ export class SupabaseAppointmentsRepository implements AppointmentsRepository {
 
   private async organisation() {
     const db = getSupabaseClient(this.env);
-    const { data: sessionData } = await db.auth.getSession();
+    const sessionData = await currentSession(db);
     if (!sessionData.session) return { db, org: null, session: false as const };
     const { data: org } = await db
       .from('organizations')
@@ -181,7 +182,7 @@ export class SupabaseAppointmentsRepository implements AppointmentsRepository {
 
   private async call(fn: string, args: Record<string, unknown>): Promise<WriteOutcome> {
     const db = getSupabaseClient(this.env);
-    const { data: sessionData } = await db.auth.getSession();
+    const sessionData = await currentSession(db);
     if (!sessionData.session) return { ok: false, reason: 'not_configured', message: 'appointments.states.noSession' };
     const { error } = await db.rpc(fn, args);
     if (!error) return { ok: true };

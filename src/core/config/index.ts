@@ -12,6 +12,7 @@
  * None of them is "empty", and none of them is silent: the caller shows which one it got.
  */
 import { getSupabaseClient } from '../supabase/client';
+import { currentSession } from '../supabase/session';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 import { getPermissionRepository, type PermissionSet } from '../permissions';
 
@@ -164,7 +165,7 @@ export class SupabaseConfigRepository implements ConfigRepository {
 
   async admin(domain: string, key: string) {
     const db = getSupabaseClient(this.env);
-    const { data: sessionData } = await db.auth.getSession();
+    const sessionData = await currentSession(db);
     if (!sessionData.session) return { ok: false as const, reason: 'no_session' as const, messageKey: 'config.states.noSession' };
 
     const permissions: PermissionSet = await getPermissionRepository().load();

@@ -10,6 +10,7 @@
  * blinked is worse than showing one the server will refuse.
  */
 import { getSupabaseClient } from '../supabase/client';
+import { currentSession } from '../supabase/session';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 
 /**
@@ -75,7 +76,7 @@ export class SupabaseCapabilityRepository implements CapabilityRepository {
 
   async load(): Promise<Capabilities | null> {
     const db = getSupabaseClient(this.env);
-    const { data: session } = await db.auth.getSession();
+    const session = await currentSession(db);
     if (!session.session) return null;
 
     const { data, error } = await db.rpc('my_capabilities');

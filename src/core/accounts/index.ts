@@ -7,6 +7,7 @@
  * password — in memory, never in storage.
  */
 import { getSupabaseClient } from '../supabase/client';
+import { currentSession } from '../supabase/session';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 
 export interface StaffAccountRow {
@@ -86,7 +87,7 @@ export class SupabaseAccountsRepository implements AccountsRepository {
 
   async list(): Promise<AccountsResult<StaffAccountRow[]>> {
     const db = getSupabaseClient(this.env);
-    const { data: session } = await db.auth.getSession();
+    const session = await currentSession(db);
     if (!session.session) return { ok: false, reason: 'no_session', messageKey: 'accounts.states.noSession' };
     const { data, error } = await db
       .from('staff_accounts')
@@ -118,7 +119,7 @@ export class SupabaseAccountsRepository implements AccountsRepository {
    */
   async passwordState(): Promise<AccountsResult<PasswordState>> {
     const db = getSupabaseClient(this.env);
-    const { data: session } = await db.auth.getSession();
+    const session = await currentSession(db);
     const userId = session.session?.user.id;
     if (!userId) return { ok: false, reason: 'no_session', messageKey: 'accounts.states.noSession' };
     const { data, error } = await db
@@ -134,7 +135,7 @@ export class SupabaseAccountsRepository implements AccountsRepository {
   /** Records that the password was replaced (0176). Own row only; the database decides, not this call. */
   async markPasswordChanged(): Promise<AccountsResult<boolean>> {
     const db = getSupabaseClient(this.env);
-    const { data: session } = await db.auth.getSession();
+    const session = await currentSession(db);
     if (!session.session) return { ok: false, reason: 'no_session', messageKey: 'accounts.states.noSession' };
     const { data, error } = await db.rpc('mark_password_changed');
     if (error) return { ok: false, reason: error.message, messageKey: 'accounts.states.refused' };
@@ -143,7 +144,7 @@ export class SupabaseAccountsRepository implements AccountsRepository {
 
   async create(input: NewAccount): Promise<AccountsResult<CreatedAccount>> {
     const db = getSupabaseClient(this.env);
-    const { data: session } = await db.auth.getSession();
+    const session = await currentSession(db);
     if (!session.session) return { ok: false, reason: 'no_session', messageKey: 'accounts.states.noSession' };
     const password = generateTemporaryPassword();
     const { data, error } = await db.rpc('admin_create_account', {
@@ -169,7 +170,7 @@ export class SupabaseAccountsRepository implements AccountsRepository {
 
   async reset(userId: string, mustChange: boolean): Promise<AccountsResult<CreatedAccount>> {
     const db = getSupabaseClient(this.env);
-    const { data: session } = await db.auth.getSession();
+    const session = await currentSession(db);
     if (!session.session) return { ok: false, reason: 'no_session', messageKey: 'accounts.states.noSession' };
     const password = generateTemporaryPassword();
     const { data, error } = await db.rpc('admin_reset_password', {

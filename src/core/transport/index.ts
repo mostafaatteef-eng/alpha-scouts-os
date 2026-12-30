@@ -12,6 +12,7 @@
  *    (`app.transport_capabilities`, 0118), computed with the same expressions the write functions use.
  */
 import { getSupabaseClient, getOrganizationInFlight } from '../supabase/client';
+import { currentSession } from '../supabase/session';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 
 export type VehicleKind = 'bus' | 'minibus' | 'van' | 'car';
@@ -282,7 +283,7 @@ export class SupabaseTransportRepository implements TransportRepository {
 
   private async organization() {
     const db = getSupabaseClient(this.env);
-    const { data } = await db.auth.getSession();
+    const data = await currentSession(db);
     if (!data.session) return { ok: false as const, reason: 'no_session' as const };
     const { data: org, error } = await getOrganizationInFlight(db, data.session.user.id);
     if (error || !org) return { ok: false as const, reason: 'error' as const };

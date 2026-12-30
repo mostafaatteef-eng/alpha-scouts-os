@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { currentSession } from '../supabase/session';
 import { getSupabaseClient, getOrganizationInFlight } from '../supabase/client';
 import { isAuthConfigured, readAuthEnv } from '../auth/env';
 
@@ -96,7 +97,8 @@ export async function getDashboardSummary(): Promise<Result> {
     const env = readAuthEnv();
     if (!isAuthConfigured(env)) return { ok: false, reason: 'not_configured' };
     const db = getSupabaseClient(env);
-    const { data: session, error: sessionError } = await db.auth.getSession();
+    const session = await currentSession(db);
+    const sessionError = session.session ? null : new Error('no session');
     if (sessionError) return { ok: false, reason: 'error' };
     if (!session.session) return { ok: false, reason: 'no_session' };
     const { data: org, error: orgError } = await getOrganizationInFlight(db, session.session.user.id);

@@ -7,6 +7,7 @@
  * a progress bar is filled, which is a drawing decision, not a rule.
  */
 import type { TFunction } from 'i18next';
+import { currentSession } from '../supabase/session';
 import { getSupabaseClient } from '../supabase/client';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 
@@ -351,7 +352,7 @@ class SupabaseProgrammeRepository implements ProgrammeRepository {
 
   private async call<T>(fn: string, args: Record<string, unknown>, map: (data: unknown) => T): Promise<ProgrammeRead<T>> {
     const db = getSupabaseClient(this.env);
-    const { data: session } = await db.auth.getSession();
+    const session = await currentSession(db);
     if (!session.session) return { ok: false, reason: 'no_session', messageKey: 'progression.states.noSession' };
 
     const { data, error } = await db.rpc(fn, args);

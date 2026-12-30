@@ -11,6 +11,7 @@
  * paper is a change in one component.
  */
 import { getSupabaseClient } from '../supabase/client';
+import { currentSession } from '../supabase/session';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 import {
   toTemplate,
@@ -147,7 +148,7 @@ export class SupabaseMyCertificateRepository implements MyCertificateRepository 
 
   private async client() {
     const db = getSupabaseClient(this.env);
-    const { data } = await db.auth.getSession();
+    const data = await currentSession(db);
     return { db, signedIn: Boolean(data.session) };
   }
 

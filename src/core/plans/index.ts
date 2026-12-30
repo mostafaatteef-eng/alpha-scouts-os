@@ -9,6 +9,7 @@
  * than creating meetings nobody held.
  */
 import { getSupabaseClient } from '../supabase/client';
+import { currentSession } from '../supabase/session';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 import { parseCsv } from '../import';
 import { problemFrom, type MeetingsProblem } from '../meetings';
@@ -310,7 +311,7 @@ export class SupabasePlansRepository implements PlansRepository {
 
   private async client() {
     const db = getSupabaseClient(this.env);
-    const { data } = await db.auth.getSession();
+    const data = await currentSession(db);
     return { db, signedIn: Boolean(data.session) };
   }
 

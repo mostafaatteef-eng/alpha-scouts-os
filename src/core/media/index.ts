@@ -11,6 +11,7 @@
  *   - the public URL is derived from the stored path, so no image path is written in the code.
  */
 import { getSupabaseClient } from '../supabase/client';
+import { currentSession } from '../supabase/session';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 import { getPermissionRepository } from '../permissions';
 
@@ -233,7 +234,7 @@ export class SupabaseMediaRepository implements MediaRepository {
 
   async loadAdmin() {
     const db = getSupabaseClient(this.env);
-    const { data: sessionData } = await db.auth.getSession();
+    const sessionData = await currentSession(db);
     if (!sessionData.session) return { ok: false as const, reason: 'no_session' as const, messageKey: 'media.states.noSession' };
 
     const [rows, permissions] = await Promise.all([db.rpc('list_media_publications'), getPermissionRepository().load()]);
@@ -256,7 +257,7 @@ export class SupabaseMediaRepository implements MediaRepository {
 
   async upload(file: File): Promise<UploadResult> {
     const db = getSupabaseClient(this.env);
-    const { data: sessionData } = await db.auth.getSession();
+    const sessionData = await currentSession(db);
     if (!sessionData.session) return { ok: false, message: 'media.states.noSession' };
 
     let blob: Blob;

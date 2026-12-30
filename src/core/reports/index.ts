@@ -13,6 +13,7 @@
  * screen and the export both print «مش معروف».
  */
 import { classifyFailure, type FailureKind } from '../errors';
+import { currentSession } from '../supabase/session';
 import { z } from 'zod';
 import { getSupabaseClient, getOrganizationInFlight } from '../supabase/client';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
@@ -108,7 +109,7 @@ export class SupabaseReportsRepository implements ReportsRepository {
 
   private async client() {
     const db = getSupabaseClient(this.env);
-    const { data } = await db.auth.getSession();
+    const data = await currentSession(db);
     if (!data.session) return { db, signedIn: false, orgId: null as string | null };
     const { data: org } = await getOrganizationInFlight(db, data.session.user.id);
     return { db, signedIn: true, orgId: org?.id ?? null };

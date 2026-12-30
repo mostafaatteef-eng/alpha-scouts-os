@@ -10,6 +10,7 @@
  * a leader, so the lines are a list to read, not a checklist to tick.
  */
 import { getSupabaseClient } from '../supabase/client';
+import { currentSession } from '../supabase/session';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 import type { MemberPortalRead } from './portal';
 
@@ -52,7 +53,7 @@ export class SupabaseBadgeRequirementsRepository implements BadgeRequirementsRep
 
   async load(): Promise<MemberPortalRead<BadgeRequirement[]>> {
     const db = getSupabaseClient(this.env);
-    const { data: session } = await db.auth.getSession();
+    const session = await currentSession(db);
     if (!session.session) return failure('no_session');
     const { data, error } = await db.rpc('my_badge_requirements');
     if (error) return failure(error.code === '42501' ? 'forbidden' : 'error');

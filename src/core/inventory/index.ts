@@ -10,6 +10,7 @@
  *    person cannot use is not drawn — and the server asks the same question again when the button is pressed.
  */
 import { getSupabaseClient, getOrganizationInFlight } from '../supabase/client';
+import { currentSession } from '../supabase/session';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 
 export type InventoryKind = 'uniform' | 'tools' | 'supplies';
@@ -233,7 +234,7 @@ export class SupabaseInventoryRepository implements InventoryRepository {
 
   private async client() {
     const db = getSupabaseClient(this.env);
-    const { data } = await db.auth.getSession();
+    const data = await currentSession(db);
     return { db, session: data.session };
   }
 

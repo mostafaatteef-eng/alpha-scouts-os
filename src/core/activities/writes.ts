@@ -11,6 +11,7 @@
  * form save between steps and reopen the same activity afterwards.
  */
 import { getSupabaseClient } from '../supabase/client';
+import { currentSession } from '../supabase/session';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 import type { ActivityStatus } from './index';
 
@@ -88,7 +89,7 @@ export class SupabaseActivityWriter implements ActivityWriter {
     existingId: string | null,
   ): Promise<ActivityWriteResult> {
     const db = getSupabaseClient(this.env);
-    const { data: sessionData } = await db.auth.getSession();
+    const sessionData = await currentSession(db);
     if (!sessionData.session) return fail('no_session');
 
     let orgId = organizationId;
@@ -135,7 +136,7 @@ export class SupabaseActivityWriter implements ActivityWriter {
 
   async units(): Promise<UnitOption[]> {
     const db = getSupabaseClient(this.env);
-    const { data: sessionData } = await db.auth.getSession();
+    const sessionData = await currentSession(db);
     if (!sessionData.session) return [];
     const { data, error } = await db
       .from('units')

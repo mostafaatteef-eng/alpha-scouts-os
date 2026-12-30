@@ -10,6 +10,7 @@
  * changes if you edit it is a screen that invites a mistake.
  */
 import { getSupabaseClient } from '../supabase/client';
+import { currentSession } from '../supabase/session';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 
 export interface RoleRow {
@@ -189,7 +190,7 @@ export class SupabaseRolesRepository implements RolesRepository {
 
   private async session() {
     const db = getSupabaseClient(this.env);
-    const { data } = await db.auth.getSession();
+    const data = await currentSession(db);
     return { db, signedIn: Boolean(data.session) };
   }
 

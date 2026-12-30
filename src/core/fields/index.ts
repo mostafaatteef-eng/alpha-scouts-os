@@ -10,6 +10,7 @@
  * be tested without a network.
  */
 import { getSupabaseClient } from '../supabase/client';
+import { currentSession } from '../supabase/session';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 
 export type FieldType = 'text' | 'number' | 'select' | 'boolean' | 'date' | 'file';
@@ -187,7 +188,7 @@ export class SupabaseFieldsRepository implements FieldsRepository {
 
   private async client() {
     const db = getSupabaseClient(this.env);
-    const { data } = await db.auth.getSession();
+    const data = await currentSession(db);
     return { db, signedIn: Boolean(data.session) };
   }
 

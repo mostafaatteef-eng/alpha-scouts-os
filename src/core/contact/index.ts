@@ -9,6 +9,7 @@
  * coming, and the last two times that happened it was a repository method that rejected instead of answering.
  */
 import { classifyFailure, type FailureKind } from '../errors';
+import { currentSession } from '../supabase/session';
 import { getSupabaseClient } from '../supabase/client';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 
@@ -96,7 +97,7 @@ export class SupabaseContactRepository implements ContactRepository {
   async board(includeHandled = false): Promise<ContactRead<ContactBoard>> {
     try {
       const db = getSupabaseClient(this.env);
-      const { data: session } = await db.auth.getSession();
+      const session = await currentSession(db);
       if (!session.session) return failure('no_session');
       const { data, error } = await db.rpc('contact_requests_board', { p_include_handled: includeHandled });
       if (error) return failure(classifyFailure(error));
@@ -110,7 +111,7 @@ export class SupabaseContactRepository implements ContactRepository {
   async markHandled(id: string): Promise<ContactRead<boolean>> {
     try {
       const db = getSupabaseClient(this.env);
-      const { data: session } = await db.auth.getSession();
+      const session = await currentSession(db);
       if (!session.session) return failure('no_session');
       const { data, error } = await db.rpc('mark_contact_request_handled', { p_id: id });
       if (error) return failure(classifyFailure(error));

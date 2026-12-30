@@ -7,6 +7,7 @@
  * the sentence.
  */
 import { classifyFailure, type FailureKind } from '../errors';
+import { currentSession } from '../supabase/session';
 import { getSupabaseClient, getOrganizationInFlight } from '../supabase/client';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 
@@ -185,7 +186,7 @@ export class SupabaseCalendarRepository implements CalendarRepository {
 
   private async client() {
     const db = getSupabaseClient(this.env);
-    const { data } = await db.auth.getSession();
+    const data = await currentSession(db);
     if (!data.session) return { db, org: null, signedIn: false };
     const { data: org } = await getOrganizationInFlight(db, data.session.user.id);
     return { db, org, signedIn: true };

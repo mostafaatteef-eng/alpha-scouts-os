@@ -9,6 +9,7 @@
  * sentence. When the rules change, they change in one migration and this file does not move.
  */
 import { getSupabaseClient } from '../supabase/client';
+import { currentSession } from '../supabase/session';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 
 export type MemberPortalFailure = 'not_configured' | 'no_session' | 'forbidden' | 'error';
@@ -328,7 +329,7 @@ export class SupabaseMemberPortalRepository implements MemberPortalRepository {
 
   async load(limit = 12): Promise<MemberPortalRead<MemberPortal>> {
     const db = getSupabaseClient(this.env);
-    const { data: session } = await db.auth.getSession();
+    const session = await currentSession(db);
     if (!session.session) return failure('no_session');
 
     const { data, error } = await db.rpc('my_member_home', { p_limit: limit });
@@ -338,7 +339,7 @@ export class SupabaseMemberPortalRepository implements MemberPortalRepository {
 
   async portal(): Promise<MemberPortalRead<PortalAnswer>> {
     const db = getSupabaseClient(this.env);
-    const { data: session } = await db.auth.getSession();
+    const session = await currentSession(db);
     if (!session.session) return failure('no_session');
 
     const { data, error } = await db.rpc('my_portal');
@@ -352,7 +353,7 @@ export class SupabaseMemberPortalRepository implements MemberPortalRepository {
 
   async portalAccess(): Promise<MemberPortalRead<PortalAccess>> {
     const db = getSupabaseClient(this.env);
-    const { data: session } = await db.auth.getSession();
+    const session = await currentSession(db);
     if (!session.session) return failure('no_session');
 
     const { data, error } = await db.rpc('portal_access');

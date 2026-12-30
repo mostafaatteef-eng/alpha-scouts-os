@@ -6,6 +6,7 @@
  * and an administrator who grants the permission on another unit gives that person the unit with it.
  */
 import { getSupabaseClient } from '../supabase/client';
+import { currentSession } from '../supabase/session';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 
 export type AttendanceState = 'present' | 'absent' | 'excused' | 'late';
@@ -127,7 +128,7 @@ export class SupabaseAttendanceRepository implements AttendanceRepository {
 
   private async client() {
     const db = getSupabaseClient(this.env);
-    const { data } = await db.auth.getSession();
+    const data = await currentSession(db);
     return { db, signedIn: Boolean(data.session) };
   }
 
