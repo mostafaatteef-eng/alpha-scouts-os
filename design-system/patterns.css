@@ -23,6 +23,20 @@
   margin: 2px auto 10px; border-radius: var(--as-radius-pill); background: var(--as-line-strong);
 }
 
+
+/* ---- a sheet with actions ------------------------------------------------------------------------------------
+   The foot is pinned to the bottom of the sheet, and it is the body that scrolls — not the sheet. `app.css` gives the
+   whole sheet `overflow-y: auto`, which is right for a list with no actions and wrong the moment there is a footer: the
+   buttons would sit under the last line of content and leave the rest of the sheet as empty white. A sheet that carries
+   actions opts in here; a sheet that does not keeps exactly what it has. */
+.as-sheet--with-foot { display: flex; flex-direction: column; overflow: hidden; }
+.as-sheet--with-foot .as-sheet__body { flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.as-sheet__foot {
+  display: flex; gap: 8px; margin-block-start: auto; flex: 0 0 auto;
+  padding: 12px 0 calc(12px + var(--as-safe-bottom));
+  border-block-start: 1px solid var(--as-line-soft); background: var(--as-surface);
+}
+
 /* ---- skeleton ----------------------------------------------------------------------------------------------
    The shape of the thing that is coming, not a spinner. One band travels across; under reduced motion the block stays
    and the band does not move. A pulsing block is the tell of a generated interface and is not used here. */

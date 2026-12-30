@@ -35,7 +35,8 @@ way in, and the skeleton — which did not exist at all.
 Rules:
 - The body scrolls inside the sheet (`overscroll-behavior: contain`); the page behind does not scroll while it is open.
 - Escape closes it, the scrim closes it, the handle drags it down; focus goes into the sheet on open and back to the opener on close.
-- The footer carries the actions and takes `--as-safe-bottom` as extra padding; the body never does.
+- **The footer is pinned to the bottom of the sheet**, and the body is what scrolls. A sheet that carries actions adds `as-sheet--with-foot` (the sheet becomes a flex column, the body flexes, the foot sits at the end); a sheet without actions keeps `app.css`'s plain scrolling box. Without the modifier the buttons sit under the last line of content and the rest of the sheet is empty white — which is exactly what the first render of this spec showed, and why the modifier exists.
+- The foot takes `--as-safe-bottom` as extra padding; the body never does.
 - Reduced motion: the sheet appears in 1ms with no travel and no overshoot. It still appears — the pattern is not removed, only the movement.
 
 ## 2. Skeleton
