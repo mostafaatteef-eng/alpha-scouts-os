@@ -254,7 +254,14 @@ export class SupabaseCampsRepository implements CampsRepository {
       p_member: memberId,
       p_answer: answer,
     });
-    if (error) return failure(this.reasonOf(error.code));
+    if (error) {
+      // The database refuses a grant for a member with no guardian on file, and says so. That refusal has its own
+      // sentence on the screen: «مشكلة في قراءة البيانات» would be a lie about a rule the reader can act on.
+      if ((error.message ?? '').includes('no guardian on file')) {
+        return { ok: false, reason: 'error', messageKey: 'camps.consent.noGuardian' };
+      }
+      return failure(this.reasonOf(error.code));
+    }
     return { ok: true, data: data === 'refused' ? 'refused' : 'granted' };
   }
 }

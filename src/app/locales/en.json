@@ -1383,12 +1383,24 @@
     "faq": {
       "title": "Frequently asked",
       "q1": {
-        "q": "How do I join?",
-        "a": "Your leader issues you an activation code, and you activate your account with it. If you do not know your leader, fill in the contact form and the group will reply."
+        "q": "What is scouting?",
+        "a": "A worldwide voluntary educational movement that builds the character of children and young people through self-reliance, service to the community and working in a team. Its method rests on the Scout Promise and Law, and its principles are loyalty, helping others and belonging to one's country."
       },
       "q2": {
-        "q": "I forgot my password.",
-        "a": "Use «forgot password» on the sign-in page. If you do not have your code or membership number, ask your unit leader."
+        "q": "Who are we?",
+        "a": "Alpha Scout and Guide Groups: a group working with children and young people across several age stages, for boys and girls, running its weekly meetings and activities throughout the year."
+      },
+      "q3": {
+        "q": "What do we offer?",
+        "a": "Weekly meetings for the scout units, and training in scout skills: knots and lashings, first aid, navigation and campcraft. Alongside camps and trips, community service and taking part in occasions. Every member follows his progress in skills and badges."
+      },
+      "q4": {
+        "q": "Age stages",
+        "a": "Boys: Cubs 4–7 · Scouts 7–11 · Scouts 11–15 · Senior Scouts 15–17 · Rovers 17–26. Girls: Brownies 7–11 · Guides 11–15 · Senior Guides 15–17 · Rangers 17–26."
+      },
+      "q5": {
+        "q": "How do I join?",
+        "a": "Send your details through the contact form, and the group will reply with the meeting times, the place and the documents needed."
       }
     },
     "join": {
@@ -6789,7 +6801,8 @@
       },
       "recordGranted": "Record: guardian agreed",
       "recordRefused": "Record: guardian refused",
-      "error": "Could not record the answer. Try again."
+      "error": "Could not record the answer. Try again.",
+      "noGuardian": "This member has no guardian on file, so an agreement cannot be recorded. Add the guardian from the member screen first."
     },
     "evaluation": {
       "title": "Evaluation after the camp",
