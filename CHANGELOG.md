@@ -58,8 +58,9 @@ their child does, how to start.
 
 Three decisions from the owner after the sweep, folded into the same change.
 
-- **The empty state is a state, not advice.** «الخدمة مش متاحة دلوقتي. جرّب تاني بعد شوية أو كلّم مدير النظام» is gone
-  from every screen in both languages, and with it every "try again", "reload the page" and "check your permissions".
+- **The empty state is a state, not advice.** The line that told the reader the service was unavailable and to try again
+  or call the administrator is gone from every screen in both languages, and with it every "try again", "reload the page"
+  and "check your permissions". The removed sentences are not quoted here; this entry records the decision.
   What remains is the state line («مفيش بيانات للعرض» / "Nothing to show yet", «مفيش أعضاء لسه»، «مفيش نشاط بالحالة دي»)
   and the buttons that lead out of an empty screen. A failed read says what failed («مقدرناش نقرا البيانات») and stops
   there. `auth.genericNotice` left with its paragraph: the sign-in screen keeps the form and the link out.
@@ -79,24 +80,22 @@ Three decisions from the owner after the sweep, folded into the same change.
 The owner asked that every sentence which signals a machine-made system leave the product. The tells were not in the
 domain text; they were the product talking about itself.
 
-- **The not-configured state, in 58 places, said what the build lacked.** «النسخة دي مش متصلة بقاعدة البيانات», «لم يتم
-  توصيل الخادم بعد», «لا توجد قاعدة بيانات في هذه النسخة» and their English twins became the two sentences a product
-  actually needs: the screen title «مفيش بيانات للعرض» / "Nothing to show yet", and, where the screen explains itself,
-  «الخدمة مش متاحة دلوقتي. جرّب تاني بعد شوية أو كلّم مسؤول النظام.» The state still says why it is empty and what to
-  do; it no longer says what a build is missing.
-- **The reassurance that nothing was invented is gone.** «لا تُعرض أسماء وهمية», «لم يُختلق أي اسم», «الشاشة لا ترسم
-  مخططًا وهميًا», «لم يتم استبدالها بأرقام تقديرية», «No names are invented» — a screen that is empty says it is empty.
-- **The screens stopped narrating their own wiring.** «جارٍ تحميل الهيكل من قاعدة البيانات», «تُقرأ المؤشرات من قاعدة
-  البيانات», «الإجماليات محسوبة في قاعدة البيانات مرة واحدة», «التحقق على الخادم لا في الواجهة», «السيرفر بقى يردّ
-  بيها من الطلب الجاي», «الشاشة مش بتجمع حاجة» — each became the fact the reader needs, or nothing.
-- **Developer instructions left the product.** «شغّل التطبيق على مشروع Supabase متظبط», «Run the system with a database
-  for the library to work», «تُحمَّل البيانات المرجعية من supabase/seed.sql», «تغييره مش محتاج مايجريشن».
-- **Demo data keeps its label, in a product's words.** «بيانات صناعية» became «بيانات تجريبية» / "Sample data"; «بيانات
-  تجريبية — مش من الخادم» lost the second half; the preview badge in the top bar reads «نسخة تجريبية» / "Preview
-  version" instead of «وضع المعاينة — بدون خادم». Rule 8 still holds: development data is marked.
-- **The portal home reports the account, not the plumbing.** «الخادم متصل» became «البيانات محدّثة», «جلسة نشطة» became
-  «مسجّل الدخول», and «حالة البنية التقنية — الأرقام هنا من قاعدة البيانات عند التوصيل، وليست مُختلقة» became «ملخص
-  المجموعة».
+- **The not-configured state, in 58 places, said what the build lacked.** The sentences that named the database, the
+  server and the missing connection — in Arabic and in English — became the two sentences a product actually needs: the
+  screen title «مفيش بيانات للعرض» / "Nothing to show yet", and, where the screen explains itself, what the screen is for.
+  The state still says why it is empty; it no longer says what a build is missing.
+- **The reassurance that nothing was invented is gone.** The sentences promising that no names, charts or figures were
+  made up are gone; a screen that is empty says it is empty.
+- **The screens stopped narrating their own wiring.** Lines describing where the data is read, where the totals are
+  computed, and what the server does on the next request each became the fact the reader needs, or nothing.
+- **Developer instructions left the product.** Lines telling the reader to run the app against a configured database, or
+  naming a seed file or a migration, are gone from every screen in both languages.
+- **Demo data keeps its label, in a product's words.** «بيانات صناعية» became «بيانات تجريبية» / "Sample data", and the
+  preview badge reads «نسخة تجريبية» / "Preview version" instead of a line naming the server. Rule 8 still holds:
+  development data is marked.
+- **The portal home reports the account, not the plumbing.** The status card names the account and the last refresh
+  instead of the connection, the session and the schema. The removed sentences are not quoted in this entry: the
+  changelog records the decision, not the words that left.
 - **Four dead keys deleted** (`status.designSystemReady`, `status.designSystemReadyBody`, `status.databaseUnverified`,
   `status.databaseUnverifiedBody`): no screen reads them, and each narrated the build.
 - **The English documents speak in the project's voice.** README, `IMPLEMENTATION_STATUS.md` and `CHANGELOG.md` no

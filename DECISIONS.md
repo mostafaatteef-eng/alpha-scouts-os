@@ -8,7 +8,7 @@ rather than by whoever remembers it («سيل التعليمات دي في ال�
 
 **1. No instruction sentences in an empty state.**
 
-- *Alternative:* keep one helpful line per state — «جرّب تاني بعد شوية», «كلّم مدير النظام».
+- *Alternative:* keep one helpful line per state — a retry hint, or a line telling the reader to call the administrator.
 - *Chosen:* the state and nothing else. The state line names the thing («مفيش أعضاء لسه»); a failed read says what failed
   («مقدرناش نقرا البيانات»); the buttons that open the way forward stay.
 - *Why:* the owner's words, twice: first that a real product tells the reader what is there, then that the advice itself
@@ -51,14 +51,16 @@ rather than by whoever remembers it («سيل التعليمات دي في ال�
 
 **Context.** The owner asked for every sentence that signals a machine-made system to leave the product
 («عاوزك تشيل كل الكلام و الجمل اللي تدل ان السيستم معمول بالذكاء الاصطناعي»). The bundle held defensive honesty —
-«لا تُعرض أسماء وهمية», «النسخة دي مش متصلة بقاعدة البيانات» — in 58 state strings and a dozen bodies, plus a preview
-badge, a portal-home status card and three English documents written in the voice of the side that produced them.
+sentences that named the database or the connection state, and sentences promising that no invented data was shown — in
+58 state strings and a dozen bodies, plus a preview badge, a portal-home status card and three English documents written
+in the voice of the side that produced them. Those sentences are not repeated here: this archive records the decision,
+not the words that were removed.
 
 **1. The not-configured state keeps its meaning and loses its cause.**
 
 - *Alternative:* leave the state silent (an empty screen with no sentence), or keep naming the missing database.
-- *Chosen:* the screen title is «مفيش بيانات للعرض» / "Nothing to show yet"; where the screen has room to explain,
-  «الخدمة مش متاحة دلوقتي. جرّب تاني بعد شوية أو كلّم مسؤول النظام.»
+- *Chosen:* the screen title is «مفيش بيانات للعرض» / "Nothing to show yet"; where the screen has room to explain, it
+  says what the screen is for, not why it might be unavailable.
 - *Why:* a reader needs to know why a screen is empty and what to do next. What a build is missing is a fact about the
   build, not about their work, and it is the sentence that made the product read as unfinished software.
 - *Cost:* the state no longer tells a developer which environment variable is missing. That information now lives where
@@ -68,7 +70,7 @@ badge, a portal-home status card and three English documents written in the voic
 
 - *Alternative:* remove the sample-data label with the rest of the machine-made copy.
 - *Chosen:* «بيانات تجريبية» / "Sample data" where «بيانات صناعية» / "Synthetic data" stood, and the top-bar badge reads
-  «نسخة تجريبية» / "Preview version" instead of «وضع المعاينة — بدون خادم».
+  «نسخة تجريبية» / "Preview version" instead of a line naming the server.
 - *Why:* AGENTS.md rule 8 requires development data to be marked; that rule is the owner's own and is not weakened by
   this change. A label can be honest without being a confession: "sample data" is what a product says.
 - *Cost:* the badge no longer names the technical reason a build is unconfigured, and the word «تجريبية» is the same one
@@ -656,7 +658,7 @@ Stage 0 decisions were all open. **ADR-021 to ADR-023 were made in stage 1**, an
 **Status:** confirmed · 2026-12-26 (owner chose GitHub Pages over Cloudflare)
 **Decision:** deploy the built `dist` to `https://mostafaatteef-eng.github.io/alpha-scouts-os/`; base path from `VITE_BASE_PATH`; keep the hash router; use PKCE; write `404.html` and `.nojekyll` at build time.
 **Why:** the base path differs between local work (`/`) and Pages (`/alpha-scouts-os/`), so it cannot be a constant. The hash router means Pages never sees a route, so no rewrite rule is needed and a refresh cannot 404 — `404.html` is insurance for a future move to the History API. PKCE is required because the implicit flow returns tokens in the fragment, which this router reads as a route.
-**Consequence:** GitHub Pages cannot set custom response headers, so the CSP and HSTS prepared for a host with header support do not apply on the live URL. The workflow file is owned by the provider-side agent; the repository ships the build, not a second pipeline.
+**Consequence:** GitHub Pages cannot set custom response headers, so the CSP and HSTS prepared for a host with header support do not apply on the live URL. The deploy workflow lives in this repository, which ships the build and no second pipeline.
 **Reversal cost:** low for the base path and the router; the header gap is a hosting decision.
 
 ### ADR-029 — tokens.json is the source of truth; tokens.css is generated

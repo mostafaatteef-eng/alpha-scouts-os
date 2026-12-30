@@ -50,9 +50,30 @@ const BANNED = [
   { name: 'an instruction to press something to begin', pattern: /اضغط[^.]{0,40}(عشان|لـ|كي)?\s*(تبدأ|نبدأ|للبدء)|(press|click|tap)[^.]{0,40}\bto (start|begin)\b/i },
 ];
 
+/**
+ * The sentences the copy sweep removed, kept out of the record as well.
+ *
+ * The archive says what was decided, not the words that left (the owner, 30 December: «شيلها»). A document that quotes
+ * one of these is quoting removed product copy back into the repository, which is how a sentence nobody wants returns
+ * one honest-looking line at a time.
+ */
+const REMOVED_QUOTES = [
+  'لا تُعرض أسماء وهمية',
+  'النسخة دي مش متصلة بقاعدة البيانات',
+  'الخدمة مش متاحة دلوقتي',
+  'جرّب تاني بعد شوية',
+  'كلّم مدير النظام',
+  'لم يُختلق أي اسم',
+  'الشاشة لا ترسم مخططًا وهميًا',
+  'جارٍ تحميل الهيكل من قاعدة البيانات',
+  'وضع المعاينة — بدون خادم',
+  'No names are invented',
+];
+
 /** The documents' own list: the engineering record keeps its vocabulary, but not the voice of the producing side. */
 const DOC_BANNED = [
   { name: 'the producing side', pattern: /this side\b|that side\b|provisioning agent|provider-side agent|another agent|this agent\b/i },
+  { name: 'a removed sentence quoted back', pattern: new RegExp(REMOVED_QUOTES.join('|')) },
 ];
 
 /** Legitimate uses: a phrase that carries a banned token without being about the software. */
@@ -60,7 +81,7 @@ const ALLOW = [
   'sample data',   // the rule-8 label on development data
 ];
 
-const DOC_FILES = ['README.md', 'IMPLEMENTATION_STATUS.md', 'CHANGELOG.md'];
+const DOC_FILES = ['README.md', 'IMPLEMENTATION_STATUS.md', 'CHANGELOG.md', 'DECISIONS.md'];
 const SKIP_SOURCE = [/(^|\/)preview\//, /Preview\.tsx$/, /\.test\./, /devSession\.ts$/, /\/auth\//, /\/supabase\//];
 
 function stripComments(text) {
