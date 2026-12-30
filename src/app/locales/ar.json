@@ -6693,5 +6693,15 @@
       "camps_many": "{{count}} معسكرًا",
       "camps_other": "{{count}} معسكر"
     }
+  },
+  "promise": {
+    "states": {
+      "unknown": "حصلت مشكلة. جرّب تاني."
+    }
+  },
+  "progress": {
+    "states": {
+      "unknown": "حصلت مشكلة. جرّب تاني."
+    }
   }
 }

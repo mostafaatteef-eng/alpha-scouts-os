@@ -13,6 +13,7 @@ import {
 } from '../../core/programme';
 import { formatNumber } from '../../core/format';
 import './member-progress.css';
+import { guard } from '../guard';
 
 /**
  * The scout's own progression page: the rank the curriculum puts them in, what the next one asks for, and the hobby
@@ -38,7 +39,8 @@ export function MemberProgress() {
 
   const read = useCallback(async () => {
     setLoad({ kind: 'loading' });
-    const result = await repo.myProgramme();
+    const result = await guard(() => repo.myProgramme(), () => setLoad({ kind: 'failed', messageKey: 'progress.states.unknown' }));
+    if (!result) return;
     setLoad(result.ok ? { kind: 'ready', data: result.data } : { kind: 'failed', messageKey: result.messageKey });
   }, [repo]);
 

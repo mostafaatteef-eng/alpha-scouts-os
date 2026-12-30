@@ -46,7 +46,9 @@ export function CertificatePrint() {
     }
     setLoad({ kind: 'ready', document: result.data });
     const path = result.data.template.backgroundPath;
-    setBackgroundUrl(path ? await repo.backgroundUrl(path) : null);
+    const url = path ? await guard(() => repo.backgroundUrl(path), () => setLoad({ kind: 'failed', messageKey: 'certificates.states.unknown' })) : null;
+    if (path && url === null) return;
+    setBackgroundUrl(url);
   }, [params.batchId, params.certificateId, repo]);
 
   useEffect(() => {

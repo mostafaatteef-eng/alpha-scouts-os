@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { BookOpen, Compass, ScrollText } from 'lucide-react';
 import { getContentRepository, type MemberPromiseText } from '../../core/content';
 import './promise-law.css';
+import { guard } from '../guard';
 
 /**
  * The scout's own page: the promise and the law of their stage, as published.
@@ -22,7 +23,8 @@ export function MemberPromise() {
 
   const load = useCallback(async () => {
     setState({ kind: 'loading' });
-    const answer = await repo.myPromise();
+    const answer = await guard(() => repo.myPromise(), () => setState({ kind: 'failed', messageKey: 'promise.states.unknown' }));
+    if (!answer) return;
     setState(answer.ok ? { kind: 'ready', data: answer.data } : { kind: 'failed', messageKey: answer.messageKey });
   }, [repo]);
 

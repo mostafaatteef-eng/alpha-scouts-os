@@ -12,6 +12,7 @@ import {
 import { formatDate, formatDateTime, formatMoneyMinor, formatNumber } from '../../core/format';
 import { translateOf, type Translate } from '../../core/reports/export';
 import './notifications.css';
+import { guard } from '../guard';
 
 /**
  * What is waiting on this person, and the way to it.
@@ -43,7 +44,8 @@ export function Notifications() {
       setLoad({ kind: 'failed', messageKey: 'notifications.states.notConfigured', reason: 'not_configured' });
       return;
     }
-    const result = await repo.feed(50);
+    const result = await guard(() => repo.feed(50), () => setLoad({ kind: 'failed', messageKey: 'notifications.states.unknown' }));
+    if (!result) return;
     setLoad(result.ok
       ? { kind: 'ready', feed: result.data }
       : { kind: 'failed', messageKey: result.messageKey, reason: result.reason });

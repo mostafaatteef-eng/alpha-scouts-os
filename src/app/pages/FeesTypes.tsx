@@ -8,6 +8,7 @@ import {
 import { formatMoneyMinor, formatNumber } from '../../core/format';
 import { DateField } from '../components/DateField';
 import './fees.css';
+import { guard } from '../guard';
 
 /**
  * The subscription types: a monthly subscription and an activity subscription, each with its fee, its instalments and
@@ -52,7 +53,8 @@ export function FeesTypes({ yearId, onSaved }: { yearId: string; onSaved?: () =>
   const read = useCallback(async () => {
     if (yearId === '') return;
     setLoad({ kind: 'loading' });
-    const result = await repo.plans(yearId);
+    const result = await guard(() => repo.plans(yearId), () => setLoad({ kind: 'failed', messageKey: 'fees.states.unknown' }));
+    if (!result) return;
     setLoad(result.ok ? { kind: 'ready', rows: result.data } : { kind: 'failed', messageKey: result.messageKey });
   }, [repo, yearId]);
 

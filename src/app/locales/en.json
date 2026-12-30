@@ -6693,5 +6693,15 @@
       "camps_many": "{{count}} camps",
       "camps_other": "{{count}} camps"
     }
+  },
+  "promise": {
+    "states": {
+      "unknown": "Something went wrong. Try again."
+    }
+  },
+  "progress": {
+    "states": {
+      "unknown": "Something went wrong. Try again."
+    }
   }
 }
