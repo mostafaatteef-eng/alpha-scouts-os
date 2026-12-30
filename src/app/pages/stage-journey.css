@@ -59,10 +59,10 @@
 .sj-card.is-current .sj-card__level { background: var(--as-gold); color: var(--as-on-gold); }
 .sj-card.is-current .sj-card__name { color: var(--as-on-dark); }
 .sj-card.is-current .sj-card__slogan { color: var(--as-gold); }
-.sj-card.is-current .sj-facts dt { color: color-mix(in srgb, var(--as-on-dark) 70%, transparent); }
+.sj-card.is-current .sj-facts dt { color: rgba(242, 246, 245, .7); }
 .sj-card.is-current .sj-facts dd { color: var(--as-on-dark); }
-.sj-card.is-current .sj-card__ref { color: color-mix(in srgb, var(--as-on-dark) 60%, transparent); }
-.sj-card.is-current .sj-card__badges { background: color-mix(in srgb, var(--as-gold) 18%, transparent); color: var(--as-gold); }
+.sj-card.is-current .sj-card__ref { color: rgba(242, 246, 245, .6); }
+.sj-card.is-current .sj-card__badges { background: rgba(251, 200, 84, .18); color: var(--as-gold); }
 .sj-card__name { margin: 0; font-size: 17px; line-height: 24px; font-weight: 600; color: var(--as-ink); }
 .sj-card__band { font-size: 13px; font-weight: 700; color: var(--as-gold-ink); }
 [data-theme="dark"] .sj-card__band { color: var(--as-gold); }
