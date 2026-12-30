@@ -52,7 +52,7 @@ describe('theme', () => {
         throw new Error('denied');
       },
     };
-    expect(readThemePreference(throwing)).toBe('system');
+    expect(readThemePreference(throwing)).toBe('light');
     expect(() =>
       writeThemePreference(
         {
