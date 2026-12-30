@@ -12,6 +12,7 @@
 import { getSupabaseClient, getOrganizationInFlight } from '../supabase/client';
 import { currentSession } from '../supabase/session';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
+import { generateActivationCode, hashActivationCode } from '../activation/code';
 
 /** The four relations the product offers. A legacy value in the table is shown as it is stored. */
 export type GuardianRelation = 'father' | 'mother' | 'guardian' | 'other';
@@ -113,6 +114,11 @@ export type GuardiansWrite =
   | { ok: true; data: { guardianId?: string; memberId?: string } }
   | { ok: false; problem: GuardianProblem };
 
+/** A guardian registered in one step carries his activation code back, once, for the administrator to hand over. */
+export type GuardiansRegister =
+  | { ok: true; data: { guardianId: string; memberId: string; code: string; expiresAt: string } }
+  | { ok: false; problem: GuardianProblem };
+
 /** One tab of the members area, as the server decided it. A tab with no row is not this module's to hide. */
 export interface TabCapability {
   tabKey: string;
@@ -128,6 +134,8 @@ export interface GuardiansRepository {
   loadDetail(guardianId: string): Promise<GuardiansRead<GuardianDetail>>;
   loadMembers(onlyWithout: boolean): Promise<GuardiansRead<MemberGuardianStatus[]>>;
   link(input: GuardianLinkInput): Promise<GuardiansWrite>;
+  /** One call for the link and the code (0312): the code comes back for the screen to show once. */
+  register(input: GuardianLinkInput): Promise<GuardiansRegister>;
   unlink(memberId: string, guardianId: string): Promise<GuardiansWrite>;
   setExemption(memberId: string, reason: string): Promise<GuardiansWrite>;
   clearExemption(memberId: string): Promise<GuardiansWrite>;
@@ -169,6 +177,9 @@ export class UnconfiguredGuardiansRepository implements GuardiansRepository {
   }
   async link() {
     return refused('not_configured');
+  }
+  async register(): Promise<GuardiansRegister> {
+    return { ok: false, problem: { code: 'not_configured', params: {} } };
   }
   async unlink() {
     return refused('not_configured');
@@ -384,6 +395,42 @@ export class SupabaseGuardiansRepository implements GuardiansRepository {
 
     const body = (data ?? {}) as Record<string, unknown>;
     return { ok: true, data: { guardianId: String(body.guardian_id ?? ''), memberId: String(body.member_id ?? '') } };
+  }
+
+  /**
+   * Registers a guardian and issues his activation code in one call (0312).
+   *
+   * The code is made here and its hash is what travels: the plaintext is shown once on the screen and is
+   * stored nowhere, which is the rule the member path has kept since 0029. The two calls this replaces could
+   * disagree — a link with no code, or a slip for a code that was never issued — and now they cannot.
+   */
+  async register(input: GuardianLinkInput): Promise<GuardiansRegister> {
+    const { db, signedIn } = await this.context();
+    if (!signedIn) return { ok: false, problem: { code: 'no_session', params: {} } };
+
+    const code = generateActivationCode();
+    const hash = await hashActivationCode(code);
+    const { data, error } = await db.rpc('register_guardian', {
+      p_member: input.memberId,
+      p_full_name: input.fullName ?? '',
+      p_phone: input.phone ?? '',
+      p_code_hash: hash,
+      p_email: input.email ?? null,
+      p_relation: input.relation,
+      p_make_primary: input.primary,
+    });
+    if (error) return { ok: false, problem: toProblem(error) };
+
+    const body = (data ?? {}) as Record<string, unknown>;
+    return {
+      ok: true,
+      data: {
+        guardianId: String(body.guardian_id ?? ''),
+        memberId: String(body.member_id ?? ''),
+        code,
+        expiresAt: String(body.expires_at ?? ''),
+      },
+    };
   }
 
   async unlink(memberId: string, guardianId: string): Promise<GuardiansWrite> {

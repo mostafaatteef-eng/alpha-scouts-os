@@ -92,3 +92,10 @@
   .gd-table { font-size: 12px; }
   .gd-table th:nth-child(2), .gd-table td:nth-child(2) { display: none; }
 }
+
+/* The code a registration produced: one line, read aloud or written down, then gone. */
+.gd-code { gap: 8px; }
+.gd-code__value {
+  font-size: 22px; font-weight: 700; letter-spacing: 0.08em;
+  color: var(--as-ink); font-variant-numeric: tabular-nums;
+}

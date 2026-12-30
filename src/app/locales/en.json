@@ -3215,7 +3215,8 @@
       "linked": "The link was saved.",
       "unlinked": "The link was removed.",
       "exempted": "The exception was recorded.",
-      "exemptionCleared": "The exception was removed."
+      "exemptionCleared": "The exception was removed.",
+      "registered": "The guardian is registered and his code is issued."
     },
     "problem": {
       "guardian_name_required": "A guardian name is required.",
@@ -3234,6 +3235,11 @@
       "not_configured": "This cannot be completed right now.",
       "no_session": "The session has ended. Sign in again.",
       "error": "Something went wrong. Try again."
+    },
+    "code": {
+      "title": "Activation code",
+      "hint": "This code is shown once. Write it down or print it for the guardian — the system does not keep it.",
+      "done": "Done, dismiss it"
     }
   },
   "messaging": {

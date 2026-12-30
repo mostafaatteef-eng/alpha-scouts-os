@@ -73,6 +73,8 @@ export function Guardians() {
   const [reason, setReason] = useState('');
   const [problem, setProblem] = useState<GuardianProblem | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  /** The code a registration produced, held until the administrator dismisses it: it exists nowhere else. */
+  const [issuedCode, setIssuedCode] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
@@ -160,18 +162,28 @@ export function Guardians() {
   const submitLink = () => {
     if (!dialog) return;
     if (dialog.kind === 'link-new') {
-      void run(
-        () =>
-          repo.link({
-            memberId: dialog.member.memberId,
-            fullName: form.fullName,
-            phone: form.phone,
-            email: form.email,
-            relation: form.relation,
-            primary: form.primary,
-          }),
-        'guardians.notices.linked',
-      );
+      // One call: the link and the code together (0312). The code is shown once, here, and stored nowhere.
+      void (async () => {
+        setBusy(true);
+        const result = await repo.register({
+          memberId: dialog.member.memberId,
+          fullName: form.fullName,
+          phone: form.phone,
+          email: form.email,
+          relation: form.relation,
+          primary: form.primary,
+        });
+        setBusy(false);
+        if (!result.ok) {
+          setProblem(result.problem ?? { code: 'error', params: {} });
+          return;
+        }
+        setProblem(null);
+        setNotice(t('guardians.notices.registered'));
+        setIssuedCode(result.data.code);
+        setDialog(null);
+        setAttempt((value) => value + 1);
+      })();
       return;
     }
     if (dialog.kind === 'link-existing') {
@@ -241,6 +253,16 @@ export function Guardians() {
         <p className="gd-notice" role="status">
           {notice}
         </p>
+      )}
+      {issuedCode && (
+        <section className="gd-card gd-code" aria-label={t('guardians.code.title')}>
+          <h2 className="gd-card__title">{t('guardians.code.title')}</h2>
+          <p className="gd-hint">{t('guardians.code.hint')}</p>
+          <bdi className="gd-code__value">{issuedCode.replace(/(.{4})(.{4})/, '$1-$2')}</bdi>
+          <button type="button" className="as-btn as-btn--primary" onClick={() => setIssuedCode(null)}>
+            {t('guardians.code.done')}
+          </button>
+        </section>
       )}
       {general && !dialog && (
         <p className="gd-problem" role="alert">

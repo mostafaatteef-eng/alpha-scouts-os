@@ -67,6 +67,9 @@ const fixture: GuardiansRepository = {
   async link() {
     return { ok: true as const, data: { guardianId: 'g-4', memberId: 'm-5' } };
   },
+  async register() {
+    return { ok: true as const, data: { guardianId: 'g-4', memberId: 'm-5', code: 'ABCD2345', expiresAt: '2027-01-06T00:00:00Z' } };
+  },
   async unlink() {
     return { ok: true as const, data: { memberId: 'm-1' } };
   },
