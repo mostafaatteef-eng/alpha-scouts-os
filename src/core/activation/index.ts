@@ -75,6 +75,35 @@ export interface ActivateInput {
   password: string;
 }
 
+/**
+ * Which of the two identifiers this is.
+ *
+ * The same box on the activation page takes a scout's membership number and a guardian's phone, because a guardian
+ * has no membership number at all. The edge function already separates them: it reads `guardian_phone` and falls back
+ * to `membership_number`. What was missing was the client sending the right one, so every guardian activation was
+ * answered as if a membership number had been typed.
+ *
+ * A membership number is letters and digits (`AS-1001`, `P4-MEMBER-01`); a phone is digits, an optional leading `+`,
+ * and separators a person types. Ten digits is the floor: the shortest Egyptian mobile number.
+ */
+export function looksLikePhone(value: string): boolean {
+  const trimmed = value.trim();
+  if (!/^\+?[\d\s-]+$/.test(trimmed)) return false;
+  return trimmed.replace(/\D/g, '').length >= 9;
+}
+
+/** The body the activation function expects: one identifier, never both. */
+export function activationPayload(input: ActivateInput): Record<string, string> {
+  const identifier = input.membershipNumber.trim();
+  const payload: Record<string, string> = {
+    code: input.code.trim(),
+    password: input.password,
+  };
+  if (looksLikePhone(identifier)) payload.guardian_phone = identifier;
+  else payload.membership_number = identifier;
+  return payload;
+}
+
 export interface ActivationRepository {
   readonly isConfigured: boolean;
   candidates(query: CandidateQuery): Promise<CandidatesResult>;
@@ -204,11 +233,7 @@ export class SupabaseActivationRepository implements ActivationRepository {
     const db = getSupabaseClient(this.env);
     const gatewayKey = this.env.VITE_SUPABASE_PUBLISHABLE_KEY;
     const { data, error } = await db.functions.invoke('activation-activate', {
-      body: {
-        membership_number: input.membershipNumber.trim(),
-        code: input.code.trim(),
-        password: input.password,
-      },
+      body: activationPayload(input),
       ...(gatewayKey ? { headers: { apikey: gatewayKey } } : {}),
     });
     if (error) {
