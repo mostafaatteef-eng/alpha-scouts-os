@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowRight, HeartPulse, Lock, Save } from 'lucide-react';
@@ -58,7 +59,9 @@ export function MemberHealth() {
       setLoad({ kind: 'failed', messageKey: 'health.states.not_configured', reason: 'not_configured' });
       return;
     }
-    const [caps, record] = await Promise.all([repo.capabilities(), repo.record(memberId)]);
+    const answers = await guard(() => Promise.all([repo.capabilities(), repo.record(memberId)]), () => setLoad({ kind: 'failed', messageKey: 'health.states.error', reason: 'error' }));
+    if (!answers) return;
+    const [caps, record] = answers;
     if (!caps.ok) {
       setLoad({ kind: 'failed', messageKey: caps.messageKey, reason: caps.reason });
       return;

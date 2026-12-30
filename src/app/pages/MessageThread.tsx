@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowRight, CheckCheck, Send } from 'lucide-react';
@@ -46,7 +47,9 @@ export function MessageThread({ conversationId: fixedId }: { conversationId?: st
       return;
     }
     setState({ kind: 'loading' });
-    const [capabilities, thread] = await Promise.all([repo.capabilities(), repo.thread(conversationId)]);
+    const answers = await guard(() => Promise.all([repo.capabilities(), repo.thread(conversationId)]), () => setState({ kind: 'failed', messageKey: 'messaging.states.error' }));
+    if (!answers) return;
+    const [capabilities, thread] = answers;
     if (!capabilities.ok) {
       setState({ kind: 'failed', messageKey: capabilities.messageKey });
       return;

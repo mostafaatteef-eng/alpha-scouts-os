@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { Archive, Check, Plus, RotateCcw, TriangleAlert } from 'lucide-react';
@@ -75,7 +76,9 @@ export function Vehicles() {
       setLoad({ kind: 'failed', messageKey: 'transport.states.forbidden', reason: 'forbidden' });
       return;
     }
-    const [vehicles, drivers] = await Promise.all([repo.vehicles(includeInactive), repo.drivers(includeInactive)]);
+    const answers = await guard(() => Promise.all([repo.vehicles(includeInactive), repo.drivers(includeInactive)]), () => setLoad({ kind: 'failed', messageKey: 'transport.states.error', reason: 'error' }));
+    if (!answers) return;
+    const [vehicles, drivers] = answers;
     if (!vehicles.ok) {
       setLoad({ kind: 'failed', messageKey: vehicles.messageKey, reason: vehicles.reason });
       return;

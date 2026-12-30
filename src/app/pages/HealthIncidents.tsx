@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, CalendarPlus, HeartPulse, Search, TriangleAlert } from 'lucide-react';
@@ -60,12 +61,14 @@ export function HealthIncidents() {
   const [busy, setBusy] = useState(false);
 
   const read = useCallback(async () => {
-    const [caps, kinds, incidents, coverage] = await Promise.all([
+    const answers = await guard(() => Promise.all([
       repo.capabilities(),
       repo.kinds(),
       repo.incidents(null, kindFilter),
       repo.coverage(),
-    ]);
+    ]), () => setLoad({ kind: 'failed', messageKey: 'health.states.error', reason: 'error' }));
+    if (!answers) return;
+    const [caps, kinds, incidents, coverage] = answers;
     if (!caps.ok) {
       setLoad({ kind: 'failed', messageKey: caps.messageKey, reason: caps.reason });
       return;

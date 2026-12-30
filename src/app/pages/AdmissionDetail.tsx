@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowRight, Check, ExternalLink, FileText, ShieldAlert, X } from 'lucide-react';
@@ -47,9 +48,11 @@ export function AdmissionDetail({ previewApplicationId }: { previewApplicationId
   const [expiresOn, setExpiresOn] = useState('');
 
   const read = useCallback(async () => {
-    const [caps, queue, documents, structure, placement] = await Promise.all([
+    const answers = await guard(() => Promise.all([
       repo.capabilities(), repo.queue(null), repo.documents(applicationId), repo.structure(), repo.placement(applicationId),
-    ]);
+    ]), () => setLoad({ kind: 'failed', messageKey: 'admission.states.error' }));
+    if (!answers) return;
+    const [caps, queue, documents, structure, placement] = answers;
     if (!caps.ok) { setLoad({ kind: 'failed', messageKey: caps.messageKey }); return; }
     if (!queue.ok) { setLoad({ kind: 'failed', messageKey: queue.messageKey }); return; }
     const application = queue.data.find((row) => row.id === applicationId);

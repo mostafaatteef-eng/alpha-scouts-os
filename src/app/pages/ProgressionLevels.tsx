@@ -44,6 +44,7 @@ export function ProgressionLevels() {
     // effect swallowed the rejection - so the admin kept «جارٍ تحميل السجل…» for ever and the screen looked busy rather
     // than broken. Whatever happens, the state below is a state the screen can draw.
     try {
+      // guarded: try
       const [capsAnswer, boardAnswer, refsAnswer] = await Promise.all([
         repo.capabilities(), repo.progression(), repo.references(),
       ]);

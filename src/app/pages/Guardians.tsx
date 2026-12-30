@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { Link2, Search, ShieldCheck, Unlink, UserPlus, Users } from 'lucide-react';
@@ -77,11 +78,13 @@ export function Guardians() {
 
   const load = useCallback(async () => {
     setState({ kind: 'loading' });
-    const [summary, list, statuses] = await Promise.all([
+    const answers = await guard(() => Promise.all([
       repo.loadSummary(),
       repo.loadList(applied),
       repo.loadMembers(false),
-    ]);
+    ]), () => setState({ kind: 'failed', messageKey: 'guardians.states.error' }));
+    if (!answers) return;
+    const [summary, list, statuses] = answers;
     if (!summary.ok) {
       setState({ kind: 'failed', messageKey: summary.messageKey });
       return;

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { permissionLabelAr } from '../../core/permissions/labels';
 import { AlertTriangle, Check, Plus, Send, Trash2 } from 'lucide-react';
@@ -53,7 +54,9 @@ export function WorkflowSettings() {
       setLoad({ kind: 'failed', messageKey: 'workflow.states.notConfigured', reason: 'not_configured' });
       return;
     }
-    const [read, versions] = await Promise.all([repo.read(null), repo.versions()]);
+    const answers = await guard(() => Promise.all([repo.read(null), repo.versions()]), () => setLoad({ kind: 'failed', messageKey: 'workflow.states.error', reason: 'error' }));
+    if (!answers) return;
+    const [read, versions] = answers;
     if (!read.ok) {
       setLoad({ kind: 'failed', messageKey: read.messageKey, reason: read.reason });
       return;

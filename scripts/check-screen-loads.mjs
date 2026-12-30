@@ -48,8 +48,11 @@ for (const file of readdirSync(dir).filter((f) => f.endsWith('.tsx')).sort()) {
     const head = window.split(/[;{}]/).pop() ?? '';
     const tail = lines.slice(i, i + 4).join('\n');
     const statement = head + '\n' + tail.split(/[;{}]/)[0];
-    // `.catch(…)` on the promise is the other way a read ends in a state; the badge screens use it.
+    // `.catch(…)` on the promise is the other way a read ends in a state; the badge screens use it. A read inside a
+    // try/catch is the third, and it says so on its own line with `guarded: try` - the author asserts the catch is
+    // there, which is the one thing a lexical check cannot see.
     if (/guard\s*\(/.test(statement) || /\.catch\s*\(/.test(statement)) return;
+    if (/guarded:\s*try/.test(lines[i - 1] ?? '')) return;
     if (ALLOW.has(`${file}:${i + 1}`)) return;
     offenders.push(`${file}:${i + 1}  [${scope.name}]  ${line.trim().slice(0, 100)}`);
   });

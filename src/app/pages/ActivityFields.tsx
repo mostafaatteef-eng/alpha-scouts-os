@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, ArrowDown, ArrowUp, Check, Plus, Send, Trash2 } from 'lucide-react';
@@ -49,7 +50,9 @@ export function ActivityFields() {
       setLoad({ kind: 'failed', messageKey: 'fields.states.notConfigured', reason: 'not_configured' });
       return;
     }
-    const [published, versions] = await Promise.all([repo.read(null), repo.versions()]);
+    const answers = await guard(() => Promise.all([repo.read(null), repo.versions()]), () => setLoad({ kind: 'failed', messageKey: 'fields.states.error', reason: 'error' }));
+    if (!answers) return;
+    const [published, versions] = answers;
     if (!published.ok) {
       setLoad({ kind: 'failed', messageKey: published.messageKey, reason: published.reason });
       return;

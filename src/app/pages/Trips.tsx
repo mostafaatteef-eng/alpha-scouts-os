@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { BusFront, Check, Plus, TriangleAlert } from 'lucide-react';
@@ -75,13 +76,15 @@ export function Trips() {
       setLoad({ kind: 'failed', messageKey: 'transport.states.forbidden', reason: 'forbidden' });
       return;
     }
-    const [trips, vehicles, drivers, routes, activities] = await Promise.all([
+    const answers = await guard(() => Promise.all([
       repo.trips(stateFilter === '' ? null : stateFilter),
       repo.vehicles(false),
       repo.drivers(false),
       repo.routes(false),
       repo.activities(),
-    ]);
+    ]), () => setLoad({ kind: 'failed', messageKey: 'transport.states.error', reason: 'error' }));
+    if (!answers) return;
+    const [trips, vehicles, drivers, routes, activities] = answers;
     if (!trips.ok) {
       setLoad({ kind: 'failed', messageKey: trips.messageKey, reason: trips.reason });
       return;

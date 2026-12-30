@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Check } from 'lucide-react';
@@ -68,7 +69,10 @@ export function PatrolRollCall() {
       setLoad({ kind: 'not-leading' });
       return;
     }
-    const [detail, meetings] = await Promise.all([repo.detail(led.data), repo.myMeetings()]);
+    const leadingId = led.data;
+    const answers = await guard(() => Promise.all([repo.detail(leadingId), repo.myMeetings()]), () => setLoad({ kind: 'failed', messageKey: 'patrols.states.error' }));
+    if (!answers) return;
+    const [detail, meetings] = answers;
     if (!detail.ok || !meetings.ok) {
       setLoad({ kind: 'failed', messageKey: detail.ok ? (meetings.ok ? 'patrols.states.error' : meetings.messageKey) : detail.messageKey });
       return;

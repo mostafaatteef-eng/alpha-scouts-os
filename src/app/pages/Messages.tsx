@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { Inbox, Megaphone, MessageSquarePlus, Send } from 'lucide-react';
@@ -71,7 +72,9 @@ export function Messages() {
 
   const load = useCallback(async () => {
     setState({ kind: 'loading' });
-    const [capabilities, counts, inbox] = await Promise.all([repo.capabilities(), repo.summary(), repo.inbox()]);
+    const answers = await guard(() => Promise.all([repo.capabilities(), repo.summary(), repo.inbox()]), () => setState({ kind: 'failed', messageKey: 'messaging.states.error' }));
+    if (!answers) return;
+    const [capabilities, counts, inbox] = answers;
     if (!capabilities.ok) {
       setState({ kind: 'failed', messageKey: capabilities.messageKey });
       return;

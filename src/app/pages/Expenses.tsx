@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { Check, Plus, Receipt, RotateCcw, Trash2, TriangleAlert } from 'lucide-react';
@@ -112,7 +113,7 @@ export function Expenses() {
       setLoad({ kind: 'failed', messageKey: 'finance.states.forbidden', reason: 'forbidden' });
       return;
     }
-    const [expenses, categories, suppliers, total] = await Promise.all([
+    const answers = await guard(() => Promise.all([
       repo.expenses({
         from: range.from,
         to: range.to,
@@ -122,7 +123,9 @@ export function Expenses() {
       repo.categories(false),
       repo.suppliers({}),
       repo.spendingTotal(range.from, range.to),
-    ]);
+    ]), () => setLoad({ kind: 'failed', messageKey: 'finance.states.error', reason: 'error' }));
+    if (!answers) return;
+    const [expenses, categories, suppliers, total] = answers;
     if (!expenses.ok) {
       setLoad({ kind: 'failed', messageKey: expenses.messageKey, reason: expenses.reason });
       return;

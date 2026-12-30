@@ -61,6 +61,7 @@ export function PromiseLaw() {
     // (`repo.capabilities()` is called while the array is being built, outside `allSettled`). Without this catch that
     // throw rejected `load()`, the effect's `void load()` swallowed it, and the screen kept «جارٍ تحميل السجل…».
     try {
+      // guarded: try
       const answers = await Promise.race([
         Promise.allSettled([repo.capabilities(), repo.board()]),
         watchdog,

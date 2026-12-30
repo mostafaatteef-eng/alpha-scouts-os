@@ -103,7 +103,9 @@ export function Calendar() {
       setLoad({ kind: 'failed', messageKey: 'calendar.states.notConfigured', reason: 'not_configured' });
       return;
     }
-    const [config, units, people, kinds] = await Promise.all([repo.settings(), repo.units(), repo.people(), repo.kinds()]);
+    const answers = await guard(() => Promise.all([repo.settings(), repo.units(), repo.people(), repo.kinds()]), () => setLoad({ kind: 'failed', messageKey: 'calendar.states.unknown', reason: 'error' }));
+    if (!answers) return;
+    const [config, units, people, kinds] = answers;
     if (!config.ok) {
       setLoad({ kind: 'failed', messageKey: config.messageKey, reason: config.reason });
       return;

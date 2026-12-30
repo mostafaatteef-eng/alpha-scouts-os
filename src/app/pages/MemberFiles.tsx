@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { ExternalLink, FileText, FolderLock, ShieldAlert } from 'lucide-react';
@@ -37,7 +38,9 @@ export function MemberFiles({ state = null }: { state?: DocumentState | null } =
 
   const read = useCallback(async () => {
     setLoad({ kind: 'loading' });
-    const [caps, rows] = await Promise.all([repo.capabilities(), repo.overview(state)]);
+    const answers = await guard(() => Promise.all([repo.capabilities(), repo.overview(state)]), () => setLoad({ kind: 'failed', messageKey: 'documents.states.error' }));
+    if (!answers) return;
+    const [caps, rows] = answers;
     if (!caps.ok) { setLoad({ kind: 'failed', messageKey: caps.messageKey }); return; }
     if (!rows.ok) { setLoad({ kind: 'failed', messageKey: rows.messageKey }); return; }
     setLoad({ kind: 'ready', rows: rows.data, can: caps.data });
