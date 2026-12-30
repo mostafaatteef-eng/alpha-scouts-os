@@ -44,7 +44,7 @@ export function Notifications() {
       setLoad({ kind: 'failed', messageKey: 'notifications.states.notConfigured', reason: 'not_configured' });
       return;
     }
-    const result = await guard(() => repo.feed(50), () => setLoad({ kind: 'failed', messageKey: 'notifications.states.unknown' }));
+    const result = await guard(() => repo.feed(50), () => setLoad({ kind: 'failed', messageKey: 'notifications.states.unknown', reason: 'error' }));
     if (!result) return;
     setLoad(result.ok
       ? { kind: 'ready', feed: result.data }
