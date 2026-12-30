@@ -61,8 +61,11 @@ export function ParentAttendance() {
     setLoad({ kind: 'loading' });
     // The link is `/parent`'s question, so it is `/parent`'s read. If this one fails we keep `null` and this screen
     // says nothing about the link at all.
-    const mine = await getParentRepository().children();
-    setLinked(mine.ok ? mine.data.linked : null);
+    const mine = await guard(
+      () => getParentRepository().children(),
+      () => setLinked(null),
+    );
+    setLinked(mine && mine.ok ? mine.data.linked : null);
     const result = await guard(() => repo.summary(), () => setLoad({ kind: 'failed', messageKey: 'parentAttendance.states.error', reason: 'error' }));
     if (!result) return;
     if (!result.ok) {
