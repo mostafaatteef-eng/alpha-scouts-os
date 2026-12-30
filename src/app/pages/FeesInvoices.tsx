@@ -104,8 +104,8 @@ export function FeesInvoices() {
   useEffect(() => { void readDetail(); }, [readDetail]);
 
   const refresh = async () => {
-    await readRows();
-    await readDetail();
+    await guard(() => readRows(), () => {});
+    await guard(() => readDetail(), () => {});
   };
 
   const act = async (fn: () => Promise<{ ok: true } | { ok: false; problem: FeesProblem }>, successKey: string) => {

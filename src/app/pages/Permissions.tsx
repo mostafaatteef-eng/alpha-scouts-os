@@ -23,6 +23,7 @@ import { formatNumber } from '../../core/format';
 import { permissionLabelAr, permissionModuleAr } from '../../core/permissions/labels';
 import { DateField } from '../components/DateField';
 import './permissions.css';
+import { guard } from '../guard';
 
 type Tab = 'people' | 'sessions' | 'security';
 
@@ -109,12 +110,14 @@ export function Permissions({ initialSelection }: { initialSelection?: string } 
   );
 
   const reloadDirectory = useCallback(async () => {
-    const [directory, permissions, scopes, roles] = await Promise.all([
+    const answered = await guard(() => Promise.all([
       repo.directory(),
       repo.permissions(),
       repo.scopes(),
       repo.roles(),
-    ]);
+    ]), () => setLoad({ kind: 'failed', reason: 'error' }));
+    if (!answered) return;
+    const [directory, permissions, scopes, roles] = answered;
     if (!directory.ok) {
       setLoad({ kind: 'failed', reason: directory.reason === 'refused' ? 'error' : directory.reason });
       return;
@@ -162,7 +165,8 @@ export function Permissions({ initialSelection }: { initialSelection?: string } 
   }, [initialSelection, load.kind, selected, openPerson]);
 
   const reloadSessions = useCallback(async () => {
-    const result = await repo.sessions(null, liveOnly);
+    const result = await guard(() => repo.sessions(null, liveOnly), () => setProblem(failureText('error')));
+    if (!result) return;
     if (!result.ok) {
       setProblem(failureText(result.reason));
       return;
@@ -171,7 +175,8 @@ export function Permissions({ initialSelection }: { initialSelection?: string } 
   }, [repo, liveOnly, failureText]);
 
   const reloadMfa = useCallback(async () => {
-    const result = await repo.mfaStatus();
+    const result = await guard(() => repo.mfaStatus(), () => setProblem(failureText('error')));
+    if (!result) return;
     if (!result.ok) {
       setProblem(failureText(result.reason));
       return;
@@ -290,9 +295,9 @@ export function Permissions({ initialSelection }: { initialSelection?: string } 
   };
 
   const refreshAfterWrite = async () => {
-    const [trail] = await Promise.all([repo.audit(selected, 40)]);
-    if (trail.ok) setAudit(trail.value);
-    await reloadDirectory();
+    const trail = await guard(() => repo.audit(selected, 40), () => {});
+    if (trail && trail.ok) setAudit(trail.value);
+    await guard(() => reloadDirectory(), () => {});
   };
 
   const confirmPending = async () => {

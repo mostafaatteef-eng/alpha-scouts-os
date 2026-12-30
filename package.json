@@ -20,7 +20,7 @@
     "db:drift": "node db/scripts/check-migrations-applied.mjs --warn-when-unmeasured",
     "db:verify:access": "node db/scripts/verify-access.mjs",
     "db:seed": "node db/scripts/seed.mjs",
-    "verify": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.functions.json && vitest run && node db/scripts/verify-schema.mjs && node db/scripts/seed.mjs && vite build && node scripts/postbuild-pages.mjs && node scripts/check-bundle.mjs && node scripts/check-whitespace.mjs && node scripts/check-copy.mjs && node scripts/check-routes.mjs && node scripts/check-deps.mjs && npm run db:drift",
+    "verify": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.functions.json && vitest run && node db/scripts/verify-schema.mjs && node db/scripts/seed.mjs && vite build && node scripts/postbuild-pages.mjs && node scripts/check-bundle.mjs && node scripts/check-whitespace.mjs && node scripts/check-copy.mjs && node scripts/check-routes.mjs && node scripts/check-deps.mjs && npm run db:drift && node scripts/check-screen-loads.mjs",
     "check:bundle": "node scripts/check-bundle.mjs",
     "build:pages": "VITE_BASE_PATH=/alpha-scouts-os/ npm run build",
     "typecheck:functions": "tsc -p tsconfig.functions.json",
@@ -35,7 +35,8 @@
     "check:routes": "node scripts/check-routes.mjs",
     "check:grants": "node db/scripts/check-grants.mjs",
     "check:roster": "node db/scripts/check-roster.mjs",
-    "check:deps": "node scripts/check-deps.mjs"
+    "check:deps": "node scripts/check-deps.mjs",
+    "check:screens": "node scripts/check-screen-loads.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.121.0",
