@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
-import { Grid2x2, Monitor, Moon, Sun, KeyRound } from 'lucide-react';
+import { Grid2x2, LogOut, Monitor, Moon, Sun, KeyRound } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { getAuthProvider } from '../core/auth';
 import { forgetReturnRoute } from '../core/auth/urls';
@@ -269,8 +269,15 @@ export function Layout() {
                 <KeyRound size={14} aria-hidden="true" />
                 <span className="as-account__pw-text">{t('actions.changePassword')}</span>
               </Link>
-              <button className="as-btn as-btn--sm" type="button" onClick={signOut}>
-                {t('actions.signOut')}
+              <button
+                className="as-btn as-btn--sm as-account__pw"
+                type="button"
+                onClick={signOut}
+                aria-label={t('actions.signOut')}
+                title={t('actions.signOut')}
+              >
+                <LogOut size={14} aria-hidden="true" />
+                <span className="as-account__pw-text">{t('actions.signOut')}</span>
               </button>
             </div>
           ) : auth.isConfigured ? (
