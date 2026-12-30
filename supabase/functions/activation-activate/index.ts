@@ -21,14 +21,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { constantTimeEqual, isWellFormed, normaliseCode, placeholderHash, verifyCode } from '../_shared/activation.ts';
 import { clientAddress } from '../_shared/request-address.ts';
-
-const CORS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
+import { corsHeaders, jsonResponder } from '../_shared/cors.ts';
 
 const WINDOW_MS = 10 * 60 * 1000;
 const MAX_PER_IDENTIFIER = 5;   // the limit that protects an account
@@ -49,8 +42,11 @@ function limited(key: string, max: number): boolean {
 const TIMING = Deno.env.get('ACTIVATION_TIMING') === '1';
 
 Deno.serve(async (req: Request) => {
+  // One request, one set of headers: the origin it came from decides what it may read back.
+  const cors = { allowLocalDev: Deno.env.get('ALLOW_LOCAL_DEV_ORIGIN') === '1' };
+  const json = jsonResponder(req, cors);
   const tStart = performance.now();
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders(req, cors) });
   if (req.method !== 'POST') return json({ ok: false, error: 'method' }, 405);
 
   // The last hop the edge appended, not the first entry the caller wrote: see _shared/request-address.ts.

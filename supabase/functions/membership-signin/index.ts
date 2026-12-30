@@ -16,16 +16,14 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.121.0';
 import { clientAddress } from '../_shared/request-address.ts';
-
-const CORS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
+import { corsHeaders, jsonResponder } from '../_shared/cors.ts';
 
 const GENERIC = { error: 'invalid_credentials' };
 
 Deno.serve(async (request: Request) => {
+  // One request, one set of headers: the origin it came from decides what it may read back.
+  const cors = { allowLocalDev: Deno.env.get('ALLOW_LOCAL_DEV_ORIGIN') === '1' };
+  const json = jsonResponder(request, cors);
   if (request.method === 'OPTIONS') return json({}, 200);
   if (request.method !== 'POST') return json(GENERIC, 405);
 
@@ -48,6 +46,7 @@ Deno.serve(async (request: Request) => {
   const ip = clientAddress(request);
 
   const admin = createClient(url, serviceKey, { auth: { persistSession: false } });
+
 
   // 1. Rate limit and resolve server-side. Null for an unknown number, a
   //    suspended account and an exhausted attempt budget alike.
@@ -122,9 +121,3 @@ Deno.serve(async (request: Request) => {
   return json({ access_token: session.access_token, refresh_token: session.refresh_token }, 200);
 });
 
-function json(payload: unknown, status: number): Response {
-  return new Response(JSON.stringify(payload), {
-    status,
-    headers: { ...CORS, 'Content-Type': 'application/json' },
-  });
-}

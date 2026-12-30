@@ -23,12 +23,7 @@
 // Secrets: SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY (dashboard, never this repository)
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.121.0';
-
-const CORS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
+import { corsHeaders, jsonResponder } from '../_shared/cors.ts';
 
 const PRIVATE_BUCKET = 'media-private';
 const PUBLIC_BUCKET = 'media-public';
@@ -39,14 +34,10 @@ interface Body {
   reason?: string;
 }
 
-function json(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...CORS, 'Content-Type': 'application/json' },
-  });
-}
-
 Deno.serve(async (request: Request) => {
+  // One request, one set of headers: the origin it came from decides what it may read back.
+  const cors = { allowLocalDev: Deno.env.get('ALLOW_LOCAL_DEV_ORIGIN') === '1' };
+  const json = jsonResponder(request, cors);
   if (request.method === 'OPTIONS') return json({}, 200);
   if (request.method !== 'POST') return json({ error: 'method' }, 405);
 
