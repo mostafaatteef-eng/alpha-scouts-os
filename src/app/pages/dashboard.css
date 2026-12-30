@@ -27,7 +27,7 @@
 .dsh-kpis {
   display: grid;
   grid-template-columns: 1.35fr 1fr 1fr 1fr;
-  gap: 12px;
+  gap: 0;
   margin-block: 20px 12px;
   align-items: stretch;
 }
@@ -148,7 +148,7 @@
 @media (max-width: 640px) {
   /* Two columns on a phone: four figures a leader compares belong on one screen, not four. The card is
      recomposed for the narrower box rather than the grid simply being halved. */
-  .dsh-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .dsh-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; }
   .dsh-kpi { min-height: 96px; padding: 12px; }
   .dsh-kpi__label { font-size: 12px; margin-block-end: 8px; }
   .dsh-kpi__body { min-height: 28px; }
@@ -167,7 +167,7 @@
 .dsh-head__meta { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .dsh-refresh { display: inline-flex; align-items: center; gap: 7px; }
 .dsh-loading { padding: 20px 0; color: var(--as-ink-3); }
-.dsh-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-block: 22px 18px; }
+.dsh-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin-block: 22px 18px; }
 .dsh-kpi { min-height: 126px; padding: 16px 18px; }
 .dsh-kpi__label { font-size: 13px; margin-block-end: 12px; }
 .dsh-kpi__label svg { color: var(--as-primary); }
@@ -286,3 +286,36 @@
 @media (prefers-reduced-motion: reduce) {
   .dsh-refresh:disabled svg { animation: none; }
 }
+
+/* ---- the numbers band ----
+   The figures a leader opens the dashboard for, on one petrol surface. Each cell is an `<article class="dsh-card
+   dsh-kpi">`, so the page's white card surface has to be given back here, or the band reads as a frame around six
+   white cards. The band takes its colours in pairs: `--as-petrol` is dark in the light theme and light in the dark
+   theme, and `--as-on-primary` is its readable counterpart in both. */
+.dsh-kpis {
+  gap: 0;
+  padding: 6px;
+  border-radius: var(--as-radius-lg);
+  background: var(--as-petrol);
+  --as-band-ink: var(--as-on-primary);
+  --as-band-muted: color-mix(in srgb, var(--as-on-dark) 78%, transparent);
+  --as-band-line: color-mix(in srgb, var(--as-on-dark) 22%, transparent);
+}
+[data-theme="dark"] .dsh-kpis {
+  --as-band-muted: color-mix(in srgb, var(--as-on-primary) 78%, transparent);
+  --as-band-line: color-mix(in srgb, var(--as-on-primary) 22%, transparent);
+}
+.dsh-kpis > .dsh-kpi {
+  background: transparent; border: 0; box-shadow: none; border-radius: 0;
+  border-inline-start: 1px solid var(--as-band-line);
+  --as-ink: var(--as-band-ink);
+  --as-ink-2: var(--as-band-muted);
+  --as-ink-3: var(--as-band-muted);
+}
+.dsh-kpis > .dsh-kpi:nth-child(3n + 1) { border-inline-start: 0; }
+@media (max-width: 1100px) {
+  .dsh-kpis > .dsh-kpi:nth-child(3n + 1) { border-inline-start: 1px solid var(--as-band-line); }
+  .dsh-kpis > .dsh-kpi:nth-child(odd) { border-inline-start: 0; }
+}
+.dsh-kpis .dsh-kpi__label svg { color: var(--as-band-muted); }
+.dsh-kpis .dsh-arch { background: var(--as-gold); color: var(--as-on-gold); }
