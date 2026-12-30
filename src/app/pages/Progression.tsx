@@ -61,12 +61,14 @@ export function Progression() {
       setLadder({ kind: 'failed', messageKey: 'progression.states.notConfigured' });
       return;
     }
-    const result = await repo.ladder();
+    const result = await guard(() => repo.ladder(), () => setRoster({ kind: 'failed', messageKey: 'progression.states.failed' }));
+    if (!result) return;;
     setLadder(result.ok ? { kind: 'ready', steps: result.data } : { kind: 'failed', messageKey: result.messageKey });
   }, [repo]);
 
   const readUnits = useCallback(async () => {
-    const result = await repo.units();
+    const result = await guard(() => repo.units(), () => setRoster({ kind: 'failed', messageKey: 'progression.states.failed' }));
+    if (!result) return;;
     if (!result.ok) return;
     setUnits(result.data);
     setUnitId((current) => (current === '' ? result.data[0]?.id ?? '' : current));

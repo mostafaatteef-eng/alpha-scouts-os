@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Check, TriangleAlert, UserPlus } from 'lucide-react';
@@ -47,7 +48,8 @@ export function TripParticipants() {
       setLoad({ kind: 'failed', messageKey: 'transport.states.not_configured', reason: 'not_configured' });
       return;
     }
-    const capabilities = await repo.capabilities();
+    const capabilities = await guard(() => repo.capabilities(), () => setLoad({ kind: 'failed', messageKey: 'transport.states.error' }));
+    if (!capabilities) return;;
     if (!capabilities.ok) {
       setLoad({ kind: 'failed', messageKey: capabilities.messageKey, reason: capabilities.reason });
       return;
@@ -56,7 +58,8 @@ export function TripParticipants() {
       setLoad({ kind: 'failed', messageKey: 'transport.states.forbidden', reason: 'forbidden' });
       return;
     }
-    const detail = await repo.tripDetail(tripId);
+    const detail = await guard(() => repo.tripDetail(tripId), () => setLoad({ kind: 'failed', messageKey: 'transport.states.error' }));
+    if (!detail) return;;
     if (!detail.ok) {
       setLoad({ kind: 'failed', messageKey: detail.messageKey, reason: detail.reason });
       return;

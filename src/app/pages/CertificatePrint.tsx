@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowRight, Printer } from 'lucide-react';
@@ -34,10 +35,11 @@ export function CertificatePrint() {
       return;
     }
     setLoad({ kind: 'loading' });
-    const result = await repo.printDocument({
+    const result = await guard(() => repo.printDocument({
       batchId: params.batchId ?? null,
       certificateId: params.certificateId ?? null,
-    });
+    }), () => setLoad({ kind: 'failed', messageKey: 'certificates.states.unknown' }));
+    if (!result) return;;
     if (!result.ok) {
       setLoad({ kind: 'failed', messageKey: result.messageKey });
       return;

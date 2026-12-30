@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { Archive, ArrowDownToLine, Check, PackagePlus, RotateCcw, TriangleAlert } from 'lucide-react';
@@ -67,7 +68,8 @@ export function Inventory() {
       setLoad({ kind: 'failed', messageKey: 'inventory.states.not_configured', reason: 'not_configured' });
       return;
     }
-    const capabilities = await repo.capabilities();
+    const capabilities = await guard(() => repo.capabilities(), () => setLoad({ kind: 'failed', messageKey: 'inventory.states.error' }));
+    if (!capabilities) return;;
     if (!capabilities.ok) {
       setLoad({ kind: 'failed', messageKey: capabilities.messageKey, reason: capabilities.reason });
       return;
@@ -76,7 +78,8 @@ export function Inventory() {
       setLoad({ kind: 'failed', messageKey: 'inventory.states.forbidden', reason: 'forbidden' });
       return;
     }
-    const items = await repo.items({ includeArchived });
+    const items = await guard(() => repo.items({ includeArchived }), () => setLoad({ kind: 'failed', messageKey: 'inventory.states.error' }));
+    if (!items) return;;
     if (!items.ok) {
       setLoad({ kind: 'failed', messageKey: items.messageKey, reason: items.reason });
       return;

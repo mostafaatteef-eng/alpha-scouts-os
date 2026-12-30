@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { Layers, Link2, ShieldCheck, Stethoscope, Wallet, UserPlus } from 'lucide-react';
 import { getBulkRepository, type BulkResult, type MissingGuardian } from '../../core/bulk';
@@ -52,7 +53,8 @@ export function BulkEntry() {
   const [outcome, setOutcome] = useState<{ kind: 'applied'; count: number } | { kind: 'refused'; message: string; row: number | null } | null>(null);
 
   const readUnits = useCallback(async () => {
-    const result = await getOrgRepository().load();
+    const result = await guard(() => getOrgRepository().load(), () => setMembers({ kind: 'failed', messageKey: 'bulk.states.failed' }));
+    if (!result) return;;
     if (!result.ok) { setMembers({ kind: 'failed', messageKey: 'bulk.states.failed' }); return; }
     const placed = result.snapshot.rows.filter((unit) => unit.active && !unit.synthetic);
     setUnits(placed);

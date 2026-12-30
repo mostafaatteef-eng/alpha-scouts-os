@@ -72,7 +72,8 @@ export function Badges() {
   const [notice, setNotice] = useState<string | null>(null);
 
   const readCaps = useCallback(async () => {
-    const result = await repo.capabilities();
+    const result = await guard(() => repo.capabilities(), () => setRoster({ kind: 'failed', messageKey: 'badges.states.failed' }));
+    if (!result) return;;
     if (result.ok) setCaps(result.data);
   }, [repo]);
 

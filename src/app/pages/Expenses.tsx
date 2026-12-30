@@ -104,7 +104,8 @@ export function Expenses() {
       setLoad({ kind: 'failed', messageKey: 'finance.states.not_configured', reason: 'not_configured' });
       return;
     }
-    const capabilities = await repo.capabilities();
+    const capabilities = await guard(() => repo.capabilities(), () => setLoad({ kind: 'failed', messageKey: 'finance.states.error' }));
+    if (!capabilities) return;;
     if (!capabilities.ok) {
       setLoad({ kind: 'failed', messageKey: capabilities.messageKey, reason: capabilities.reason });
       return;

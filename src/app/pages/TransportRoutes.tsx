@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { Archive, Check, Plus, RotateCcw, Trash2 } from 'lucide-react';
@@ -55,7 +56,8 @@ export function TransportRoutes() {
       setLoad({ kind: 'failed', messageKey: 'transport.states.not_configured', reason: 'not_configured' });
       return;
     }
-    const capabilities = await repo.capabilities();
+    const capabilities = await guard(() => repo.capabilities(), () => setLoad({ kind: 'failed', messageKey: 'transport.states.error' }));
+    if (!capabilities) return;;
     if (!capabilities.ok) {
       setLoad({ kind: 'failed', messageKey: capabilities.messageKey, reason: capabilities.reason });
       return;
@@ -64,7 +66,8 @@ export function TransportRoutes() {
       setLoad({ kind: 'failed', messageKey: 'transport.states.forbidden', reason: 'forbidden' });
       return;
     }
-    const routes = await repo.routes(includeInactive);
+    const routes = await guard(() => repo.routes(includeInactive), () => setLoad({ kind: 'failed', messageKey: 'transport.states.error' }));
+    if (!routes) return;;
     if (!routes.ok) {
       setLoad({ kind: 'failed', messageKey: routes.messageKey, reason: routes.reason });
       return;

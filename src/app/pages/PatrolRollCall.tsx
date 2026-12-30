@@ -60,7 +60,8 @@ export function PatrolRollCall() {
       setLoad({ kind: 'failed', messageKey: 'patrols.states.notConfigured' });
       return;
     }
-    const led = await repo.ledPatrol();
+    const led = await guard(() => repo.ledPatrol(), () => setLoad({ kind: 'failed', messageKey: 'patrols.states.error' }));
+    if (!led) return;;
     if (!led.ok) {
       setLoad({ kind: 'failed', messageKey: led.messageKey });
       return;

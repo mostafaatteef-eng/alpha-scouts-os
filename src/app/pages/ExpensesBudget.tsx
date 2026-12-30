@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { Check, TriangleAlert } from 'lucide-react';
@@ -50,7 +51,8 @@ export function ExpensesBudget() {
       setLoad({ kind: 'failed', messageKey: 'finance.states.not_configured', reason: 'not_configured' });
       return;
     }
-    const capabilities = await repo.capabilities();
+    const capabilities = await guard(() => repo.capabilities(), () => setLoad({ kind: 'failed', messageKey: 'finance.states.error' }));
+    if (!capabilities) return;;
     if (!capabilities.ok) {
       setLoad({ kind: 'failed', messageKey: capabilities.messageKey, reason: capabilities.reason });
       return;
@@ -59,7 +61,8 @@ export function ExpensesBudget() {
       setLoad({ kind: 'failed', messageKey: 'finance.states.forbidden', reason: 'forbidden' });
       return;
     }
-    const period = await repo.budgetPeriod(range.from, range.to);
+    const period = await guard(() => repo.budgetPeriod(range.from, range.to), () => setLoad({ kind: 'failed', messageKey: 'finance.states.error' }));
+    if (!period) return;;
     if (!period.ok) {
       setLoad({ kind: 'failed', messageKey: period.messageKey, reason: period.reason });
       return;

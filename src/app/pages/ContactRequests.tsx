@@ -40,7 +40,8 @@ export function ContactRequests() {
 
   const handle = async (row: ContactRequest) => {
     setBusy(row.id);
-    const answer = await repo.markHandled(row.id);
+    const answer = await guard(() => repo.markHandled(row.id), () => setLoad({ kind: 'failed', messageKey: 'contact.states.failed' }));
+    if (!answer) return;;
     setBusy(null);
     if (answer.ok) await read();
     else setLoad({ kind: 'failed', messageKey: answer.messageKey });

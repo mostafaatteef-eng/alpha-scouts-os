@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { Archive, Check, RotateCcw, Store } from 'lucide-react';
@@ -48,7 +49,8 @@ export function Suppliers() {
       setLoad({ kind: 'failed', messageKey: 'finance.states.not_configured', reason: 'not_configured' });
       return;
     }
-    const capabilities = await repo.capabilities();
+    const capabilities = await guard(() => repo.capabilities(), () => setLoad({ kind: 'failed', messageKey: 'finance.states.error' }));
+    if (!capabilities) return;;
     if (!capabilities.ok) {
       setLoad({ kind: 'failed', messageKey: capabilities.messageKey, reason: capabilities.reason });
       return;
@@ -57,7 +59,8 @@ export function Suppliers() {
       setLoad({ kind: 'failed', messageKey: 'finance.states.forbidden', reason: 'forbidden' });
       return;
     }
-    const suppliers = await repo.suppliers({ includeArchived, query });
+    const suppliers = await guard(() => repo.suppliers({ includeArchived, query }), () => setLoad({ kind: 'failed', messageKey: 'finance.states.error' }));
+    if (!suppliers) return;;
     if (!suppliers.ok) {
       setLoad({ kind: 'failed', messageKey: suppliers.messageKey, reason: suppliers.reason });
       return;

@@ -83,7 +83,8 @@ export function MeetingRegister() {
       setLoad({ kind: 'failed', messageKey: 'centre.states.notConfigured', reason: 'not_configured' });
       return;
     }
-    const units = await repo.units();
+    const units = await guard(() => repo.units(), () => setLoad({ kind: 'failed', messageKey: 'centre.states.error' }));
+    if (!units) return;;
     if (!units.ok) {
       setLoad({ kind: 'failed', messageKey: units.messageKey, reason: units.reason });
       return;
