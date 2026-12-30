@@ -49,7 +49,7 @@ export function Suppliers() {
       setLoad({ kind: 'failed', messageKey: 'finance.states.not_configured', reason: 'not_configured' });
       return;
     }
-    const capabilities = await guard(() => repo.capabilities(), () => setLoad({ kind: 'failed', messageKey: 'finance.states.error' }));
+    const capabilities = await guard(() => repo.capabilities(), () => setLoad({ kind: 'failed', messageKey: 'finance.states.error', reason: 'error' }));
     if (!capabilities) return;;
     if (!capabilities.ok) {
       setLoad({ kind: 'failed', messageKey: capabilities.messageKey, reason: capabilities.reason });
@@ -59,7 +59,7 @@ export function Suppliers() {
       setLoad({ kind: 'failed', messageKey: 'finance.states.forbidden', reason: 'forbidden' });
       return;
     }
-    const suppliers = await guard(() => repo.suppliers({ includeArchived, query }), () => setLoad({ kind: 'failed', messageKey: 'finance.states.error' }));
+    const suppliers = await guard(() => repo.suppliers({ includeArchived, query }), () => setLoad({ kind: 'failed', messageKey: 'finance.states.error', reason: 'error' }));
     if (!suppliers) return;;
     if (!suppliers.ok) {
       setLoad({ kind: 'failed', messageKey: suppliers.messageKey, reason: suppliers.reason });

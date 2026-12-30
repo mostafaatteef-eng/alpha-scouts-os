@@ -203,6 +203,22 @@ a { color: var(--as-primary); text-underline-offset: 3px; }
 
 /* ---- tables ------------------------------------------------------------- */
 .as-tablewrap { overflow-x: auto; border-radius: var(--as-radius-md); border: 1px solid var(--as-line); background: var(--as-surface); }
+
+/* ---- a table that was never given a wrap --------------------------------
+   The roster's table sits in `.mb-card`, which scrolls. A table written straight
+   into a card body or a stack did not: the parent was `overflow: visible`, so the
+   table pushed the document wider than the phone - measured on the accounts screen
+   at 430: the page was 716 wide, 286 of it off-screen, which reads on an RTL phone
+   as a blank strip on the left and a table cut on the right. Anything that directly
+   holds a table is now its own horizontal scroller, so no page can be wider than
+   the screen because of a table. */
+.as-card__body:has(> table),
+.as-card:has(> table),
+.as-stack:has(> table),
+.as-content > table {
+  overflow-x: auto;
+  min-width: 0;
+}
 .as-table { width: 100%; border-collapse: collapse; font-size: var(--as-text-sm); }
 .as-table caption { text-align: start; padding: var(--as-3) var(--as-4); color: var(--as-ink-3); font-size: var(--as-text-xs); }
 .as-table th, .as-table td { padding: var(--as-3) var(--as-4); text-align: start; border-block-end: 1px solid var(--as-line-soft); white-space: nowrap; }

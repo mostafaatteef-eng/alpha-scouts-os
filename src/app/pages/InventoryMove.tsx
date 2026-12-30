@@ -58,7 +58,7 @@ export function InventoryMove() {
       setLoad({ kind: 'failed', messageKey: 'inventory.states.not_configured', reason: 'not_configured' });
       return;
     }
-    const capabilities = await guard(() => repo.capabilities(), () => setLoad({ kind: 'failed', messageKey: 'inventory.states.error' }));
+    const capabilities = await guard(() => repo.capabilities(), () => setLoad({ kind: 'failed', messageKey: 'inventory.states.error', reason: 'error' }));
     if (!capabilities) return;;
     if (!capabilities.ok) {
       setLoad({ kind: 'failed', messageKey: capabilities.messageKey, reason: capabilities.reason });
@@ -68,7 +68,7 @@ export function InventoryMove() {
       setLoad({ kind: 'failed', messageKey: 'inventory.states.forbidden', reason: 'forbidden' });
       return;
     }
-    const items = await guard(() => repo.items({}), () => setLoad({ kind: 'failed', messageKey: 'inventory.states.error' }));
+    const items = await guard(() => repo.items({}), () => setLoad({ kind: 'failed', messageKey: 'inventory.states.error', reason: 'error' }));
     if (!items) return;;
     if (!items.ok) {
       setLoad({ kind: 'failed', messageKey: items.messageKey, reason: items.reason });

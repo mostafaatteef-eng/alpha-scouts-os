@@ -51,7 +51,7 @@ export function ExpensesBudget() {
       setLoad({ kind: 'failed', messageKey: 'finance.states.not_configured', reason: 'not_configured' });
       return;
     }
-    const capabilities = await guard(() => repo.capabilities(), () => setLoad({ kind: 'failed', messageKey: 'finance.states.error' }));
+    const capabilities = await guard(() => repo.capabilities(), () => setLoad({ kind: 'failed', messageKey: 'finance.states.error', reason: 'error' }));
     if (!capabilities) return;;
     if (!capabilities.ok) {
       setLoad({ kind: 'failed', messageKey: capabilities.messageKey, reason: capabilities.reason });
@@ -61,7 +61,7 @@ export function ExpensesBudget() {
       setLoad({ kind: 'failed', messageKey: 'finance.states.forbidden', reason: 'forbidden' });
       return;
     }
-    const period = await guard(() => repo.budgetPeriod(range.from, range.to), () => setLoad({ kind: 'failed', messageKey: 'finance.states.error' }));
+    const period = await guard(() => repo.budgetPeriod(range.from, range.to), () => setLoad({ kind: 'failed', messageKey: 'finance.states.error', reason: 'error' }));
     if (!period) return;;
     if (!period.ok) {
       setLoad({ kind: 'failed', messageKey: period.messageKey, reason: period.reason });

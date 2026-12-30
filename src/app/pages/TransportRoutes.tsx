@@ -56,7 +56,7 @@ export function TransportRoutes() {
       setLoad({ kind: 'failed', messageKey: 'transport.states.not_configured', reason: 'not_configured' });
       return;
     }
-    const capabilities = await guard(() => repo.capabilities(), () => setLoad({ kind: 'failed', messageKey: 'transport.states.error' }));
+    const capabilities = await guard(() => repo.capabilities(), () => setLoad({ kind: 'failed', messageKey: 'transport.states.error', reason: 'error' }));
     if (!capabilities) return;;
     if (!capabilities.ok) {
       setLoad({ kind: 'failed', messageKey: capabilities.messageKey, reason: capabilities.reason });
@@ -66,7 +66,7 @@ export function TransportRoutes() {
       setLoad({ kind: 'failed', messageKey: 'transport.states.forbidden', reason: 'forbidden' });
       return;
     }
-    const routes = await guard(() => repo.routes(includeInactive), () => setLoad({ kind: 'failed', messageKey: 'transport.states.error' }));
+    const routes = await guard(() => repo.routes(includeInactive), () => setLoad({ kind: 'failed', messageKey: 'transport.states.error', reason: 'error' }));
     if (!routes) return;;
     if (!routes.ok) {
       setLoad({ kind: 'failed', messageKey: routes.messageKey, reason: routes.reason });

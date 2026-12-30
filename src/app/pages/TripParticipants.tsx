@@ -48,7 +48,7 @@ export function TripParticipants() {
       setLoad({ kind: 'failed', messageKey: 'transport.states.not_configured', reason: 'not_configured' });
       return;
     }
-    const capabilities = await guard(() => repo.capabilities(), () => setLoad({ kind: 'failed', messageKey: 'transport.states.error' }));
+    const capabilities = await guard(() => repo.capabilities(), () => setLoad({ kind: 'failed', messageKey: 'transport.states.error', reason: 'error' }));
     if (!capabilities) return;;
     if (!capabilities.ok) {
       setLoad({ kind: 'failed', messageKey: capabilities.messageKey, reason: capabilities.reason });
@@ -58,7 +58,7 @@ export function TripParticipants() {
       setLoad({ kind: 'failed', messageKey: 'transport.states.forbidden', reason: 'forbidden' });
       return;
     }
-    const detail = await guard(() => repo.tripDetail(tripId), () => setLoad({ kind: 'failed', messageKey: 'transport.states.error' }));
+    const detail = await guard(() => repo.tripDetail(tripId), () => setLoad({ kind: 'failed', messageKey: 'transport.states.error', reason: 'error' }));
     if (!detail) return;;
     if (!detail.ok) {
       setLoad({ kind: 'failed', messageKey: detail.messageKey, reason: detail.reason });
