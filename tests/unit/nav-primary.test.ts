@@ -38,9 +38,14 @@ describe('the phone bar, per role', () => {
     expect(taps('leader').bar).toEqual(['centre', 'attendance', 'service']);
   });
 
-  it('a parent has three destinations, so nothing is hidden from them; a member has seven, so four are one tap away', () => {
+  it('a parent keeps the three they open every day in the bar and reaches the rest from «المزيد»; a member has seven, so four are one tap away', () => {
     const parent = taps('parent');
-    expect(parent.sheet, 'parent hides nothing').toEqual([]);
+    // `certificates` joined on 2026-12-30: a guardian could not see what their child was issued. The parent portal now
+    // has five destinations, which is one more than the bar and its «المزيد» slot hold without a sheet, so the two
+    // least-opened ones - the fees and the certificates - are one tap further in. This is the count, stated, not a
+    // promise that nothing is hidden.
+    expect(parent.bar).toEqual(['dashboard', 'attendance', 'announcements']);
+    expect(parent.sheet).toEqual(['fees', 'certificates']);
     const member = taps('member');
     expect(member.bar.length).toBe(BAR_LIMIT);
     // `my-certificates` joined on 2026-12-29: the certificate the scout's journey ends with had no way in at all.
