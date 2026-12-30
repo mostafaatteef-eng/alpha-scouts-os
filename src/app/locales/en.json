@@ -6463,7 +6463,10 @@
       "savedParts_two": "Parts saved: {{count}}",
       "savedParts_few": "Parts saved: {{count}}",
       "savedParts_many": "Parts saved: {{count}}",
-      "savedParts_other": "Parts saved: {{count}}"
+      "savedParts_other": "Parts saved: {{count}}",
+      "trendTitle": "Attendance in earlier meetings",
+      "trendHint": "The share of the roll recorded in each meeting, oldest to newest.",
+      "trendLabel": "Attendance in earlier meetings"
     },
     "count": {
       "parts": "{{count}} part",

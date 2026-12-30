@@ -32,6 +32,45 @@ export function BadgeMark({ state, label }: { state: BadgeState; label?: string 
   );
 }
 
+export type TrendPoint = { label: string; done: number; total: number };
+
+/**
+ * The share of the room that was recorded in each of the last meetings, oldest on the right.
+ *
+ * Every bar is a real meeting: the label is its date, the height is recorded members over the members on the roll that
+ * day. The component draws nothing if it is given fewer than two meetings, because one bar is not a trend.
+ */
+export function AttendanceTrend({ points, label }: { points: TrendPoint[]; label: string }) {
+  const width = 240;
+  const height = 84;
+  const gap = 8;
+  const barWidth = (width - gap * (points.length - 1)) / points.length;
+  return (
+    <svg className="mk-trend" viewBox={`0 0 ${width} ${height + 20}`} role="img" aria-label={label}>
+      <line className="mk-trend__base" x1="0" y1={height} x2={width} y2={height} />
+      {points.map((point, index) => {
+        const share = point.total > 0 ? Math.max(0, Math.min(1, point.done / point.total)) : 0;
+        const barHeight = Math.max(2, share * (height - 6));
+        const x = width - barWidth - index * (barWidth + gap);
+        const latest = index === points.length - 1;
+        return (
+          <g key={point.label}>
+            <rect
+              className={latest ? 'mk-trend__bar mk-trend__bar--latest' : 'mk-trend__bar'}
+              x={x}
+              y={height - barHeight}
+              width={barWidth}
+              height={barHeight}
+              rx="2"
+            />
+            <text className="mk-trend__label" x={x + barWidth / 2} y={height + 14} textAnchor="middle">{point.label}</text>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
 export type MemberStatusState = 'applicant' | 'active' | 'suspended' | 'alumni' | 'withdrawn';
 
 /** The member's state in a table row: a shape first, so the column still reads when the colour does not. */

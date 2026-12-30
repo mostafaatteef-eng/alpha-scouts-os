@@ -145,3 +145,7 @@
   .mt-partrow__grid .mt-field:nth-child(2) { max-width: none; }
   .mt-field--narrow { max-width: none; }
 }
+
+/* The preparation's attendance chart: the bars take the room, the sentence sits beside them once there is room. */
+.mt-trend { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px 20px; align-items: start; }
+@media (min-width: 820px) { .mt-trend { grid-template-columns: minmax(0, 560px) minmax(0, 1fr); align-items: center; } }

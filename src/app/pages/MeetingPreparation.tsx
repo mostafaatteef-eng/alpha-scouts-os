@@ -12,6 +12,7 @@ import {
 import { formatDateTime, formatNumber } from '../../core/format';
 import { useAreaBase } from '../portalBase';
 import './meetings.css';
+import { AttendanceTrend, type TrendPoint } from '../components/Marks';
 
 /**
  * The preparation sheet: the parts of a meeting, their lengths, their tools, and who runs each one.
@@ -71,6 +72,8 @@ export function MeetingPreparation({ previewMeetingId }: { previewMeetingId?: st
   const repo = getMeetingsRepository();
 
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
+  /** The last meetings of the same unit, so the preparation can see the attendance it is building on. */
+  const [trend, setTrend] = useState<TrendPoint[]>([]);
   const [people, setPeople] = useState<MeetingPeople>({ leaders: [], scouts: [] });
   const [notes, setNotes] = useState('');
   const [parts, setParts] = useState<PartDraft[]>([emptyPart()]);
@@ -181,6 +184,27 @@ export function MeetingPreparation({ previewMeetingId }: { previewMeetingId?: st
           };
         }),
     };
+  useEffect(() => {
+    if (load.kind !== 'ready') return;
+    let alive = true;
+    void repo.meetings(load.data.meeting.unitId).then((result) => {
+      if (!alive || !result.ok) return;
+      const now = Date.now();
+      const past = result.data
+        .filter((row) => new Date(row.startsAt).getTime() < now && row.memberCount > 0 && row.recordedCount > 0)
+        .sort((a, b) => new Date(b.startsAt).getTime() - new Date(a.startsAt).getTime())
+        .slice(0, 6)
+        .reverse()
+        .map((row) => ({
+          label: new Intl.DateTimeFormat(arabic ? 'ar-EG' : 'en-GB', { day: '2-digit', month: '2-digit' }).format(new Date(row.startsAt)),
+          done: row.recordedCount,
+          total: row.memberCount,
+        }));
+      if (past.length > 1) setTrend(past);
+    });
+    return () => { alive = false; };
+  }, [load, repo, arabic]);
+
     const result = await repo.savePreparation(meetingId, input);
     setBusy(false);
     if (!result.ok) {
@@ -250,6 +274,18 @@ export function MeetingPreparation({ previewMeetingId }: { previewMeetingId?: st
           <Check size={14} aria-hidden="true" />
           {t('meetings.prepare.saved')} <span className="mt-notice__count">{t('meetings.prepare.savedParts', { count: saved.parts })}</span>
         </p>
+      )}
+
+      {trend.length > 1 && (
+        <section className="mt-card" aria-label={t('meetings.prepare.trendLabel')}>
+          <div className="mt-card__head">
+            <h2 className="mt-card__title">{t('meetings.prepare.trendTitle')}</h2>
+          </div>
+          <div className="mt-trend">
+            <AttendanceTrend points={trend} label={t('meetings.prepare.trendLabel')} />
+            <p className="mt-hint">{t('meetings.prepare.trendHint')}</p>
+          </div>
+        </section>
       )}
 
       <section className="mt-card">

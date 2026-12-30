@@ -32,3 +32,9 @@
 .mk-status--suspended { stroke: var(--as-danger); }
 .mk-status--alumni { stroke: var(--as-primary-ink); }
 .mk-status--withdrawn { stroke: var(--as-ink-3); }
+
+.mk-trend { inline-size: 100%; max-inline-size: 560px; block-size: auto; }
+.mk-trend__base { stroke: var(--as-line); stroke-width: 1; }
+.mk-trend__bar { fill: var(--as-primary); }
+.mk-trend__bar--latest { fill: var(--as-gold); }
+.mk-trend__label { font-size: 9px; fill: var(--as-ink-3); font-variant-numeric: tabular-nums; }
