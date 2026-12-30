@@ -1539,3 +1539,19 @@ deploy that fixes the drift. The trade is stated where it can be read: on a runn
 chain prints `WARN drift was NOT measured` and a green run there does not mean drift was measured. Everywhere else,
 including the direct invocation and both workflows, a missing connection is still exit 2, because a gate that cannot see
 production has not passed.
+
+## A design patch is judged on the running app, not on its harness (2026-12-30)
+
+**Decision.** Every design patch is opened on the running app (the live build, signed in, at 1440 and at 390) before it is
+pushed. The repository harness that produced it is a first check, not the gate, and a green harness is not evidence that a
+screen works.
+
+**Why.** The five-moves patch (0004) passed the harness it shipped with and broke two real screens on build `1798613522181`.
+On the dashboard the numbers band took a petrol background while the cards inside it kept a white one, so the figures were
+drawn in the on-dark ink on white: a page built to show numbers showed none. On the stage screen the «المرحلة» badge merged
+into the stage name, the stage number sat in a pale circle over the title, and the fifth stage wrapped to a second row at
+1440. Neither is a matter of taste: it is text a person cannot read. The patch was reverted from main the same hour and the
+live site returned to the previous look.
+
+**Cost accepted.** A manual look at two viewports before each design push. The alternative is what happened here: a harness
+that says yes, a deploy that ships, and a person finding out.
