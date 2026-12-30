@@ -332,15 +332,28 @@ class SupabaseContentRepository implements ContentRepository {
 }
 
 let injected: ContentRepository | null = null;
+let built: ContentRepository | null = null;
 
 export function setContentRepository(repository: ContentRepository | null): void {
   injected = repository;
+  built = null;
 }
 
+/**
+ * One repository per application, not one per render.
+ *
+ * A screen writes `const repo = getContentRepository()` in its body and `useCallback(load, [repo])` below it. Building
+ * a new instance on every call gave that callback a new identity on every render, so `useEffect(load, [load])` fired
+ * again after every render: the screen re-entered `loading` for ever, and «تحديث» started a load that started another.
+ * Measured on the live build on 30 December: «الوعد والقانون» still on «جارٍ تحميل السجل…» after several refreshes.
+ */
 export function getContentRepository(): ContentRepository {
   if (injected) return injected;
-  const env = readAuthEnv();
-  return isAuthConfigured(env) ? new SupabaseContentRepository(env) : new UnconfiguredContentRepository();
+  if (!built) {
+    const env = readAuthEnv();
+    built = isAuthConfigured(env) ? new SupabaseContentRepository(env) : new UnconfiguredContentRepository();
+  }
+  return built;
 }
 
 /** The steps the screen offers, in the order the workflow allows them. */
