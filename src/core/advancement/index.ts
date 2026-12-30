@@ -218,6 +218,7 @@ export class SupabaseAdvancementRepository implements AdvancementRepository {
  * rows without a backend, which is the project's rule for every screen that needs data to be judged.
  */
 let injected: AdvancementRepository | null = null;
+let built: AdvancementRepository | null = null;
 
 export function setAdvancementRepository(repository: AdvancementRepository | null): void {
   injected = repository;
@@ -225,8 +226,12 @@ export function setAdvancementRepository(repository: AdvancementRepository | nul
 
 export function getAdvancementRepository(): AdvancementRepository {
   if (injected) return injected;
+  // Built once, like the other factories: a screen memoises its load on [repo], so a new instance per call is a new
+  // load per render, and the effect re-runs for ever.
+  if (built) return built;
   const env = readAuthEnv();
-  return isAuthConfigured(env) ? new SupabaseAdvancementRepository(env) : new UnconfiguredAdvancementRepository();
+  built = isAuthConfigured(env) ? new SupabaseAdvancementRepository(env) : new UnconfiguredAdvancementRepository();
+  return built;
 }
 
 /** The day the form opens on, in Cairo — the same day the server uses when the field is left empty. */
