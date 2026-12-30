@@ -195,9 +195,12 @@ check('RLS enabled on every public table', noRlsUnexpected.length === 0, noRlsUn
   const offenders = [];
   for (const f of files) {
     const sql = await readFile(new URL(f, dir), 'utf8');
-    const created = [...sql.matchAll(/create\s+table\s+(?:if\s+not\s+exists\s+)?(?:public\.)?"?([a-z0-9_]+)"?/gi)].map((m) => m[1]);
+    // Any schema, not only `public`: 0322 creates its attempts table in `app`, where an internal log belongs, and it
+    // turns RLS on in the same file exactly as the rule asks. What the rule is about is the pairing - the table and its
+    // RLS cannot be separated by a run - not the schema the table lives in.
+    const created = [...sql.matchAll(/create\s+table\s+(?:if\s+not\s+exists\s+)?(?:[a-z_][a-z0-9_]*\.)?"?([a-z0-9_]+)"?/gi)].map((m) => m[1]);
     for (const t of created) {
-      const enables = new RegExp(`alter\\s+table\\s+(?:public\\.)?"?${t}"?\\s+enable\\s+row\\s+level\\s+security`, 'i').test(sql);
+      const enables = new RegExp(`alter\\s+table\\s+(?:[a-z_][a-z0-9_]*\\.)?"?${t}"?\\s+enable\\s+row\\s+level\\s+security`, 'i').test(sql);
       if (!enables) offenders.push(`${f}:${t}`);
     }
   }
