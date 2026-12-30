@@ -8411,6 +8411,31 @@ check('0265: the refused account leaves no row behind', refusedAccountRows[0].n 
   check('0295: the member role is written only by the activation path', offenders.length === 0, offenders.join(', '));
 }
 
+// ---------------------------------------------------------------- 0307: the contact ceiling counts the connection
+{
+  // 0307: the daily ceiling counts the connection. Two anonymous requests that claim two different networks must land
+  // in one bucket, and neither claimed address may be the bucket.
+  await db.exec(`reset role`);
+  await db.exec(`delete from public.contact_attempts`);
+  await db.exec(`set role anon`);
+  const payload = JSON.stringify({
+    name: 'زائر الاختبار',
+    contact: '01000000000',
+    message: 'رسالة اختبار آلية للتحقق من السقف اليومي على نموذج التواصل',
+  });
+  await q(`select * from public.submit_contact_request($1, $2::jsonb, $3::inet)`, [null, payload, '203.0.113.7']);
+  await q(`select * from public.submit_contact_request($1, $2::jsonb, $3::inet)`, [null, payload, '198.51.100.9']);
+  await db.exec(`reset role`);
+  const buckets = (await q(`select distinct network::text as network from public.contact_attempts`)).map((row) => row.network);
+  check('0307: an address the caller sends does not open a second daily allowance', buckets.length === 1, buckets.join(', '));
+  check(
+    '0307: the ceiling counts the connection, not either address the caller sent',
+    !buckets.includes('203.0.113.7') && !buckets.includes('198.51.100.9'),
+    buckets.join(', '),
+  );
+
+}
+
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {
   console.log('\nFailures:');
