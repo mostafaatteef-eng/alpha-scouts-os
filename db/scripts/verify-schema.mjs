@@ -8464,6 +8464,58 @@ check('0265: the refused account leaves no row behind', refusedAccountRows[0].n 
   check('0308: the service role keeps both helpers', grants.service_resolve === true && grants.service_record === true, JSON.stringify(grants));
 }
 
+// ---------------------------------------------------------------- 0312: one step registers a guardian
+// The screen linked a guardian and issued his code as two calls that could disagree. What is checked here is the
+// single step: one call leaves both a link and a live code, the plaintext code is nowhere in the answer or the table,
+// a caller without the right to link a guardian is refused before anything is written, and the stage-leader door is
+// guarded by the account routine's own permission.
+{
+  const mC = (await q(`insert into members (organization_id,scout_code,first_name_ar,father_name_ar,grandfather_name_ar,last_name_ar,gender,birth_date,stage_id,unit_id,status,is_synthetic)
+    values ($1,'S-312','يوسف','محمود','علي','حسن','male','2015-06-01',$2,$3,'active',true) returning id`, [org, stM, uA]))[0].id;
+
+  const hash = 'c'.repeat(64);
+  const registered = await asUser(admin, async () => (await q(
+    `select public.register_guardian($1,$2,$3,$4) as r`, [mC, 'ولي أمر فحص', '+201000000012', hash]))[0].r);
+  check('0312: one call answers a guardian and a code', Boolean(registered?.guardian_id) && Boolean(registered?.code_id),
+    JSON.stringify(registered));
+
+  const linkRow = await q(`select count(*)::int n from member_guardians where member_id=$1 and guardian_id=$2`,
+    [mC, registered?.guardian_id]);
+  check('0312: the link is written in the same call', linkRow[0]?.n === 1, `links ${linkRow[0]?.n}`);
+
+  const codeRow = (await q(`select state, code_hash from guardian_activation_codes where id=$1`, [registered?.code_id]))[0];
+  check('0312: the code is live', codeRow?.state === 'issued', String(codeRow?.state));
+  check('0312: the table holds the hash and the answer holds no code',
+    codeRow?.code_hash === hash && registered?.code === undefined, JSON.stringify(Object.keys(registered ?? {})));
+
+  const leaderRefused = await asUser(leaderA, async () => {
+    try { await q(`select public.register_guardian($1,$2,$3,$4)`, [mB, 'ولي أمر', '+201000000013', 'd'.repeat(64)]); return 'allowed'; }
+    catch (e) { return e.code ?? 'error'; }
+  });
+  check('0312: a caller without guardians.update is refused', leaderRefused === '42501', String(leaderRefused));
+  const afterRefusal = await q(`select count(*)::int n from guardians where full_name = 'ولي أمر'`);
+  check('0312: a refused call leaves no guardian behind', afterRefusal[0]?.n === 0, `guardians ${afterRefusal[0]?.n}`);
+
+  const leaderAccountRefused = await asUser(leaderA, async () => {
+    try {
+      await q(`select public.register_stage_leader($1,$2,$3,$4,$5,$6)`,
+        ['قائد مرحلة', '+201000000014', 'Temporary#12345', 'GSL', uA, '2027-01-01']);
+      return 'allowed';
+    } catch (e) { return e.code ?? 'error'; }
+  });
+  check('0312: a caller without the roles right cannot register a stage leader',
+    leaderAccountRefused === '42501', String(leaderAccountRefused));
+
+  const doors = (await q(`select
+      has_function_privilege('authenticated','public.register_guardian(uuid,text,text,text,text,text,boolean,integer)','execute') as guardian_auth,
+      has_function_privilege('anon','public.register_guardian(uuid,text,text,text,text,text,boolean,integer)','execute') as guardian_anon,
+      has_function_privilege('authenticated','public.register_stage_leader(text,text,text,text,uuid,date,text,text,date)','execute') as leader_auth,
+      has_function_privilege('anon','public.register_stage_leader(text,text,text,text,uuid,date,text,text,date)','execute') as leader_anon`))[0];
+  check('0312: a signed-in caller reaches both doors and an anonymous one reaches neither',
+    doors.guardian_auth === true && doors.guardian_anon === false && doors.leader_auth === true && doors.leader_anon === false,
+    JSON.stringify(doors));
+}
+
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {
   console.log('\nFailures:');
