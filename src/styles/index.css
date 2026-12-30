@@ -31,12 +31,3 @@
   line-height: 1.25;
   text-align: end;
 }
-
-/* The two account actions in the bar. At phone widths the labels are what give way: the bar also carries the theme
-   toggle, the language, the notifications and the crest, and two full labels pushed «خروج» off the left edge of a
-   390 screen. Each button keeps its icon and its accessible name, and the bar keeps its 60px height. */
-.as-account__pw { display: inline-flex; align-items: center; gap: 6px; }
-@media (max-width: 640px) {
-  .as-account__pw-text { display: none; }
-  .as-account { gap: 6px; padding-inline-start: 6px; }
-}
