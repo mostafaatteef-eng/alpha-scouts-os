@@ -8611,6 +8611,55 @@ check('0265: the refused account leaves no row behind', refusedAccountRows[0].n 
     counts.a === roster.length && counts.b === withTests.length, JSON.stringify(counts));
 }
 
+// ---------------------------------------------------------------- 0319: a refusal is a fact with a row
+// The camp screen records the answer the guardian gave, because the guardian portal has no consents screen. What is
+// checked here is that the old guarantee survived the change (a grant without a guardian is impossible), that a
+// refusal can now be written with the person who took it, that a row written the old way still reads as granted, and
+// that a registration still points at its consent.
+{
+  const campActivity = (await q(`insert into activities (organization_id, title_ar, kind, status, starts_at)
+    values ($1, 'معسكر الفحص', 'camp', 'draft', now() + interval '20 days') returning id`, [org]))[0].id;
+
+  // 1. A row written the way the table was written before this migration: no status, a guardian, no channel.
+  await q(`insert into consents (member_id, kind, activity_id, text_version, granted_by_guardian_id)
+    values ($1, 'camp', $2, 'v1', $3)`, [childOne, campActivity, twoGuardian]);
+  const legacy = (await q(`select status, recorded_channel, recorded_by from consents
+    where member_id=$1 and activity_id=$2`, [childOne, campActivity]))[0];
+  check('0319: a row written without a status still reads as granted, with no invented recorder',
+    legacy?.status === 'granted' && legacy?.recorded_channel === null && legacy?.recorded_by === null,
+    JSON.stringify(legacy));
+
+  // 2. The guarantee the NOT NULL used to carry.
+  const grantedRefused = await expectError('0319: a grant without a guardian is refused',
+    `insert into consents (member_id, kind, activity_id, text_version, status) values ($1,'photography',$2,'v1','granted')`,
+    [childOne, campActivity]);
+
+  // 3. A refusal, with the person who took the answer.
+  await q(`insert into consents (member_id, kind, activity_id, text_version, status, recorded_by, recorded_channel)
+    values ($1, 'medical', $2, 'v1', 'refused', $3, 'staff')`, [childOne, campActivity, admin]);
+  const refusal = (await q(`select status, granted_by_guardian_id, recorded_channel from consents
+    where member_id=$1 and activity_id=$2 and kind='medical'`, [childOne, campActivity]))[0];
+  check('0319: a refusal is stored as a refusal, recorded by a person and marked staff',
+    refusal?.status === 'refused' && refusal?.granted_by_guardian_id === null && refusal?.recorded_channel === 'staff',
+    JSON.stringify(refusal));
+
+  const anonymousRefusal = await expectError('0319: an anonymous refusal is refused',
+    `insert into consents (member_id, kind, activity_id, text_version, status) values ($1,'transport',$2,'v1','refused')`,
+    [childOne, campActivity]);
+
+  // 4. A registration still carries its consent.
+  const campConsent = (await q(`select id from consents where member_id=$1 and activity_id=$2 and kind='camp'`,
+    [childOne, campActivity]))[0].id;
+  await q(`insert into activity_registrations (activity_id, member_id, consent_id) values ($1,$2,$3)`,
+    [campActivity, childOne, campConsent]);
+  const reg = (await q(`select r.consent_id, c.status from activity_registrations r
+    join consents c on c.id = r.consent_id where r.activity_id=$1 and r.member_id=$2`, [campActivity, childOne]))[0];
+  check('0319: a registration still points at the consent that covers it',
+    reg?.consent_id === campConsent && reg?.status === 'granted', JSON.stringify(reg));
+
+  if (!grantedRefused || !anonymousRefusal) console.log('    (the refused statements named above are the expected errors)');
+}
+
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {
   console.log('\nFailures:');
