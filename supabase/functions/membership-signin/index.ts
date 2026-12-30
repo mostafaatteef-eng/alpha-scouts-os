@@ -17,6 +17,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.121.0';
 import { clientAddress } from '../_shared/request-address.ts';
 import { corsHeaders, jsonResponder } from '../_shared/cors.ts';
+import { backoffMilliseconds } from '../_shared/backoff.ts';
 
 const GENERIC = { error: 'invalid_credentials' };
 
@@ -47,6 +48,25 @@ Deno.serve(async (request: Request) => {
 
   const admin = createClient(url, serviceKey, { auth: { persistSession: false } });
 
+  // 0309: a failure costs time, not access. The counts come from the database — the identifier and the address — and the
+  // ladder is computed in _shared/backoff.ts, where it has unit tests. The delay is paid before the password is even
+  // looked at, so it costs the same whether the identifier exists or not.
+  const { data: backoffRows, error: backoffError } = await admin.rpc('login_backoff', {
+    p_code: membershipNumber,
+    p_ip: ip,
+  });
+  if (backoffError) {
+    // The limiter is a second line of defence, not the authentication itself: an unreadable count must not turn into a
+    // sign-in outage. It is logged rather than swallowed, because a limiter that quietly stopped counting is how a limit
+    // stops existing without anybody deciding that it should.
+    console.error('membership-signin: backoff read failed', backoffError.message);
+  }
+  const backoffRow = (Array.isArray(backoffRows) ? backoffRows[0] : backoffRows) as
+    | { identifier_failures?: number; address_failures?: number }
+    | null
+    | undefined;
+  const waitMs = backoffMilliseconds(backoffRow?.identifier_failures ?? 0, backoffRow?.address_failures ?? 0);
+  if (waitMs > 0) await new Promise((resolve) => setTimeout(resolve, waitMs));
 
   // 1. Rate limit and resolve server-side. Null for an unknown number, a
   //    suspended account and an exhausted attempt budget alike.
@@ -120,4 +140,3 @@ Deno.serve(async (request: Request) => {
 
   return json({ access_token: session.access_token, refresh_token: session.refresh_token }, 200);
 });
-

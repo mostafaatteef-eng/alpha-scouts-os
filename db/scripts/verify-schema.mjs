@@ -541,8 +541,27 @@ await expectError('authn: a suspended account requires a reason',
 for (let i = 0; i < 5; i += 1) {
   await q(`select app.record_login_attempt('S-001', '10.0.0.4'::inet, false)`);
 }
+// 0309: failures cost time, not access. A valid number still resolves; the price is a delay before the next answer.
 const afterFailures = await q(`select app.resolve_membership_login('S-001', '10.0.0.4'::inet) as uid`);
-check('authn: five failures in 15 minutes stop resolution even for a valid number', afterFailures[0].uid === null);
+check('0309: five failures do not lock a valid number out of resolution', afterFailures[0].uid === childUser);
+
+const backoff = await q(`select * from app.login_backoff('S-001', '10.0.0.4'::inet)`);
+check('0309: the identifier count reaches the five failures', backoff[0].identifier_failures >= 5, JSON.stringify(backoff[0]));
+check('0309: the address is counted as well as the identifier', backoff[0].address_failures >= 5, JSON.stringify(backoff[0]));
+
+// The same address against an untouched identifier: this is the spray the identifier count alone can never see.
+const spray = await q(`select * from app.login_backoff('S-777', '10.0.0.4'::inet)`);
+check(
+  '0309: an untouched identifier still carries its address count',
+  spray[0].identifier_failures === 0 && spray[0].address_failures >= 5,
+  JSON.stringify(spray[0]),
+);
+
+// A successful sign-in clears the identifier's count and leaves the address's alone.
+await q(`select app.record_login_attempt('S-001', '10.0.0.4'::inet, true)`);
+const afterSuccess = await q(`select * from app.login_backoff('S-001', '10.0.0.4'::inet)`);
+check('0309: a successful sign-in clears the identifier count', afterSuccess[0].identifier_failures === 0, JSON.stringify(afterSuccess[0]));
+check('0309: a success on one identifier does not clear the address count', afterSuccess[0].address_failures >= 5, JSON.stringify(afterSuccess[0]));
 
 const otherCodeStillWorks = await q(`select app.resolve_membership_login('S-002', '10.0.0.5'::inet) as uid`);
 check('authn: the attempt budget is per identifier, not global', otherCodeStillWorks[0].uid !== childUser);
@@ -1445,7 +1464,7 @@ const publicFns = await q(`select p.proname,
 // consumes a code and the sign-in path resolves a membership number. They are the deliberate exceptions,
 // and the check below proves each one is service-role only rather than forgotten.
 const SERVICE_ONLY = [
-  'consume_activation_code', 'record_login_attempt', 'resolve_membership_login',
+  'consume_activation_code', 'record_login_attempt', 'resolve_membership_login', 'login_backoff',
   // 0168: the phone sign-in path resolves a phone to the account's synthetic address. It answers "does this phone
   // exist", so a browser must never be able to call it: the edge function holds the service role.
   'resolve_phone_login',
