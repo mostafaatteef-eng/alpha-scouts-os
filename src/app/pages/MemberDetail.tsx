@@ -3,9 +3,12 @@ import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
 import {
   ArrowRight, CalendarDays, ExternalLink, FileText,
-  FolderLock, GraduationCap, Pencil, ShieldAlert, UserRound,
+  FolderLock, GraduationCap, KeyRound, Pencil, ShieldAlert, UserRound,
 } from 'lucide-react';
 import { formatDate } from '../../core/format';
+import { getAuthProvider } from '../../core/auth';
+import { getAccountsRepository } from '../../core/accounts';
+import { getPeopleRepository } from '../../core/people';
 import { DateField } from '../components/DateField';
 import { getMemberRepository, type MemberRecord } from '../../core/members/form';
 import {
@@ -45,6 +48,20 @@ export function MemberDetail({ previewMemberId }: { previewMemberId?: string } =
   const [externalUrl, setExternalUrl] = useState('');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
+  /**
+   * The account behind this member, when there is one.
+   *
+   * A member record and a login account are two different things (the owner's decision, 2026-12-28), so the file says
+   * what it knows: the login code if an account exists, nothing if it does not. The action follows who is reading:
+   * their own file offers the change screen, somebody else's offers the reset the accounts screen already uses. The
+   * database decides whether a reset is allowed and names its refusal (0191); the screen shows that answer rather than
+   * pretending to know it in advance.
+   */
+  const [account, setAccount] = useState<{ userId: string; loginCode: string | null } | null>(null);
+  const [ownFile, setOwnFile] = useState(false);
+  const [reset, setReset] = useState<{ loginCode: string; password: string } | null>(null);
+  const [resetBusy, setResetBusy] = useState(false);
+  const [accountProblem, setAccountProblem] = useState('');
 
   const documentsRepo = getMemberDocumentsRepository();
   const load = useCallback(async () => {
@@ -98,6 +115,40 @@ export function MemberDetail({ previewMemberId }: { previewMemberId?: string } =
     setNotice(t('members.detail.documentSaved'));
     await loadDocuments();
   };
+
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      const [people, session] = await Promise.all([
+        getPeopleRepository().list(),
+        getAuthProvider().getSession(),
+      ]);
+      if (!alive) return;
+      const me = session?.userId ?? null;
+      if (!people.ok) return;
+      const row = people.rows.find((candidate) => candidate.memberId === memberId);
+      if (!row || !row.hasAccount || !row.userId) return;
+      setAccount({ userId: row.userId, loginCode: row.loginCode });
+      setOwnFile(me !== null && row.userId === me);
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [memberId]);
+
+  async function resetPassword() {
+    if (!account) return;
+    setResetBusy(true);
+    setAccountProblem('');
+    setReset(null);
+    const result = await getAccountsRepository().reset(account.userId, false);
+    setResetBusy(false);
+    if (!result.ok) {
+      setAccountProblem(t('members.detail.account.resetFailed', { reason: result.reason }));
+      return;
+    }
+    setReset({ loginCode: result.value.loginCode, password: result.value.password });
+  }
 
   if (state.kind === 'loading') return <p className="md-state">{t('members.detail.loading')}</p>;
   if (state.kind === 'failed') return (
@@ -157,6 +208,42 @@ export function MemberDetail({ previewMemberId }: { previewMemberId?: string } =
 
       {tab === 'overview' ? (
         <div className="md-grid">
+          <section className="md-card">
+            <header><KeyRound size={17}/><h3>{t('members.detail.account.title')}</h3></header>
+            {account ? (
+              <>
+                <dl className="md-fields">
+                  <div><dt>{t('members.detail.account.code')}</dt><dd dir="ltr">{account.loginCode ?? '—'}</dd></div>
+                  <div><dt>{t('members.detail.account.state')}</dt><dd>{t('members.detail.account.active')}</dd></div>
+                </dl>
+                {ownFile ? (
+                  <Link className="as-btn as-btn--sm" to="/change-password">
+                    <KeyRound size={14}/>{t('members.detail.account.changeOwn')}
+                  </Link>
+                ) : (
+                  <button type="button" className="as-btn as-btn--sm" disabled={resetBusy} onClick={() => void resetPassword()}>
+                    {resetBusy ? t('members.detail.account.resetWorking') : t('members.detail.account.reset')}
+                  </button>
+                )}
+                {accountProblem ? <p className="as-error-text" role="alert">{accountProblem}</p> : null}
+                {reset ? (
+                  <div className="as-card" role="status">
+                    <div className="as-card__body as-stack">
+                      <strong>{t('members.detail.account.resetTitle')}</strong>
+                      <p className="as-sm">{t('members.detail.account.resetOnce')}</p>
+                      <p className="as-sm" dir="ltr"><b>{t('accounts.created.code')}:</b> {reset.loginCode}</p>
+                      <p className="as-sm" dir="ltr"><b>{t('accounts.created.password')}:</b> {reset.password}</p>
+                      <button type="button" className="as-btn as-btn--sm" onClick={() => setReset(null)}>
+                        {t('members.detail.account.dismiss')}
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
+              </>
+            ) : (
+              <p className="as-sm">{t('members.detail.account.none')}</p>
+            )}
+          </section>
           <section className="md-card">
             <header><UserRound size={17}/><h3>{t('members.detail.personal')}</h3></header>
             <dl className="md-fields">

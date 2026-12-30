@@ -657,7 +657,21 @@
         "invalid_input": "Check the document type, description and date.",
         "error": "The link could not be saved. Check your connection and permissions."
       },
-      "unknown": "Something went wrong reading the member. Try again."
+      "unknown": "Something went wrong reading the member. Try again.",
+      "account": {
+        "title": "Account",
+        "code": "Login code",
+        "state": "State",
+        "active": "Active",
+        "none": "No login account.",
+        "changeOwn": "Change the password",
+        "reset": "Reset the password",
+        "resetWorking": "Resetting…",
+        "resetTitle": "A temporary password",
+        "resetOnce": "The temporary password is shown once. Hand it over; the person changes it at the first sign-in.",
+        "resetFailed": "The reset did not go through: {{reason}}",
+        "dismiss": "Done"
+      }
     },
     "showTest": "Show test data"
   },
