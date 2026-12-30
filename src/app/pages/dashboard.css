@@ -304,10 +304,14 @@
 .dsh-kpis > .dsh-kpi {
   background: transparent; border: 0; box-shadow: none; border-radius: 0;
   border-inline-start: 1px solid color-mix(in srgb, var(--as-on-primary) 22%, transparent);
-  --as-ink: var(--as-on-primary);
-  --as-ink-2: color-mix(in srgb, var(--as-on-primary) 78%, transparent);
-  --as-ink-3: color-mix(in srgb, var(--as-on-primary) 78%, transparent);
+  color: var(--as-on-primary);
 }
+/* The cells inherit their ink from the band, so the three text roles are set here instead of by overriding `--as-ink*`:
+   a page stylesheet may not define a custom property (tests/unit/tokens-leak.test.ts). */
+.dsh-kpis .dsh-kpi__value { color: var(--as-on-primary); }
+.dsh-kpis .dsh-kpi__label,
+.dsh-kpis .dsh-kpi__note,
+.dsh-kpis .dsh-hero__unit { color: color-mix(in srgb, var(--as-on-primary) 78%, transparent); }
 .dsh-kpis > .dsh-kpi:nth-child(3n + 1) { border-inline-start: 0; }
 @media (max-width: 1100px) {
   .dsh-kpis > .dsh-kpi:nth-child(3n + 1) { border-inline-start: 1px solid color-mix(in srgb, var(--as-on-primary) 22%, transparent); }
