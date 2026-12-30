@@ -211,6 +211,9 @@ export const PORTALS: Record<PortalId, Portal> = {
       // The guardian's feed has a screen and a route; without an entry it was reachable only by typing the URL.
       { key: 'announcements', path: '/parent/announcements', labelKey: 'nav.announcements', icon: Megaphone, screen: true },
       { key: 'fees', path: '/parent/fees', labelKey: 'nav.fees', icon: Wallet, screen: true },
+      // The certificates a child was issued. The guardian reads them through the link the registry recorded (0324),
+      // and the paper is the same sheet the scout and the administrator print.
+      { key: 'certificates', path: '/parent/certificates', labelKey: 'nav.myCertificates', icon: FileBadge, screen: true },
     ],
   },
 };

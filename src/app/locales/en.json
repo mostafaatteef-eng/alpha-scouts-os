@@ -5861,7 +5861,8 @@
       "error": "Something went wrong. Try again.",
       "not_configured": "No records for your children yet",
       "no_session": "Please sign in again.",
-      "forbidden": "This account is not allowed to read this data."
+      "forbidden": "This account is not allowed to read this data.",
+      "retry": "Try again"
     },
     "unlinked": {
       "title": "Not linked to a scout yet",
@@ -5911,6 +5912,30 @@
         "other": "Other"
       },
       "paidAndCredited": "Paid and credited"
+    },
+    "certificates": {
+      "eyebrow": "Guardian portal",
+      "title": "My children's certificates",
+      "subtitle": "Every certificate issued to your child, with its serial and verification code, and the paper you can print.",
+      "noChildren": "No children are linked to your account.",
+      "none": "No certificates have been issued to your child yet.",
+      "noDesign": "The group has no active certificate design, so nobody can be issued one until it is activated.",
+      "issued": "Issued",
+      "revoked": "Revoked",
+      "issuedOn": "Issued on {{date}}",
+      "revokedOn": "Revoked on {{date}}",
+      "serial": "Serial",
+      "code": "Verification code",
+      "open": "Open the certificate",
+      "pendingLine": "{{kind}} — waiting for the group leader's approval ({{date}})",
+      "missing": "No certificate with that id.",
+      "note": "The page you open is the certificate that was issued; you can print it or save it as a PDF.",
+      "print": {
+        "back": "Back to the certificates",
+        "print": "Print / save as PDF",
+        "hint": "If the print comes out blank, wait for the certificate to finish loading and try again.",
+        "unavailable": "The certificate is not available"
+      }
     }
   },
   "leaderCentre": {
