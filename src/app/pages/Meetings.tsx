@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, CalendarClock, Check, ClipboardList, MapPin, Users } from 'lucide-react';
+import { ArrowLeft, CalendarClock, Check, ClipboardList, MapPin, Repeat2, Users } from 'lucide-react';
 import { getMeetingsRepository, type MeetingListItem, type MeetingUnit } from '../../core/meetings';
 import { formatDateTime, formatNumber } from '../../core/format';
 import { UnitPicker } from '../components/UnitPicker';
@@ -106,6 +106,10 @@ export function Meetings() {
 
       <div className="mt-toolbar">
         <UnitPicker label={t('meetings.unit')} units={units.units} value={unitId} onChange={setUnitId} />
+        {/* The bank is fed by these meetings' reports (0334), so the way to it sits where the reports are written. */}
+        <Link className="as-btn as-btn--sm" to="/admin/leadership/challenges">
+          <Repeat2 size={14} aria-hidden="true" /> {t('meetings.challenges')}
+        </Link>
       </div>
 
       {list.kind === 'loading' && <p className="mt-state">{t('meetings.states.loading')}</p>}

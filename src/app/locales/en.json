@@ -6605,7 +6605,8 @@
         "missingReason": "Write why «{{topic}}» was not executed before saving."
       },
       "open": "Post-meeting report"
-    }
+    },
+    "challenges": "The repeated challenges bank"
   },
   "patrols": {
     "eyebrow": "Patrols",
@@ -6966,5 +6967,41 @@
     "needed": "Entry needs a role or a permission from the roles and permissions screen.",
     "attempted": "The path you opened: {{path}}",
     "back": "Back to the dashboard"
+  },
+  "leadership": {
+    "states": {
+      "noSession": "The session ended. Sign in again.",
+      "forbidden": "You cannot read the bank.",
+      "notConfigured": "The service is not available now.",
+      "error": "The read could not finish."
+    },
+    "challenges": {
+      "eyebrow": "Leadership evaluation",
+      "title": "The repeated challenges bank",
+      "subtitle": "The obstacles and the reasons parts were not executed, as the leaders recorded them in the post-meeting reports, grouped so the recurring ones surface.",
+      "from": "From",
+      "to": "To",
+      "refresh": "Refresh",
+      "loading": "Collecting what was recorded…",
+      "errorBody": "The read did not come back. Try again; until it does, the numbers are missing, not zero.",
+      "retry": "Try again",
+      "emptyTitle": "No challenge was recorded in this period",
+      "emptyBody": "The bank is fed by the post-meeting reports. A period with no reports has no challenges, which is not the same as no problems.",
+      "toMeetings": "Go to the meetings",
+      "grouping": "Grouping: {{grouping}}",
+      "kind": {
+        "part": "A part was not executed",
+        "meeting": "A reason for the meeting",
+        "obstacle": "An obstacle"
+      },
+      "times": "Occurrences",
+      "meetings": "Meetings",
+      "units": "Units",
+      "leaders": "Leaders",
+      "lastSeen": "Last seen:",
+      "noDate": "unknown",
+      "support": "Support needed:",
+      "noSupport": "No support was recorded."
+    }
   }
 }

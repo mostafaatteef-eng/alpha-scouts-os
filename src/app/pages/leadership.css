@@ -1,0 +1,23 @@
+/* ---- the leadership reads: the challenge bank (0334) ---- */
+.lc-page { display: grid; gap: var(--as-4); padding: var(--as-5); }
+.lc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--as-3); flex-wrap: wrap; }
+.lc-head h1 { margin: 0 0 4px; font-size: 22px; }
+.lc-eyebrow { margin: 0; font-size: 12px; color: var(--as-ink-2); }
+.lc-sub { margin: 0; color: var(--as-ink-2); font-size: 13px; max-width: 70ch; }
+.lc-period { display: flex; gap: var(--as-3); align-items: end; flex-wrap: wrap; }
+.lc-field { display: grid; gap: 4px; font-size: 13px; color: var(--as-ink-2); }
+.lc-field input { min-height: 38px; padding: 6px 10px; border: 1px solid var(--as-hairline); border-radius: var(--as-radius); background: var(--as-surface-2); color: var(--as-ink); font: inherit; }
+.lc-note { margin: 0; font-size: 12px; color: var(--as-ink-2); }
+.lc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--as-3); }
+.lc-item { border: 1px solid var(--as-hairline); border-radius: var(--as-radius); background: var(--as-surface); padding: var(--as-3); display: grid; gap: var(--as-2); }
+.lc-item__head { display: flex; align-items: center; gap: var(--as-2); justify-content: space-between; flex-wrap: wrap; }
+.lc-item__wording { font-size: 15px; }
+.lc-chip { border: 1px solid var(--as-hairline); border-radius: 999px; padding: 2px 9px; font-size: 12px; color: var(--as-ink-2); background: var(--as-surface-2); }
+.lc-counts { display: flex; gap: var(--as-4); margin: 0; flex-wrap: wrap; }
+.lc-counts div { display: grid; gap: 2px; }
+.lc-counts dt { font-size: 12px; color: var(--as-ink-2); }
+.lc-counts dd { margin: 0; font-weight: 600; }
+.lc-item__meta { margin: 0; font-size: 12px; color: var(--as-ink-2); }
+.lc-item__support { margin: 0; font-size: 13px; }
+.lc-item__support span { color: var(--as-ink-2); }
+.lc-item__support--none { color: var(--as-ink-2); }
