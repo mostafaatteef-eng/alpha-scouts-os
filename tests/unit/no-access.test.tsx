@@ -42,6 +42,14 @@ const holdsNothing: MemberPortalRepository = {
   portalAccess: async () => ({ ok: true, data: { home: null, areas: [] } }),
 };
 
+/** The owner's own answer: a home portal, so this address is not his refusal to read. */
+const hasAdmin: MemberPortalRepository = {
+  isConfigured: true,
+  load: async () => ({ ok: false, reason: 'error' }),
+  portal: async () => ({ ok: true, data: 'admin' }),
+  portalAccess: async () => ({ ok: true, data: { home: 'admin', areas: ['admin', 'leader'] } }),
+};
+
 const noSession: MemberPortalRepository = {
   isConfigured: true,
   load: async () => ({ ok: false, reason: 'no_session' }),
@@ -75,6 +83,7 @@ describe('the no-access screen', () => {
 
   it('names the refusal and offers the way back to a signed-in account with no portal', async () => {
     setAuthProvider(provider({ getSession: async () => session }));
+    setMemberPortalRepository(holdsNothing);
     render(
       <MemoryRouter initialEntries={['/no-access']}>
         <Routes>
@@ -89,6 +98,23 @@ describe('the no-access screen', () => {
     expect(screen.getByText(/دور أو صلاحية/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'رجوع للوحة' })).toBeInTheDocument();
     expect(screen.queryByText('تسجيل الدخول')).toBeNull();
+  });
+
+  it('sends an account that does hold a portal to that portal instead of refusing it', async () => {
+    setAuthProvider(provider({ getSession: async () => session }));
+    // The defect the owner met: the screen asserted "no role" without asking the server, for an account whose home is
+    // the administration portal.
+    setMemberPortalRepository(hasAdmin);
+    render(
+      <MemoryRouter initialEntries={['/no-access']}>
+        <Routes>
+          <Route path="/no-access" element={<NoAccess />} />
+          <Route path="/admin" element={<p>لوحة المتابعة</p>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText('لوحة المتابعة')).toBeInTheDocument();
+    expect(screen.queryByTestId('no-access')).toBeNull();
   });
 
   it('is where the guard sends an account the server gives no area, and not a 404', async () => {
