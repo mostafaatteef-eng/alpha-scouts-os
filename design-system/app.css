@@ -359,7 +359,7 @@ a { color: var(--as-primary); text-underline-offset: 3px; }
   padding: var(--as-4) var(--as-3) var(--as-5);
   /* Room under the last card, so a full list ends above the edge instead of being clipped by it — and above the home
      indicator, which the browser draws over the page. The shorthand above resets this, so it has to come after it. */
-  padding-block-end: calc(var(--as-5) + env(safe-area-inset-bottom, 0px));
+  padding-block-end: calc(var(--as-5) + var(--as-safe-bottom));
 }
 /* The sheet is taller than the screen: the last card is still below the fold, and the fade is what says so. Sticky to
    the bottom of the scrolling area, so it stays at the edge while the list moves under it. */
@@ -553,7 +553,7 @@ a { color: var(--as-primary); text-underline-offset: 3px; }
 .as-toast--warning { border-inline-start-color: var(--as-warning); }
 .as-toast__title { font-weight: 600; }
 .as-toast__close { margin-inline-start: auto; background: none; border: 0; color: var(--as-ink-3); cursor: pointer; padding: 0 2px; }
-@media (max-width: 640px) { .as-toaster { inset-inline: var(--as-3); inset-block-end: calc(var(--as-6) + 56px + env(safe-area-inset-bottom, 0px)); } }
+@media (max-width: 640px) { .as-toaster { inset-inline: var(--as-3); inset-block-end: calc(var(--as-6) + 56px + var(--as-safe-bottom)); } }
 
 .as-tip { position: relative; display: inline-flex; }
 .as-tip__bubble {

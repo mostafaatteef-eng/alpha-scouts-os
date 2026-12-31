@@ -131,7 +131,7 @@
    its weight, and the bar loses 4px of height it did not need. */
 /* The notch: on a phone the bar sits at the top of the glass, and in the browser's own full-height mode the status
    bar is drawn over whatever is there. The inset is 0 everywhere else, so the bar is the same height on a desktop. */
-.as-topbar { min-height: 60px; background: var(--as-surface); padding-block-start: env(safe-area-inset-top, 0px); }
+.as-topbar { min-height: 60px; background: var(--as-surface); padding-block-start: var(--as-safe-top); }
 .as-topbar .as-btn--sm:not(.as-btn--primary) { background: transparent; border-color: transparent; color: var(--as-ink-2); }
 .as-topbar .as-btn--sm:not(.as-btn--primary):hover { background: var(--as-surface-2); color: var(--as-ink); }
 .as-account { gap: var(--as-3); padding-inline-start: var(--as-3); border-inline-start: 1px solid var(--as-line); }
