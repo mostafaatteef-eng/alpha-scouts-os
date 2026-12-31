@@ -8946,10 +8946,8 @@ check('0265: the refused account leaves no row behind', refusedAccountRows[0].n 
     && byCode.assistant_unit_leader === 'مساعد قائد الفرقة',
     JSON.stringify(byCode));
 
-  const alias = await q(`select count(*)::int as n from public.role_permissions a
-     where a.role_code = 'leader'
-       and not exists (select 1 from public.role_permissions b where b.role_code = 'unit_leader' and b.permission_code = a.permission_code)`);
-  check('0339/0341: the old leader code carries exactly قائد الفرقة\'s grants', alias[0].n === 0, JSON.stringify(alias[0]));
+  const gone = await q(`select count(*)::int as n from public.roles where code = 'leader'`);
+  check('0339/0342: the generic leader role is retired into قائد الفرقة', gone[0].n === 0, JSON.stringify(gone[0]));
 
   const missing = await q(`select count(*)::int as n
      from public.role_permissions below
