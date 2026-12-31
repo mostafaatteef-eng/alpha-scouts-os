@@ -9109,6 +9109,47 @@ check('0265: the refused account leaves no row behind', refusedAccountRows[0].n 
   check('0344: the organisation\'s reader reads it', (await campOf(admin, actB)) === 'read', await campOf(admin, actB));
 }
 
+// ---------------------------------------------------------------- 0345 report_run reads the person's scope
+// The widest read: a leader restricted to one unit asks for the organisation's reports and must get his unit only.
+{
+  const reportUser = await makeUser('scope.report@asos.test');
+  await q(`insert into user_roles (user_id,role_code,scope_type,scope_id) values ($1,'unit_leader','unit',$2)`, [reportUser, uA]);
+  const reportStage = (await q(`select stage_id from units where id = $1`, [uA]))[0].stage_id;
+  const reportMember = (await q(`insert into members (organization_id,scout_code,first_name_ar,father_name_ar,grandfather_name_ar,last_name_ar,gender,birth_date,stage_id,unit_id,status,is_synthetic)
+    values ($1,'S-951','رامي','أحمد','محمد','سالم','male','2015-04-04',$2,$3,'active',true) returning id`, [org, reportStage, uA]))[0].id;
+  const reportActivityA = (await q(`insert into activities (organization_id,unit_id,kind,title_ar,status,starts_at)
+    values ($1,$2,'activity','تقرير نشاط أ','open',now() - interval '2 days') returning id`, [org, uA]))[0].id;
+  const reportActivityB = (await q(`insert into activities (organization_id,unit_id,kind,title_ar,status,starts_at)
+    values ($1,$2,'activity','تقرير نشاط ب','open',now() - interval '2 days') returning id`, [org, uB]))[0].id;
+
+  const runReport = (u, kind) => asUser(u, async () => (await q(`select public.report_run($1,$2) as r`, [org, kind]))[0].r);
+
+  const scopedActs = await runReport(reportUser, 'activities');
+  const scopedActTitles = (scopedActs.rows || []).map((r) => r.titleAr ?? r.title_ar);
+  check('0345: a unit-scoped reader of the activities report sees his unit\'s activities only',
+    scopedActTitles.includes('تقرير نشاط أ') && !scopedActTitles.includes('تقرير نشاط ب'), JSON.stringify(scopedActTitles));
+  const adminActs = await runReport(admin, 'activities');
+  const adminActTitles = (adminActs.rows || []).map((r) => r.titleAr ?? r.title_ar);
+  check('0345: the organisation\'s reader still sees both', adminActTitles.includes('تقرير نشاط أ') && adminActTitles.includes('تقرير نشاط ب'),
+    JSON.stringify(adminActTitles.length));
+
+  const scopedProg = await runReport(reportUser, 'progression');
+  const scopedProgUnits = new Set((scopedProg.rows || []).map((r) => r.unitNameAr));
+  const otherUnitName = (await q(`select name_ar from units where id = $1`, [uB]))[0].name_ar;
+  check('0345: a unit-scoped reader of the progression report gets no row of another unit',
+    !scopedProgUnits.has(otherUnitName), JSON.stringify([...scopedProgUnits]));
+
+  // the money branch: refused without the finance code, and never widened by the client's own unit filter
+  const feesFor = async (u, unit) => {
+    try {
+      const r = await asUser(u, async () => (await q(`select public.report_run($1,'fees',null,null,null,$2) as r`, [org, unit]))[0].r);
+      return r.rows ?? [];
+    } catch (e) { return e.code; }
+  };
+  check('0345: a leader without a finance code cannot read the money report at all',
+    (await feesFor(reportUser, uB)) === '42501', String(await feesFor(reportUser, uB)));
+}
+
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {
   console.log('\nFailures:');
