@@ -77,7 +77,10 @@ export function Permissions({ initialSelection }: { initialSelection?: string } 
   // the decision form
   const [permission, setPermission] = useState('');
   const [effect, setEffect] = useState<'allow' | 'deny'>('allow');
-  const [scope, setScope] = useState('organization:');
+  // No default scope. A grant that carries "the whole organisation" because nobody touched the field is how a decision
+  // lands wider than the person making it meant (the owner's decision of 2026-12-29). The field starts empty and the
+  // form refuses to apply until a scope is chosen.
+  const [scope, setScope] = useState('');
   const [reason, setReason] = useState('');
   const [expiry, setExpiry] = useState('');
 
@@ -230,6 +233,10 @@ export function Permissions({ initialSelection }: { initialSelection?: string } 
     if (!person) return;
     if (!permission) {
       setProblem(c.errors.permission);
+      return;
+    }
+    if (!scope) {
+      setProblem(c.errors.scope);
       return;
     }
     if (!reason.trim()) {
@@ -648,6 +655,7 @@ export function Permissions({ initialSelection }: { initialSelection?: string } 
                       <label className="pm-field">
                         <span>{c.form.scope}</span>
                         <select className="pm-input" value={scope} onChange={(event) => setScope(event.target.value)}>
+                          <option value="">{c.form.scopePlaceholder}</option>
                           {scopes.map((option) => (
                             <option key={scopeValue(option.type, option.id)} value={scopeValue(option.type, option.id)}>
                               {option.parentLabel ? `${option.label} — ${option.parentLabel}` : option.label}

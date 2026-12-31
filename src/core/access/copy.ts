@@ -60,6 +60,7 @@ export interface AccessCopy {
     permissionPlaceholder: string;
     role: string;
     rolePlaceholder: string;
+    scopePlaceholder: string;
     scope: string;
     effect: string;
     allow: string;
@@ -197,6 +198,7 @@ const ar: AccessCopy = {
     role: 'الدور',
     rolePlaceholder: 'اختار دور',
     scope: 'النطاق',
+    scopePlaceholder: 'اختار النطاق — مفيش نطاق افتراضي',
     effect: 'القرار',
     allow: 'منح',
     deny: 'سحب',
@@ -333,6 +335,7 @@ const en: AccessCopy = {
     role: 'Role',
     rolePlaceholder: 'Pick a role',
     scope: 'Scope',
+    scopePlaceholder: 'Choose a scope — there is no default',
     effect: 'Decision',
     allow: 'Grant',
     deny: 'Withdraw',

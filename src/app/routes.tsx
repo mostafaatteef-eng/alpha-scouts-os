@@ -364,7 +364,6 @@ export const router = createHashRouter([
           { path: 'leader/camps/:activityId', lazy: async () => ({ Component: (await import('./pages/CampDetail')).CampDetail }) },
           { path: 'leader/activities/new', lazy: async () => ({ Component: (await import('./pages/ActivityForm')).ActivityForm }) },
           { path: 'leader/activity-fields', lazy: async () => ({ Component: (await import('./pages/ActivityFields')).ActivityFields }) },
-          { path: 'leader/workflow', lazy: async () => ({ Component: (await import('./pages/WorkflowSettings')).WorkflowSettings }) },
         ],
       },
       {
@@ -394,7 +393,6 @@ export const router = createHashRouter([
         element: <ReportsArea />,
         children: [
           { path: 'leader/reports', lazy: async () => ({ Component: (await import('./pages/Reports')).ReportsAttendance }) },
-          { path: 'leader/reports/fees', lazy: async () => ({ Component: (await import('./pages/Reports')).ReportsFees }) },
           { path: 'leader/reports/progression', lazy: async () => ({ Component: (await import('./pages/Reports')).ReportsProgression }) },
           { path: 'leader/reports/activities', lazy: async () => ({ Component: (await import('./pages/Reports')).ReportsActivities }) },
         ],
