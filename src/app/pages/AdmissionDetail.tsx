@@ -71,6 +71,14 @@ export function AdmissionDetail({ previewApplicationId }: { previewApplicationId
 
   useEffect(() => { void read(); }, [read]);
 
+  // A unit that is not in the newly chosen stage is not a choice any more: clear it rather than send it and be refused.
+  useEffect(() => {
+    if (!unitId) return;
+    const units = load.kind === 'ready' ? load.units : [];
+    const stillFits = units.some((unit) => unit.id === unitId && (!stageId || !unit.stageId || unit.stageId === stageId));
+    if (!stillFits) setUnitId('');
+  }, [stageId, unitId, load]);
+
   const date = (value: string | null) => (value ? formatDate(value, arabic ? 'ar' : 'en') : '—');
 
   const addDocument = async () => {
@@ -209,7 +217,10 @@ export function AdmissionDetail({ previewApplicationId }: { previewApplicationId
               <label>{t('admission.fields.unit')}
                 <select className="ad-input" value={unitId} onChange={(e) => setUnitId(e.target.value)}>
                   <option value="">{t('admission.form.notChosen')}</option>
-                  {units.map((unit) => <option key={unit.id} value={unit.id}>{unit.nameAr}</option>)}
+                  {/* Only the units of the chosen stage: the server refuses a mismatch, and offering it first was how a
+                      person learned the rule by failing (measured 2026-12-31). */}
+                  {units.filter((unit) => !stageId || !unit.stageId || unit.stageId === stageId)
+                    .map((unit) => <option key={unit.id} value={unit.id}>{unit.nameAr}</option>)}
                 </select>
               </label>
               <label className="ad-wide">{t('admission.fields.reason')}

@@ -54,9 +54,15 @@ export interface AdmissionInput {
   guardianPhone: string; guardianEmail: string; notes: string;
 }
 
-export interface Choice { id: string; nameAr: string }
+export interface Choice { id: string; nameAr: string; stageId?: string | null }
 
-export type Failure = { ok: false; reason: 'not_configured' | 'no_session' | 'forbidden' | 'error'; messageKey: string };
+export type Failure = {
+  ok: false;
+  reason: 'not_configured' | 'no_session' | 'forbidden' | 'invalid' | 'error';
+  messageKey: string;
+  /** The server's own word for what was wrong, when it gave one. Kept so the screen can say it plainly. */
+  detail?: string;
+};
 export type Outcome<T> = { ok: true; data: T } | Failure;
 
 export interface AdmissionRepository {
@@ -73,8 +79,16 @@ export interface AdmissionRepository {
   withdraw(applicationId: string, reason: string): Promise<Outcome<true>>;
 }
 
-const failure = (reason: Failure['reason']): Failure =>
-  ({ ok: false, reason, messageKey: `admission.states.${reason}` });
+const failure = (reason: Failure['reason'], detail?: string): Failure =>
+  ({ ok: false, reason, messageKey: detail ? `admission.errors.${detail}` : `admission.states.${reason}`, detail });
+
+/**
+ * The server refuses with a word: `unit_required`, `unit_not_in_stage`, a duplicate serial. The screen used to answer
+ * every one of them with «تعذّر إتمام العملية», which sends the person round the same loop again — measured on
+ * 2026-12-31, four attempts to find a missing unit. Each known word now has its own sentence; anything unknown keeps
+ * the generic one.
+ */
+const KNOWN_REFUSALS = ['unit_required', 'unit_not_in_stage', 'stage_required', 'reason_required', 'duplicate_certificate'];
 
 const row = (r: Record<string, unknown>): AdmissionRow => ({
   id: String(r.application_id), reference: String(r.reference), fullNameAr: String(r.full_name_ar),
@@ -123,6 +137,15 @@ export class SupabaseAdmissionRepository implements AdmissionRepository {
     return error?.code === '42501' ? 'forbidden' : 'error';
   }
 
+  /** The refusal, read from the server's message rather than from its SQLSTATE: 22023 covers several different ones. */
+  private static refusal(error: { code?: string; message?: string } | null): Failure {
+    if (error?.code === '42501') return failure('forbidden');
+    const word = KNOWN_REFUSALS.find((known) => (error?.message ?? '').includes(known));
+    if (word) return failure('invalid', word);
+    if (error?.code === '23505') return failure('invalid', 'duplicate_certificate');
+    return failure('error');
+  }
+
   async capabilities(): Promise<Outcome<AdmissionCapabilities>> {
     try {
       const { client, session } = await this.db();
@@ -140,14 +163,16 @@ export class SupabaseAdmissionRepository implements AdmissionRepository {
       if (!session) return failure('no_session');
       const [stages, units] = await Promise.all([
         client.from('scout_stages').select('id,name_ar').order('sort_order'),
-        client.from('units').select('id,name_ar').order('name_ar'),
+        client.from('units').select('id,name_ar,stage_id').order('name_ar'),
       ]);
       if (stages.error || units.error) return failure('error');
       return {
         ok: true,
         data: {
           stages: (stages.data ?? []).map((r: Record<string, unknown>) => ({ id: String(r.id), nameAr: String(r.name_ar) })),
-          units: (units.data ?? []).map((r: Record<string, unknown>) => ({ id: String(r.id), nameAr: String(r.name_ar) })),
+          units: (units.data ?? []).map((r: Record<string, unknown>) => ({
+            id: String(r.id), nameAr: String(r.name_ar), stageId: r.stage_id ? String(r.stage_id) : null,
+          })),
         },
       };
     } catch { return failure('error'); }
@@ -239,7 +264,7 @@ export class SupabaseAdmissionRepository implements AdmissionRepository {
         p_application: applicationId, p_decision: decision, p_reason: reason,
         p_stage: stageId, p_unit: unitId,
       });
-      if (error) return failure(SupabaseAdmissionRepository.code(error));
+      if (error) return SupabaseAdmissionRepository.refusal(error);
       const first = (Array.isArray(data) ? data[0] : data) as Record<string, unknown> | null;
       return {
         ok: true,

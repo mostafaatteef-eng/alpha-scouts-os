@@ -5696,6 +5696,13 @@
       "forbidden": "You do not hold the permission for this action.",
       "error": "The action could not be completed. Try again.",
       "notFound": "The application does not exist or is outside your scope."
+    },
+    "errors": {
+      "unit_required": "Choose the unit first — accepting puts the member in a unit.",
+      "unit_not_in_stage": "That unit is not in the applicant's stage. Pick a unit from the same stage.",
+      "stage_required": "Choose the stage first.",
+      "reason_required": "Write the reason for the decision first.",
+      "duplicate_certificate": "This is already recorded — check the register instead of adding it again."
     }
   },
   "documents": {
