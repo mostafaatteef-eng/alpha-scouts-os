@@ -10,8 +10,9 @@
 - Main has moved past that gate: M22's five reports read one read model (`0160`-`0161`), and `0162` removes the
   authenticator requirement, reversing the TOTP/AAL2 enforcement `0153` added. `0153` stays applied and unedited, as
   an applied migration must; the reversal is its own file.
-- 242 migrations exist on disk and the highest is `0309`. `0143` and `0144` name no file in this tree and are never
-  cited as evidence for anything; the same is true of `0136`-`0150`.
+- 265 migrations exist on disk and the highest is `0332`. Measured on 2026-12-31: production records 265 versions,
+  every one of them has a file here, and every file here is recorded in production — no version is cited as evidence
+  without a file behind it, and none is carried here without being applied.
 - Hosted staging remains unverified until a separate Supabase project and its GitHub environment secrets are
   provisioned. Backup/restore rehearsal, a searchable audit-log UI and export, authenticated live role tests and
   end-to-end parent portal verification remain open.
@@ -62,7 +63,7 @@ and 97 checks against a tree holding 45 and 396).
 
 | Fact | Value | Where it comes from |
 |---|---|---|
-| Migrations | **242**, highest `0309` (`0048`, `0072`-`0073`, `0087`-`0089`, `0101`-`0103`, `0119`, `0136`-`0141`, `0143`-`0150`, `0164`-`0167`, `0181`-`0183`, `0186`, `0195`, `0198`-`0222`, `0227`-`0229`, `0233`-`0234`, `0248`, `0266`-`0267`, `0269`-`0275` name no file; `0142` is a recorded no-op that closes a production version with no file) | `ls supabase/migrations` |
+| Migrations | **265**, highest `0332` (measured 2026-12-31: production records 265 versions, every version has a file here and every file is recorded in production, so no version lacks a file and none is pending) | `ls supabase/migrations`, `node db/scripts/check-migrations-applied.mjs` |
 | Database checks | **958 passed, 0 failed** (last recorded run, `e0c53b8`; not re-measured on this tree) | `node db/scripts/verify-schema.mjs` |
 | Unit tests (Vitest) | **381 passed, 0 failed**, 50 files (last recorded run, `e0c53b8`; not re-measured on this tree) | `npx vitest run` |
 | Type check | **0 errors**, application and functions | `tsc -p tsconfig.json --noEmit`, `tsc -p tsconfig.functions.json` |
