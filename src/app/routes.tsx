@@ -82,6 +82,9 @@ export const router = createHashRouter([
   // The guardian's form: a link, no account, no session. It sits outside the gate for the same reason the
   // activation route does — the person opening it is not signed in and never will be.
   { path: '/activate', lazy: async () => ({ Component: (await import('./pages/Activate')).Activate }) },
+  // Public: a person who forgot the password has no session, by definition. The recovery code they type was issued by
+  // an administrator and handed over in person; nothing on this route can be reached without it.
+  { path: '/reset-password', lazy: async () => ({ Component: (await import('./pages/ResetPassword')).ResetPassword }) },
   // Public: whoever holds a printed certificate checks it, and they have no account here. Same reason as the
   // activation route — the person opening it is not signed in and never will be.
   // Design review surface: a development page, outside the session gate and outside the portals.

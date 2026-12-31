@@ -131,6 +131,7 @@ export function Login() {
             </div>
           </form>
           {/* Signing in is not the only way out of this screen: the public page is one link away. */}
+          <Link className="as-sm as-link" to="/reset-password" data-testid="forgot-password">{t('auth.forgot')}</Link>
           <Link className="as-sm as-link" to="/" data-testid="back-home">{t('auth.backHome')}</Link>
         </div>
       </div>

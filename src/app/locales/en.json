@@ -154,7 +154,8 @@
       "generic": "Those credentials are not valid",
       "rateLimited": "Too many attempts. Try again in 15 minutes."
     },
-    "backHome": "Back to the home page"
+    "backHome": "Back to the home page",
+    "forgot": "Forgot your password?"
   },
   "mfa": {
     "loading": "Checking…",
@@ -1725,7 +1726,14 @@
       "failed": "The reset was refused: {{reason}}",
       "title": "The password was reset",
       "once": "This password is shown once, here. Write it down and hand it over now.",
-      "dismiss": "Clear from the screen"
+      "dismiss": "Clear from the screen",
+      "issue": "Issue a recovery code",
+      "issuing": "Issuing…",
+      "issuedTitle": "A recovery code was issued",
+      "issuedOnce": "This code is shown once, here. Hand it over now — it is valid for 30 minutes, and issuing another cancels it.",
+      "issuedCode": "Code",
+      "issuedExpires": "Valid until",
+      "issueFailed": "The issue was refused: {{reason}}"
     },
     "states": {
       "loading": "Loading…",
@@ -6882,6 +6890,40 @@
       "title": "My file",
       "name": "Name",
       "code": "Login code"
+    }
+  },
+  "recovery": {
+    "eyebrow": "Password recovery",
+    "title": "A new password",
+    "subtitle": "Your login code, the recovery code an administrator gave you, and a password you choose.",
+    "submitting": "Saving…",
+    "submit": "Save the password",
+    "needCode": "No recovery code?",
+    "backToSignIn": "Back to sign in",
+    "fields": {
+      "loginCode": "Login code",
+      "code": "Recovery code",
+      "codeHint": "A code used once, valid for 30 minutes. An administrator issues it and hands it over.",
+      "password": "New password",
+      "passwordHint": "At least 12 characters.",
+      "confirm": "Confirm the password"
+    },
+    "errors": {
+      "mismatch": "The two passwords do not match.",
+      "invalid": "The login code or the recovery code is wrong, or the code has expired or was already used.",
+      "rate_limited": "Too many attempts in a short time. Wait a little and try again.",
+      "password_too_short": "The password must be at least 12 characters.",
+      "not_allowed": "That is not allowed for this account.",
+      "not_configured": "This build has no backend configured.",
+      "generic": "Something went wrong. Try again."
+    },
+    "states": {
+      "notConfigured": "This build has no backend configured."
+    },
+    "done": {
+      "title": "The password was changed",
+      "body": "You can sign in with your login code and the new password.",
+      "signIn": "Sign in"
     }
   }
 }

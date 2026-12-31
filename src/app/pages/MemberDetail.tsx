@@ -5,9 +5,10 @@ import {
   ArrowRight, CalendarDays, ExternalLink, FileText,
   FolderLock, GraduationCap, KeyRound, Pencil, ShieldAlert, UserRound,
 } from 'lucide-react';
-import { formatDate } from '../../core/format';
+import { formatDate, formatDateTime } from '../../core/format';
 import { getAuthProvider } from '../../core/auth';
 import { getAccountsRepository } from '../../core/accounts';
+import { getRecoveryRepository } from '../../core/recovery';
 import { getPeopleRepository } from '../../core/people';
 import { getActivationRepository, type IssuedCode } from '../../core/activation';
 import { DateField } from '../components/DateField';
@@ -64,6 +65,8 @@ export function MemberDetail({ previewMemberId }: { previewMemberId?: string } =
   const [accountState, setAccountState] = useState<'loading' | 'found' | 'none' | 'unknown' | 'issued'>('loading');
   const [ownFile, setOwnFile] = useState(false);
   const [reset, setReset] = useState<{ loginCode: string; password: string } | null>(null);
+  const [recovery, setRecovery] = useState<{ code: string; expiresAt: string } | null>(null);
+  const [recoveryBusy, setRecoveryBusy] = useState(false);
   const [resetBusy, setResetBusy] = useState(false);
   const [accountProblem, setAccountProblem] = useState('');
   /**
@@ -203,6 +206,24 @@ export function MemberDetail({ previewMemberId }: { previewMemberId?: string } =
     setReset({ loginCode: result.value.loginCode, password: result.value.password });
   }
 
+  /**
+   * Issues a one-time recovery code for this account. The person redeems it on `#/reset-password` with a password they
+   * choose — the path for every account whose address is synthetic and can never receive a reset link.
+   */
+  async function issueRecovery() {
+    if (!account) return;
+    setRecoveryBusy(true);
+    setAccountProblem('');
+    setRecovery(null);
+    const result = await getRecoveryRepository().issue(account.userId);
+    setRecoveryBusy(false);
+    if (!result.ok) {
+      setAccountProblem(t('accounts.reset.issueFailed', { reason: result.reason }));
+      return;
+    }
+    setRecovery({ code: result.code, expiresAt: result.expiresAt });
+  }
+
   if (state.kind === 'loading') return <p className="md-state">{t('members.detail.loading')}</p>;
   if (state.kind === 'failed') return (
     <section className="md-state md-state--card">
@@ -274,11 +295,29 @@ export function MemberDetail({ previewMemberId }: { previewMemberId?: string } =
                     <KeyRound size={14}/>{t('members.detail.account.changeOwn')}
                   </Link>
                 ) : (
-                  <button type="button" className="as-btn as-btn--sm" disabled={resetBusy} onClick={() => void resetPassword()}>
-                    {resetBusy ? t('members.detail.account.resetWorking') : t('members.detail.account.reset')}
-                  </button>
+                  <span className="as-row" style={{ gap: 8, flexWrap: 'wrap' }}>
+                    <button type="button" className="as-btn as-btn--sm" disabled={resetBusy} onClick={() => void resetPassword()}>
+                      {resetBusy ? t('members.detail.account.resetWorking') : t('members.detail.account.reset')}
+                    </button>
+                    <button type="button" className="as-btn as-btn--sm" disabled={recoveryBusy} onClick={() => void issueRecovery()}>
+                      {recoveryBusy ? t('accounts.reset.issuing') : t('accounts.reset.issue')}
+                    </button>
+                  </span>
                 )}
                 {accountProblem ? <p className="as-error-text" role="alert">{accountProblem}</p> : null}
+                {recovery ? (
+                  <div className="as-card" role="status">
+                    <div className="as-card__body as-stack">
+                      <strong>{t('accounts.reset.issuedTitle')}</strong>
+                      <p className="as-sm">{t('accounts.reset.issuedOnce')}</p>
+                      <p className="as-sm" dir="ltr"><b>{t('accounts.reset.issuedCode')}:</b> <span data-testid="recovery-code">{recovery.code}</span></p>
+                      <p className="as-sm" dir="ltr"><b>{t('accounts.reset.issuedExpires')}:</b> {recovery.expiresAt ? formatDateTime(recovery.expiresAt) : '—'}</p>
+                      <button type="button" className="as-btn as-btn--sm" onClick={() => setRecovery(null)}>
+                        {t('members.detail.account.dismiss')}
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
                 {reset ? (
                   <div className="as-card" role="status">
                     <div className="as-card__body as-stack">

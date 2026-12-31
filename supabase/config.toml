@@ -13,3 +13,8 @@ verify_jwt = true
 
 [functions.activation-activate]
 verify_jwt = false
+
+# Password recovery. Issuing needs a session (the caller's own JWT reaches the permission-checked database function);
+# redeeming happens before anyone is signed in, so the platform cannot gate it and the function limits instead.
+[functions.password-recovery]
+verify_jwt = false

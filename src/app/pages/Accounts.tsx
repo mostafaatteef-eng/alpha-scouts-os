@@ -7,6 +7,8 @@ import {
   type CreatedAccount,
   type StaffAccountRow,
 } from '../../core/accounts';
+import { getRecoveryRepository } from '../../core/recovery';
+import { formatDateTime } from '../../core/format';
 
 /**
  * The screen an administrator uses to create an account and hand it over.
@@ -115,6 +117,8 @@ export function Accounts() {
    */
   const [reset, setReset] = useState<CreatedAccount | null>(null);
   const [resetBusy, setResetBusy] = useState<string | null>(null);
+  const [recovery, setRecovery] = useState<{ fullName: string; code: string; expiresAt: string } | null>(null);
+  const [recoveryBusy, setRecoveryBusy] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const result = await guard(() => repo.list(), () => setState({ kind: 'failed', messageKey: 'accounts.states.error' }));
@@ -139,6 +143,23 @@ export function Accounts() {
     }
     setReset(result.value);
     void load();
+  }
+
+  /**
+   * Issues a one-time recovery code for one account. The code is shown once, in this panel, and never stored: it is
+   * the only way a person with no real email address sets a password of their own (`#/reset-password`).
+   */
+  async function issueRecovery(row: { userId: string; fullName: string }) {
+    setRecoveryBusy(row.userId);
+    setProblem(null);
+    setRecovery(null);
+    const result = await getRecoveryRepository().issue(row.userId);
+    setRecoveryBusy(null);
+    if (!result.ok) {
+      setProblem(t('accounts.reset.issueFailed', { reason: result.reason }));
+      return;
+    }
+    setRecovery({ fullName: row.fullName, code: result.code, expiresAt: result.expiresAt });
   }
 
   useEffect(() => {
@@ -324,6 +345,15 @@ export function Accounts() {
               {t('accounts.list.download')}
             </button>
           </div>
+          {recovery ? (
+            <div className="as-card" style={{ marginBottom: 12 }}>
+              <strong><KeyRound size={15} /> {t('accounts.reset.issuedTitle')} — {recovery.fullName}</strong>
+              <p className="as-sm">{t('accounts.reset.issuedOnce')}</p>
+              <p className="as-sm" dir="ltr"><b>{t('accounts.reset.issuedCode')}:</b> <span data-testid="recovery-code">{recovery.code}</span></p>
+              <p className="as-sm" dir="ltr"><b>{t('accounts.reset.issuedExpires')}:</b> {recovery.expiresAt ? formatDateTime(recovery.expiresAt) : '—'}</p>
+              <button type="button" className="as-btn as-btn--sm" onClick={() => setRecovery(null)}>{t('accounts.reset.dismiss')}</button>
+            </div>
+          ) : null}
           {reset ? (
             <div className="as-card" style={{ marginBottom: 12 }}>
               <strong><KeyRound size={15} /> {t('accounts.reset.title')}</strong>
@@ -355,14 +385,24 @@ export function Accounts() {
                     <td>{row.role ? t(`accounts.roles.${row.role}`) : '—'}</td>
                     <td>{row.mustChangePassword ? t('accounts.list.pending') : t('accounts.list.done')}</td>
                     <td>
-                      <button
-                        type="button"
-                        className="as-btn as-btn--sm"
-                        disabled={resetBusy === row.userId}
-                        onClick={() => void resetPassword(row)}
-                      >
-                        {resetBusy === row.userId ? t('accounts.reset.working') : t('accounts.reset.action')}
-                      </button>
+                      <span className="as-row" style={{ gap: 8, flexWrap: 'wrap' }}>
+                        <button
+                          type="button"
+                          className="as-btn as-btn--sm"
+                          disabled={resetBusy === row.userId}
+                          onClick={() => void resetPassword(row)}
+                        >
+                          {resetBusy === row.userId ? t('accounts.reset.working') : t('accounts.reset.action')}
+                        </button>
+                        <button
+                          type="button"
+                          className="as-btn as-btn--sm"
+                          disabled={recoveryBusy === row.userId}
+                          onClick={() => void issueRecovery(row)}
+                        >
+                          {recoveryBusy === row.userId ? t('accounts.reset.issuing') : t('accounts.reset.issue')}
+                        </button>
+                      </span>
                     </td>
                   </tr>
                 ))}
