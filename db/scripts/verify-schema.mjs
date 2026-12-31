@@ -1502,6 +1502,22 @@ check('grants: the service-only functions are reachable by service_role and not 
   serviceOnlyOk.length === SERVICE_ONLY.length && serviceOnlyOk.every((f) => f.svc && !f.auth),
   JSON.stringify(serviceOnlyOk));
 
+// 0330: a role that lets somebody in must come with the row that identifies them. The owner's own account held
+// `config_admin` with no `staff_accounts` row, so the login code the product hands out resolved to nothing.
+const staffRoleWithoutAccount = await q(`
+  select ur.user_id, ur.role_code from user_roles ur
+   where ur.role_code not in ('member', 'parent')
+     and not exists (select 1 from staff_accounts s where s.user_id = ur.user_id)
+   order by ur.role_code`);
+check('every account holding a staff role has its staff_accounts row', staffRoleWithoutAccount.length === 0,
+  staffRoleWithoutAccount.map((r) => `${r.role_code}:${r.user_id}`).join(', '));
+
+const staffAccountTrigger = await q(`
+  select count(*)::int n from pg_trigger
+   where tgname = 'user_roles_ensure_staff_account' and not tgisinternal`);
+check('a staff role granted to an account creates its staff_accounts row', staffAccountTrigger[0].n === 1,
+  String(staffAccountTrigger[0].n));
+
 // Tables the browser reads directly. A row level security policy decides which rows; it does not
 // decide whether the role may touch the table at all, and a policy without a grant is a dead policy.
 for (const table of ['organizations', 'position_definitions', 'activation_codes']) {
