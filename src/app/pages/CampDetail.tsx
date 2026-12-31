@@ -306,6 +306,9 @@ export function CampDetail() {
             ))}
           </div>
         )}
+        {/* The moves are the workflow's, never the screen's. From `approved` the published workflow has no next edge —
+            the owner's decision of 31 Dec 2026 (DECISIONS.md, ADR-CAMP-03), so this line states the configuration
+            instead of offering a button the database would refuse. */}
         {workflow.kind === 'ready' && workflow.data.published && workflow.data.moves.length === 0 && (
           <p className="cp-state__note">{t('camps.move.none')}</p>
         )}

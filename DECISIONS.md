@@ -1,19 +1,28 @@
 # DECISIONS.md — ALPHA SCOUTS OS (ASOS)
 
-## ADR-DB-07 — a migration applied by hand records itself (2026-12-30)
+## ADR-CAMP-03 — who opens a camp's registration, and why the screen offers no button yet (2026-12-31)
 
-**Context.** `0307` and `0308` were applied to production through the SQL editor. The statements took effect — the
-`revoke` in `0308` was measurable with `has_function_privilege` — but production's `schema_migrations` still ended at
-`0306`, so the drift gate read 241 files on `main` against 239 recorded and failed the deploy. A migration that ran is
-not a migration that is recorded.
+**Context.** The Phase 04 gate measured a camp that never leaves `draft` (ASOS-04-031). The cause is configuration, not
+code: the published `activity` workflow carries one edge — `draft → approved` with `activities.update` — and
+`self_approval_allowed: false`. There is no `approved → open` and no `open → closed`.
 
-**Decision.** Applying a migration by hand means running its version row in the same session, not only its statements:
-`insert into supabase_migrations.schema_migrations (version, name) … on conflict (version) do nothing`. The version row
-is part of the migration, which is why `0306` carries one at its end.
+**The owner's answer, in the order he gave it.** First «سيبها زي ما هي» (leave the workflow as published). Minutes later
+he named the post that opens registration — **قائد المجموعة الكشفية / قائدة المجموعة الإرشادية** — and then sent the
+five-level structure he wants the whole system to carry: مؤسس المجموعة → قائد المجموعات → قائد المجموعة الكشفية /
+الإرشادية → قائد الفرقة → مساعد قائد الفرقة, with each level inheriting the one below.
 
-**Consequence.** A hand application that skips the row leaves the repository and production disagreeing while the
-database is already changed — the worst of both states, because the next gate reports drift that the code no longer has.
-Check `schema_migrations` after any hand application, and run the drift script before calling it done.
+**Where the product stands until the hierarchy lands.**
+
+- The screen shows the moves the published workflow allows and no others. From `approved` it says «مفيش خطوة تالية متاحة
+  لحسابك من الحالة دي.» and offers no button. That sentence is the configuration speaking, not an error.
+- Opening registration, participant registration and the guardian-consent step are **not defects**: they wait on the
+  hierarchy decision above, and they arrive with it.
+- The permission the edge will carry is `activities.approve` — the one held today by exactly `admin` (level 1) and `gsl`
+  (level 3). A unit leader does not hold it, which is the separation the owner asked for. A new `activities.open` code
+  was rejected: it would also need the shell's capability list changed, for a distinction the existing code already makes.
+
+**Consequence.** The workflow stays as published until the five roles exist; changing it earlier would let a post the
+owner has not defined yet open registrations for every activity kind, because the workflow is shared, not camp-only.
 
 ## ADR-COPY-02 — the empty state carries the state, the gate carries the rule (2026-12-29)
 
