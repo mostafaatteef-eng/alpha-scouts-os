@@ -32,10 +32,19 @@ export function AdmissionForm() {
   const [units, setUnits] = useState<Choice[]>([]);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
+  // The stage and unit lists come from the database. When that read fails the two dropdowns are simply empty, and an
+  // empty dropdown that silently refuses the form is the kind of failure a person reads as "the product is broken".
+  const [structure, setStructure] = useState<'loading' | 'ready' | 'failed'>('loading');
 
   useEffect(() => {
     void repo.structure().then((result) => {
-      if (result.ok) { setStages(result.data.stages); setUnits(result.data.units); }
+      if (result.ok) {
+        setStages(result.data.stages);
+        setUnits(result.data.units);
+        setStructure('ready');
+        return;
+      }
+      setStructure('failed');
     });
   }, [repo]);
 
@@ -67,6 +76,8 @@ export function AdmissionForm() {
       </header>
 
       {notice && <p className="ad-notice" role="status">{notice}</p>}
+      {structure === 'loading' && <p className="ad-notice" aria-live="polite">{t('admission.form.structureLoading')}</p>}
+      {structure === 'failed' && <p className="ad-notice" role="alert">{t('admission.form.structureFailed')}</p>}
 
       <section className="ad-card">
         <h2>{t('admission.form.applicant')}</h2>
@@ -116,7 +127,7 @@ export function AdmissionForm() {
       </section>
 
       <div className="ad-actions">
-        <button type="button" className="as-btn as-btn--primary" onClick={() => void submit()} disabled={!ready || busy}>
+        <button type="button" className="as-btn as-btn--primary" onClick={() => void submit()} disabled={!ready || busy || structure !== 'ready'}>
           <Save size={15} />{busy ? t('admission.form.saving') : t('admission.form.save')}
         </button>
         <span className="ad-hint">{t('admission.form.saveHint')}</span>

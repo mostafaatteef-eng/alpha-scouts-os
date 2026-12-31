@@ -5662,7 +5662,9 @@
       "notChosen": "Not decided yet",
       "save": "Save application",
       "saving": "Saving…",
-      "saveHint": "The stage and unit suggested here are not the decision; whoever approves the application may change them."
+      "saveHint": "The stage and unit suggested here are not the decision; whoever approves the application may change them.",
+      "structureFailed": "Could not read the stages and units just now. The request cannot be recorded without them — reload the page.",
+      "structureLoading": "Loading the stages and units…"
     },
     "detail": {
       "eyebrow": "Admission application",
