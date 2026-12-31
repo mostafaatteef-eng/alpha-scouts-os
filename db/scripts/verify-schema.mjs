@@ -8956,9 +8956,20 @@ check('0265: the refused account leaves no row behind', refusedAccountRows[0].n 
                        where x.role_code = above.role_code and x.permission_code = below.permission_code)`);
   check('0339: every level carries everything the level below carries', missing[0].n === 0, JSON.stringify(missing[0]));
 
-  const writes = await q(`select count(*)::int as n from public.role_permissions
-     where role_code = 'assistant_unit_leader' and permission_code not like '%.view'`);
-  check('0339: the assistant level reads and never writes', writes[0].n === 0, JSON.stringify(writes[0]));
+  // 0340: the owner's correction — the assistant carries the unit leader's set, code for code.
+  const diff = await q(`select
+      (select count(*)::int from public.role_permissions where role_code = 'unit_leader') as l4,
+      (select count(*)::int from public.role_permissions where role_code = 'assistant_unit_leader') as l5,
+      (select count(*)::int from public.role_permissions a
+        where a.role_code = 'unit_leader'
+          and not exists (select 1 from public.role_permissions b
+                           where b.role_code = 'assistant_unit_leader' and b.permission_code = a.permission_code)) as only_l4,
+      (select count(*)::int from public.role_permissions a
+        where a.role_code = 'assistant_unit_leader'
+          and not exists (select 1 from public.role_permissions b
+                           where b.role_code = 'unit_leader' and b.permission_code = a.permission_code)) as only_l5`);
+  check('0340: the assistant carries exactly the unit leader\'s grants',
+    diff[0].only_l4 === 0 && diff[0].only_l5 === 0 && diff[0].l4 === diff[0].l5, JSON.stringify(diff[0]));
 }
 
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
