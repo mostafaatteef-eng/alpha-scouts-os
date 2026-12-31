@@ -17,6 +17,7 @@
 
 .lc-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; align-items: end; padding: 12px; margin-block-end: 12px; border: 1px solid var(--as-hairline); border-radius: 10px; background: var(--as-surface-2); }
 .lc-input { display: flex; flex-direction: column; gap: 3px; font-size: 11px; font-weight: 600; color: var(--as-ink-3); }
+.lc-input select { padding: 7px 9px; border: 1px solid var(--as-hairline); border-radius: 8px; background: var(--as-surface); color: var(--as-ink); font-family: inherit; font-size: 13px; font-weight: 400; }
 .lc-input input { padding: 7px 9px; border: 1px solid var(--as-hairline); border-radius: 8px; background: var(--as-surface); color: var(--as-ink); font-family: inherit; font-size: 13px; font-weight: 400; }
 
 .lc-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }

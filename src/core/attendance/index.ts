@@ -13,6 +13,8 @@ export type AttendanceState = 'present' | 'absent' | 'excused' | 'late';
 
 export const ATTENDANCE_STATES: AttendanceState[] = ['present', 'absent', 'excused', 'late'];
 
+export interface SubunitRef { id: string; nameAr: string; unitId: string }
+
 export interface UnitRef {
   /** Why the unit is in the list: `unit`, `section` or `organization`. */
   scope?: string;
@@ -74,9 +76,15 @@ export interface AttendanceWrite {
 export interface AttendanceRepository {
   readonly isConfigured: boolean;
   units(): Promise<AttendanceResult<UnitRef[]>>;
+  /** The patrols this person may name as a meeting's audience, with the unit each belongs to (0251). */
+  subunits(): Promise<AttendanceResult<SubunitRef[]>>;
   meetings(unitId: string): Promise<AttendanceResult<MeetingRow[]>>;
   register(meetingId: string): Promise<AttendanceResult<RegisterRow[]>>;
-  createMeeting(unitId: string, input: { titleAr: string; startsAt: string; place: string | null }): Promise<AttendanceWrite>;
+  createMeeting(
+    unitId: string,
+    input: { titleAr: string; startsAt: string; place: string | null },
+    subunitId?: string | null,
+  ): Promise<AttendanceWrite>;
   record(meetingId: string, entries: { memberId: string; state: AttendanceState; reason: string | null }[]): Promise<AttendanceWrite>;
   /**
    * The same register, sent with the identity the device gave it and the time it was taken (0130).
@@ -104,6 +112,9 @@ export class UnconfiguredAttendanceRepository implements AttendanceRepository {
   readonly isConfigured = false;
   async units() {
     return failure<UnitRef[]>('not_configured');
+  }
+  async subunits() {
+    return failure<SubunitRef[]>('not_configured');
   }
   async meetings() {
     return failure<MeetingRow[]>('not_configured');
@@ -148,6 +159,21 @@ export class SupabaseAttendanceRepository implements AttendanceRepository {
         id: unit.unit_id,
         nameAr: unit.unit_name_ar,
         scope: unit.scope,
+      })),
+    };
+  }
+
+  async subunits(): Promise<AttendanceResult<SubunitRef[]>> {
+    const { db, signedIn } = await this.client();
+    if (!signedIn) return failure('no_session');
+    const { data, error } = await db.rpc('my_meeting_subunits');
+    if (error) return failure(error.code === '42501' ? 'forbidden' : 'error');
+    return {
+      ok: true,
+      data: ((data ?? []) as { subunit_id: string; subunit_name_ar: string; unit_id: string }[]).map((row) => ({
+        id: row.subunit_id,
+        nameAr: row.subunit_name_ar,
+        unitId: row.unit_id,
       })),
     };
   }
@@ -218,10 +244,19 @@ export class SupabaseAttendanceRepository implements AttendanceRepository {
     return { ok: false, reason: 'error', message: error.message };
   }
 
-  createMeeting(unitId: string, input: { titleAr: string; startsAt: string; place: string | null }): Promise<AttendanceWrite> {
+  /**
+   * A meeting, with the audience it is for. No patrol means the whole unit — which is what every meeting on the project
+   * already is, so the default keeps them as they are (0348).
+   */
+  createMeeting(
+    unitId: string,
+    input: { titleAr: string; startsAt: string; place: string | null },
+    subunitId: string | null = null,
+  ): Promise<AttendanceWrite> {
     return this.call('create_meeting', {
       p_unit: unitId,
       p_payload: { title_ar: input.titleAr, starts_at: input.startsAt, place: input.place },
+      p_subunit: subunitId,
     });
   }
 

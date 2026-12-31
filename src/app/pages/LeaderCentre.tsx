@@ -3,7 +3,7 @@ import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { CalendarPlus, Check, ClipboardList, MapPin } from 'lucide-react';
-import { getAttendanceRepository, type MeetingRow, type UnitRef } from '../../core/attendance';
+import { getAttendanceRepository, type MeetingRow, type SubunitRef, type UnitRef } from '../../core/attendance';
 import { formatDateTime, formatNumber } from '../../core/format';
 import { DateField } from '../components/DateField';
 import { LeaderDashboard } from './leader/Dashboard';
@@ -29,6 +29,9 @@ export function LeaderCentre() {
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [creating, setCreating] = useState(false);
   const [title, setTitle] = useState('');
+  const [unitId, setUnitId] = useState('');
+  const [subunitId, setSubunitId] = useState('');
+  const [subunits, setSubunits] = useState<SubunitRef[]>([]);
   const [startsAt, setStartsAt] = useState('');
   const [place, setPlace] = useState('');
   const [busy, setBusy] = useState(false);
@@ -50,6 +53,11 @@ export function LeaderCentre() {
       setLoad({ kind: 'ready', units: [], meetings: [] });
       return;
     }
+    // The patrols this person may name as an audience, and the unit the form is pointing at. A failed read here
+    // leaves the picker empty, which means "the whole unit": the same meeting this screen could always create.
+    const patrols = await guard(() => repo.subunits(), () => setSubunits([]));
+    setSubunits(patrols && patrols.ok ? patrols.data : []);
+    setUnitId((current) => current || units.data[0].id);
     const lists = await guard(() => Promise.all(units.data.map((unit) => repo.meetings(unit.id))), () => setLoad({ kind: 'failed', messageKey: 'centre.states.error', reason: 'error' }));
     if (!lists) return;
     const failed = lists.find((list) => !list.ok);
@@ -67,6 +75,9 @@ export function LeaderCentre() {
     void reload();
   }, [reload]);
 
+  const activeUnitId = unitId || (load.kind === 'ready' && load.units.length > 0 ? load.units[0].id : '');
+  const audienceOptions = subunits.filter((patrol) => patrol.unitId === activeUnitId);
+
   const create = async () => {
     if (load.kind !== 'ready' || load.units.length === 0) return;
     if (!title.trim() || !startsAt) {
@@ -74,11 +85,11 @@ export function LeaderCentre() {
       return;
     }
     setBusy(true);
-    const result = await repo.createMeeting(load.units[0].id, {
+    const result = await repo.createMeeting(activeUnitId, {
       titleAr: title.trim(),
       startsAt: new Date(startsAt).toISOString(),
       place: place.trim() || null,
-    });
+    }, subunitId || null);
     setBusy(false);
     if (!result.ok) {
       // The reason, not the server's own sentence: a refusal code becomes a sentence in the person's language.
@@ -165,6 +176,30 @@ export function LeaderCentre() {
 
         {creating && (
           <div className="lc-form">
+            {load.units.length > 1 && (
+              <label className="lc-input">
+                <span>{t('centre.fields.unit')}</span>
+                <select
+                  value={activeUnitId}
+                  onChange={(e) => { setUnitId(e.target.value); setSubunitId(''); }}
+                >
+                  {load.units.map((unit) => (
+                    <option key={unit.id} value={unit.id}>{unit.nameAr}</option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {audienceOptions.length > 0 && (
+              <label className="lc-input">
+                <span>{t('centre.fields.audience')}</span>
+                <select value={subunitId} onChange={(e) => setSubunitId(e.target.value)}>
+                  <option value="">{t('centre.fields.audienceAll')}</option>
+                  {audienceOptions.map((patrol) => (
+                    <option key={patrol.id} value={patrol.id}>{patrol.nameAr}</option>
+                  ))}
+                </select>
+              </label>
+            )}
             <label className="lc-input">
               <span>{t('centre.fields.title')}</span>
               <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t('centre.fields.titlePlaceholder')} />

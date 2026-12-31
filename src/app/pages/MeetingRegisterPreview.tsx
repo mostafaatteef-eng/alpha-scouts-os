@@ -65,6 +65,9 @@ const fixture: AttendanceRepository = {
   async units() {
     return { ok: true as const, data: [{ id: 'u-1', nameAr: 'وحدة الكشافة' }] };
   },
+  async subunits() {
+    return { ok: true as const, data: [] };
+  },
   async meetings() {
     const count = (meetingId: string) => Object.keys(saved[meetingId] ?? {}).length;
     return {

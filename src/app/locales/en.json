@@ -2054,7 +2054,10 @@
       "title": "Meeting title",
       "titlePlaceholder": "e.g. the weekly unit meeting",
       "startsAt": "When",
-      "place": "Place"
+      "place": "Place",
+      "unit": "Unit",
+      "audience": "Who attends",
+      "audienceAll": "The whole unit"
     },
     "recorded": "{{done}} of {{total}} recorded",
     "recordedState": "Register recorded",
@@ -2071,7 +2074,8 @@
       "error": "Something went wrong.",
       "forbidden": "You cannot schedule a meeting for this unit.",
       "invalid": "That time is not accepted.",
-      "unknown": "The request did not come back. Try again."
+      "unknown": "The request did not come back. Try again.",
+      "subunit_not_in_unit": "That patrol does not belong to this unit."
     },
     "states": {
       "loading": "Reading your meetings…",

@@ -9173,6 +9173,40 @@ check('0265: the refused account leaves no row behind', refusedAccountRows[0].n 
   check('0346: all four admission writes are executable by a signed-in person', granted >= 4, String(granted));
 }
 
+// ---------------------------------------------------------------- 0348 a meeting names its patrol
+// The column and the patrol list have been here since 0251, and nothing wrote the column: the meeting's audience was a
+// fact the schema could hold and the product could not record. These three checks are the whole point of the migration:
+// the patrol arrives, the default is still "the whole unit", and another unit's patrol is refused by name.
+{
+  const shape = (await q(`select p.proname, n.nspname, pg_get_function_identity_arguments(p.oid) as args
+    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where p.proname = 'create_meeting' and n.nspname in ('public','app') order by n.nspname`));
+  const publicArgs = shape.filter((r) => r.nspname === 'public').map((r) => r.args);
+  check('0348: public.create_meeting takes the patrol as an optional third argument',
+    publicArgs.length === 1 && publicArgs[0] === 'p_unit uuid, p_payload jsonb, p_subunit uuid', JSON.stringify(publicArgs));
+
+  const withPatrol = await asUser(leaderA, async () =>
+    (await q(`select public.create_meeting($1::uuid, $2::jsonb, $3::uuid) as id`,
+      [uA, JSON.stringify({ title_ar: 'اجتماع طليعة النور', starts_at: '2026-12-22T16:00:00Z' }), patrol1])).at(0).id);
+  const storedPatrol = (await q(`select subunit_id from meetings where id = $1`, [withPatrol]))[0].subunit_id;
+  check('0348: the meeting keeps the patrol the caller named', storedPatrol === patrol1, String(storedPatrol));
+
+  const withoutPatrol = await asUser(leaderA, async () =>
+    (await q(`select public.create_meeting($1::uuid, $2::jsonb) as id`,
+      [uA, JSON.stringify({ title_ar: 'اجتماع الفرقة كلها', starts_at: '2026-12-23T16:00:00Z' })])).at(0).id);
+  const storedWhole = (await q(`select subunit_id from meetings where id = $1`, [withoutPatrol]))[0].subunit_id;
+  check('0348: a meeting created without a patrol is still the whole unit', storedWhole === null, String(storedWhole));
+
+  const foreign = await asUser(leaderA, async () => {
+    try {
+      await q(`select public.create_meeting($1::uuid, $2::jsonb, $3::uuid) as id`,
+        [uA, JSON.stringify({ title_ar: 'خطأ', starts_at: '2026-12-24T16:00:00Z' }), patrolB]);
+      return 'accepted';
+    } catch (e) { return e.message; }
+  });
+  check('0348: another unit\'s patrol is refused by name', foreign === 'subunit_not_in_unit', String(foreign));
+}
+
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {
   console.log('\nFailures:');
