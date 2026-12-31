@@ -6576,6 +6576,35 @@
       "minutes_few": "{{count}} min",
       "minutes_many": "{{count}} min",
       "minutes_other": "{{count}} min"
+    },
+    "report": {
+      "eyebrow": "After the meeting",
+      "summary": "Summary",
+      "implementation": "Implementation",
+      "planned": "Planned parts",
+      "executed": "Executed parts",
+      "attendance": "Attendance",
+      "heldQuestion": "Was the meeting held?",
+      "heldYes": "It was held",
+      "heldNo": "It was not held",
+      "parts": "Parts",
+      "noParts": "This meeting has no planned parts, so there is nothing to measure.",
+      "minutes": "min",
+      "reason": "Why was it not executed?",
+      "why": "Reasons, obstacles and support needed",
+      "reasons": "Reasons for what was not executed",
+      "obstacles": "Obstacles",
+      "support": "Support needed",
+      "notes": "Notes",
+      "save": "Save the report",
+      "saving": "Saving…",
+      "saved": "The report was saved.",
+      "back": "Back to the meetings",
+      "backToMeeting": "The meeting file",
+      "errors": {
+        "missingReason": "Write why «{{topic}}» was not executed before saving."
+      },
+      "open": "Post-meeting report"
     }
   },
   "patrols": {

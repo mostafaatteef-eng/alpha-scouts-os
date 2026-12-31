@@ -144,6 +144,47 @@ export type PreparationSave =
   | { ok: false; problem: MeetingsProblem }
   | { ok: false; reason: 'unknown'; messageKey: string };
 
+
+export interface MeetingReportPart {
+  id: string;
+  position: number;
+  durationMinutes: number;
+  topicAr: string;
+  toolsAr: string | null;
+  responsible: string | null;
+  executed: boolean | null;
+  reason: string | null;
+}
+
+export interface MeetingReportData {
+  meeting: { id: string; title_ar: string; starts_at: string; ends_at: string | null; place: string | null };
+  parts: MeetingReportPart[];
+  planned: number;
+  executed: number;
+  attendance: { recorded: number; present: number };
+  report: {
+    held: boolean;
+    reasons_ar: string | null;
+    obstacles_ar: string | null;
+    support_ar: string | null;
+    notes_ar: string | null;
+    recorded_at: string | null;
+  } | null;
+}
+
+export interface MeetingReportInput {
+  held: boolean;
+  reasons: string;
+  obstacles: string;
+  support: string;
+  notes: string;
+  parts: { agendaItemId: string; executed: boolean; reason: string }[];
+}
+
+export type MeetingReportSave =
+  | { ok: true }
+  | { ok: false; reason: 'unknown' | 'forbidden' | 'no_session'; messageKey: string };
+
 export interface MeetingsRepository {
   readonly isConfigured: boolean;
   units(): Promise<MeetingsResult<MeetingUnit[]>>;
@@ -152,6 +193,8 @@ export interface MeetingsRepository {
   dossier(meetingId: string): Promise<MeetingsResult<MeetingDossierData>>;
   people(unitId: string): Promise<MeetingsResult<MeetingPeople>>;
   savePreparation(meetingId: string, input: PreparationInput): Promise<PreparationSave>;
+  readReport(meetingId: string): Promise<MeetingsResult<MeetingReportData>>;
+  saveReport(meetingId: string, input: MeetingReportInput): Promise<MeetingReportSave>;
 }
 
 function failure<T>(reason: MeetingsFailure): MeetingsResult<T> {
@@ -207,6 +250,12 @@ export class UnconfiguredMeetingsRepository implements MeetingsRepository {
     return failure<MeetingPeople>('not_configured');
   }
   async savePreparation(): Promise<PreparationSave> {
+    return { ok: false, reason: 'unknown', messageKey: 'meetings.states.notConfigured' };
+  }
+  async readReport(): Promise<MeetingsResult<MeetingReportData>> {
+    return failure<MeetingReportData>('not_configured');
+  }
+  async saveReport(): Promise<MeetingReportSave> {
     return { ok: false, reason: 'unknown', messageKey: 'meetings.states.notConfigured' };
   }
 }
@@ -393,6 +442,76 @@ export class SupabaseMeetingsRepository implements MeetingsRepository {
     }
     const body = (data ?? {}) as { parts?: number };
     return { ok: true, parts: typeof body.parts === 'number' ? body.parts : 0 };
+  }
+
+  /**
+   * The post-meeting report: what was executed and what was not. The percentage is not sent by the client and not
+   * stored by the database — it is read back with the rows, so the screen and any export cannot disagree about it.
+   */
+  async readReport(meetingId: string): Promise<MeetingsResult<MeetingReportData>> {
+    const { db, signedIn } = await this.client();
+    if (!signedIn) return failure<MeetingReportData>('no_session');
+    const { data, error } = await db.rpc('meeting_report_read', { p_meeting: meetingId });
+    if (error) {
+      if (error.code === '42501') return failure<MeetingReportData>('forbidden');
+      return failure<MeetingReportData>('error');
+    }
+    const body = (data ?? {}) as Record<string, unknown>;
+    if (!body.meeting) return failure<MeetingReportData>('error');
+    const parts = ((body.parts ?? []) as Record<string, unknown>[]).map((row) => ({
+      id: String(row.id),
+      position: Number(row.position ?? 0),
+      durationMinutes: Number(row.duration_minutes ?? 0),
+      topicAr: String(row.topic_ar ?? ''),
+      toolsAr: (row.tools_ar as string | null) ?? null,
+      responsible: (row.responsible as string | null) ?? null,
+      executed: row.executed === null || row.executed === undefined ? null : Boolean(row.executed),
+      reason: (row.reason_ar as string | null) ?? null,
+    }));
+    const report = (body.report ?? null) as Record<string, unknown> | null;
+    return {
+      ok: true,
+      data: {
+        meeting: body.meeting as MeetingReportData['meeting'],
+        parts,
+        planned: Number(body.planned ?? parts.length),
+        executed: Number(body.executed ?? 0),
+        attendance: (body.attendance ?? { recorded: 0, present: 0 }) as MeetingReportData['attendance'],
+        report: report
+          ? {
+              held: Boolean(report.held),
+              reasons_ar: (report.reasons_ar as string | null) ?? null,
+              obstacles_ar: (report.obstacles_ar as string | null) ?? null,
+              support_ar: (report.support_ar as string | null) ?? null,
+              notes_ar: (report.notes_ar as string | null) ?? null,
+              recorded_at: (report.recorded_at as string | null) ?? null,
+            }
+          : null,
+      },
+    };
+  }
+
+  async saveReport(meetingId: string, input: MeetingReportInput): Promise<MeetingReportSave> {
+    const { db, signedIn } = await this.client();
+    if (!signedIn) return { ok: false, reason: 'no_session', messageKey: 'meetings.states.noSession' };
+    const { error } = await db.rpc('meeting_report_save', {
+      p_meeting: meetingId,
+      p_held: input.held,
+      p_reasons: input.reasons || null,
+      p_obstacles: input.obstacles || null,
+      p_support: input.support || null,
+      p_notes: input.notes || null,
+      p_parts: input.parts.map((part) => ({
+        agenda_item_id: part.agendaItemId,
+        executed: part.executed,
+        reason: part.reason,
+      })),
+    });
+    if (error) {
+      if (error.code === '42501') return { ok: false, reason: 'forbidden', messageKey: 'meetings.states.forbidden' };
+      return { ok: false, reason: 'unknown', messageKey: 'meetings.states.error' };
+    }
+    return { ok: true };
   }
 }
 

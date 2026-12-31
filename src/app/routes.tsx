@@ -224,6 +224,7 @@ export const router = createHashRouter([
           { path: 'admin/meetings', lazy: async () => ({ Component: (await import('./pages/Meetings')).Meetings }) },
           { path: 'admin/meetings/:meetingId', lazy: async () => ({ Component: (await import('./pages/MeetingDossier')).MeetingDossier }) },
           { path: 'admin/meetings/:meetingId/prepare', lazy: async () => ({ Component: (await import('./pages/MeetingPreparation')).MeetingPreparation }) },
+          { path: 'admin/meetings/:meetingId/report', lazy: async () => ({ Component: (await import('./pages/MeetingReport')).MeetingReport }) },
           { path: 'admin/patrols', lazy: async () => ({ Component: (await import('./pages/Patrols')).Patrols }) },
           { path: 'admin/patrols/:subunitId', lazy: async () => ({ Component: (await import('./pages/PatrolDetail')).PatrolDetail }) },
           { path: 'admin/plans', lazy: async () => ({ Component: (await import('./pages/LeaderPlans')).LeaderPlans }) },

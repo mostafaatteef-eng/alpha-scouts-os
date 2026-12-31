@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, ClipboardList, Clock, MapPin, PencilLine, Users } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ClipboardCheck, ClipboardList, Clock, MapPin, PencilLine, Users } from 'lucide-react';
 import { getMeetingsRepository, type MeetingDossierData } from '../../core/meetings';
 import { formatDate, formatDateTime, formatNumber, formatTime } from '../../core/format';
 import { useAreaBase } from '../portalBase';
@@ -98,6 +98,9 @@ export function MeetingDossier({ previewMeetingId }: { previewMeetingId?: string
             {agenda.length > 0 ? t('meetings.dossier.editPreparation') : t('meetings.dossier.prepare')}
           </Link>
         )}
+        <Link className="as-btn" to={`${base}/meetings/${meeting.id}/report`}>
+          <ClipboardCheck size={14} aria-hidden="true" /> {t('meetings.report.open')}
+        </Link>
         {load.data.canRecord && base === '/leader' && (
           <Link className="as-btn" to={`/leader/attendance?meeting=${meeting.id}`}>
             <ClipboardList size={14} aria-hidden="true" /> {t('meetings.dossier.register')}
