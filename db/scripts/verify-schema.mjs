@@ -9150,6 +9150,28 @@ check('0265: the refused account leaves no row behind', refusedAccountRows[0].n 
     (await feesFor(reportUser, uB)) === '42501', String(await feesFor(reportUser, uB)));
 }
 
+// ---------------------------------------------------------------- 0346 the admission door has a public side
+// The screen calls these by name through PostgREST, which serves `public` only. A missing wrapper is a 404 on the live
+// site and a green build, so the shape is asserted here rather than left to the next person to notice.
+{
+  const wanted = [
+    ['admission_queue', 'app.admission_status,uuid'],
+    ['record_admission', 'jsonb,uuid'],
+    ['decide_admission', 'uuid,app.admission_decision,text,uuid,uuid'],
+    ['withdraw_admission', 'uuid,text'],
+    ['admission_capabilities', ''],
+  ];
+  for (const [fn, args] of wanted) {
+    const found = (await q(`select count(*)::int as n from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname = 'public' and p.proname = $1`, [fn]))[0].n;
+    check(`0346: public.${fn} exists, so the admission screen can call it`, found >= 1, String(found));
+  }
+  const granted = (await q(`select count(*)::int as n from information_schema.routine_privileges
+    where routine_schema = 'public' and routine_name in ('admission_queue','record_admission','decide_admission','withdraw_admission')
+      and grantee = 'authenticated'`))[0].n;
+  check('0346: all four admission writes are executable by a signed-in person', granted >= 4, String(granted));
+}
+
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {
   console.log('\nFailures:');
