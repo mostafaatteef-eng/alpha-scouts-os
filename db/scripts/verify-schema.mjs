@@ -9049,6 +9049,66 @@ check('0265: the refused account leaves no row behind', refusedAccountRows[0].n 
 }
 
 
+// ---------------------------------------------------------------- 0344 the reads take their scope from the person
+// The same six reads, asked by a holder restricted to one unit: another unit's rows must not come back. The
+// organisation's own reader is asked the same question and must still see everything.
+{
+  const scopedUser = await makeUser('scope.reads@asos.test');
+  await q(`insert into user_roles (user_id,role_code,scope_type,scope_id) values ($1,'unit_leader','unit',$2)`, [scopedUser, uA]);
+  const otherUser = await makeUser('scope.reads.other@asos.test');
+  await q(`insert into user_roles (user_id,role_code,scope_type,scope_id) values ($1,'unit_leader','unit',$2)`, [otherUser, uB]);
+
+  // one member and one activity in each unit, so a row exists on both sides of the wall
+  const mkMember = async (code, unit) => {
+    const stage = (await q(`select st.id, st.gender from units u join scout_stages st on st.id = u.stage_id where u.id = $1`, [unit]))[0];
+    const gender = stage.gender ?? 'male';
+    return (await q(`insert into members (organization_id,scout_code,first_name_ar,father_name_ar,grandfather_name_ar,last_name_ar,gender,birth_date,stage_id,unit_id,status,is_synthetic)
+      values ($1,$2,'ساهر','أحمد','محمد','سالم',$3,'2015-03-03',$4,$5,'active',true) returning id`, [org, code, gender, stage.id, unit]))[0].id;
+  };
+  const scopeMemberA = await mkMember('S-941', uA);
+  const scopeMemberB = await mkMember('S-942', uB);
+  const mkActivity = async (title, unit) => (await q(`insert into activities (organization_id,unit_id,kind,title_ar,status,starts_at)
+    values ($1,$2,'activity',$3,'open',now() + interval '3 days') returning id`, [org, unit, title]))[0].id;
+  const actA = await mkActivity('نشاط نطاق أ', uA);
+  const actB = await mkActivity('نشاط نطاق ب', uB);
+
+  const distributionUnits = async (u) => asUser(u, async () =>
+    (await q(`select unit_id from public.unit_distribution($1)`, [org])).map((r) => r.unit_id));
+  const scopedDist = await distributionUnits(scopedUser);
+  check('0344: a unit-scoped reader of the distribution sees only his unit',
+    scopedDist.length === 1 && scopedDist[0] === uA, JSON.stringify(scopedDist.length));
+  const adminDist = await distributionUnits(admin);
+  check('0344: the organisation\'s reader still sees every unit', adminDist.length >= 3 && adminDist.includes(uB),
+    String(adminDist.length));
+
+  const rateMembers = async (u) => asUser(u, async () =>
+    (await q(`select member_id from public.attendance_rates($1)`, [org])).map((r) => r.member_id));
+  const scopedRates = await rateMembers(scopedUser);
+  check('0344: a unit-scoped reader of the attendance rates sees his unit\'s members and not another\'s',
+    scopedRates.includes(scopeMemberA) && !scopedRates.includes(scopeMemberB), String(scopedRates.length));
+  const adminRates = await rateMembers(admin);
+  check('0344: the organisation\'s reader still sees both', adminRates.includes(scopeMemberA) && adminRates.includes(scopeMemberB),
+    String(adminRates.length));
+
+  const rosterOf = async (u, activity) => {
+    try { return (await asUser(u, async () => (await q(`select member_id from public.activity_roster($1)`, [activity])).length)).toString(); }
+    catch (e) { return e.code; }
+  };
+  check('0344: another unit\'s roster is refused, not merely narrowed',
+    (await rosterOf(scopedUser, actB)) === '42501', await rosterOf(scopedUser, actB));
+  check('0344: his own unit\'s roster is still readable', (await rosterOf(scopedUser, actA)) !== '42501',
+    await rosterOf(scopedUser, actA));
+  check('0344: the organisation\'s reader reads either roster', (await rosterOf(admin, actB)) !== '42501',
+    await rosterOf(admin, actB));
+
+  const campOf = async (u, activity) => {
+    try { await asUser(u, async () => q(`select public.camp_detail($1)`, [activity])); return 'read'; }
+    catch (e) { return e.code; }
+  };
+  check('0344: another unit\'s camp detail is refused', (await campOf(scopedUser, actB)) === '42501', await campOf(scopedUser, actB));
+  check('0344: the organisation\'s reader reads it', (await campOf(admin, actB)) === 'read', await campOf(admin, actB));
+}
+
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {
   console.log('\nFailures:');
