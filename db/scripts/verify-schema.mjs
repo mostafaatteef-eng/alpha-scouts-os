@@ -1942,7 +1942,7 @@ const configByRole = await q(`select role_code, count(*)::int n from role_permis
 const adminConfigCount = (await q(`select count(*)::int n from permissions where code like 'configuration.%'`))[0].n;
 const adminHeld = configByRole.filter((r) => r.role_code === 'admin').reduce((n, r) => n + r.n, 0);
 const spreadBelow = configByRole
-  .filter((r) => r.role_code !== 'admin' && r.role_code !== 'config_admin' && r.role_code !== 'config_proposer')
+  .filter((r) => !['admin', 'config_admin', 'config_proposer', 'group_founder'].includes(r.role_code))
   .reduce((n, r) => n + r.n, 0);
 check('configuration: the admin role carries every configuration permission',
   adminHeld === adminConfigCount && adminConfigCount > 0, `admin holds ${adminHeld} of ${adminConfigCount}`);
@@ -2309,8 +2309,10 @@ try {
 
 const rolesPerms = await q(`select role_code, permission_code from role_permissions
   where permission_code like 'roles.%' order by permission_code`);
-check('roles: only the administrator holds the role-management permissions',
-  rolesPerms.every((r) => r.role_code === 'admin') && rolesPerms.length === 2, JSON.stringify(rolesPerms));
+// 0339 added the founder level above the administrator: it holds the same two codes and nothing else does.
+check('roles: only the administrator and the founder level hold the role-management permissions',
+  rolesPerms.every((r) => r.role_code === 'admin' || r.role_code === 'group_founder') && rolesPerms.length === 4,
+  JSON.stringify(rolesPerms));
 
 // A role created through the one call the screen makes, with its whole permission set at once.
 const savedRole = await asUser(admin, async () =>
@@ -8944,8 +8946,10 @@ check('0265: the refused account leaves no row behind', refusedAccountRows[0].n 
     && byCode.assistant_unit_leader === 'مساعد قائد الفرقة',
     JSON.stringify(byCode));
 
-  const gone = await q(`select count(*)::int as n from public.roles where code = 'leader'`);
-  check('0339: the generic leader role is retired into قائد الفرقة', gone[0].n === 0, JSON.stringify(gone[0]));
+  const alias = await q(`select count(*)::int as n from public.role_permissions a
+     where a.role_code = 'leader'
+       and not exists (select 1 from public.role_permissions b where b.role_code = 'unit_leader' and b.permission_code = a.permission_code)`);
+  check('0339/0341: the old leader code carries exactly قائد الفرقة\'s grants', alias[0].n === 0, JSON.stringify(alias[0]));
 
   const missing = await q(`select count(*)::int as n
      from public.role_permissions below
