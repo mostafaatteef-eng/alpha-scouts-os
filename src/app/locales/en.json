@@ -6963,7 +6963,7 @@
     "checking": "Checking your account…",
     "title": "You do not have access to this page",
     "body": "You are signed in, but no role on this account gives it entry to any screen.",
-    "needed": "Entry needs a role or a permission the administrator sets on the roles and permissions screen. Ask the system administrator to set it.",
+    "needed": "Entry needs a role or a permission from the roles and permissions screen.",
     "attempted": "The path you opened: {{path}}",
     "back": "Back to the dashboard"
   }
