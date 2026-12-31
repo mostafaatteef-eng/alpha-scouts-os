@@ -8915,6 +8915,21 @@ check('0265: the refused account leaves no row behind', refusedAccountRows[0].n 
   if (!refusedClosed) console.log('    (the refused statement above is the expected error)');
 }
 
+
+// ---------------------------------------------------------------- 0338: the camp writes have a public door too
+{
+  const doors = await q(`select n.nspname as schema, p.proname as name
+                           from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+                          where p.proname in ('camp_risk_save','camp_budget_save','camp_evaluation_save')
+                          order by 1,2`);
+  const pub = doors.filter((d) => d.schema === 'public').map((d) => d.name);
+  check('0338: every camp save is reachable through public, not only through app',
+    pub.length === 3, JSON.stringify(pub));
+  const anonRights = await q(`select has_function_privilege('anon','public.camp_risk_save(uuid,jsonb)','execute') as anon_ok`);
+  check('0338: an anonymous caller cannot write the risk register',
+    anonRights[0].anon_ok === false, JSON.stringify(anonRights[0]));
+}
+
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {
   console.log('\nFailures:');
