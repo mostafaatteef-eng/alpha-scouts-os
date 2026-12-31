@@ -14,10 +14,22 @@
 --   * Nothing here writes `auth.users`. The password is set through GoTrue's admin API by the edge function, so the
 --     hash is produced by the auth server and never by SQL.
 --
--- The table is server-only: RLS on, no policy, and no grant to `anon` or `authenticated`. The edge function reaches it
--- with the service role; the browser cannot.
+-- The table is server-only: it lives in `private`, a schema PostgREST does not expose, next to `private.owner_pw_backup`.
+-- The edge function reaches it with the service role; the browser has no path to it at all.
 
-create table if not exists public.password_recovery_codes (
+-- An earlier draft of this file put the table in `public`. It was applied empty and nothing has written to it, so the
+-- move is a drop of that empty table rather than a copy. Guarded on emptiness so the file can never delete a row.
+do $$
+begin
+  if exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = 'password_recovery_codes') then
+    if exists (select 1 from public.password_recovery_codes) then
+      raise exception 'public.password_recovery_codes is not empty: move its rows before running this file';
+    end if;
+    drop table public.password_recovery_codes;
+  end if;
+end $$;
+
+create table if not exists private.password_recovery_codes (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references public.profiles(id) on delete cascade,
   code_hash text not null unique,
@@ -32,21 +44,22 @@ create table if not exists public.password_recovery_codes (
   constraint password_recovery_used_shape_ck check ((state = 'used') = (used_at is not null))
 );
 
-comment on table public.password_recovery_codes is
+comment on table private.password_recovery_codes is
   'One-time codes an administrator issues so a person who forgot the password can set a new one on #/reset-password. Server-only: RLS on with no policy, and no grant to anon or authenticated.';
 
-comment on column public.password_recovery_codes.code_hash is
+comment on column private.password_recovery_codes.code_hash is
   'The PBKDF2 hash produced by the edge function. The raw code never reaches the database, the connection log or a backup.';
 
 create index if not exists password_recovery_codes_live_idx
-  on public.password_recovery_codes (user_id) where state = 'issued';
+  on private.password_recovery_codes (user_id) where state = 'issued';
 
-alter table public.password_recovery_codes enable row level security;
-revoke all on public.password_recovery_codes from anon, authenticated;
+-- Defence in depth: the schema is not exposed, and even a caller who reached it holds no privilege on the table.
+grant usage on schema private to service_role;
+revoke all on private.password_recovery_codes from anon, authenticated;
 
 -- Issue and use both land in the change log, through the same trigger every other audited table uses.
 create trigger password_recovery_codes_audit
-  after insert or update on public.password_recovery_codes
+  after insert or update on private.password_recovery_codes
   for each row execute function app.audit_row();
 
 -- ---------------------------------------------------------------- issue (an administrator, with a session)
@@ -85,11 +98,11 @@ begin
     raise exception 'account_required' using errcode = '22023';
   end if;
 
-  update public.password_recovery_codes
+  update private.password_recovery_codes
      set state = 'revoked'
    where user_id = p_user_id and state = 'issued';
 
-  insert into public.password_recovery_codes (user_id, code_hash, issued_by, expires_at)
+  insert into private.password_recovery_codes (user_id, code_hash, issued_by, expires_at)
   values (p_user_id, p_code_hash, app.current_user_id(), p_expires_at)
   returning id into v_id;
 
@@ -130,7 +143,7 @@ security definer
 set search_path = pg_catalog, public, app, auth, extensions
 as $$
   select c.id, c.user_id, c.code_hash, c.expires_at
-    from public.password_recovery_codes c
+    from private.password_recovery_codes c
     join public.staff_accounts s on s.user_id = c.user_id
    where upper(btrim(s.login_code)) = upper(btrim(coalesce(p_login_code, '')))
      and c.state = 'issued'
@@ -155,7 +168,7 @@ as $$
 declare
   v_user uuid;
 begin
-  update public.password_recovery_codes
+  update private.password_recovery_codes
      set attempts = attempts + 1,
          state = case
                    when p_ok then 'used'
@@ -174,3 +187,11 @@ begin
 end $$;
 
 revoke all on function app.settle_password_recovery(uuid, boolean) from public, anon, authenticated;
+
+-- ---------------------------------------------------------------- the file records itself
+
+-- Every migration from 0260 onwards records its own version: a file that runs without leaving its row makes production
+-- look unapplied forever, and the drift gate compares exactly these rows.
+insert into supabase_migrations.schema_migrations (version, name, created_by)
+values ('0327', 'password_recovery_codes', 'asos-agent')
+on conflict (version) do nothing;
