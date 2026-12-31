@@ -226,11 +226,12 @@ export const router = createHashRouter([
         element: <MeetingsArea />,
         children: [
           { path: 'admin/meetings', lazy: async () => ({ Component: (await import('./pages/Meetings')).Meetings }) },
+          // The repeated challenges the post-meeting reports recorded (0334): a tab of this area, because the reports are
+          // written here and the bank is their output.
+          { path: 'admin/meetings/challenges', lazy: async () => ({ Component: (await import('./pages/Challenges')).Challenges }) },
           { path: 'admin/meetings/:meetingId', lazy: async () => ({ Component: (await import('./pages/MeetingDossier')).MeetingDossier }) },
           { path: 'admin/meetings/:meetingId/prepare', lazy: async () => ({ Component: (await import('./pages/MeetingPreparation')).MeetingPreparation }) },
           { path: 'admin/meetings/:meetingId/report', lazy: async () => ({ Component: (await import('./pages/MeetingReport')).MeetingReport }) },
-      // The repeated challenges the post-meeting reports recorded (0334): the owner asked for the recurring ones to surface.
-      { path: 'admin/leadership/challenges', lazy: async () => ({ Component: (await import('./pages/Challenges')).Challenges }) },
           { path: 'admin/patrols', lazy: async () => ({ Component: (await import('./pages/Patrols')).Patrols }) },
           { path: 'admin/patrols/:subunitId', lazy: async () => ({ Component: (await import('./pages/PatrolDetail')).PatrolDetail }) },
           { path: 'admin/plans', lazy: async () => ({ Component: (await import('./pages/LeaderPlans')).LeaderPlans }) },

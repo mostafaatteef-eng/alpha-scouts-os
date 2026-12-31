@@ -107,7 +107,7 @@ export function Meetings() {
       <div className="mt-toolbar">
         <UnitPicker label={t('meetings.unit')} units={units.units} value={unitId} onChange={setUnitId} />
         {/* The bank is fed by these meetings' reports (0334), so the way to it sits where the reports are written. */}
-        <Link className="as-btn as-btn--sm" to="/admin/leadership/challenges">
+        <Link className="as-btn as-btn--sm" to={`${base}/meetings/challenges`}>
           <Repeat2 size={14} aria-hidden="true" /> {t('meetings.challenges')}
         </Link>
       </div>

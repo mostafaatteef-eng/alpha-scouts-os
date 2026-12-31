@@ -13,12 +13,19 @@ const tabsFor = (base: string): AreaTab[] => [
   { key: 'meetings', to: `${base}/meetings`, labelKey: 'meetings.tabs.meetings', capability: 'attendance' },
   { key: 'patrols', to: `${base}/patrols`, labelKey: 'meetings.tabs.patrols', capability: 'members' },
   { key: 'plans', to: `${base}/plans`, labelKey: 'meetings.tabs.plans', capability: 'activities' },
+  { key: 'challenges', to: `${base}/meetings/challenges`, labelKey: 'meetings.tabs.challenges', capability: 'attendance' },
 ];
 
 export function MeetingsTabs() {
   const { pathname } = useLocation();
   const base = areaBase(pathname);
-  const active = pathname.startsWith(`${base}/patrols`) ? 'patrols' : pathname.startsWith(`${base}/plans`) ? 'plans' : 'meetings';
+  const active = pathname.startsWith(`${base}/patrols`)
+    ? 'patrols'
+    : pathname.startsWith(`${base}/plans`)
+      ? 'plans'
+      : pathname.startsWith(`${base}/meetings/challenges`)
+        ? 'challenges'
+        : 'meetings';
 
   return <AreaTabs labelKey="meetings.tabs.label" tabs={tabsFor(base)} active={active} />;
 }

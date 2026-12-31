@@ -6422,7 +6422,8 @@
       "label": "Meetings sections",
       "meetings": "Meetings",
       "patrols": "Patrols",
-      "plans": "Leader plan"
+      "plans": "Leader plan",
+      "challenges": "The challenges bank"
     },
     "states": {
       "loading": "Loading…",

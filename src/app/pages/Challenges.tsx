@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { RefreshCw, Repeat2 } from 'lucide-react';
 import { getLeadershipRepository, type ChallengeBankData } from '../../core/leadership';
 import { formatDate, formatNumber } from '../../core/format';
+import { DateField } from '../components/DateField';
 import './leadership.css';
 
 type State =
@@ -59,14 +60,8 @@ export function Challenges() {
       </header>
 
       <div className="lc-period">
-        <label className="lc-field">
-          <span>{t('leadership.challenges.from')}</span>
-          <input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} />
-        </label>
-        <label className="lc-field">
-          <span>{t('leadership.challenges.to')}</span>
-          <input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} />
-        </label>
+        <DateField mode="date" label={t('leadership.challenges.from')} value={from} onChange={setFrom} />
+        <DateField mode="date" label={t('leadership.challenges.to')} value={to} onChange={setTo} />
         <button type="button" className="as-btn as-btn--sm" onClick={() => void load()}>
           <RefreshCw size={14} aria-hidden="true" /> {t('leadership.challenges.refresh')}
         </button>
