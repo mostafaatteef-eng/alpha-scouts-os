@@ -180,6 +180,7 @@ export function LeaderCentre() {
               <label className="lc-input">
                 <span>{t('centre.fields.unit')}</span>
                 <select
+                  className="lc-input__select"
                   value={activeUnitId}
                   onChange={(e) => { setUnitId(e.target.value); setSubunitId(''); }}
                 >
@@ -192,7 +193,7 @@ export function LeaderCentre() {
             {audienceOptions.length > 0 && (
               <label className="lc-input">
                 <span>{t('centre.fields.audience')}</span>
-                <select value={subunitId} onChange={(e) => setSubunitId(e.target.value)}>
+                <select className="lc-input__select" value={subunitId} onChange={(e) => setSubunitId(e.target.value)}>
                   <option value="">{t('centre.fields.audienceAll')}</option>
                   {audienceOptions.map((patrol) => (
                     <option key={patrol.id} value={patrol.id}>{patrol.nameAr}</option>
