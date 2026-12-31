@@ -6,6 +6,7 @@ import { CalendarPlus, Check, ClipboardList, MapPin } from 'lucide-react';
 import { getAttendanceRepository, type MeetingRow, type SubunitRef, type UnitRef } from '../../core/attendance';
 import { formatDateTime, formatNumber } from '../../core/format';
 import { DateField } from '../components/DateField';
+import { SkeletonStack } from '../../ui/Skeleton';
 import { LeaderDashboard } from './leader/Dashboard';
 import './leader-centre.css';
 
@@ -116,7 +117,9 @@ export function LeaderCentre() {
           <h1 className="lc-title">{t('centre.title')}</h1>
         </header>
         {load.kind === 'loading' ? (
-          <p className="lc-state">{t('centre.states.loading')}</p>
+          <div className="lc-state">
+            <SkeletonStack rows={4} label={t('centre.states.loading')} />
+          </div>
         ) : (
           <div className="lc-state lc-state--card">
             <h2>{t(load.messageKey)}</h2>
