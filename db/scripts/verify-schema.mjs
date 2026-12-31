@@ -8733,6 +8733,53 @@ check('0265: the refused account leaves no row behind', refusedAccountRows[0].n 
   if (!notRegistered) console.log('    (the refused statement above is the expected error)');
 }
 
+// ---------------------------------------------------------------- 0333: the six indicators, from the report
+// The owner named the six on 2026-12-29 and said the post-meeting report is the source. What is checked here is the
+// arithmetic on a meeting that was planned, reported and half executed, and that the two indicators with no source say
+// so instead of printing a zero.
+{
+  const indicatorMeeting = (await q(`insert into meetings (unit_id, title_ar, starts_at, ends_at)
+    values ($1, 'اجتماع مؤشرات', now() - interval '3 days', now() - interval '3 days' + interval '90 minutes')
+    returning id`, [uA]))[0].id;
+  const partOne = (await q(`insert into meeting_agenda_items (meeting_id, position, duration_minutes, topic_ar, tools_ar)
+    values ($1, 0, 20, 'افتتاحية', 'حبل') returning id`, [indicatorMeeting]))[0].id;
+  const partTwo = (await q(`insert into meeting_agenda_items (meeting_id, position, duration_minutes, topic_ar, tools_ar)
+    values ($1, 1, 30, 'لعبة جماعية', 'كرة') returning id`, [indicatorMeeting]))[0].id;
+  await q(`insert into meeting_reports (meeting_id, held) values ($1, true)`, [indicatorMeeting]);
+  await q(`insert into meeting_part_outcomes (agenda_item_id, executed) values ($1, true)`, [partOne]);
+  await q(`insert into meeting_part_outcomes (agenda_item_id, executed, reason_ar) values ($1, false, 'الوقت ما كفاش')`, [partTwo]);
+
+  const indicators = await asUser(admin, async () =>
+    (await q(`select app.leader_indicators($1, current_date - 30, current_date) as r`, [leaderA]))[0].r);
+  const keys = (indicators?.indicators ?? []).map((i) => i.key);
+  check('0333: the six indicators answer in the order the owner named them',
+    JSON.stringify(keys) === JSON.stringify(['commitment', 'planning', 'execution', 'variety', 'satisfaction', 'impact']),
+    JSON.stringify(keys));
+
+  const execution = (indicators?.indicators ?? []).find((i) => i.key === 'execution');
+  // The unit already carries parts from the preparation checks above, so the assertion is the arithmetic itself: the
+  // number is the executed parts over the planned ones, to one decimal, and the one part this block executed is in it.
+  const expectedExecution = Math.round(((execution?.basis?.executed ?? 0) * 1000) / (execution?.basis?.of ?? 1)) / 10;
+  check('0333: execution is the parts executed over the parts planned, from the report',
+    execution?.measured === true && execution?.value === expectedExecution
+      && execution?.basis?.executed === 1 && execution?.basis?.of >= 2,
+    JSON.stringify(execution));
+
+  const variety = (indicators?.indicators ?? []).find((i) => i.key === 'variety');
+  check('0333: variety counts the distinct tools the plan named',
+    variety?.value === 2 && variety?.measured === true, JSON.stringify(variety));
+
+  const satisfaction = (indicators?.indicators ?? []).find((i) => i.key === 'satisfaction');
+  check('0333: an indicator with no source says so instead of printing a zero',
+    satisfaction?.value === null && satisfaction?.measured === false
+      && typeof satisfaction?.reason === 'string' && satisfaction.reason.length > 0,
+    JSON.stringify(satisfaction));
+
+  const backwards = await expectError('0333: a period that ends before it starts is refused',
+    `select app.leader_indicators($1, current_date, current_date - 10)`, [leaderA]);
+  if (!backwards) console.log('    (the refused statement above is the expected error)');
+}
+
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {
   console.log('\nFailures:');
