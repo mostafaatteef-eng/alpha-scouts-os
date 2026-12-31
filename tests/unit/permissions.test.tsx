@@ -220,6 +220,7 @@ describe('the permissions screen', () => {
     await userEvent.click(await screen.findByText('سارة محمود'));
     await screen.findAllByText('الصلاحيات الفعلية');
     await userEvent.selectOptions(screen.getByLabelText('الصلاحية'), 'finance.update');
+    await userEvent.selectOptions(screen.getByLabelText('النطاق'), 'organization:');
     await userEvent.type(screen.getAllByLabelText('السبب (إلزامي)')[0], 'محاولة');
     await userEvent.click(screen.getByRole('button', { name: 'طبّق القرار' }));
 
