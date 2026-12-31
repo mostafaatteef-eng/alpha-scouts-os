@@ -1,0 +1,12 @@
+/* ---- the leader block on the administration dashboard ---- */
+.lp { display: grid; gap: var(--as-3); }
+.lp__head { display: flex; align-items: center; justify-content: space-between; gap: var(--as-3); flex-wrap: wrap; }
+.lp__title { display: inline-flex; align-items: center; gap: 8px; }
+.lp__note { margin: 0; font-size: 13px; color: var(--as-ink-2); }
+.lp__body { display: grid; gap: var(--as-2); }
+.lp__leader { margin: 0; display: flex; align-items: baseline; gap: var(--as-3); flex-wrap: wrap; font-size: 15px; }
+.lp__score { font-size: 13px; color: var(--as-ink-2); }
+.lp__criteria { display: flex; gap: var(--as-4); margin: 0; flex-wrap: wrap; }
+.lp__criteria div { display: grid; gap: 2px; }
+.lp__criteria dt { font-size: 12px; color: var(--as-ink-2); }
+.lp__criteria dd { margin: 0; font-weight: 600; }

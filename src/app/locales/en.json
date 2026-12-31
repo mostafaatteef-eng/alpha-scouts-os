@@ -7030,6 +7030,16 @@
         "satisfaction": "Member satisfaction",
         "impact": "Measured impact"
       }
+    },
+    "pulse": {
+      "title": "Leadership this month",
+      "open": "The monthly competition",
+      "loading": "Reading the month's performance…",
+      "failed": "The leadership read did not come back. The rest of the dashboard is unaffected.",
+      "empty": "No leader entered this month's competition: it holds whoever prepared a meeting, and no meeting was prepared this month.",
+      "score": "Score",
+      "competitors": "Entered the competition: {{count}}",
+      "unscored": "Criteria we could not score: {{criteria}}."
     }
   }
 }

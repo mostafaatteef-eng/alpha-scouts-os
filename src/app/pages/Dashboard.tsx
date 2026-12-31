@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { LeaderPulse } from '../components/LeaderPulse';
 import {
   Activity, AlertTriangle, ArrowLeft, CalendarDays, CheckCircle2, ClipboardList,
   Download, Filter, FileText, Layers3, Printer, RefreshCw, Users,
@@ -241,6 +242,8 @@ function Body({ data, arabic, locale }: { data: Data; arabic: boolean; locale: s
   return (
     <>
       {!summary.analyticsAvailable ? <p className="dsh-pending" role="status">{t('dashboard.analyticsPending')}</p> : null}
+      {/* The leader dimension reads on its own (0335): a failed leadership read leaves these numbers as they are. */}
+      <LeaderPulse />
       <section className="dsh-kpis" aria-label={t('dashboard.kpis')}>
         <Kpi icon={<Users size={16} />} label={t('dashboard.kpi.activeMembers')} value={formatNumber(summary.activeTotal)}
           note={t('dashboard.kpi.registeredNote', { total: formatNumber(summary.memberTotal) })} hero />
