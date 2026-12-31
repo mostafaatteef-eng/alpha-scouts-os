@@ -50,8 +50,19 @@ if (import.meta.env.PROD && typeof __BUILD_ID__ === 'string') {
       // Offline, or the file is unreachable: the page works, and the next load checks again.
     }
   };
+  // A page that is already open when the next deploy lands must not keep the previous build until somebody reloads it.
+  // Checking only on `load` was not enough: a tab parked on a screen with no session — `/no-access`, the sign-in
+  // screen, the public page — never loads again, and the in-app watcher lives inside the signed-in shell, which those
+  // screens do not draw. So the check repeats on a timer and whenever the tab comes back to the front, and the guard
+  // above keeps a mismatch that somehow persists from looping.
+  const CHECK_MS = 60_000;
+  void check();
   window.addEventListener('load', () => {
     void check();
+  });
+  window.setInterval(() => void check(), CHECK_MS);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') void check();
   });
 }
 
