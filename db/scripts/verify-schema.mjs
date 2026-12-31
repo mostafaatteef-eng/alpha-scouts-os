@@ -8930,6 +8930,37 @@ check('0265: the refused account leaves no row behind', refusedAccountRows[0].n 
     anonRights[0].anon_ok === false, JSON.stringify(anonRights[0]));
 }
 
+
+// ---------------------------------------------------------------- 0339: the five levels and their inheritance
+{
+  const names = await q(`select code, name_ar from public.roles where code in
+    ('group_founder','groups_leader','gsl','unit_leader','assistant_unit_leader') order by code`);
+  const byCode = Object.fromEntries(names.map((r) => [r.code, r.name_ar]));
+  check('0339: the five levels exist with the owner\'s names',
+    byCode.group_founder === 'مؤسس المجموعة'
+    && byCode.groups_leader === 'قائد المجموعات'
+    && byCode.gsl === 'قائد المجموعة الكشفية / قائدة المجموعة الإرشادية'
+    && byCode.unit_leader === 'قائد الفرقة'
+    && byCode.assistant_unit_leader === 'مساعد قائد الفرقة',
+    JSON.stringify(byCode));
+
+  const gone = await q(`select count(*)::int as n from public.roles where code = 'leader'`);
+  check('0339: the generic leader role is retired into قائد الفرقة', gone[0].n === 0, JSON.stringify(gone[0]));
+
+  const missing = await q(`select count(*)::int as n
+     from public.role_permissions below
+     join public.role_permissions above on above.permission_code = below.permission_code
+    where (below.role_code, above.role_code) in
+          (('assistant_unit_leader','unit_leader'), ('unit_leader','gsl'), ('gsl','groups_leader'), ('groups_leader','group_founder'))
+      and not exists (select 1 from public.role_permissions x
+                       where x.role_code = above.role_code and x.permission_code = below.permission_code)`);
+  check('0339: every level carries everything the level below carries', missing[0].n === 0, JSON.stringify(missing[0]));
+
+  const writes = await q(`select count(*)::int as n from public.role_permissions
+     where role_code = 'assistant_unit_leader' and permission_code not like '%.view'`);
+  check('0339: the assistant level reads and never writes', writes[0].n === 0, JSON.stringify(writes[0]));
+}
+
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {
   console.log('\nFailures:');
