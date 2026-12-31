@@ -106,7 +106,7 @@ export function LeaderPulse() {
             </div>
           </dl>
           <p className="lp__note">
-            {t('leadership.pulse.competitors', { count: state.data.candidates })}
+            {t('leadership.pulse.competitors', { competitors: formatNumber(state.data.candidates) })}
           </p>
           <p className="lp__note" data-testid="leader-pulse-unscored">
             {t('leadership.pulse.unscored', {

@@ -7038,7 +7038,7 @@
       "failed": "The leadership read did not come back. The rest of the dashboard is unaffected.",
       "empty": "No leader entered this month's competition: it holds whoever prepared a meeting, and no meeting was prepared this month.",
       "score": "Score",
-      "competitors": "Entered the competition: {{count}}",
+      "competitors": "Entered the competition: {{competitors}}",
       "unscored": "Criteria we could not score: {{criteria}}."
     }
   }
