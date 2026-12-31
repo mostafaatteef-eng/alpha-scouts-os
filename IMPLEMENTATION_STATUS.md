@@ -63,7 +63,7 @@ and 97 checks against a tree holding 45 and 396).
 
 | Fact | Value | Where it comes from |
 |---|---|---|
-| Migrations | **272**, highest `0339` (measured 2026-12-31: production records 273 versions, every version has a file here and every file is recorded in production, so no version lacks a file and none is pending) | `ls supabase/migrations`, `node db/scripts/check-migrations-applied.mjs` |
+| Migrations | **273**, highest `0340` (measured 2026-12-31: production records 273 versions, every version has a file here and every file is recorded in production, so no version lacks a file and none is pending) | `ls supabase/migrations`, `node db/scripts/check-migrations-applied.mjs` |
 | Database checks | **958 passed, 0 failed** (last recorded run, `e0c53b8`; not re-measured on this tree) | `node db/scripts/verify-schema.mjs` |
 | Unit tests (Vitest) | **381 passed, 0 failed**, 50 files (last recorded run, `e0c53b8`; not re-measured on this tree) | `npx vitest run` |
 | Type check | **0 errors**, application and functions | `tsc -p tsconfig.json --noEmit`, `tsc -p tsconfig.functions.json` |
