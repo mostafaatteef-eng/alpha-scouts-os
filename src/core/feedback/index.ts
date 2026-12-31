@@ -9,7 +9,15 @@ import { getSupabaseClient } from '../supabase/client';
 import { currentSession } from '../supabase/session';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 
-export type FeedbackFailure = 'not_configured' | 'no_session' | 'forbidden' | 'unknown_link' | 'closed' | 'error';
+export type FeedbackFailure =
+  | 'not_configured'
+  | 'no_session'
+  | 'forbidden'
+  | 'unknown_link'
+  | 'closed'
+  /** The meeting the screen was opened for is not there: a wrong id, not a failed read. */
+  | 'not_found'
+  | 'error';
 
 export type FeedbackResult<T> =
   | { ok: true; data: T }
@@ -48,6 +56,8 @@ const keyFor = (reason: FeedbackFailure): string => {
       return 'feedback.states.unknownLink';
     case 'closed':
       return 'feedback.states.closed';
+    case 'not_found':
+      return 'feedback.states.meetingNotFound';
     default:
       return 'feedback.states.error';
   }
@@ -59,6 +69,10 @@ const str = (value: unknown): string => (value === null || value === undefined ?
 const num = (value: unknown): number => Number(value ?? 0);
 
 /** The Postgres error a function raises for a bad token or a closed link, read as the two reasons they are. */
+/** A refused staff read: 22023 is the meeting not existing, 42501 is not being allowed to see it. */
+const reasonFromCode = (code: string | undefined): FeedbackFailure =>
+  code === '22023' ? 'not_found' : code === '42501' ? 'forbidden' : 'error';
+
 const reasonFromMessage = (message: string | undefined): FeedbackFailure =>
   message?.includes('unknown link') ? 'unknown_link' : message?.includes('closed') ? 'closed' : 'error';
 
@@ -116,7 +130,7 @@ export class SupabaseFeedbackRepository implements FeedbackRepository {
     const { db, signedIn } = await this.staffClient();
     if (!signedIn) return failure<{ token: string; closed: boolean }>('no_session');
     const { data, error } = await db.rpc('meeting_feedback_link', { p_meeting: meetingId });
-    if (error) return failure<{ token: string; closed: boolean }>(error.code === '42501' ? 'forbidden' : 'error');
+    if (error) return failure<{ token: string; closed: boolean }>(reasonFromCode(error.code));
     const body = (data ?? {}) as Record<string, unknown>;
     return { ok: true, data: { token: str(body.token), closed: Boolean(body.closed) } };
   }
@@ -125,7 +139,7 @@ export class SupabaseFeedbackRepository implements FeedbackRepository {
     const { db, signedIn } = await this.staffClient();
     if (!signedIn) return failure<FeedbackSummary>('no_session');
     const { data, error } = await db.rpc('meeting_feedback_summary', { p_meeting: meetingId });
-    if (error) return failure<FeedbackSummary>(error.code === '42501' ? 'forbidden' : 'error');
+    if (error) return failure<FeedbackSummary>(reasonFromCode(error.code));
     const body = (data ?? {}) as Record<string, unknown>;
     const averages = body.averages as Record<string, unknown> | null | undefined;
     const weakest = str(body.weakest);

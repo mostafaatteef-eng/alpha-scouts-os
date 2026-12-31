@@ -114,6 +114,17 @@ describe('the members evaluation of a meeting', () => {
     expect(await screen.findByTestId('feedback-admin-empty')).toBeInTheDocument();
   });
 
+  it('a meeting that is not there says so and goes back, and is not offered a retry', async () => {
+    setFeedbackRepository(repository({
+      summary: async () => ({ ok: false, reason: 'not_found', messageKey: 'feedback.states.meetingNotFound' }),
+    }));
+    renderAdmin();
+    const failed = await screen.findByTestId('feedback-admin-failed');
+    expect(failed.textContent).toContain('الاجتماع مش موجود');
+    expect(screen.getByRole('link', { name: 'رجوع للاجتماعات' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'جرّب تاني' })).toBeNull();
+  });
+
   it('a failed read on the administration screen offers a retry', async () => {
     setFeedbackRepository(repository({ summary: async () => ({ ok: false, reason: 'forbidden', messageKey: 'feedback.states.forbidden' }) }));
     renderAdmin();

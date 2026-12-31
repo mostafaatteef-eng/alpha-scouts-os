@@ -7113,7 +7113,8 @@
       "notConfigured": "The service is not available now.",
       "unknownLink": "This link is not known",
       "closed": "The evaluation is closed",
-      "error": "The read could not finish."
+      "error": "The read could not finish.",
+      "meetingNotFound": "This meeting is not there"
     },
     "admin": {
       "eyebrow": "Members' evaluation",
@@ -7136,7 +7137,9 @@
       "linkUnavailable": "The link is not available now — it needs a permission on the unit.",
       "copy": "Copy the link",
       "copied": "Copied",
-      "open": "Members' evaluation"
+      "open": "Members' evaluation",
+      "notFoundBody": "The meeting this link points at does not exist — it may have been deleted, or the link is old.",
+      "backToMeetings": "Back to meetings"
     }
   }
 }

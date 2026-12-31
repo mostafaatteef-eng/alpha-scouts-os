@@ -16,7 +16,7 @@ import './feedback.css';
 
 type State =
   | { kind: 'loading' }
-  | { kind: 'failed'; messageKey: string }
+  | { kind: 'failed'; messageKey: string; notFound?: boolean }
   | { kind: 'ready'; data: FeedbackSummary; link: string | null };
 
 /**
@@ -51,7 +51,7 @@ export function MeetingFeedback() {
     ]);
     if (summary === null) return;
     if (!summary.ok) {
-      setState({ kind: 'failed', messageKey: summary.messageKey });
+      setState({ kind: 'failed', messageKey: summary.messageKey, notFound: summary.reason === 'not_found' });
       return;
     }
     setState({
@@ -102,11 +102,18 @@ export function MeetingFeedback() {
             <MessageSquareHeart size={20} />
           </div>
           <div className="as-state__title">{t(state.messageKey)}</div>
-          <p className="as-state__body">{t('feedback.admin.failedBody')}</p>
+          {/* A missing meeting is not a read that can be retried: the words say so and the way out is the list. */}
+          <p className="as-state__body">{t(state.notFound ? 'feedback.admin.notFoundBody' : 'feedback.admin.failedBody')}</p>
           <div className="as-state__actions">
-            <button type="button" className="as-btn as-btn--primary as-btn--sm" onClick={() => void load()}>
-              {t('feedback.admin.retry')}
-            </button>
+            {state.notFound ? (
+              <Link className="as-btn as-btn--primary as-btn--sm" to={`${base}/meetings`}>
+                {t('feedback.admin.backToMeetings')}
+              </Link>
+            ) : (
+              <button type="button" className="as-btn as-btn--primary as-btn--sm" onClick={() => void load()}>
+                {t('feedback.admin.retry')}
+              </button>
+            )}
           </div>
         </div>
       )}
