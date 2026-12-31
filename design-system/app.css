@@ -570,6 +570,26 @@ a { color: var(--as-primary); text-underline-offset: 3px; }
 .as-dialog__sub { color: var(--as-ink-2); font-size: var(--as-text-sm); }
 .as-dialog--confirm { inline-size: min(420px, 100%); }
 
+/* ---- a dialog on a phone is a sheet -------------------------------------
+   A box floating in the middle of a phone is the desktop answer to a phone question: it is small, it sits where the
+   thumb is not, and the keyboard covers the bottom of it. On a phone the dialog comes up from the bottom edge at full
+   width, with the corners rounded only at the top, room under the last button for the home indicator, and the sheet's
+   own rise — the same motion the «المزيد» sheet already has. Above 640px nothing changes. */
+@media (max-width: 640px) {
+  .as-scrim { place-items: end stretch; padding: 0; }
+  .as-dialog, .as-drawer, .as-dialog--confirm {
+    inline-size: 100%;
+    max-inline-size: 100%;
+    max-block-size: 88dvh;
+    border-start-start-radius: var(--as-radius-lg);
+    border-start-end-radius: var(--as-radius-lg);
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+    padding-block-end: calc(var(--as-5) + var(--as-safe-bottom));
+    animation: as-sheet-rise var(--as-dur-sheet) var(--as-ease-spring) both;
+  }
+}
+
 /* ---- empty, error, loading -------------------------------------------- */
 .as-state { padding: var(--as-10) var(--as-4); }
 .as-state__title { font-size: var(--as-text-h3); }

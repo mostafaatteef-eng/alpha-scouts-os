@@ -46,5 +46,5 @@
 
 @media (prefers-reduced-motion: reduce) {
   [data-enter="1"] > *, [data-enter="1"] .as-table tbody tr, [data-enter="1"] .as-metrics > *,
-  .as-sheet, .as-drawer { animation: none !important; }
+  .as-sheet, .as-drawer, .as-dialog { animation: none !important; }
 }
