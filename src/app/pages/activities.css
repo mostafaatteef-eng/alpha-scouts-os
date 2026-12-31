@@ -327,6 +327,23 @@
   box-shadow: 0 24px 60px rgb(15 23 42 / 28%);
 }
 .atv-modal__title { margin: 0; font-size: 1.125rem; font-weight: 700; }
+
+/* On a phone this panel is a sheet from the bottom edge, like every other dialog: the centred box sat where the thumb
+   is not, and the keyboard covered its lower half. The rounded corners stay at the top only, and the last row keeps its
+   room above the home indicator. */
+@media (max-width: 640px) {
+  .atv-modal { place-items: end stretch; padding: 0; }
+  .atv-modal__panel {
+    inline-size: 100%;
+    max-block-size: 88vh;
+    border-start-start-radius: 16px;
+    border-start-end-radius: 16px;
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+    padding-block-end: calc(18px + var(--as-safe-bottom, 0px));
+    animation: as-sheet-rise var(--as-dur-sheet) var(--as-ease-spring) both;
+  }
+}
 .atv-modal__body { margin: 0; color: var(--as-muted, #4b5563); line-height: 1.6; }
 .atv-modal__facts {
   display: grid;
