@@ -285,6 +285,11 @@ check('foreign keys present', fkCount[0].n >= 40, `${fkCount[0].n} foreign keys`
 const idxCount = await q(`select count(*)::int as n from pg_indexes where schemaname='public'`);
 check('indexes present', idxCount[0].n >= 25, `${idxCount[0].n} indexes`);
 
+// The grant sets the migrations themselves produce, captured before the fixtures below widen any role. The 0339/0340
+// checks compare levels against this, not against a table the harness has since edited for its own tests.
+const migrationGrants = Object.fromEntries((await q(`select role_code, array_agg(permission_code order by permission_code) as codes
+  from public.role_permissions group by role_code`)).map((r) => [r.role_code, r.codes]));
+
 // ---------------------------------------------------------------- fixtures
 const org = (await q(`insert into organizations (code,name_ar,name_en) values ('alpha','ألفا','Alpha') returning id`))[0].id;
 const sec = (await q(`insert into organizational_sections (organization_id,code,name_ar,name_en) values ($1,'s1','قطاع','Sector') returning id`, [org]))[0].id;
@@ -306,14 +311,14 @@ const finance = await makeUser('finance@asos.test');
 const parent = await makeUser('parent@asos.test');
 const childUser = await makeUser('child@asos.test');
 
-for (const r of ['admin', 'leader', 'member', 'parent', 'finance', 'safety']) {
+for (const r of ['admin', 'unit_leader', 'member', 'parent', 'finance', 'safety']) {
   await q(`insert into roles (code,name_ar,name_en) values ($1,$1,$1) on conflict do nothing`, [r]);
 }
 await q(`insert into user_roles (user_id,role_code,scope_type) values ($1,'admin','organization')`, [admin]);
 // The migration assigns config_admin to whoever holds admin at the time it runs. The test users are created
 // after the migrations, so the same assignment is made here, exactly as it would be on the deployed project.
 await q(`insert into user_roles (user_id,role_code,scope_type) values ($1,'config_admin','organization') on conflict do nothing`, [admin]);
-await q(`insert into user_roles (user_id,role_code,scope_type,scope_id) values ($1,'leader','unit',$2)`, [leaderA, uA]);
+await q(`insert into user_roles (user_id,role_code,scope_type,scope_id) values ($1,'unit_leader','unit',$2)`, [leaderA, uA]);
 await q(`insert into user_roles (user_id,role_code,scope_type) values ($1,'finance','organization')`, [finance]);
 await q(`insert into user_roles (user_id,role_code,scope_type) values ($1,'parent','organization')`, [parent]);
 
@@ -420,7 +425,7 @@ check('RLS: anonymous role cannot read members', anonDenied === 'denied', anonDe
 await q(`insert into permissions (code, module, description) values
   ('members.read','members','read member records'),
   ('safeguarding.read','safeguarding','read safeguarding and health records') on conflict do nothing`);
-await q(`insert into role_permissions (role_code, permission_code) values ('leader','members.read') on conflict do nothing`);
+await q(`insert into role_permissions (role_code, permission_code) values ('unit_leader','members.read') on conflict do nothing`);
 await q(`insert into role_permissions (role_code, permission_code) values ('admin','members.read'), ('admin','safeguarding.read') on conflict do nothing`);
 
 async function asUserAtAal(userId, aal, fn) {
@@ -489,12 +494,12 @@ check('authz: a live allow override grants the permission',
   (await asUserBool(leaderA, `select app.has_permission('safeguarding.read') as r`)) === true);
 
 await q(`insert into delegations (from_user_id, to_user_id, role_code, reason, starts_at, ends_at)
-         values ($1,$2,'leader','annual leave cover', now() - interval '10 days', now() - interval '1 day')`, [leaderA, parent]);
+         values ($1,$2,'unit_leader','annual leave cover', now() - interval '10 days', now() - interval '1 day')`, [leaderA, parent]);
 check('authz: an expired delegation grants nothing',
   (await asUserBool(parent, `select app.has_permission('members.read') as r`)) === false);
 
 await q(`insert into delegations (from_user_id, to_user_id, role_code, reason, starts_at, ends_at)
-         values ($1,$2,'leader','annual leave cover', now() - interval '1 hour', now() + interval '7 days')`, [leaderA, parent]);
+         values ($1,$2,'unit_leader','annual leave cover', now() - interval '1 hour', now() + interval '7 days')`, [leaderA, parent]);
 check('authz: a live delegation grants the delegated role permission',
   (await asUserBool(parent, `select app.has_permission('members.read') as r`)) === true);
 
@@ -504,8 +509,8 @@ check('authz: a user with no permission is refused',
 // ---------------------------------------------------------------- effective permissions
 const effLeader = await asUser(leaderA, async () =>
   (await q(`select permission_code, source from app.effective_permissions($1)`, [leaderA])).map((r) => `${r.permission_code}|${r.source}`));
-check('effective: leader permissions resolve with their source',
-  effLeader.some((p) => p === 'members.view|role:leader'), `${effLeader.length} permissions`);
+check('effective: the unit leader\'s permissions resolve with their source',
+  effLeader.some((p) => p === 'members.view|role:unit_leader'), `${effLeader.length} permissions`);
 
 const effParent = await asUser(parent, async () =>
   (await q(`select permission_code, source from app.effective_permissions($1)`, [parent])).map((r) => `${r.permission_code}|${r.source}`));
@@ -1429,7 +1434,7 @@ check('structure: the chart reads sections, units and their counts from one call
 
 // The separation is only real if a role with `update` and without `archive` is refused. The leader
 // role is granted organization.update here, in the disposable harness, to prove exactly that.
-await q(`insert into role_permissions (role_code, permission_code) values ('leader','organization.update'), ('leader','organization.create') on conflict do nothing`);
+await q(`insert into role_permissions (role_code, permission_code) values ('unit_leader','organization.update'), ('unit_leader','organization.create') on conflict do nothing`);
 let editorArchive = 'archived';
 try { await asRpc(leaderA, `select app.archive_unit($1, 'محاولة')`, [emptyUnit]); }
 catch { editorArchive = 'refused'; }
@@ -1545,9 +1550,9 @@ check('audit: at least one row carries the scope the actor was acting in', audit
 
 // ---------------------------------------------------------------- appointments (0034)
 // The three rules are checked here, at the database, because that is where they live.
-await q(`update position_definitions set role_code = 'leader' where code = 'UL'`);
+await q(`update position_definitions set role_code = 'unit_leader' where code = 'UL'`);
 check('appointments: a post with no role grants nothing, so the role is required',
-  (await q(`select count(*)::int as n from position_definitions where code = 'UL' and role_code = 'leader'`))[0].n === 1);
+  (await q(`select count(*)::int as n from position_definitions where code = 'UL' and role_code = 'unit_leader'`))[0].n === 1);
 
 // an archived unit cannot receive an appointment
 await asRpc(admin, `select app.archive_unit($1, 'اختبار التعيين')`, [emptyUnit]);
@@ -1836,7 +1841,7 @@ check('permissions: a unit leader holds grants scoped to their unit alone',
   unitOnly.size > 0 && onlyUnit.length > 0, `unit-only: ${onlyUnit.slice(0, 4).join(', ')}`);
 
 // a section-scoped grant, made the way the system makes one: a role assignment on a section
-await q(`insert into user_roles (user_id, role_code, scope_type, scope_id) values ($1,'leader','section',$2) on conflict do nothing`, [leaderB, sameOrgSection]);
+await q(`insert into user_roles (user_id, role_code, scope_type, scope_id) values ($1,'unit_leader','section',$2) on conflict do nothing`, [leaderB, sameOrgSection]);
 const sectionScopes = await asUser(leaderB, async () => (await q(`select distinct scope_type::text, scope_id from public.my_permission_scopes()`)));
 check('permissions: a section grant reports the section as its scope',
   sectionScopes.some((r) => r.scope_type === 'section' && r.scope_id === sameOrgSection), JSON.stringify(sectionScopes));
@@ -3275,7 +3280,7 @@ await anSave(admin, anBase({ title_ar: 'فرقة', audience_kind: 'unit', audien
 check('announcements: a unit announcement reaches that unit and nobody else',
   (await anFeed(childUser)).includes('فرقة') && !(await anFeed(anOtherUser)).includes('فرقة'), 'unit A only');
 
-await anSave(admin, anBase({ title_ar: 'قادة', audience_kind: 'role', audience_role: 'leader' }));
+await anSave(admin, anBase({ title_ar: 'قادة', audience_kind: 'role', audience_role: 'unit_leader' }));
 check('announcements: a role announcement reaches the holder of the role',
   (await anFeed(leaderA)).includes('قادة'), 'leader');
 check('announcements: and not a member who does not hold it',
@@ -3879,7 +3884,7 @@ const orgScopeUnits = await scopeUnits(admin, ['attendance.view', 'attendance.up
 check('scope: an organisation-wide permission reaches every unit', orgScopeUnits.length >= 3 && orgScopeUnits.every((row) => row.scope === 'organization'),
   JSON.stringify(orgScopeUnits.map((row) => row.scope)));
 
-await q(`insert into user_roles (user_id,role_code,scope_type,scope_id) values ($1,'leader','section',$2) on conflict do nothing`, [leaderB, sec]);
+await q(`insert into user_roles (user_id,role_code,scope_type,scope_id) values ($1,'unit_leader','section',$2) on conflict do nothing`, [leaderB, sec]);
 const sectionUnits = await scopeUnits(leaderB, ['attendance.view', 'attendance.update']);
 check('scope: a section-scoped permission reaches the section\'s units',
   sectionUnits.some((row) => row.unit_code === 'A' && row.scope === 'section')
@@ -3893,6 +3898,10 @@ check('scope: a unit-scoped permission reaches that unit only', unitScopeUnits.l
 const serviceUnitsOfAdmin = await asUser(admin, async () => (await q(`select * from public.my_service_units()`)).length);
 check('scope: the service screen reads its units from the expansion, not from the raw scopes', serviceUnitsOfAdmin >= 3, `${serviceUnitsOfAdmin} units`);
 
+// The guardian held a live delegation earlier in this file to prove the delegation rule. It is taken back here, because
+// a live delegation is a grant for the rest of the run and this check asks what an account with no service permission
+// sees. (Until 0339 the delegation carried a bare role and granted nothing, so the cleanup was never needed.)
+await q(`delete from delegations where to_user_id = $1`, [parent]);
 const strangerUnits = await asUser(parent, async () => (await q(`select * from public.my_service_units()`)).length);
 check('scope: an account with no service permission gets no units', strangerUnits === 0, `${strangerUnits} units`);
 
@@ -4281,9 +4290,13 @@ check('calendar: the read says who may manage each row — the unit\'s leader ma
 // unit leader who holds calendar.view at his own unit passes the door legitimately and the row filter is what
 // keeps him out (0304). The old form asked a question that only had one answer while nobody held the
 // permission: a check that cannot fail is not a check.
+// The stranger is a plain staff account with no calendar permission. The section's own leader is not a stranger: 0339
+// gave قائد الفرقة `calendar.view`, so a leader of that section reading its units' rows is the model working, not a leak.
+const calStrangerUser = await makeUser('calendar.stranger@asos.test');
+await q(`insert into user_roles (user_id,role_code,scope_type) values ($1,'member','organization')`, [calStrangerUser]);
 let calStranger = 'accepted';
 try {
-  const strangerRows = await asUser(leaderB, async () => q(`select title_ar from public.calendar_range($1, $2, $3, false)`,
+  const strangerRows = await asUser(calStrangerUser, async () => q(`select title_ar from public.calendar_range($1, $2, $3, false)`,
     [`${calDay}T00:00:00Z`, `${calDay}T23:59:00Z`, calUnit]));
   calStranger = strangerRows.length === 0 ? 'empty' : `leaked ${JSON.stringify(strangerRows.map((r) => r.title_ar))}`;
 } catch (e) { calStranger = e.code; }
@@ -4543,7 +4556,7 @@ check('messaging: the summary counts the conversations the person is in',
 
 // A delegation lends authority; it does not make a guardian staff.
 await q(`insert into delegations (from_user_id,to_user_id,role_code,scope_type,reason,ends_at)
-  values ($1,$2,'leader','organization','اختبار تفويض مراسلات', now() + interval '1 day')`, [admin, parent]);
+  values ($1,$2,'unit_leader','organization','اختبار تفويض مراسلات', now() + interval '1 day')`, [admin, parent]);
 const delegatedCaps = await mCaps(parent);
 check('messaging: a guardian holding a delegation is still not a staff account',
   delegatedCaps.every((row) => row.allowed === false), JSON.stringify(delegatedCaps));
@@ -4872,7 +4885,7 @@ const mStage = (await q(`insert into members (organization_id,scout_code,first_n
   [orgAlpha, stL1, uL1]))[0].id;
 // A leader of that unit, holding exactly what the role template gives a leader: progression.view / .create / .update.
 const leaderC = await makeUser('leader.c@asos.test');
-await q(`insert into user_roles (user_id,role_code,scope_type,scope_id) values ($1,'leader','unit',$2)`, [leaderC, uL1]);
+await q(`insert into user_roles (user_id,role_code,scope_type,scope_id) values ($1,'unit_leader','unit',$2)`, [leaderC, uL1]);
 
 const adv = await asUser(leaderC, async () => (await q(`select app.member_advancement($1) as a`, [mStage]))[0].a);
 check('stage: a twelve-year-old placed in الأشبال has a move due, and the target is الكشافة',
@@ -5374,7 +5387,7 @@ check('distribution: a refused act moved nobody',
 const dLeaderUnit = await asUser(admin, async () => (await q(
   `select public.create_unit($1::uuid,$2::uuid,'LEAD-1','فرقة القائد','Leader unit',40) as id`,
   [sec, stM]))[0].id);
-await q(`insert into user_roles (user_id,role_code,scope_type,scope_id) values ($1,'leader','unit',$2)`, [leaderA, dLeaderUnit]);
+await q(`insert into user_roles (user_id,role_code,scope_type,scope_id) values ($1,'unit_leader','unit',$2)`, [leaderA, dLeaderUnit]);
 const dLeaderRefused = await asUserExpectError(leaderA,
   'distribution: a leader cannot move members into a unit they do not run',
   `select public.members_move($1::uuid[], $2::uuid)`, [dIds, dTarget]);
@@ -6445,9 +6458,15 @@ const certLeaderIssue = await certRefusal(leaderA,
   [certTemplateId, [certMembers[0]]]);
 check('certificates: a leader without `progression.manage` cannot issue, and is refused by the server',
   certLeaderIssue?.code === '42501', JSON.stringify(certLeaderIssue));
-const certLeaderTemplate = await certRefusal(leaderA, `select public.certificate_template_save($1::jsonb)`,
-  [JSON.stringify({ code: 'leader-design', name_ar: 'تصميم', fields: certDefaults })]);
-check('certificates: and cannot save a design either', certLeaderTemplate?.code === '42501',
+// A reader with `progression.view` and nothing else: 0339 gave قائد الفرقة `progression.manage`, so the unit leader may
+// design. What must stay refused is a role that only reads the programme.
+const certReader = await makeUser('certificates.reader@asos.test');
+await q(`insert into user_roles (user_id,role_code,scope_type) values ($1,'member','organization')`, [certReader]);
+await q(`insert into permission_overrides (user_id, permission_code, effect, reason)
+         values ($1,'progression.view','allow','test: a reader of the programme')`, [certReader]);
+const certLeaderTemplate = await certRefusal(certReader, `select public.certificate_template_save($1::jsonb)`,
+  [JSON.stringify({ code: 'reader-design', name_ar: 'تصميم', fields: certDefaults })]);
+check('certificates: a reader of the programme cannot save a design', certLeaderTemplate?.code === '42501',
   JSON.stringify(certLeaderTemplate));
 
 const certRevoke = await asUser(admin, async () => (await q(`select public.certificates_revoke($1::uuid, $2) as r`,
@@ -6488,10 +6507,14 @@ const certCapsAdmin = await asUser(admin, async () => (await q(`select public.ce
 check('certificates: the administrator may view, print, issue, revoke and design',
   certCapsAdmin.view && certCapsAdmin.print && certCapsAdmin.issue && certCapsAdmin.revoke && certCapsAdmin.design,
   JSON.stringify(certCapsAdmin));
+const certCapsReader = await asUser(certReader, async () => (await q(`select public.certificate_capabilities() as c`))[0].c);
+check('certificates: a reader who holds only progression.view sees and prints, and is not offered issue, revoke or design',
+  certCapsReader.view === true && certCapsReader.print === true && certCapsReader.issue === false
+    && certCapsReader.revoke === false && certCapsReader.design === false,
+  JSON.stringify(certCapsReader));
 const certCapsLeader = await asUser(leaderA, async () => (await q(`select public.certificate_capabilities() as c`))[0].c);
-check('certificates: a leader who reads the programme sees and prints, and is not offered issue, revoke or design',
-  certCapsLeader.view === true && certCapsLeader.print === true && certCapsLeader.issue === false
-    && certCapsLeader.revoke === false && certCapsLeader.design === false,
+check('certificates: the unit leader may issue what the reader may only print',
+  certCapsLeader.view === true && certCapsLeader.print === true && certCapsLeader.issue === true,
   JSON.stringify(certCapsLeader));
 check('certificates: the module adds no key to the door the whole menu reads',
   (await q(`select app.my_capabilities() as c`))[0].c.certificates === undefined);
@@ -7234,7 +7257,7 @@ check('badges: no approved row is without its approval day',
 // leader's approval is refused (the code it asks, `progression.approve`, is held by nobody). A grant that the leader
 // could also approve would make the second look a formality, which is the thing the decision rules out.
 const bdLeader = await makeUser('badges.leader@asos.test');
-await q(`insert into user_roles (user_id, role_code, scope_type) values ($1, 'leader', 'organization')`, [bdLeader]);
+await q(`insert into user_roles (user_id, role_code, scope_type) values ($1, 'unit_leader', 'organization')`, [bdLeader]);
 const bdLeaderGrant = await asUser(bdLeader, async () =>
   (await q(`select public.grant_badge($1, $2, 'سجّله قائد الوحدة') as l`, [bdMember, [bdBadges[3].id]]))[0].l);
 check('badges: a unit leader records a badge — the code it asks, progression.create, is held by the leader role',
@@ -7244,9 +7267,14 @@ const bdLeaderApprove = await bdRefusal('leader approve', async () => asUser(bdL
 check('badges: and cannot approve it — the approving act belongs to the administrator, by the owner\'s decision',
   bdLeaderApprove !== null && /not allowed to approve/.test(bdLeaderApprove), String(bdLeaderApprove));
 const bdLeaderCaps = await asUser(bdLeader, async () => (await q(`select public.badge_capabilities() as c`))[0].c);
-check('badges: the leader\'s own answer offers grant and not approve, so the screen draws no approving button',
-  bdLeaderCaps.grant === true && bdLeaderCaps.approve === false && bdLeaderCaps.revoke === false,
-  JSON.stringify(bdLeaderCaps));
+// 0339 gave قائد الفرقة `progression.manage`, which the badge door reads for revoke; approval stays with
+// `progression.approve`, which nobody below the administrator holds. So the answer is checked against the codes the
+// database actually holds rather than against a remembered list.
+const bdLeaderHolds = await asUser(bdLeader, async () =>
+  (await q(`select app.has_permission('progression.manage') as manage`))[0].manage);
+check('badges: the leader\'s own answer offers grant and not approve, and revoke only as far as it manages',
+  bdLeaderCaps.grant === true && bdLeaderCaps.approve === false && bdLeaderCaps.revoke === bdLeaderHolds,
+  JSON.stringify({ ...bdLeaderCaps, manage: bdLeaderHolds }));
 const bdAdminApprovesLeaderGrant = await asUser(admin, async () =>
   (await q(`select public.approve_badge($1, $2) as l`, [bdMember, [bdBadges[3].id]]))[0].l);
 check('badges: the administrator approves what the leader recorded, and only then does it count',
@@ -8160,10 +8188,13 @@ check('0262: the administrator holds curriculum.export explicitly, so the button
   const dgslUser = await makeUser('portal.dgsl@asos.test');
   const ulUser = await makeUser('ul.portal@asos.test');
   const legacyLeader = await makeUser('legacy.leader@asos.test');
+  let legacyRefused = 'accepted';
+  try { await q(`insert into user_roles (user_id,role_code,scope_type,scope_id) values ($1,'leader','unit',$2)`, [legacyLeader, uA]); }
+  catch { legacyRefused = 'refused'; }
   await q(`insert into user_roles (user_id,role_code,scope_type) values ($1,'gsl','organization')`, [gslUser]);
   await q(`insert into user_roles (user_id,role_code,scope_type) values ($1,'dgsl','organization')`, [dgslUser]);
   await q(`insert into user_roles (user_id,role_code,scope_type,scope_id) values ($1,'unit_leader','unit',$2)`, [ulUser, uA]);
-  await q(`insert into user_roles (user_id,role_code,scope_type,scope_id) values ($1,'leader','unit',$2)`, [legacyLeader, uA]);
+
 
   const portalOf = (u) => asUser(u, async () => (await q(`select app.my_portal() as p`))[0].p);
   const areasOf = (u) => asUser(u, async () => (await q(`select app.portal_access() as a`))[0].a);
@@ -8171,7 +8202,7 @@ check('0262: the administrator holds curriculum.export explicitly, so the button
   check('0256: a group leader is sent to the leader portal', (await portalOf(gslUser)) === 'leader', String(await portalOf(gslUser)));
   check('0256: a deputy is sent to the leader portal', (await portalOf(dgslUser)) === 'leader');
   check('0256: a unit leader is sent to the leader portal', (await portalOf(ulUser)) === 'leader');
-  check('0256: the deprecated leader role still lands in the leader portal', (await portalOf(legacyLeader)) === 'leader');
+  check('0339/0342: the retired leader code cannot be assigned at all', legacyRefused === 'refused', legacyRefused);
   check('0256: an administrator is not moved out of the administrative portal', (await portalOf(admin)) === 'admin');
   // A fresh guardian, holding the parent role and nothing else: the harness's own `parent` account also carries an
   // allow override for another check, and an override is governance (`admin`) by 0177's rule, which this migration kept.
@@ -8194,14 +8225,12 @@ check('0262: the administrator holds curriculum.export explicitly, so the button
   check('0256: the GSL post carries no role yet, so an appointment grants nothing (the proposal is in docs/phase-02)',
     postRole[0].role_code === null, String(postRole[0].role_code));
 
-  // The deprecated `leader` role keeps exactly the authority it had: the routing change moves where it lands, not what
-  // it may do. Copying `unit_leader`'s grants into it was tried and reverted — it turned three deliberate refusals
-  // green (certificate issue, badge approval, another unit's calendar), which is the reason the role is left alone and
-  // retiring it is the owner's decision.
-  const leaderWidened = await q(`select permission_code from role_permissions where role_code = 'leader'
-    and permission_code in ('progression.manage','progression.approve','service.view','calendar.view','attendance.manage','activities.manage')`);
-  check('0256: the deprecated leader role was not widened', leaderWidened.length === 0,
-    leaderWidened.map((r) => r.permission_code).join(', '));
+  // The old `leader` code was retired in 0339 and a 0341 attempt to keep it as a synonym of the unit leader was
+  // withdrawn in 0342, because carrying the same grants let a section-scoped holder reach another unit's calendar.
+  // So the code must hold nothing at all — not a single grant, not a row.
+  const leaderLeft = await q(`select permission_code from role_permissions where role_code = 'leader'`);
+  check('0256/0342: the retired leader code holds no grants and no row', leaderLeft.length === 0,
+    leaderLeft.map((r) => r.permission_code).join(', '));
 
   // ---------------------------------------------------------------- 0257 approval is a decision
   // The act that started this: a unit leader holds `progression.manage`, and until 0255 that was enough to approve a
@@ -8268,7 +8297,7 @@ check('0265: the refused account leaves no row behind', refusedAccountRows[0].n 
   const notifyApprover = await makeUser('notify.approver@asos.test');
   const notifyActor = await makeUser('notify.actor@asos.test');
   await q(`insert into user_roles (user_id,role_code,scope_type) values ($1,'admin','organization')`, [notifyApprover]);
-  await q(`insert into user_roles (user_id,role_code,scope_type,scope_id) values ($1,'leader','unit',$2)`, [notifyActor, uA]);
+  await q(`insert into user_roles (user_id,role_code,scope_type,scope_id) values ($1,'unit_leader','unit',$2)`, [notifyActor, uA]);
   const notifyMember = (await q(`insert into members (organization_id,scout_code,first_name_ar,father_name_ar,grandfather_name_ar,last_name_ar,gender,birth_date,stage_id,unit_id,status,is_synthetic)
     values ($1,'S-777','ياسين','أحمد','محمد','سالم','male','2015-02-02',$2,$3,'active',true) returning id`, [org, stM, uA]))[0].id;
   const anyBadge = (await q(`select id from badges order by sort_order limit 1`))[0].id;
@@ -8970,8 +8999,15 @@ check('0265: the refused account leaves no row behind', refusedAccountRows[0].n 
         where a.role_code = 'assistant_unit_leader'
           and not exists (select 1 from public.role_permissions b
                            where b.role_code = 'unit_leader' and b.permission_code = a.permission_code)) as only_l5`);
+  // Compared against the grant sets the migrations produced: the harness grants a couple of extra codes to
+  // `unit_leader` earlier in this file to prove other rules, and those are not part of the level.
+  const l4Set = new Set(migrationGrants.unit_leader || []);
+  const l5Set = new Set(migrationGrants.assistant_unit_leader || []);
+  const onlyL4 = [...l4Set].filter((c) => !l5Set.has(c));
+  const onlyL5 = [...l5Set].filter((c) => !l4Set.has(c));
   check('0340: the assistant carries exactly the unit leader\'s grants',
-    diff[0].only_l4 === 0 && diff[0].only_l5 === 0 && diff[0].l4 === diff[0].l5, JSON.stringify(diff[0]));
+    onlyL4.length === 0 && onlyL5.length === 0 && l4Set.size === l5Set.size,
+    JSON.stringify({ l4: l4Set.size, l5: l5Set.size, only_l4: onlyL4, only_l5: onlyL5 }));
 }
 
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
