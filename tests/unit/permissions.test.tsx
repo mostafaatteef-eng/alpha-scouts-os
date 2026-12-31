@@ -143,6 +143,7 @@ describe('the permissions screen', () => {
     await screen.findAllByText('الصلاحيات الفعلية');
 
     await userEvent.selectOptions(screen.getByLabelText('الصلاحية'), 'finance.update');
+    await userEvent.selectOptions(screen.getByLabelText('النطاق'), 'organization:');
     await userEvent.click(screen.getByRole('button', { name: 'سحب' }));
     await userEvent.type(screen.getAllByLabelText('السبب (إلزامي)')[0], 'سحب مؤقت لمراجعة المتأخرات');
     await userEvent.click(screen.getByRole('button', { name: 'طبّق القرار' }));
@@ -159,6 +160,25 @@ describe('the permissions screen', () => {
     expect(await screen.findByText(/اتسحبت/)).toBeInTheDocument();
   });
 
+  it('starts with no scope and refuses to apply until one is chosen', async () => {
+    const setOverride = vi.fn(async () => ({ ok: true as const, value: access }));
+    setAccessRepository(makeRepository({ setOverride }));
+    renderScreen();
+
+    await userEvent.click(await screen.findByText('سارة محمود'));
+    await screen.findAllByText('الصلاحيات الفعلية');
+
+    // The owner's decision of 2026-12-29: no grant lands on the whole organisation because nobody touched the field.
+    const scope = screen.getByLabelText('النطاق') as HTMLSelectElement;
+    expect(scope.value).toBe('');
+    await userEvent.selectOptions(screen.getByLabelText('الصلاحية'), 'finance.update');
+    await userEvent.type(screen.getAllByLabelText('السبب (إلزامي)')[0], 'مراجعة المتأخرات');
+    await userEvent.click(screen.getByRole('button', { name: 'طبّق القرار' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('اختار النطاق');
+    expect(setOverride).not.toHaveBeenCalled();
+  });
+
   it('refuses to send a decision with no reason, and says why', async () => {
     const setOverride = vi.fn(async () => ({ ok: true as const, value: access }));
     setAccessRepository(makeRepository({ setOverride }));
@@ -167,6 +187,7 @@ describe('the permissions screen', () => {
     await userEvent.click(await screen.findByText('سارة محمود'));
     await screen.findAllByText('الصلاحيات الفعلية');
     await userEvent.selectOptions(screen.getByLabelText('الصلاحية'), 'finance.update');
+    await userEvent.selectOptions(screen.getByLabelText('النطاق'), 'organization:');
     await userEvent.click(screen.getByRole('button', { name: 'طبّق القرار' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('اكتب سبب واضح');
