@@ -19,3 +19,8 @@
 .lc-item__support { margin: 0; font-size: 13px; }
 .lc-item__support span { color: var(--as-ink-2); }
 .lc-item__support--none { color: var(--as-ink-2); }
+
+.lc-select { min-height: 38px; padding: 6px 10px; border: 1px solid var(--as-hairline); border-radius: var(--as-radius); background: var(--as-surface-2); color: var(--as-ink); font: inherit; }
+.lc-unscored { border: 1px solid var(--as-hairline); border-radius: var(--as-radius); background: var(--as-surface-2); padding: var(--as-3); display: grid; gap: var(--as-2); }
+.lc-unscored h2 { margin: 0; font-size: 14px; }
+.lc-unscored ul { margin: 0; padding-inline-start: 18px; display: grid; gap: 4px; font-size: 13px; color: var(--as-ink-2); }

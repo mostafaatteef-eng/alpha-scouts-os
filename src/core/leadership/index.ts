@@ -35,9 +35,38 @@ export interface ChallengeBankData {
   challenges: ChallengeEntry[];
 }
 
+export interface CompetitionCriteria {
+  commitment: number;
+  planning: number;
+  execution: number;
+  variety: number | null;
+}
+
+export interface CompetitionEntry {
+  leader: string;
+  nameAr: string;
+  score: number;
+  meetings: number;
+  reported: number;
+  criteria: CompetitionCriteria;
+}
+
+export interface MonthlyCompetitionData {
+  month: string;
+  from: string;
+  to: string;
+  /** How the score was weighted. The screen prints it: equal weights are this product's reading, not the owner's rule. */
+  weighting: string;
+  scored: string[];
+  unscored: { key: string; reason: string }[];
+  candidates: number;
+  ranking: CompetitionEntry[];
+}
+
 export interface LeadershipRepository {
   readonly isConfigured: boolean;
   challengeBank(from: string, to: string): Promise<LeadershipResult<ChallengeBankData>>;
+  monthlyCompetition(month: string): Promise<LeadershipResult<MonthlyCompetitionData>>;
 }
 
 const keyFor = (reason: LeadershipFailure): string =>
@@ -64,6 +93,47 @@ export class SupabaseLeadershipRepository implements LeadershipRepository {
     const db = getSupabaseClient(this.env);
     const data = await currentSession(db);
     return { db, signedIn: Boolean(data.session) };
+  }
+
+  async monthlyCompetition(month: string): Promise<LeadershipResult<MonthlyCompetitionData>> {
+    const { db, signedIn } = await this.client();
+    if (!signedIn) return failure<MonthlyCompetitionData>('no_session');
+    // The server takes a date and reads its month; the first of the month is the unambiguous way to say it.
+    const { data, error } = await db.rpc('monthly_competition', { p_month: `${month}-01` });
+    if (error) return failure<MonthlyCompetitionData>(error.code === '42501' ? 'forbidden' : 'error');
+    const body = (data ?? {}) as Record<string, unknown>;
+    const rows = Array.isArray(body.ranking) ? (body.ranking as Record<string, unknown>[]) : [];
+    const criteria = (row: Record<string, unknown>): CompetitionCriteria => {
+      const c = (row.criteria ?? {}) as Record<string, unknown>;
+      return {
+        commitment: num(c.commitment),
+        planning: num(c.planning),
+        execution: num(c.execution),
+        variety: c.variety === null || c.variety === undefined ? null : num(c.variety),
+      };
+    };
+    return {
+      ok: true,
+      data: {
+        month: str(body.month),
+        from: str(body.from),
+        to: str(body.to),
+        weighting: str(body.weighting),
+        scored: Array.isArray(body.scored) ? (body.scored as unknown[]).map(str) : [],
+        unscored: Array.isArray(body.unscored)
+          ? (body.unscored as Record<string, unknown>[]).map((u) => ({ key: str(u.key), reason: str(u.reason) }))
+          : [],
+        candidates: num(body.candidates),
+        ranking: rows.map((row) => ({
+          leader: str(row.leader),
+          nameAr: str(row.nameAr),
+          score: num(row.score),
+          meetings: num(row.meetings),
+          reported: num(row.reported),
+          criteria: criteria(row),
+        })),
+      },
+    };
   }
 
   async challengeBank(from: string, to: string): Promise<LeadershipResult<ChallengeBankData>> {
@@ -100,6 +170,9 @@ export class UnconfiguredLeadershipRepository implements LeadershipRepository {
   readonly isConfigured = false;
   async challengeBank(): Promise<LeadershipResult<ChallengeBankData>> {
     return failure<ChallengeBankData>('not_configured');
+  }
+  async monthlyCompetition(): Promise<LeadershipResult<MonthlyCompetitionData>> {
+    return failure<MonthlyCompetitionData>('not_configured');
   }
 }
 

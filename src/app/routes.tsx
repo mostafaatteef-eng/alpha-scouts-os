@@ -229,6 +229,8 @@ export const router = createHashRouter([
           // The repeated challenges the post-meeting reports recorded (0334): a tab of this area, because the reports are
           // written here and the bank is their output.
           { path: 'admin/meetings/challenges', lazy: async () => ({ Component: (await import('./pages/Challenges')).Challenges }) },
+          // The monthly competition (0335): the same area, because it ranks on these meetings' reports.
+          { path: 'admin/meetings/competition', lazy: async () => ({ Component: (await import('./pages/Competition')).Competition }) },
           { path: 'admin/meetings/:meetingId', lazy: async () => ({ Component: (await import('./pages/MeetingDossier')).MeetingDossier }) },
           { path: 'admin/meetings/:meetingId/prepare', lazy: async () => ({ Component: (await import('./pages/MeetingPreparation')).MeetingPreparation }) },
           { path: 'admin/meetings/:meetingId/report', lazy: async () => ({ Component: (await import('./pages/MeetingReport')).MeetingReport }) },

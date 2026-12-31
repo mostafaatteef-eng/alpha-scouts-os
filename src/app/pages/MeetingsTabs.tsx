@@ -14,6 +14,7 @@ const tabsFor = (base: string): AreaTab[] => [
   { key: 'patrols', to: `${base}/patrols`, labelKey: 'meetings.tabs.patrols', capability: 'members' },
   { key: 'plans', to: `${base}/plans`, labelKey: 'meetings.tabs.plans', capability: 'activities' },
   { key: 'challenges', to: `${base}/meetings/challenges`, labelKey: 'meetings.tabs.challenges', capability: 'attendance' },
+  { key: 'competition', to: `${base}/meetings/competition`, labelKey: 'meetings.tabs.competition', capability: 'attendance' },
 ];
 
 export function MeetingsTabs() {
@@ -25,7 +26,9 @@ export function MeetingsTabs() {
       ? 'plans'
       : pathname.startsWith(`${base}/meetings/challenges`)
         ? 'challenges'
-        : 'meetings';
+        : pathname.startsWith(`${base}/meetings/competition`)
+          ? 'competition'
+          : 'meetings';
 
   return <AreaTabs labelKey="meetings.tabs.label" tabs={tabsFor(base)} active={active} />;
 }

@@ -6423,7 +6423,8 @@
       "meetings": "Meetings",
       "patrols": "Patrols",
       "plans": "Leader plan",
-      "challenges": "The challenges bank"
+      "challenges": "The challenges bank",
+      "competition": "The monthly competition"
     },
     "states": {
       "loading": "Loading…",
@@ -7003,6 +7004,32 @@
       "noDate": "unknown",
       "support": "Support needed:",
       "noSupport": "No support was recorded."
+    },
+    "competition": {
+      "eyebrow": "Leadership evaluation",
+      "title": "The monthly competition",
+      "subtitle": "The best performance of the month on the criteria the owner named, computed from the post-meeting reports.",
+      "month": "Month",
+      "refresh": "Refresh",
+      "loading": "Working out the month…",
+      "errorBody": "The read did not come back. Try again; until it does there is no ranking shown, which is not an empty ranking.",
+      "retry": "Try again",
+      "emptyTitle": "Nobody entered the competition this month",
+      "emptyBody": "The competition holds whoever prepared a meeting in the month. A month with no prepared meeting has no ranking.",
+      "toMeetings": "Go to the meetings",
+      "weighting": "Ranking: {{weighting}}",
+      "score": "Score",
+      "meetings": "Meetings",
+      "noValue": "not measured",
+      "unscoredTitle": "Criteria we could not score",
+      "criteria": {
+        "commitment": "Commitment and discipline",
+        "planning": "Planning quality",
+        "execution": "Execution quality",
+        "variety": "Variety and innovation",
+        "satisfaction": "Member satisfaction",
+        "impact": "Measured impact"
+      }
     }
   }
 }
