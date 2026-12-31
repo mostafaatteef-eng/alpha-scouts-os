@@ -29,6 +29,8 @@ begin
   end if;
 end $$;
 
+create schema if not exists private;
+
 create table if not exists private.password_recovery_codes (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references public.profiles(id) on delete cascade,
@@ -49,6 +51,8 @@ comment on table private.password_recovery_codes is
 
 comment on column private.password_recovery_codes.code_hash is
   'The PBKDF2 hash produced by the edge function. The raw code never reaches the database, the connection log or a backup.';
+
+alter table private.password_recovery_codes enable row level security;
 
 create index if not exists password_recovery_codes_live_idx
   on private.password_recovery_codes (user_id) where state = 'issued';
