@@ -14,6 +14,7 @@ import {
 import { ActivityTransitions } from './ActivityTransitions';
 import { useAreaBase } from '../portalBase';
 import './activities.css';
+import { SkeletonStack } from '../../ui/Skeleton';
 
 type ViewState =
   | { kind: 'loading' }
@@ -237,7 +238,11 @@ export function Activities() {
         </div>
       </div>
 
-      {state.kind === 'loading' ? <p className="as-sm as-muted">{t('activities.states.loading')}</p> : null}
+      {state.kind === 'loading' ? (
+        <div className="as-sm as-muted">
+          <SkeletonStack rows={5} label={t('activities.states.loading')} />
+        </div>
+      ) : null}
 
       {state.kind === 'failed' ? (
         <div className="as-state">

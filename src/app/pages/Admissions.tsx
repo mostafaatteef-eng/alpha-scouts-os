@@ -9,6 +9,7 @@ import {
   type AdmissionRow, type AdmissionStatus,
 } from '../../core/admission';
 import './admission.css';
+import { SkeletonStack } from '../../ui/Skeleton';
 
 /**
  * M03 — the intake queue.
@@ -45,7 +46,13 @@ export function Admissions({ initialStatus = null }: { initialStatus?: Admission
 
   const date = (value: string | null) => (value ? formatDate(value, arabic ? 'ar' : 'en') : '—');
 
-  if (load.kind === 'loading') return <p className="ad-state">{t('admission.states.loading')}</p>;
+  if (load.kind === 'loading') {
+    return (
+      <div className="ad-state">
+        <SkeletonStack rows={5} label={t('admission.states.loading')} />
+      </div>
+    );
+  }
   if (load.kind === 'failed') {
     return (
       <div className="ad-page">
