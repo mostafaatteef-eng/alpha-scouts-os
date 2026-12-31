@@ -6914,11 +6914,11 @@
       "rate_limited": "Too many attempts in a short time. Wait a little and try again.",
       "password_too_short": "The password must be at least 12 characters.",
       "not_allowed": "That is not allowed for this account.",
-      "not_configured": "This build has no backend configured.",
+      "not_configured": "Could not save just now. Try again in a moment.",
       "generic": "Something went wrong. Try again."
     },
     "states": {
-      "notConfigured": "This build has no backend configured."
+      "notConfigured": "Could not save just now. Try again in a moment."
     },
     "done": {
       "title": "The password was changed",
