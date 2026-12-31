@@ -138,6 +138,8 @@ export interface CampsRepository {
   participants(activityId: string): Promise<CampsResult<CampParticipant[]>>;
   evaluation(activityId: string): Promise<CampsResult<CampEvaluation | null>>;
   recordConsent(activityId: string, memberId: string, answer: 'granted' | 'refused'): Promise<CampsResult<'granted' | 'refused'>>;
+  /** Whether this account may write the camp's registers at all — the same `activities.update` the saves check. */
+  canWrite(): Promise<CampsResult<boolean>>;
   /** The moves the published workflow allows from where this camp stands, already filtered by permission. */
   workflow(activityId: string): Promise<CampsResult<CampWorkflow>>;
   /** One move (approve, open registration…), made by the product's own transition function — never a direct status write. */
@@ -225,6 +227,7 @@ export class UnconfiguredCampsRepository implements CampsRepository {
   async participants() { return failure<CampParticipant[]>('not_configured'); }
   async evaluation() { return failure<CampEvaluation | null>('not_configured'); }
   async recordConsent() { return failure<'granted' | 'refused'>('not_configured'); }
+  async canWrite() { return failure<boolean>('not_configured'); }
   async workflow() { return failure<CampWorkflow>('not_configured'); }
   async transition() { return failure<string>('not_configured'); }
   async saveRisks() { return failure<number>('not_configured'); }
@@ -320,6 +323,16 @@ export class SupabaseCampsRepository implements CampsRepository {
       return failure(this.reasonOf(error.code));
     }
     return { ok: true, data: data === 'refused' ? 'refused' : 'granted' };
+  }
+
+  async canWrite(): Promise<CampsResult<boolean>> {
+    const { db, signedIn } = await this.client();
+    if (!signedIn) return failure('no_session');
+    // The same door the three save functions check (0289/0290/0291). A screen that offers a form the database refuses
+    // is a screen that lies; asking the database first is cheaper than a refusal the reader has to interpret.
+    const { data, error } = await db.rpc('has_permission', { p_permission: 'activities.update', p_scope: null });
+    if (error) return failure(this.reasonOf(error.code));
+    return { ok: true, data: data === true };
   }
 
   async workflow(activityId: string): Promise<CampsResult<CampWorkflow>> {

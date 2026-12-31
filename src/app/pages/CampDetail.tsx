@@ -67,6 +67,9 @@ export function CampDetail() {
   const [budgetDraft, setBudgetDraft] = useState({ label: '', planned: '', actual: '', category: 'other' });
   const [evalDraft, setEvalDraft] = useState({ summary: '', worked: '', change: '', attendance: '', incidents: '' });
   const [notice, setNotice] = useState<string | null>(null);
+  // Whether this reader may write the registers at all. The forms are drawn only when the answer is yes, so a level
+  // that reads the camp (the assistant) is not shown controls the database would refuse.
+  const [canWrite, setCanWrite] = useState(false);
 
   const readParticipants = useCallback(async () => {
     const result = await guard(
@@ -93,6 +96,9 @@ export function CampDetail() {
 
     const evalRead = await guard(() => repo.evaluation(activityId), () => setEvaluation({ kind: 'failed', messageKey: 'camps.states.error' }));
     if (evalRead) setEvaluation(evalRead.ok ? { kind: 'ready', data: evalRead.data } : { kind: 'failed', messageKey: evalRead.messageKey });
+
+    const writable = await guard(() => repo.canWrite(), () => setCanWrite(false));
+    if (writable?.ok) setCanWrite(writable.data);
 
     // The moves this reader may make come from the published workflow (0052), not from a list kept in the screen.
     const flow = await guard(() => repo.workflow(activityId), () => setWorkflow({ kind: 'failed', messageKey: 'camps.states.error' }));
@@ -349,6 +355,7 @@ export function CampDetail() {
           </ul>
         )}
 
+        {canWrite && (
         <form
           className="cp-form"
           onSubmit={(event) => {
@@ -403,6 +410,7 @@ export function CampDetail() {
             {t('camps.risks.form.add')}
           </button>
         </form>
+        )}
       </section>
 
       {/* ---------------------------------------------------------------- budget */}
@@ -452,6 +460,7 @@ export function CampDetail() {
           </>
         )}
 
+        {canWrite && (
         <form
           className="cp-form"
           onSubmit={(event) => {
@@ -506,6 +515,7 @@ export function CampDetail() {
             {t('camps.budget.form.add')}
           </button>
         </form>
+        )}
       </section>
 
       {/* ---------------------------------------------------------------- guardian consent */}
@@ -611,6 +621,7 @@ export function CampDetail() {
           </div>
         )}
 
+        {canWrite && (
         <form
           className="cp-form"
           onSubmit={(event) => {
@@ -670,6 +681,7 @@ export function CampDetail() {
             {t('camps.evaluation.form.save')}
           </button>
         </form>
+        )}
       </section>
     </div>
   );

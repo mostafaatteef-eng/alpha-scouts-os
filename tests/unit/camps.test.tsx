@@ -56,7 +56,9 @@ function fake(overrides: {
   totals?: { plannedEgp: number; actualEgp: number; remainingEgp: number; lines: number; linesWithoutActual: number };
   participants?: CampParticipant[];
   evaluation?: CampEvaluation | null;
+  canWrite?: boolean;
 } = {}) {
+  const canWrite = overrides.canWrite ?? true;
   const repo: CampsRepository = {
     isConfigured: true,
     detail: vi.fn(async () => ({ ok: true as const, data: overrides.header ?? header() })),
@@ -71,6 +73,7 @@ function fake(overrides: {
     participants: vi.fn(async () => ({ ok: true as const, data: overrides.participants ?? [] })),
     evaluation: vi.fn(async () => ({ ok: true as const, data: overrides.evaluation ?? null })),
     recordConsent: vi.fn(async () => ({ ok: true as const, data: 'granted' as const })),
+    canWrite: vi.fn(async () => ({ ok: true as const, data: canWrite })),
     workflow: vi.fn(async () => ({
       ok: true as const,
       data: { published: true, from: 'draft', moves: [{ to: 'approved', permission: 'activities.update', labelAr: 'اعتماد' }], selfApprovalAllowed: false },
@@ -142,6 +145,15 @@ describe('the camp screen', () => {
     fake({ header: header({ startsAt: '2026-12-20T09:00:00Z', endsAt: '2099-12-22T17:00:00Z' }) });
     renderCamp();
     await waitFor(() => expect(screen.getByText('التقييم بيتكتب بعد ما المعسكر يخلص.')).toBeTruthy());
+  });
+
+  it('draws no write form for a level that only reads the camp', async () => {
+    fake({ canWrite: false });
+    renderCamp();
+    await waitFor(() => expect(screen.getByText('المخاطر')).toBeTruthy());
+    expect(screen.queryByText('أضف الخطر')).toBeNull();
+    expect(screen.queryByText('أضف البند')).toBeNull();
+    expect(screen.queryByText('احفظ التقييم')).toBeNull();
   });
 
   it('offers the approval step the published workflow allows, and calls the transition when pressed', async () => {
