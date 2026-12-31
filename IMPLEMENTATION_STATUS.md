@@ -145,7 +145,7 @@ started**.
 
 | ID | Module | Status | Database | Screen | Missing |
 |---|---|---|---|---|---|
-| M01 | Organization & Units | **partial** — the structure and its writes work | `0014`, `0031`, `0033` | `Organization` | official chart (B-18); 15 position codes are opaque (B-23) |
+| M01 | Organization & Units | **partial** — the structure, its writes, archiving and the capacity refusal work, and the tree names every node in the language on screen | `0014`, `0031`, `0033`, `0094` | `Organization` | the official chart (B-18); position codes are defined (B-23 closed, measured on production 2026-12-31: 16 rows, 0 missing a title, a level or a source) |
 | M02 | Members Registry | **partial** — read, search (name, status, unit), import, add, edit and distribute work | `0015`, `0055`, `0059`, `0094`, `0095` | `Members`, `MemberImport`, `MemberForm`, `UnitDistribution` | member photographs; `members.import` is not in the permission catalogue |
 | M03 | Enrollment & Applications | **partial** — the server side remains; the queue left the product in `0077` | `0016`, `0017`, `0026` | — | no screen and no public form: nobody can apply |
 | M04 | Guardians & Family Links | **built** — linking and the three reads work | `0004`, `0068`, `0069` | `Guardians` | the "no guardian" exception list |
