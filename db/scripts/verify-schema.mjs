@@ -9010,6 +9010,45 @@ check('0265: the refused account leaves no row behind', refusedAccountRows[0].n 
     JSON.stringify({ l4: l4Set.size, l5: l5Set.size, only_l4: onlyL4, only_l5: onlyL5 }));
 }
 
+// ---------------------------------------------------------------- 0343 the scope comes from the person
+// One predicate for every read that used to take its scope from the caller. Measured on fresh accounts, because the
+// fixtures above carry overrides of their own that change the answer.
+{
+  const scopeUser = await makeUser('scope.unit@asos.test');
+  await q(`insert into user_roles (user_id,role_code,scope_type,scope_id) values ($1,'unit_leader','unit',$2)`, [scopeUser, uA]);
+  const sectionUser = await makeUser('scope.section@asos.test');
+  await q(`insert into user_roles (user_id,role_code,scope_type,scope_id) values ($1,'unit_leader','section',$2)`, [sectionUser, sameOrgSection]);
+
+  const scopeOf = (u, perm) => asUser(u, async () => ({
+    units: (await q(`select app.permitted_unit_ids($1) as u`, [perm])).map((r) => r.u),
+    org: (await q(`select app.scope_reaches_organisation($1) as r`, [perm]))[0].r,
+  }));
+  const unitScope = await scopeOf(scopeUser, 'attendance.view');
+  check('0343: a unit-scoped holder reaches exactly that unit and not the organisation',
+    unitScope.units.length === 1 && unitScope.units[0] === uA && unitScope.org === false, JSON.stringify(unitScope));
+
+  const sectionScope = await scopeOf(sectionUser, 'attendance.view');
+  const sectionUnits = (await q(`select id from units where section_id = $1 and is_active`, [sameOrgSection])).map((r) => r.id);
+  check('0343: a section-scoped holder reaches exactly the section\'s units',
+    sectionScope.org === false && sectionUnits.length > 1
+    && sectionScope.units.length === sectionUnits.length
+    && sectionUnits.every((id) => sectionScope.units.includes(id)),
+    JSON.stringify({ got: sectionScope.units.length, section: sectionUnits.length }));
+
+  const adminScope = await scopeOf(admin, 'attendance.view');
+  check('0343: the administrator reaches the organisation', adminScope.org === true && adminScope.units.length >= 3,
+    JSON.stringify({ org: adminScope.org, units: adminScope.units.length }));
+
+  const allows = (u, perm, unit) => asUser(u, async () => (await q(`select app.scope_allows_unit($1,$2) as r`, [perm, unit]))[0].r);
+  const outsideUnit = (await q(`select id from units where id <> $1 order by code limit 1`, [uA]))[0].id;
+  check('0343: a row of the holder\'s own unit is allowed, another unit\'s is not',
+    (await allows(scopeUser, 'attendance.view', uA)) === true
+    && (await allows(scopeUser, 'attendance.view', outsideUnit)) === false);
+  check('0343: a row that belongs to no unit is shown only to a permission that reaches the organisation',
+    (await allows(scopeUser, 'attendance.view', null)) === false && (await allows(admin, 'attendance.view', null)) === true);
+}
+
+
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {
   console.log('\nFailures:');
