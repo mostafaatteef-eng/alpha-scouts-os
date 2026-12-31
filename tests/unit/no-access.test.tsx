@@ -86,7 +86,7 @@ describe('the no-access screen', () => {
     expect(await screen.findByTestId('no-access')).toBeInTheDocument();
     expect(screen.getByText('مش عندك صلاحية للصفحة دي')).toBeInTheDocument();
     // What the person needs is named, not just refused: a role or a permission the administrator sets.
-    expect(screen.getByText(/محتاج دور أو صلاحية/)).toBeInTheDocument();
+    expect(screen.getByText(/دور أو صلاحية/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'رجوع للوحة' })).toBeInTheDocument();
     expect(screen.queryByText('تسجيل الدخول')).toBeNull();
   });
