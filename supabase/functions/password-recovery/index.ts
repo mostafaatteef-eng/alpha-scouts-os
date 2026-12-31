@@ -49,9 +49,9 @@ function normaliseCode(input: string): string {
   return input.replace(/[\s-]/g, '').toUpperCase();
 }
 
-function isWellFormed(input: string): boolean {
+function isWellFormed(input: string, length: number = CODE_LENGTH): boolean {
   const code = normaliseCode(input);
-  if (code.length !== CODE_LENGTH) return false;
+  if (code.length !== length) return false;
   for (const ch of code) if (!ALPHABET.includes(ch)) return false;
   return true;
 }
@@ -233,7 +233,7 @@ Deno.serve(async (req: Request) => {
     const password = typeof payload.password === 'string' ? payload.password : '';
 
     if (limited(`address:${address}`, MAX_PER_ADDRESS)) return json({ ok: false, error: 'rate_limited' }, 429);
-    if (!loginCode || !isWellFormed(code) || password.length < MIN_PASSWORD) {
+    if (!loginCode || !isWellFormed(code, RECOVERY_CODE_LENGTH) || password.length < MIN_PASSWORD) {
       // A malformed code and a wrong one answer the same way; a short password is the one thing worth naming, because
       // the person can fix it without burning an attempt.
       if (password && password.length < MIN_PASSWORD) return json({ ok: false, error: 'password_too_short' }, 400);
