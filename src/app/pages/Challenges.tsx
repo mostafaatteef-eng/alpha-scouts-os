@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { RefreshCw, Repeat2 } from 'lucide-react';
 import { getLeadershipRepository, type ChallengeBankData } from '../../core/leadership';
+import { guard } from '../guard';
 import { formatDate, formatNumber } from '../../core/format';
 import { DateField } from '../components/DateField';
 import './leadership.css';
@@ -37,7 +38,12 @@ export function Challenges() {
 
   const load = useCallback(async () => {
     setState({ kind: 'loading' });
-    const result = await repo.challengeBank(from, to);
+    // A read that throws or never answers ends in the error state, not in a spinner nobody can leave.
+    const result = await guard(
+      () => repo.challengeBank(from, to),
+      () => setState({ kind: 'failed', messageKey: 'leadership.states.error' }),
+    );
+    if (result === null) return;
     if (!result.ok) {
       setState({ kind: 'failed', messageKey: result.messageKey });
       return;
