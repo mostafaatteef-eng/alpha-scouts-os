@@ -573,6 +573,8 @@ a { color: var(--as-primary); text-underline-offset: 3px; }
 .as-state { padding: var(--as-10) var(--as-4); }
 .as-state__title { font-size: var(--as-text-h3); }
 .as-state__actions { display: flex; gap: var(--as-2); flex-wrap: wrap; justify-content: center; }
+/* A refusal screen drawn outside the shell has the whole viewport to sit in, so it sits in the middle of it. */
+.as-state--standalone { min-height: 100vh; justify-content: center; }
 .as-skel--row { height: 44px; }
 .as-skel--card { height: 96px; border-radius: var(--as-radius-md); }
 

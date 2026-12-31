@@ -47,6 +47,7 @@ export function PortalGuard() {
     };
   }, [location.pathname]);
 
-  if (home) return <Navigate to={home} replace />;
+  // The refusal screen names the path that was refused, so the person can tell an administrator what to open.
+  if (home) return <Navigate to={home} replace state={{ from: location.pathname }} />;
   return <Outlet />;
 }

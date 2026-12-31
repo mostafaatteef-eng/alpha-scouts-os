@@ -67,6 +67,10 @@ export const router = createHashRouter([
   { path: '/login', lazy: async () => ({ Component: (await import('./pages/Login')).Login }) },
   // AAL1 sessions must be able to complete TOTP before the protected administration shell loads.
   { path: '/mfa', lazy: async () => ({ Component: (await import('./pages/Mfa')).Mfa }) },
+  // The refusal screen for a signed-in account the server gives no portal. It sits outside the shell: there is no area
+  // to draw navigation for, and a menu beside a refusal reads as if its screens were the person's. A visitor with no
+  // session is sent from here to the sign-in screen by the page itself.
+  { path: '/no-access', lazy: async () => ({ Component: (await import('./pages/NoAccess')).NoAccess }) },
   // The forced change after a temporary password. It sits OUTSIDE the application shell on purpose: a session holding a
   // temporary password must not be shown the navigation, because every entry in it is a way past the thing the screen is
   // forcing. The gate sends any protected path here, and here is the only screen it will draw until the password changes.
