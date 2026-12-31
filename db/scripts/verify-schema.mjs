@@ -8821,6 +8821,40 @@ check('0265: the refused account leaves no row behind', refusedAccountRows[0].n 
   if (!backwardsBank) console.log('    (the refused statement above is the expected error)');
 }
 
+// ---------------------------------------------------------------- 0335: the monthly competition
+// The competition scores the four criteria that have a source and says which two it could not. What is checked: the
+// ranking exists for a month with meetings, the two unscored criteria carry their reasons, and a month with nothing in
+// it answers an empty ranking rather than a winner.
+{
+  const competition = await asUser(admin, async () =>
+    (await q(`select app.monthly_competition(current_date) as r`))[0].r);
+  const scored = (competition?.scored ?? []).join(',');
+  check('0335: the competition scores the four criteria with a source and names the two without',
+    scored === 'commitment,planning,execution,variety'
+      && (competition?.unscored ?? []).length === 2
+      && (competition.unscored ?? []).every((u) => typeof u.reason === 'string' && u.reason.length > 0),
+    JSON.stringify({ scored, unscored: competition?.unscored }));
+
+  check('0335: the weighting is stated, so nobody reads equal weights as the owner\'s policy',
+    typeof competition?.weighting === 'string' && competition.weighting.includes('equal'),
+    JSON.stringify(competition?.weighting));
+
+  const rankedLeader = (competition?.ranking ?? []).find((r) => r.leader === leaderA);
+  check('0335: a leader who prepared a meeting this month is ranked, with the four numbers behind the score',
+    rankedLeader?.score > 0 && rankedLeader?.criteria?.execution >= 0 && rankedLeader?.meetings >= 1,
+    JSON.stringify(rankedLeader));
+
+  const emptyMonth = await asUser(admin, async () =>
+    (await q(`select app.monthly_competition((current_date - interval '2 years')::date) as r`))[0].r);
+  check('0335: a month with no meeting answers an empty ranking, not a winner',
+    (emptyMonth?.ranking ?? []).length === 0 && emptyMonth?.candidates === 0,
+    JSON.stringify({ candidates: emptyMonth?.candidates, ranking: (emptyMonth?.ranking ?? []).length }));
+
+  const badMonth = await expectError('0335: a missing month is refused',
+    `select app.monthly_competition(null::date)`);
+  if (!badMonth) console.log('    (the refused statement above is the expected error)');
+}
+
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {
   console.log('\nFailures:');
