@@ -8855,6 +8855,66 @@ check('0265: the refused account leaves no row behind', refusedAccountRows[0].n 
   if (!badMonth) console.log('    (the refused statement above is the expected error)');
 }
 
+// ---------------------------------------------------------------- 0336/0337: the members' evaluation of a meeting
+// The form is open to an anonymous caller, so what matters is that the token is the only way in: a submission with a
+// wrong token is refused, a closed link is refused, the range is enforced, and the summary counts answers against the
+// people who were actually there. Then the fifth indicator stops saying it cannot be measured.
+{
+  const feedbackMeeting = (await q(`insert into meetings (unit_id, title_ar, starts_at, ends_at, prepared_by)
+    values ($1, 'اجتماع تقييم الأعضاء', now() - interval '2 days', now() - interval '2 days' + interval '60 minutes', $2)
+    returning id`, [uA, leaderA]))[0].id;
+  // Two members were there, so the summary has a denominator that is not a guess.
+  await q(`insert into attendance (meeting_id, member_id, state) values ($1,$2,'present'), ($1,$3,'present')`,
+    [feedbackMeeting, childOne, mB]);
+
+  const link = await asUser(leaderA, async () =>
+    (await q(`select app.meeting_feedback_link($1) as r`, [feedbackMeeting]))[0].r);
+  check('0336: the link is a random token issued to whoever runs the meeting',
+    typeof link?.token === 'string' && link.token.length === 36 && link.closed === false, JSON.stringify(link));
+
+  const opened = await asUser(null, async () =>
+    (await q(`select app.meeting_feedback_open($1) as r`, [link.token]))[0].r);
+  check('0336: the form opens by token alone, and names only the meeting',
+    opened?.meetingTitle === 'اجتماع تقييم الأعضاء' && opened?.closed === false
+      && Object.keys(opened).sort().join(',') === 'closed,meetingTitle,startsAt',
+    JSON.stringify(opened));
+
+  const refusedToken = await expectError('0336: a submission with an unknown token is refused',
+    `select app.meeting_feedback_submit(gen_random_uuid(), 4,4,4,4,4, null)`);
+  const refusedRange = await expectError('0336: an answer outside 1-5 is refused',
+    `select app.meeting_feedback_submit($1, 9,4,4,4,4, null)`, [link.token]);
+  if (!refusedToken || !refusedRange) console.log('    (the refused statements above are the expected errors)');
+
+  await asUser(null, async () =>
+    q(`select app.meeting_feedback_submit($1, 5,4,3,2,4,'كان كويس')`, [link.token]));
+  await asUser(null, async () =>
+    q(`select app.meeting_feedback_submit($1, 3,4,5,4,4, null)`, [link.token]));
+
+  const summary = await asUser(leaderA, async () =>
+    (await q(`select app.meeting_feedback_summary($1) as r`, [feedbackMeeting]))[0].r);
+  check('0336: the summary counts answers against the people who were there',
+    summary?.responses === 2 && summary?.attendees === 2, JSON.stringify({ responses: summary?.responses, attendees: summary?.attendees }));
+  check('0336: each item has its own average, and the weakest one is named',
+    summary?.averages?.clarity === 4 && summary?.averages?.timekeeping === 4
+      && summary?.averages?.heard === 3 && summary?.weakest === 'heard',
+    JSON.stringify({ averages: summary?.averages, weakest: summary?.weakest }));
+  check('0336: two answers is a small sample, and the answer says so',
+    summary?.smallSample === true, JSON.stringify({ smallSample: summary?.smallSample }));
+
+  const satisfaction = await asUser(leaderA, async () =>
+    (await q(`select app.leader_indicators($1, current_date - 30, current_date) as r`, [leaderA]))[0].r);
+  const fifth = (satisfaction?.indicators ?? []).find((i) => i.key === 'satisfaction');
+  check('0337: the satisfaction indicator is measured once members answer, and carries its sample',
+    fifth?.measured === true && fifth?.value === 80 && fifth?.basis?.responses === 2,
+    JSON.stringify(fifth));
+
+  // Closing the link is a staff action with no write policy yet: the harness closes it as the owner of the database.
+  await q(`update public.meeting_feedback_links set closed_at = now() where meeting_id = $1`, [feedbackMeeting]);
+  const refusedClosed = await expectError('0336: a closed link takes no further answers',
+    `select app.meeting_feedback_submit($1, 4,4,4,4,4, null)`, [link.token]);
+  if (!refusedClosed) console.log('    (the refused statement above is the expected error)');
+}
+
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {
   console.log('\nFailures:');
