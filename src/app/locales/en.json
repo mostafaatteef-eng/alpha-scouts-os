@@ -7041,5 +7041,64 @@
       "competitors": "Entered the competition: {{competitors}}",
       "unscored": "Criteria we could not score: {{criteria}}."
     }
+  },
+  "feedback": {
+    "eyebrow": "Meeting evaluation",
+    "loading": "Preparing the form…",
+    "intro": "Five questions about this meeting, with no name and no membership number — your answers are not tied to anyone.",
+    "comment": "A comment (optional)",
+    "commentPlaceholder": "Anything you want to say about the meeting",
+    "send": "Send the evaluation",
+    "sending": "Sending…",
+    "incomplete": "Answer all five so you can send it.",
+    "sentTitle": "Thank you — we have your answers",
+    "sentBody": "Your answers help the leader see what worked and what needs to change next time.",
+    "failedBody": "This link does not work. If a leader sent it, ask for it again.",
+    "closedBody": "The evaluation for this meeting is closed. If you still have something to say, tell the leader.",
+    "items": {
+      "clarity": "The meeting's aim was clear",
+      "usefulness": "The practical part was useful",
+      "timekeeping": "Time was managed well",
+      "heard": "I felt my opinion was heard",
+      "overall": "My overall rating of the meeting"
+    },
+    "scale": {
+      "1": "Very poor",
+      "2": "Poor",
+      "3": "Fair",
+      "4": "Good",
+      "5": "Excellent"
+    },
+    "states": {
+      "noSession": "The session ended. Sign in again.",
+      "forbidden": "You do not have permission.",
+      "notConfigured": "The service is not available now.",
+      "unknownLink": "This link is not known",
+      "closed": "The evaluation is closed",
+      "error": "The read could not finish."
+    },
+    "admin": {
+      "eyebrow": "Members' evaluation",
+      "title": "What the members said about the meeting",
+      "subtitle": "What the members said about this meeting, item by item — not one average.",
+      "back": "The meeting file",
+      "loading": "Reading the answers…",
+      "failedBody": "The evaluation read did not come back. Try again.",
+      "retry": "Try again",
+      "responses": "Answers",
+      "attendees": "Present",
+      "share": "Response rate",
+      "noValue": "—",
+      "emptyTitle": "No answers for this meeting yet",
+      "emptyBody": "Send the link below to the members who were there. The form opens with no account, and nothing ties an answer to a person.",
+      "weakest": "The weakest item — the thing to fix before the next meeting",
+      "smallSample": "Small sample: {{responses}} answers. These numbers describe who answered, not the whole meeting.",
+      "linkTitle": "The evaluation link",
+      "linkBody": "Open it on a phone after the meeting, or print it as a QR. Every answer is recorded against this meeting.",
+      "linkUnavailable": "The link is not available now — it needs a permission on the unit.",
+      "copy": "Copy the link",
+      "copied": "Copied",
+      "open": "Members' evaluation"
+    }
   }
 }

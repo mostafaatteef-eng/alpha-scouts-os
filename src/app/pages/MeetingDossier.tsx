@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, ClipboardCheck, ClipboardList, Clock, MapPin, PencilLine, Users } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ClipboardCheck, ClipboardList, Clock, MapPin, MessageSquareHeart, PencilLine, Users } from 'lucide-react';
 import { getMeetingsRepository, type MeetingDossierData } from '../../core/meetings';
 import { formatDate, formatDateTime, formatNumber, formatTime } from '../../core/format';
 import { useAreaBase } from '../portalBase';
@@ -100,6 +100,10 @@ export function MeetingDossier({ previewMeetingId }: { previewMeetingId?: string
         )}
         <Link className="as-btn" to={`${base}/meetings/${meeting.id}/report`}>
           <ClipboardCheck size={14} aria-hidden="true" /> {t('meetings.report.open')}
+        </Link>
+        {/* What the members said (0336): the same meeting, the other side of the report. */}
+        <Link className="as-btn" to={`${base}/meetings/${meeting.id}/feedback`}>
+          <MessageSquareHeart size={14} aria-hidden="true" /> {t('feedback.admin.open')}
         </Link>
         {load.data.canRecord && base === '/leader' && (
           <Link className="as-btn" to={`/leader/attendance?meeting=${meeting.id}`}>

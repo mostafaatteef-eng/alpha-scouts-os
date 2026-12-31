@@ -176,7 +176,9 @@ else passCheck('no menu entry is only a redirect');
 
 // 3. Every route has a way in: a menu entry, or a path the source names.
 //    These are the screens that are the way in themselves, so no route above them can offer one.
-const ENTRY = new Set(['/login', '/mfa', '/change-password', '/activate', '/', '/admin', '/leader', '/member', '/parent', '/notifications']);
+// `/feedback/:token` is a way in of the same kind as `/activate`: a member opens it from a link a leader sent, with no
+// account and no route above it that could offer one. The token in the address is the whole key (0336).
+const ENTRY = new Set(['/login', '/mfa', '/change-password', '/activate', '/feedback/:token', '/', '/admin', '/leader', '/member', '/parent', '/notifications']);
 // Paths kept alive for links written elsewhere, each with the reason it has no entry of its own. An entry here is a
 // decision that the route is meant to be typed, not a way of silencing the check.
 const KEPT = new Map([

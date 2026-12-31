@@ -89,6 +89,9 @@ export const router = createHashRouter([
   // Public: a person who forgot the password has no session, by definition. The recovery code they type was issued by
   // an administrator and handed over in person; nothing on this route can be reached without it.
   { path: '/reset-password', lazy: async () => ({ Component: (await import('./pages/ResetPassword')).ResetPassword }) },
+  // Public: a member evaluating a meeting has no account — forty-two of them have none yet — so the token in the
+  // address is the whole key. Nothing on this route reads a session.
+  { path: '/feedback/:token', lazy: async () => ({ Component: (await import('./pages/Feedback')).Feedback }) },
   // Public: whoever holds a printed certificate checks it, and they have no account here. Same reason as the
   // activation route — the person opening it is not signed in and never will be.
   // Design review surface: a development page, outside the session gate and outside the portals.
@@ -234,6 +237,7 @@ export const router = createHashRouter([
           { path: 'admin/meetings/:meetingId', lazy: async () => ({ Component: (await import('./pages/MeetingDossier')).MeetingDossier }) },
           { path: 'admin/meetings/:meetingId/prepare', lazy: async () => ({ Component: (await import('./pages/MeetingPreparation')).MeetingPreparation }) },
           { path: 'admin/meetings/:meetingId/report', lazy: async () => ({ Component: (await import('./pages/MeetingReport')).MeetingReport }) },
+          { path: 'admin/meetings/:meetingId/feedback', lazy: async () => ({ Component: (await import('./pages/MeetingFeedback')).MeetingFeedback }) },
           { path: 'admin/patrols', lazy: async () => ({ Component: (await import('./pages/Patrols')).Patrols }) },
           { path: 'admin/patrols/:subunitId', lazy: async () => ({ Component: (await import('./pages/PatrolDetail')).PatrolDetail }) },
           { path: 'admin/plans', lazy: async () => ({ Component: (await import('./pages/LeaderPlans')).LeaderPlans }) },

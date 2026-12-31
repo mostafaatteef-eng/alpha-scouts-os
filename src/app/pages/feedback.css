@@ -1,0 +1,44 @@
+/* ---- the member's evaluation of a meeting (0336): one card, no shell ---- */
+.fb { min-height: 100vh; display: grid; align-items: start; justify-items: center; padding: var(--as-5) var(--as-4) var(--as-10); background: var(--as-surface-2); }
+.fb__card { width: min(640px, 100%); display: grid; gap: var(--as-4); background: var(--as-surface); border: 1px solid var(--as-hairline); border-radius: var(--as-radius); padding: var(--as-5); }
+.fb__head { display: grid; gap: 4px; }
+.fb__eyebrow { margin: 0; font-size: 12px; color: var(--as-ink-2); }
+.fb__title { margin: 0; font-size: 20px; }
+.fb__meta { margin: 0; font-size: 12px; color: var(--as-ink-2); }
+.fb__intro { margin: var(--as-2) 0 0; font-size: 13px; color: var(--as-ink-2); }
+.fb__items { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--as-4); }
+.fb__item { display: grid; gap: var(--as-2); }
+.fb__question { margin: 0; font-size: 14px; font-weight: 600; }
+.fb__scale { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--as-2); }
+.fb__choice { display: grid; justify-items: center; gap: 2px; padding: 8px 4px; border: 1px solid var(--as-hairline); border-radius: var(--as-radius); background: var(--as-surface-2); cursor: pointer; text-align: center; }
+.fb__choice--on { border-color: var(--as-primary); background: var(--as-primary-soft); }
+.fb__choiceInput { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.fb__choiceValue { font-weight: 700; }
+.fb__choiceLabel { font-size: 11px; color: var(--as-ink-2); line-height: 1.2; }
+.fb__comment { display: grid; gap: 4px; font-size: 13px; }
+.fb__textarea { padding: 8px 10px; border: 1px solid var(--as-hairline); border-radius: var(--as-radius); background: var(--as-surface-2); color: var(--as-ink); font: inherit; font-size: 14px; }
+.fb__problem { margin: 0; color: var(--as-danger); font-size: 13px; }
+.fb__send { justify-self: start; }
+.fb__hint { margin: 0; font-size: 12px; color: var(--as-ink-2); }
+
+/* ---- the administration's read of the members' answers ---- */
+.fb-admin { display: grid; gap: var(--as-4); padding: var(--as-5); }
+.fb-admin__head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--as-3); flex-wrap: wrap; }
+.fb-admin__head h1 { margin: 0 0 4px; font-size: 22px; }
+.fb-admin__eyebrow { margin: 0; font-size: 12px; color: var(--as-ink-2); }
+.fb-admin__sub { margin: 0; font-size: 13px; color: var(--as-ink-2); }
+.fb-admin__counts { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--as-3); }
+.fb-admin__counts div { background: var(--as-surface-2); border: 1px solid var(--as-hairline); border-radius: var(--as-radius); padding: var(--as-3); display: grid; gap: 4px; }
+.fb-admin__counts span { font-size: 12px; color: var(--as-ink-2); }
+.fb-admin__counts strong { font-size: 22px; }
+.fb-admin__items { display: grid; gap: var(--as-3); }
+.fb-admin__item { border: 1px solid var(--as-hairline); border-radius: var(--as-radius); background: var(--as-surface); padding: var(--as-3); display: grid; gap: 6px; }
+.fb-admin__item--weak { border-color: var(--as-warning, var(--as-primary)); }
+.fb-admin__itemHead { display: flex; justify-content: space-between; gap: var(--as-2); font-size: 13px; }
+.fb-admin__bar { height: 8px; border-radius: 999px; background: var(--as-surface-3); overflow: hidden; }
+.fb-admin__bar span { display: block; height: 100%; background: var(--as-primary); }
+.fb-admin__weak { margin: 0; font-size: 12px; color: var(--as-ink-2); }
+.fb-admin__small { margin: 0; font-size: 12px; color: var(--as-ink-2); }
+.fb-admin__link { border: 1px solid var(--as-hairline); border-radius: var(--as-radius); background: var(--as-surface-2); padding: var(--as-3); display: grid; gap: var(--as-2); justify-items: start; }
+.fb-admin__linkHead { display: inline-flex; align-items: center; gap: 8px; }
+.fb-admin__code { direction: ltr; font-size: 12px; background: var(--as-surface); border: 1px solid var(--as-hairline); border-radius: var(--as-radius); padding: 6px 8px; word-break: break-all; }
