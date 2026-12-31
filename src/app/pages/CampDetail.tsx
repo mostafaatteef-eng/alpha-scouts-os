@@ -7,10 +7,15 @@ import {
   getCampsRepository,
   type CampBudgetLine,
   type CampBudgetTotals,
+  type CampBudgetInput,
   type CampEvaluation,
+  type CampEvaluationInput,
   type CampHeader,
+  type CampMove,
   type CampParticipant,
   type CampRisk,
+  type CampRiskInput,
+  type CampWorkflow,
 } from '../../core/camps';
 import { guard } from '../guard';
 import { useAreaBase } from '../portalBase';
@@ -57,6 +62,11 @@ export function CampDetail() {
   const [evaluation, setEvaluation] = useState<Section<CampEvaluation | null>>({ kind: 'loading' });
   const [saving, setSaving] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [workflow, setWorkflow] = useState<Section<CampWorkflow>>({ kind: 'loading' });
+  const [riskDraft, setRiskDraft] = useState({ hazard: '', likelihood: '3', severity: '3', mitigation: '' });
+  const [budgetDraft, setBudgetDraft] = useState({ label: '', planned: '', actual: '', category: 'other' });
+  const [evalDraft, setEvalDraft] = useState({ summary: '', worked: '', change: '', attendance: '', incidents: '' });
+  const [notice, setNotice] = useState<string | null>(null);
 
   const readParticipants = useCallback(async () => {
     const result = await guard(
@@ -83,6 +93,10 @@ export function CampDetail() {
 
     const evalRead = await guard(() => repo.evaluation(activityId), () => setEvaluation({ kind: 'failed', messageKey: 'camps.states.error' }));
     if (evalRead) setEvaluation(evalRead.ok ? { kind: 'ready', data: evalRead.data } : { kind: 'failed', messageKey: evalRead.messageKey });
+
+    // The moves this reader may make come from the published workflow (0052), not from a list kept in the screen.
+    const flow = await guard(() => repo.workflow(activityId), () => setWorkflow({ kind: 'failed', messageKey: 'camps.states.error' }));
+    if (flow) setWorkflow(flow.ok ? { kind: 'ready', data: flow.data } : { kind: 'failed', messageKey: flow.messageKey });
   }, [repo, activityId, readParticipants]);
 
   useEffect(() => {
@@ -103,6 +117,125 @@ export function CampDetail() {
     );
     if (result && !result.ok) setSaveError(result.messageKey);
     if (result?.ok) await readParticipants();
+    setSaving(null);
+  };
+
+  // Every write below goes through the product's own function: the screen composes a row and the database decides
+  // whether this reader may write it, what it means, and who wrote it. Nothing here writes a status or a table.
+  const addRisk = async () => {
+    if (riskDraft.hazard.trim() === '' || riskDraft.mitigation.trim() === '') {
+      setSaveError('camps.risks.form.needsBoth');
+      return;
+    }
+    setSaving('risk');
+    setSaveError(null);
+    setNotice(null);
+    const existing: CampRiskInput[] = risks.kind === 'ready'
+      ? risks.data.map((risk) => ({
+          hazardAr: risk.hazardAr,
+          likelihood: risk.likelihood,
+          severity: risk.severity,
+          mitigationAr: risk.mitigationAr,
+          reviewedOn: risk.reviewedOn,
+        }))
+      : [];
+    const rows: CampRiskInput[] = [
+      ...existing,
+      {
+        hazardAr: riskDraft.hazard.trim(),
+        likelihood: Number(riskDraft.likelihood),
+        severity: Number(riskDraft.severity),
+        mitigationAr: riskDraft.mitigation.trim(),
+        reviewedOn: null,
+      },
+    ];
+    const result = await guard(() => repo.saveRisks(activityId, rows), () => setSaveError('camps.states.error'));
+    if (result?.ok) {
+      setRiskDraft({ hazard: '', likelihood: '3', severity: '3', mitigation: '' });
+      setNotice('camps.risks.saved');
+      await read();
+    } else if (result) {
+      setSaveError(result.messageKey);
+    }
+    setSaving(null);
+  };
+
+  const addBudgetLine = async () => {
+    if (budgetDraft.label.trim() === '') {
+      setSaveError('camps.budget.form.needsLabel');
+      return;
+    }
+    setSaving('budget');
+    setSaveError(null);
+    setNotice(null);
+    const existing: CampBudgetInput[] = budget.kind === 'ready'
+      ? budget.data.lines.map((line) => ({
+          category: line.category,
+          labelAr: line.labelAr,
+          plannedEgp: line.plannedEgp,
+          actualEgp: line.actualEgp,
+          note: line.note,
+        }))
+      : [];
+    const rows: CampBudgetInput[] = [
+      ...existing,
+      {
+        category: budgetDraft.category,
+        labelAr: budgetDraft.label.trim(),
+        plannedEgp: Number(budgetDraft.planned || '0'),
+        // Empty means "not known yet", which the totals read as not counted — never as zero spent.
+        actualEgp: budgetDraft.actual.trim() === '' ? null : Number(budgetDraft.actual),
+        note: null,
+      },
+    ];
+    const result = await guard(() => repo.saveBudget(activityId, rows), () => setSaveError('camps.states.error'));
+    if (result?.ok) {
+      setBudgetDraft({ label: '', planned: '', actual: '', category: 'other' });
+      setNotice('camps.budget.saved');
+      await read();
+    } else if (result) {
+      setSaveError(result.messageKey);
+    }
+    setSaving(null);
+  };
+
+  const saveEvaluation = async () => {
+    if (evalDraft.summary.trim() === '') {
+      setSaveError('camps.evaluation.form.needsSummary');
+      return;
+    }
+    setSaving('evaluation');
+    setSaveError(null);
+    setNotice(null);
+    const payload: CampEvaluationInput = {
+      summaryAr: evalDraft.summary.trim(),
+      whatWorkedAr: evalDraft.worked.trim() === '' ? null : evalDraft.worked.trim(),
+      whatToChangeAr: evalDraft.change.trim() === '' ? null : evalDraft.change.trim(),
+      attendanceCount: evalDraft.attendance.trim() === '' ? null : Number(evalDraft.attendance),
+      incidentsCount: evalDraft.incidents.trim() === '' ? null : Number(evalDraft.incidents),
+    };
+    const result = await guard(() => repo.saveEvaluation(activityId, payload), () => setSaveError('camps.states.error'));
+    if (result?.ok) {
+      setEvalDraft({ summary: '', worked: '', change: '', attendance: '', incidents: '' });
+      setNotice('camps.evaluation.saved');
+      await read();
+    } else if (result) {
+      setSaveError(result.messageKey);
+    }
+    setSaving(null);
+  };
+
+  const move = async (target: CampMove) => {
+    setSaving('move');
+    setSaveError(null);
+    setNotice(null);
+    const result = await guard(() => repo.transition(activityId, target.to), () => setSaveError('camps.states.error'));
+    if (result?.ok) {
+      setNotice('camps.move.done');
+      await read();
+    } else if (result) {
+      setSaveError(result.messageKey);
+    }
     setSaving(null);
   };
 
@@ -154,6 +287,35 @@ export function CampDetail() {
         </p>
       </header>
 
+      <div className="cp-campbar">
+        <span className={`cp-pill is-${camp.status === 'open' ? 'good' : camp.status === 'approved' ? 'info' : 'muted'}`}>
+          {t(`camps.status.${camp.status}`, { defaultValue: camp.status })}
+        </span>
+        {workflow.kind === 'ready' && workflow.data.moves.length > 0 && (
+          <div className="cp-row__actions">
+            {workflow.data.moves.map((m) => (
+              <button
+                key={m.to}
+                type="button"
+                className="as-btn as-btn--sm"
+                disabled={saving === 'move'}
+                onClick={() => void move(m)}
+              >
+                {m.labelAr || t(`camps.move.${m.to}`, { defaultValue: m.to })}
+              </button>
+            ))}
+          </div>
+        )}
+        {workflow.kind === 'ready' && workflow.data.published && workflow.data.moves.length === 0 && (
+          <p className="cp-state__note">{t('camps.move.none')}</p>
+        )}
+        {workflow.kind === 'ready' && !workflow.data.published && (
+          <p className="cp-state__note">{t('camps.move.unpublished')}</p>
+        )}
+      </div>
+      {notice && <p className="cp-state cp-state--good">{t(notice)}</p>}
+      {saveError && <p className="cp-state cp-state--warn">{t(saveError)}</p>}
+
       {/* ---------------------------------------------------------------- risks */}
       <section className="cp-section" aria-labelledby="camp-risks">
         <h2 className="cp-section__title" id="camp-risks">
@@ -183,6 +345,61 @@ export function CampDetail() {
             ))}
           </ul>
         )}
+
+        <form
+          className="cp-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void addRisk();
+          }}
+        >
+          <p className="cp-form__title">{t('camps.risks.form.title')}</p>
+          <label className="cp-field">
+            <span>{t('camps.risks.form.hazard')}</span>
+            <input
+              className="cp-input"
+              value={riskDraft.hazard}
+              onChange={(event) => setRiskDraft({ ...riskDraft, hazard: event.target.value })}
+            />
+          </label>
+          <div className="cp-form__row">
+            <label className="cp-field">
+              <span>{t('camps.risks.form.likelihood')}</span>
+              <select
+                className="cp-input"
+                value={riskDraft.likelihood}
+                onChange={(event) => setRiskDraft({ ...riskDraft, likelihood: event.target.value })}
+              >
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <option key={n} value={String(n)}>{formatNumber(n)}</option>
+                ))}
+              </select>
+            </label>
+            <label className="cp-field">
+              <span>{t('camps.risks.form.severity')}</span>
+              <select
+                className="cp-input"
+                value={riskDraft.severity}
+                onChange={(event) => setRiskDraft({ ...riskDraft, severity: event.target.value })}
+              >
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <option key={n} value={String(n)}>{formatNumber(n)}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <label className="cp-field">
+            <span>{t('camps.risks.form.mitigation')}</span>
+            <input
+              className="cp-input"
+              value={riskDraft.mitigation}
+              onChange={(event) => setRiskDraft({ ...riskDraft, mitigation: event.target.value })}
+            />
+          </label>
+          <button type="submit" className="as-btn as-btn--sm" disabled={saving === 'risk'}>
+            {t('camps.risks.form.add')}
+          </button>
+        </form>
       </section>
 
       {/* ---------------------------------------------------------------- budget */}
@@ -231,6 +448,61 @@ export function CampDetail() {
             )}
           </>
         )}
+
+        <form
+          className="cp-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void addBudgetLine();
+          }}
+        >
+          <p className="cp-form__title">{t('camps.budget.form.title')}</p>
+          <label className="cp-field">
+            <span>{t('camps.budget.form.label')}</span>
+            <input
+              className="cp-input"
+              value={budgetDraft.label}
+              onChange={(event) => setBudgetDraft({ ...budgetDraft, label: event.target.value })}
+            />
+          </label>
+          <div className="cp-form__row">
+            <label className="cp-field">
+              <span>{t('camps.budget.form.planned')}</span>
+              <input
+                className="cp-input"
+                dir="ltr"
+                inputMode="decimal"
+                value={budgetDraft.planned}
+                onChange={(event) => setBudgetDraft({ ...budgetDraft, planned: event.target.value })}
+              />
+            </label>
+            <label className="cp-field">
+              <span>{t('camps.budget.form.actual')}</span>
+              <input
+                className="cp-input"
+                dir="ltr"
+                inputMode="decimal"
+                value={budgetDraft.actual}
+                onChange={(event) => setBudgetDraft({ ...budgetDraft, actual: event.target.value })}
+              />
+            </label>
+          </div>
+          <label className="cp-field">
+            <span>{t('camps.budget.form.category')}</span>
+            <select
+              className="cp-input"
+              value={budgetDraft.category}
+              onChange={(event) => setBudgetDraft({ ...budgetDraft, category: event.target.value })}
+            >
+              {['other', 'transport', 'food', 'equipment', 'fees'].map((c) => (
+                <option key={c} value={c}>{t(`camps.budget.category.${c}`, { defaultValue: c })}</option>
+              ))}
+            </select>
+          </label>
+          <button type="submit" className="as-btn as-btn--sm" disabled={saving === 'budget'}>
+            {t('camps.budget.form.add')}
+          </button>
+        </form>
       </section>
 
       {/* ---------------------------------------------------------------- guardian consent */}
@@ -239,7 +511,6 @@ export function CampDetail() {
           <ClipboardCheck size={16} aria-hidden="true" /> {t('camps.consent.title')}
         </h2>
         <p className="cp-section__note">{t('camps.consent.note')}</p>
-        {saveError && <p className="cp-state cp-state--warn">{t(saveError)}</p>}
         {participants.kind === 'loading' && <p className="cp-state">{t('camps.states.loading')}</p>}
         {participants.kind === 'failed' && <p className="cp-state">{t(participants.messageKey)}</p>}
         {participants.kind === 'ready' && participants.data.length === 0 && (
@@ -336,6 +607,66 @@ export function CampDetail() {
             </p>
           </div>
         )}
+
+        <form
+          className="cp-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void saveEvaluation();
+          }}
+        >
+          <p className="cp-form__title">{t('camps.evaluation.form.title')}</p>
+          <label className="cp-field">
+            <span>{t('camps.evaluation.form.summary')}</span>
+            <textarea
+              className="cp-input"
+              rows={3}
+              value={evalDraft.summary}
+              onChange={(event) => setEvalDraft({ ...evalDraft, summary: event.target.value })}
+            />
+          </label>
+          <label className="cp-field">
+            <span>{t('camps.evaluation.form.worked')}</span>
+            <input
+              className="cp-input"
+              value={evalDraft.worked}
+              onChange={(event) => setEvalDraft({ ...evalDraft, worked: event.target.value })}
+            />
+          </label>
+          <label className="cp-field">
+            <span>{t('camps.evaluation.form.change')}</span>
+            <input
+              className="cp-input"
+              value={evalDraft.change}
+              onChange={(event) => setEvalDraft({ ...evalDraft, change: event.target.value })}
+            />
+          </label>
+          <div className="cp-form__row">
+            <label className="cp-field">
+              <span>{t('camps.evaluation.form.attendance')}</span>
+              <input
+                className="cp-input"
+                dir="ltr"
+                inputMode="numeric"
+                value={evalDraft.attendance}
+                onChange={(event) => setEvalDraft({ ...evalDraft, attendance: event.target.value })}
+              />
+            </label>
+            <label className="cp-field">
+              <span>{t('camps.evaluation.form.incidents')}</span>
+              <input
+                className="cp-input"
+                dir="ltr"
+                inputMode="numeric"
+                value={evalDraft.incidents}
+                onChange={(event) => setEvalDraft({ ...evalDraft, incidents: event.target.value })}
+              />
+            </label>
+          </div>
+          <button type="submit" className="as-btn as-btn--sm" disabled={saving === 'evaluation'}>
+            {t('camps.evaluation.form.save')}
+          </button>
+        </form>
       </section>
     </div>
   );

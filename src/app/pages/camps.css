@@ -67,6 +67,25 @@
 
 .cp-evaluation { border: 1px solid var(--as-line-soft, currentColor); border-radius: 10px; padding: 12px; display: grid; gap: 6px; }
 
+.cp-campbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 12px; }
+.cp-pill.is-info { color: var(--as-info, inherit); }
+.cp-state--good { color: var(--as-good, inherit); }
+
+.cp-form { display: grid; gap: 8px; border: 1px solid var(--as-line-soft, currentColor); border-radius: 10px; padding: 12px; margin-top: 12px; }
+.cp-form__title { margin: 0; font-size: 13px; font-weight: 700; }
+.cp-form__row { display: flex; flex-wrap: wrap; gap: 10px; }
+.cp-field { display: grid; gap: 4px; font-size: 12px; flex: 1 1 140px; }
+.cp-input {
+  font: inherit;
+  font-size: 13px;
+  padding: 6px 8px;
+  border: 1px solid var(--as-line-soft, currentColor);
+  border-radius: 8px;
+  background: var(--as-surface, transparent);
+  color: inherit;
+}
+.cp-form .as-btn { justify-self: start; }
+
 @media (max-width: 520px) {
   .cp-row--budget { grid-template-columns: 1fr auto; }
   .cp-title { font-size: 20px; }

@@ -6863,7 +6863,17 @@
       "title": "Risks",
       "empty": "No risks recorded for this camp.",
       "owner": "Owner",
-      "reviewed": "Last reviewed"
+      "reviewed": "Last reviewed",
+      "saved": "The risk register is saved.",
+      "form": {
+        "title": "Add a risk",
+        "hazard": "Hazard",
+        "likelihood": "Likelihood (1-5)",
+        "severity": "Severity (1-5)",
+        "mitigation": "What is done about it",
+        "add": "Add the risk",
+        "needsBoth": "Write the hazard and what is done about it."
+      }
     },
     "budget": {
       "title": "Budget",
@@ -6886,7 +6896,17 @@
       "unknownLines_two": "2 lines have no actual amount yet — they are not counted as zero.",
       "unknownLines_few": "{{count}} lines have no actual amount yet — they are not counted as zero.",
       "unknownLines_many": "{{count}} lines have no actual amount yet — they are not counted as zero.",
-      "unknownLines_other": "{{count}} lines have no actual amount yet — they are not counted as zero."
+      "unknownLines_other": "{{count}} lines have no actual amount yet — they are not counted as zero.",
+      "saved": "The budget line is saved.",
+      "form": {
+        "title": "Add a budget line",
+        "label": "Line",
+        "planned": "Planned (EGP)",
+        "actual": "Actual (EGP) — leave empty if not known yet",
+        "category": "Category",
+        "add": "Add the line",
+        "needsLabel": "Write what the line is for."
+      }
     },
     "consent": {
       "title": "Guardian consent",
@@ -6915,7 +6935,25 @@
       "change": "What to change",
       "attendance": "Attended",
       "incidents": "Incidents",
-      "writtenBy": "Written by"
+      "writtenBy": "Written by",
+      "saved": "The evaluation is saved.",
+      "form": {
+        "title": "Write the post-camp evaluation",
+        "summary": "Summary",
+        "worked": "What worked",
+        "change": "What to change",
+        "attendance": "Attendance",
+        "incidents": "Incidents",
+        "save": "Save the evaluation",
+        "needsSummary": "Write the evaluation summary."
+      }
+    },
+    "move": {
+      "none": "No next step is available to your account from this status.",
+      "unpublished": "No approval path is published, so no steps are available.",
+      "notAllowed": "That step is not allowed from the current status.",
+      "selfApproval": "You cannot approve work you are responsible for.",
+      "done": "Moved to the new status."
     }
   },
   "settings": {

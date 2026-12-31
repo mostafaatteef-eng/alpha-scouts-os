@@ -81,6 +81,51 @@ export interface CampEvaluation {
   evaluatedOn: string;
 }
 
+export interface CampMove {
+  to: string;
+  permission: string;
+  labelAr: string;
+}
+
+/**
+ * What the published workflow lets *this* reader do from the camp's current status. `moves` is already filtered by the
+ * permission each edge names (0052), so the screen shows a button only for a move the database would accept, and shows
+ * the reason instead when the list is empty.
+ */
+export interface CampWorkflow {
+  published: boolean;
+  from: string;
+  moves: CampMove[];
+  selfApprovalAllowed: boolean;
+}
+
+/** One row of the risk register, as the save function reads it (0289). */
+export interface CampRiskInput {
+  hazardAr: string;
+  likelihood: number;
+  severity: number;
+  mitigationAr: string;
+  reviewedOn?: string | null;
+}
+
+/** One budget line, as the save function reads it (0290). */
+export interface CampBudgetInput {
+  category: string;
+  labelAr: string;
+  plannedEgp: number;
+  actualEgp: number | null;
+  note?: string | null;
+}
+
+/** The post-camp evaluation, as the save function reads it (0291). */
+export interface CampEvaluationInput {
+  summaryAr: string;
+  whatWorkedAr?: string | null;
+  whatToChangeAr?: string | null;
+  attendanceCount?: number | null;
+  incidentsCount?: number | null;
+}
+
 export type CampsResult<T> =
   | { ok: true; data: T }
   | { ok: false; reason: 'not_configured' | 'no_session' | 'forbidden' | 'error'; messageKey: string };
@@ -93,6 +138,13 @@ export interface CampsRepository {
   participants(activityId: string): Promise<CampsResult<CampParticipant[]>>;
   evaluation(activityId: string): Promise<CampsResult<CampEvaluation | null>>;
   recordConsent(activityId: string, memberId: string, answer: 'granted' | 'refused'): Promise<CampsResult<'granted' | 'refused'>>;
+  /** The moves the published workflow allows from where this camp stands, already filtered by permission. */
+  workflow(activityId: string): Promise<CampsResult<CampWorkflow>>;
+  /** One move (approve, open registration…), made by the product's own transition function — never a direct status write. */
+  transition(activityId: string, to: string, reason?: string | null): Promise<CampsResult<string>>;
+  saveRisks(activityId: string, rows: CampRiskInput[]): Promise<CampsResult<number>>;
+  saveBudget(activityId: string, rows: CampBudgetInput[]): Promise<CampsResult<number>>;
+  saveEvaluation(activityId: string, payload: CampEvaluationInput): Promise<CampsResult<string>>;
 }
 
 const failure = <T,>(reason: 'not_configured' | 'no_session' | 'forbidden' | 'error'): CampsResult<T> => ({
@@ -173,6 +225,11 @@ export class UnconfiguredCampsRepository implements CampsRepository {
   async participants() { return failure<CampParticipant[]>('not_configured'); }
   async evaluation() { return failure<CampEvaluation | null>('not_configured'); }
   async recordConsent() { return failure<'granted' | 'refused'>('not_configured'); }
+  async workflow() { return failure<CampWorkflow>('not_configured'); }
+  async transition() { return failure<string>('not_configured'); }
+  async saveRisks() { return failure<number>('not_configured'); }
+  async saveBudget() { return failure<number>('not_configured'); }
+  async saveEvaluation() { return failure<string>('not_configured'); }
 }
 
 export class SupabaseCampsRepository implements CampsRepository {
@@ -263,6 +320,103 @@ export class SupabaseCampsRepository implements CampsRepository {
       return failure(this.reasonOf(error.code));
     }
     return { ok: true, data: data === 'refused' ? 'refused' : 'granted' };
+  }
+
+  async workflow(activityId: string): Promise<CampsResult<CampWorkflow>> {
+    const { db, signedIn } = await this.client();
+    if (!signedIn) return failure('no_session');
+    const { data, error } = await db.rpc('activity_workflow_for', { p_activity: activityId });
+    if (error) return failure(this.reasonOf(error.code));
+    const raw = (data ?? {}) as Raw;
+    const moves = Array.isArray(raw.moves) ? (raw.moves as Raw[]) : [];
+    const workflow = (raw.workflow ?? null) as Raw | null;
+    return {
+      ok: true,
+      data: {
+        published: raw.published === true,
+        from: text(raw.from),
+        moves: moves.map((move) => ({
+          to: text(move.to),
+          permission: text(move.permission),
+          labelAr: text(move.label_ar),
+        })),
+        // The setting is data (0052): a camp whose responsible person may not approve their own work says so here
+        // rather than failing at the button with a sentence the reader cannot act on.
+        selfApprovalAllowed: workflow?.self_approval_allowed !== false,
+      },
+    };
+  }
+
+  async transition(activityId: string, to: string, reason?: string | null): Promise<CampsResult<string>> {
+    const { db, signedIn } = await this.client();
+    if (!signedIn) return failure('no_session');
+    const { data, error } = await db.rpc('transition_activity', {
+      p_activity: activityId,
+      p_to: to,
+      p_reason: reason ?? null,
+    });
+    if (error) {
+      if ((error.message ?? '').includes('does not allow')) {
+        return { ok: false, reason: 'error', messageKey: 'camps.move.notAllowed' };
+      }
+      if ((error.message ?? '').includes('does not allow approving your own work')) {
+        return { ok: false, reason: 'error', messageKey: 'camps.move.selfApproval' };
+      }
+      return failure(this.reasonOf(error.code));
+    }
+    return { ok: true, data: text((data as Raw | null)?.status) };
+  }
+
+  async saveRisks(activityId: string, rows: CampRiskInput[]): Promise<CampsResult<number>> {
+    const { db, signedIn } = await this.client();
+    if (!signedIn) return failure('no_session');
+    const { data, error } = await db.rpc('camp_risk_save', {
+      p_activity: activityId,
+      p_rows: rows.map((row) => ({
+        hazard_ar: row.hazardAr,
+        likelihood: row.likelihood,
+        severity: row.severity,
+        mitigation_ar: row.mitigationAr,
+        reviewed_on: row.reviewedOn ?? null,
+      })),
+    });
+    if (error) return failure(this.reasonOf(error.code));
+    return { ok: true, data: num(data) };
+  }
+
+  async saveBudget(activityId: string, rows: CampBudgetInput[]): Promise<CampsResult<number>> {
+    const { db, signedIn } = await this.client();
+    if (!signedIn) return failure('no_session');
+    const { data, error } = await db.rpc('camp_budget_save', {
+      p_activity: activityId,
+      p_rows: rows.map((row) => ({
+        category: row.category,
+        label_ar: row.labelAr,
+        planned_egp: row.plannedEgp,
+        // An unknown actual is null, never 0: the totals read "not counted" rather than "nothing spent".
+        actual_egp: row.actualEgp,
+        note: row.note ?? null,
+      })),
+    });
+    if (error) return failure(this.reasonOf(error.code));
+    return { ok: true, data: num(data) };
+  }
+
+  async saveEvaluation(activityId: string, payload: CampEvaluationInput): Promise<CampsResult<string>> {
+    const { db, signedIn } = await this.client();
+    if (!signedIn) return failure('no_session');
+    const { data, error } = await db.rpc('camp_evaluation_save', {
+      p_activity: activityId,
+      p_payload: {
+        summary_ar: payload.summaryAr,
+        what_worked_ar: payload.whatWorkedAr ?? null,
+        what_to_change_ar: payload.whatToChangeAr ?? null,
+        attendance_count: payload.attendanceCount ?? null,
+        incidents_count: payload.incidentsCount ?? null,
+      },
+    });
+    if (error) return failure(this.reasonOf(error.code));
+    return { ok: true, data: text(data) };
   }
 }
 

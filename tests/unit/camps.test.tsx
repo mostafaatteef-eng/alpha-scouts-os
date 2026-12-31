@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { initI18n } from '../../src/app/i18n';
 import { formatNumber } from '../../src/core/format';
@@ -71,6 +71,14 @@ function fake(overrides: {
     participants: vi.fn(async () => ({ ok: true as const, data: overrides.participants ?? [] })),
     evaluation: vi.fn(async () => ({ ok: true as const, data: overrides.evaluation ?? null })),
     recordConsent: vi.fn(async () => ({ ok: true as const, data: 'granted' as const })),
+    workflow: vi.fn(async () => ({
+      ok: true as const,
+      data: { published: true, from: 'draft', moves: [{ to: 'approved', permission: 'activities.update', labelAr: 'اعتماد' }], selfApprovalAllowed: false },
+    })),
+    transition: vi.fn(async () => ({ ok: true as const, data: 'approved' })),
+    saveRisks: vi.fn(async () => ({ ok: true as const, data: 1 })),
+    saveBudget: vi.fn(async () => ({ ok: true as const, data: 1 })),
+    saveEvaluation: vi.fn(async () => ({ ok: true as const, data: 'eval-1' })),
   };
   setCampsRepository(repo);
   return repo;
@@ -134,6 +142,26 @@ describe('the camp screen', () => {
     fake({ header: header({ startsAt: '2026-12-20T09:00:00Z', endsAt: '2099-12-22T17:00:00Z' }) });
     renderCamp();
     await waitFor(() => expect(screen.getByText('التقييم بيتكتب بعد ما المعسكر يخلص.')).toBeTruthy());
+  });
+
+  it('offers the approval step the published workflow allows, and calls the transition when pressed', async () => {
+    const repo = fake();
+    renderCamp();
+    await waitFor(() => expect(screen.getByText('اعتماد')).toBeTruthy());
+    fireEvent.click(screen.getByText('اعتماد'));
+    await waitFor(() => expect(repo.transition).toHaveBeenCalledWith('act-1', 'approved'));
+  });
+
+  it('adds a risk to the register through the save function, keeping the ones already there', async () => {
+    const repo = fake({ risks: [{ id: 'r-1', hazardAr: 'انزلاق', likelihood: 2, severity: 3, mitigationAr: 'حبل', ownerName: null, reviewedOn: null }] });
+    renderCamp();
+    await waitFor(() => expect(screen.getByText('انزلاق')).toBeTruthy());
+    fireEvent.change(screen.getByLabelText('الخطر'), { target: { value: 'حرارة' } });
+    fireEvent.change(screen.getByLabelText('اللي بيتعمل حياله'), { target: { value: 'مياه' } });
+    fireEvent.click(screen.getByText('أضف الخطر'));
+    await waitFor(() => expect(repo.saveRisks).toHaveBeenCalled());
+    const [, rows] = (repo.saveRisks as unknown as { mock: { calls: [string, { hazardAr: string }[]][] } }).mock.calls[0];
+    expect(rows.map((row) => row.hazardAr)).toEqual(['انزلاق', 'حرارة']);
   });
 
   it('says the evaluation is missing once the camp has ended and none exists', async () => {
