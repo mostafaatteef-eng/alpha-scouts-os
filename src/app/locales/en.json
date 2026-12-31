@@ -6889,7 +6889,9 @@
     "profile": {
       "title": "My file",
       "name": "Name",
-      "code": "Login code"
+      "code": "Login code",
+      "loading": "Loading your account…",
+      "failed": "Could not read your account just now. Reload the page."
     }
   },
   "recovery": {

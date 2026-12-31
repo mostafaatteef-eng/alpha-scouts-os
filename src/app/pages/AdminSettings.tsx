@@ -17,17 +17,31 @@ import { PortalHome } from './PortalHome';
  * Nothing else is offered. This is not a profile screen with editable fields; a field the server would refuse is a
  * field that teaches the person the product is broken.
  */
+type AccountState =
+  | { kind: 'loading' }
+  | { kind: 'ready'; name: string | null; loginCode: string | null }
+  | { kind: 'failed' };
+
 export function AdminSettings() {
   const { t } = useTranslation();
-  const [account, setAccount] = useState<{ name: string | null; loginCode: string | null } | null>(null);
+  // Three endings, stated: the card used to draw «—» while the read was still running and again when it failed, and
+  // «—» already means "this account has no login code". A person who sees it cannot tell which of the three they are in.
+  const [state, setState] = useState<AccountState>({ kind: 'loading' });
 
   useEffect(() => {
     let alive = true;
     void (async () => {
       const provider = getAuthProvider();
-      if (!provider.getAccount) return;
+      if (!provider.getAccount) {
+        if (alive) setState({ kind: 'failed' });
+        return;
+      }
       const [found, session] = await Promise.all([provider.getAccount(), provider.getSession()]);
-      if (!alive || !found) return;
+      if (!alive) return;
+      if (!found) {
+        setState({ kind: 'failed' });
+        return;
+      }
       // The login code is not in the session's metadata for every account (the owner's has none), so it is read from
       // the directory the accounts screen reads - the same row, the same code. «—» would be a claim that there is no
       // code, and there is one.
@@ -40,7 +54,7 @@ export function AdminSettings() {
           loginCode = row?.loginCode ?? null;
         }
       }
-      setAccount({ name: found.name, loginCode });
+      setState({ kind: 'ready', name: found.name, loginCode });
     })();
     return () => {
       alive = false;
@@ -57,12 +71,22 @@ export function AdminSettings() {
             <UserRound size={16} aria-hidden="true" /> {t('settings.profile.title')}
           </h2>
           <div className="as-stack">
-            <p className="as-sm">
-              {t('settings.profile.name')}: <strong>{account?.name ?? '—'}</strong>
-            </p>
-            <p className="as-sm">
-              {t('settings.profile.code')}: <strong dir="ltr">{account?.loginCode ?? '—'}</strong>
-            </p>
+            {state.kind === 'loading' ? (
+              <p className="as-sm as-muted" aria-live="polite">{t('settings.profile.loading')}</p>
+            ) : null}
+            {state.kind === 'failed' ? (
+              <p className="as-error-text" role="alert">{t('settings.profile.failed')}</p>
+            ) : null}
+            {state.kind === 'ready' ? (
+              <>
+                <p className="as-sm">
+                  {t('settings.profile.name')}: <strong>{state.name ?? '—'}</strong>
+                </p>
+                <p className="as-sm">
+                  {t('settings.profile.code')}: <strong dir="ltr">{state.loginCode ?? '—'}</strong>
+                </p>
+              </>
+            ) : null}
           </div>
           <Link className="as-btn as-btn--primary" to="/change-password">
             <KeyRound size={15} aria-hidden="true" /> {t('actions.changePassword')}
