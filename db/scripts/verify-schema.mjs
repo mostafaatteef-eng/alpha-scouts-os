@@ -9157,7 +9157,8 @@ check('0265: the refused account leaves no row behind', refusedAccountRows[0].n 
   const wanted = [
     ['admission_queue', 'app.admission_status,uuid'],
     ['record_admission', 'jsonb,uuid'],
-    ['decide_admission', 'uuid,app.admission_decision,text,uuid,uuid'],
+    // the decision arrives as a word: 0347 dropped the enum-typed door after PostgREST answered 400 to it
+    ['decide_admission', 'uuid,text,text,uuid,uuid'],
     ['withdraw_admission', 'uuid,text'],
     ['admission_capabilities', ''],
   ];
