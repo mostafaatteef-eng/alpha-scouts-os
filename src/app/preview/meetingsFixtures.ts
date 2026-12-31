@@ -13,8 +13,12 @@ import type {
   MeetingListItem,
   MeetingPeople,
   MeetingSubunit,
+  MeetingReportData,
+  MeetingReportInput,
+  MeetingReportSave,
   MeetingUnit,
   MeetingsRepository,
+  MeetingsResult,
   PreparationInput,
   PreparationSave,
 } from '../../core/meetings';
@@ -160,6 +164,8 @@ const minutesOf = (items: Sheet['items']): number => items.reduce((total, item) 
 
 export function meetingsFixture(): MeetingsRepository {
   const sheets: Record<string, Sheet> = JSON.parse(JSON.stringify(SEED_SHEETS)) as Record<string, Sheet>;
+  // What was reported about each meeting, in memory for the length of the preview session.
+  const reports: Record<string, MeetingReportInput> = {};
 
   const dossier = (meetingId: string): MeetingDossierData => {
     const seed = MEETINGS.find((meeting) => meeting.id === meetingId) ?? MEETINGS[0];
@@ -257,6 +263,62 @@ export function meetingsFixture(): MeetingsRepository {
     },
     async people() {
       return { ok: true as const, data: { leaders: LEADERS, scouts: SCOUTS } };
+    },
+    async readReport(meetingId: string): Promise<MeetingsResult<MeetingReportData>> {
+      const seed = MEETINGS.find((meeting) => meeting.id === meetingId);
+      if (!seed) return { ok: false as const, reason: 'error' as const, messageKey: 'meetings.states.error' };
+      const sheet = sheets[seed.id] ?? { notes: '', items: [] };
+      const saved = reports[seed.id];
+      const parts = sheet.items.map((item, position) => {
+        const id = `${seed.id}-part-${position}`;
+        const outcome = saved?.parts.find((part) => part.agendaItemId === id);
+        const leader = LEADERS.find((person) => person.id === item.responsibleProfileId);
+        const scout = SCOUTS.find((person) => person.id === item.responsibleMemberId);
+        return {
+          id,
+          position: position + 1,
+          durationMinutes: item.durationMinutes,
+          topicAr: item.topicAr,
+          toolsAr: item.toolsAr,
+          responsible: leader?.nameAr ?? scout?.nameAr ?? null,
+          executed: outcome ? outcome.executed : null,
+          reason: outcome && !outcome.executed ? outcome.reason : null,
+        };
+      });
+      return {
+        ok: true as const,
+        data: {
+          meeting: {
+            id: seed.id,
+            title_ar: seed.titleAr,
+            starts_at: seed.startsAt,
+            ends_at: seed.endsAt,
+            place: seed.place,
+          },
+          parts,
+          planned: parts.length,
+          executed: parts.filter((part) => part.executed === true).length,
+          attendance: { recorded: seed.recorded, present: seed.present },
+          report: saved
+            ? {
+                held: saved.held,
+                reasons_ar: saved.reasons === '' ? null : saved.reasons,
+                obstacles_ar: saved.obstacles === '' ? null : saved.obstacles,
+                support_ar: saved.support === '' ? null : saved.support,
+                notes_ar: saved.notes === '' ? null : saved.notes,
+                recorded_at: new Date().toISOString(),
+              }
+            : null,
+        },
+      };
+    },
+    async saveReport(meetingId: string, input: MeetingReportInput): Promise<MeetingReportSave> {
+      const unexplained = input.parts.find((part) => !part.executed && part.reason.trim() === '');
+      if (unexplained) {
+        return { ok: false as const, reason: 'unknown' as const, messageKey: 'meetings.report.errors.missingReason' };
+      }
+      reports[meetingId] = input;
+      return { ok: true as const };
     },
     async savePreparation(meetingId: string, input: PreparationInput): Promise<PreparationSave> {
       const missingTopic = input.items.findIndex((item) => item.topicAr.trim() === '');
