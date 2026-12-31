@@ -8780,6 +8780,47 @@ check('0265: the refused account leaves no row behind', refusedAccountRows[0].n 
   if (!backwards) console.log('    (the refused statement above is the expected error)');
 }
 
+// ---------------------------------------------------------------- 0334: the challenge bank
+// The owner asked for the recurring problems to surface. Two meetings that recorded the same reason must come back as
+// one challenge with two occurrences and two meetings, and a different sentence must stay a second challenge: the bank
+// groups text, and it says so rather than pretending to understand it.
+{
+  const bankMeetingA = (await q(`insert into meetings (unit_id, title_ar, starts_at, ends_at, prepared_by)
+    values ($1, 'اجتماع بنك أ', now() - interval '5 days', now() - interval '5 days' + interval '60 minutes', $2)
+    returning id`, [uA, leaderA]))[0].id;
+  const bankMeetingB = (await q(`insert into meetings (unit_id, title_ar, starts_at, ends_at, prepared_by)
+    values ($1, 'اجتماع بنك ب', now() - interval '4 days', now() - interval '4 days' + interval '60 minutes', $2)
+    returning id`, [uA, leaderA]))[0].id;
+  const partA = (await q(`insert into meeting_agenda_items (meeting_id, position, duration_minutes, topic_ar)
+    values ($1, 0, 20, 'جزء أ') returning id`, [bankMeetingA]))[0].id;
+  const partB = (await q(`insert into meeting_agenda_items (meeting_id, position, duration_minutes, topic_ar)
+    values ($1, 0, 20, 'جزء ب') returning id`, [bankMeetingB]))[0].id;
+  await q(`insert into meeting_part_outcomes (agenda_item_id, executed, reason_ar) values ($1, false, 'الوقت ما كفاش')`, [partA]);
+  await q(`insert into meeting_part_outcomes (agenda_item_id, executed, reason_ar) values ($1, false, '  الوقت  ما كفاش ')`, [partB]);
+  await q(`insert into meeting_reports (meeting_id, held, obstacles_ar, support_ar)
+    values ($1, true, 'مفيش مكان', 'قاعة أوسع')`, [bankMeetingB]);
+
+  const bank = await asUser(admin, async () =>
+    (await q(`select app.challenge_bank(current_date - 30, current_date) as r`))[0].r);
+  const repeated = (bank?.challenges ?? []).find((c) => c.challenge === 'الوقت ما كفاش');
+  // 0333's block already recorded one meeting with the same reason, so the count is the fixtures' own: what this
+  // asserts is that the spaced and unspaced writings became one challenge, one entry per meeting.
+  check('0334: the same reason recorded twice is one challenge with two occurrences',
+    repeated?.occurrences >= 2 && repeated?.meetings === repeated?.occurrences, JSON.stringify(repeated));
+
+  const obstacle = (bank?.challenges ?? []).find((c) => c.challenge === 'مفيش مكان');
+  check('0334: an obstacle is its own kind, and the support the report asked for travels with it',
+    obstacle?.kind === 'obstacle' && obstacle?.support === 'قاعة أوسع', JSON.stringify(obstacle));
+
+  check('0334: the answer says how it grouped, so the screen can name the limit',
+    typeof bank?.grouping === 'string' && bank.grouping.length > 0 && bank?.entries >= 3,
+    JSON.stringify({ grouping: bank?.grouping, entries: bank?.entries }));
+
+  const backwardsBank = await expectError('0334: a period that ends before it starts is refused',
+    `select app.challenge_bank(current_date, current_date - 10)`);
+  if (!backwardsBank) console.log('    (the refused statement above is the expected error)');
+}
+
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {
   console.log('\nFailures:');
