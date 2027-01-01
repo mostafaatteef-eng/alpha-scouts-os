@@ -963,8 +963,9 @@
         "member_out_of_scope": "هو خارج نطاقك.",
         "already_registered": "مسجل بالفعل.",
         "activity_not_open": "النشاط مش مفتوح.",
-        "unknown": "قاعدة البيانات رافضاه."
+        "unknown": "مش عارفين السبب — كلّم الإدارة."
       },
+      "blockedTitle": "مش ينفع يتسجل",
       "blockedReason": "السبب",
       "remove": "شيله",
       "add": "سجّله",

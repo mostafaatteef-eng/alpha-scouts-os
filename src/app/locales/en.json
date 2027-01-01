@@ -963,8 +963,9 @@
         "member_out_of_scope": "He is outside your scope.",
         "already_registered": "Already registered.",
         "activity_not_open": "The activity is not open.",
-        "unknown": "The database refuses him."
+        "unknown": "The reason is not known — ask the administration."
       },
+      "blockedTitle": "Cannot be registered",
       "blockedReason": "Reason",
       "remove": "Remove",
       "add": "Register",

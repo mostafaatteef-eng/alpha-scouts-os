@@ -157,7 +157,7 @@ export function ActivityRoster() {
 
           {blocked.length > 0 && (
             <section className="rs-group" aria-labelledby="rs-blocked">
-              <h2 id="rs-blocked">{t('activities.roster.blocked')}</h2>
+              <h2 id="rs-blocked">{t('activities.roster.blockedTitle')}</h2>
               <ul className="rs-list rs-list--muted">
                 {blocked.map((row) => person(row, (
                   <span className="rs-row__why">
