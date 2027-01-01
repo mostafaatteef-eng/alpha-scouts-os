@@ -1639,6 +1639,10 @@ check('appointments: listing the people of the organisation needs a permission',
 
 // 0349: the unit leader the owner asked for (0305, «هل قائد الوحدة يعيّن مساعديه بنفسه؟» — «ايوة») reads the
 // appointments and the people of his own unit, and of nothing else. The organisation-wide reader is unchanged.
+// The grant is written here rather than borrowed from a post, so the check tests the read and not the derivation: a
+// leader holding organization.assign in one unit must get that unit's rows and no other unit's.
+await q(`insert into permission_overrides (user_id, permission_code, effect, scope_type, scope_id, reason)
+  values ($1, 'organization.assign', 'allow', 'unit', $2, 'فحص نطاق التعيينات') on conflict do nothing`, [leaderB, thirdUnit]);
 const leaderUnitAppointments = await asRpc(leaderB,
   `select scope_id::text as scope, count(*)::int as n from public.list_appointments($1, true) group by 1`, [org]);
 check('0349: a unit leader reads the appointments of his own unit, and only that unit',
@@ -1650,6 +1654,8 @@ const adminPeople = await asRpc(admin, `select count(*)::int as n from public.li
 check('0349: a unit leader reads the people of his own unit, not the whole organisation',
   leaderUnitPeople[0].n >= 1 && leaderUnitPeople[0].n < adminPeople[0].n,
   JSON.stringify({ leader: leaderUnitPeople[0].n, admin: adminPeople[0].n }));
+await q(`delete from permission_overrides where user_id = $1 and permission_code = 'organization.assign'
+  and scope_id = $2`, [leaderB, thirdUnit]);
 
 let leaderNoAppointments = 'read';
 try { await asRpc(leaderA, `select * from public.list_appointments($1, true)`, [org]); } catch { leaderNoAppointments = 'refused'; }
