@@ -1,0 +1,29 @@
+/* The roster of one activity: who is on the list, who may be added, and who the database refuses. */
+.rs-page { display: flex; flex-direction: column; gap: 18px; }
+.rs-back { display: flex; }
+.rs-head h1 { margin: 0; font-size: 20px; }
+.rs-head__meta { margin: 8px 0 0; display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--as-ink-2); font-size: 13px; }
+.rs-head__meta span { display: inline-flex; align-items: center; gap: 5px; }
+.rs-counts { margin: 14px 0 0; display: flex; gap: 26px; }
+.rs-counts dt { font-size: 12px; color: var(--as-ink-2); }
+.rs-counts dd { margin: 2px 0 0; font-size: 20px; font-weight: 700; }
+.rs-notice { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--as-good-soft, #eaf7ee); color: var(--as-good-ink, #1c6b34); font-size: 14px; }
+.rs-problem { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--as-bad-soft, #fdecec); color: var(--as-bad-ink, #8a1f1f); font-size: 14px; }
+.rs-state { margin: 0; color: var(--as-ink-2); font-size: 14px; }
+.rs-group { display: flex; flex-direction: column; gap: 10px; }
+.rs-group h2 { margin: 0; font-size: 15px; }
+.rs-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.rs-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid var(--as-line, #d9dee5); border-radius: 12px; padding: 10px 14px; background: var(--as-surface, #fff); }
+.rs-row__who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; min-width: 0; }
+.rs-row__name { font-weight: 600; font-size: 14px; }
+.rs-row__meta { color: var(--as-ink-2); font-size: 12px; }
+.rs-code { font-size: 12px; color: var(--as-ink-2); }
+.rs-row__actions { display: flex; align-items: center; gap: 8px; }
+.rs-row__why { font-size: 12px; color: var(--as-ink-2); }
+.rs-pill { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--as-accent-soft, #e8f0fe); }
+.rs-list--muted .rs-row { opacity: .8; background: transparent; }
+@media (max-width: 480px) {
+  .rs-row { flex-direction: column; align-items: stretch; }
+  .rs-row__actions { justify-content: flex-end; }
+  .rs-counts { gap: 18px; }
+}

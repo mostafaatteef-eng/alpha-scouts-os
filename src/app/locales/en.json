@@ -945,6 +945,43 @@
         "title": "The activity is cancelled",
         "body": "{{registrations}} registrations cancelled, {{amount}} returned, {{notified}} notices sent."
       }
+    },
+    "roster": {
+      "title": "Who is coming",
+      "back": "Back to the activities",
+      "registered": "On the list",
+      "waitlisted": "Waiting",
+      "capacity": "Capacity",
+      "noCapacity": "No limit",
+      "onList": "On the list",
+      "onListEmpty": "Nobody is registered yet.",
+      "available": "May be added",
+      "availableEmpty": "Nobody else in this unit can be added.",
+      "blocked": {
+        "member_not_active": "His membership is not active.",
+        "member_out_of_unit": "He is in another unit.",
+        "member_out_of_scope": "He is outside your scope.",
+        "already_registered": "Already registered.",
+        "activity_not_open": "The activity is not open.",
+        "unknown": "The database refuses him."
+      },
+      "blockedReason": "Reason",
+      "remove": "Remove",
+      "add": "Register",
+      "state": {
+        "waitlisted": "waiting"
+      },
+      "registered_ok": "Registered.",
+      "removed": "Registration cancelled.",
+      "waitlisted_ok": "The activity is full, so he is on the waiting list.",
+      "states": {
+        "loading": "Loading…",
+        "failed": "This could not be read.",
+        "error": "This could not be read.",
+        "no_session": "Sign in first.",
+        "not_configured": "This is not available right now.",
+        "forbidden": "You do not hold the permission for this."
+      }
     }
   },
   "dashboard": {

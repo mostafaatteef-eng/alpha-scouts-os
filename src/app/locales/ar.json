@@ -945,6 +945,43 @@
         "title": "تم إلغاء النشاط",
         "body": "اتلغى {{registrations}} تسجيل، ورجع {{amount}}، واتبعث {{notified}} إشعار."
       }
+    },
+    "roster": {
+      "title": "مين جاي",
+      "back": "رجوع للأنشطة",
+      "registered": "على القائمة",
+      "waitlisted": "قائمة الانتظار",
+      "capacity": "السعة",
+      "noCapacity": "بلا حد",
+      "onList": "على القائمة",
+      "onListEmpty": "مفيش حد مسجل لسه.",
+      "available": "ينفع يتسجل",
+      "availableEmpty": "مفيش حد تاني في الوحدة ينفع يتسجل.",
+      "blocked": {
+        "member_not_active": "عضويته مش نشطة.",
+        "member_out_of_unit": "هو في وحدة تانية.",
+        "member_out_of_scope": "هو خارج نطاقك.",
+        "already_registered": "مسجل بالفعل.",
+        "activity_not_open": "النشاط مش مفتوح.",
+        "unknown": "قاعدة البيانات رافضاه."
+      },
+      "blockedReason": "السبب",
+      "remove": "شيله",
+      "add": "سجّله",
+      "state": {
+        "waitlisted": "منتظر"
+      },
+      "registered_ok": "اتسجل.",
+      "removed": "التسجيل اتلغى.",
+      "waitlisted_ok": "النشاط كامل، فبقى على قائمة الانتظار.",
+      "states": {
+        "loading": "بيحمّل…",
+        "failed": "مش قادر أقرأ البيانات.",
+        "error": "مش قادر أقرأ البيانات.",
+        "no_session": "سجّل الدخول الأول.",
+        "not_configured": "ده مش متاح دلوقتي.",
+        "forbidden": "مش معاك الصلاحية دي."
+      }
     }
   },
   "dashboard": {

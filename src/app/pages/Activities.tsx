@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { CalendarDays, ChevronLeft, ChevronRight, LayoutList, MapPin, LayoutGrid, Plus } from 'lucide-react';
@@ -276,7 +276,7 @@ export function Activities() {
           {rows.map((row) => (
             <div className="atv-row" role="row" key={row.activityId}>
               <span className="atv-row__title" role="cell">
-                <span className="atv-row__name">{row.titleAr}</span>
+                <Link className="atv-row__name" to={`${base}/activities/${row.activityId}/roster`}>{row.titleAr}</Link>
                 <span className="atv-row__meta">
                   {row.location ? (
                     <>
