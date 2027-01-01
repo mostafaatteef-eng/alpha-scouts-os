@@ -1045,6 +1045,87 @@ await db.exec(`reset role`); await db.exec(`set role anon`);
 try { await q(`select * from public.list_activities($1)`, [org]); } catch { actAnon = 'refused'; } finally { await db.exec(`reset role`); }
 check('activities: the anonymous key is refused', actAnon === 'refused', actAnon);
 
+// ---------------------------------------------------------------- the activity row is read inside the caller's scope (0368)
+// Measured before 0368: `activities_read` was `using (true)`, so any signed-in person read every activity of every
+// unit. These are the readers the measurement found: the two direct client reads the screens make, the responsible
+// person, the administrator, a person with no grant, and the one invoker function that reads the table.
+await db.exec('begin');
+try {
+  const actB = (await q(`insert into activities (organization_id, unit_id, kind, title_ar, starts_at, status)
+    values ($1,$2,'trip','رحلة الفرقة ب', now() + interval '12 days', 'open') returning id`, [org, uB]))[0].id;
+
+  const leaderARows = await asUser(leaderA, async () => (await q(`select id from activities`)).map((r) => r.id));
+  check('0368: a unit leader reads the activity of his own unit', leaderARows.includes(actOpen), `${leaderARows.length} rows`);
+  check('0368: a unit leader does not read the group-level draft', !leaderARows.includes(actDraft), JSON.stringify(leaderARows));
+  check('0368: a unit leader does not read another unit\'s activity', !leaderARows.includes(actB), JSON.stringify(leaderARows));
+
+  // The certificates picker: src/core/certificates/index.ts, the query the screen makes.
+  const certPicker = await asUser(leaderA, async () =>
+    (await q(`select id, title_ar from activities where organization_id = $1 order by starts_at desc limit 100`, [org])).map((r) => r.id));
+  check('0368: the certificates picker offers the leader his own activity and nothing else',
+    certPicker.includes(actOpen) && !certPicker.includes(actB) && !certPicker.includes(actDraft), JSON.stringify(certPicker));
+
+  // The service picker: src/core/service/index.ts.
+  const servicePicker = await asUser(leaderA, async () =>
+    (await q(`select id, title_ar, starts_at from activities where organization_id = $1 order by starts_at desc limit 50`, [org])).map((r) => r.id));
+  check('0368: the service picker offers the same set',
+    servicePicker.includes(actOpen) && !servicePicker.includes(actB) && !servicePicker.includes(actDraft), JSON.stringify(servicePicker));
+
+  // A person the activity is responsible to reads it wherever it sits — the same clause the list carries.
+  await q(`update activities set responsible_user_id = $2 where id = $1`, [actB, leaderA]);
+  const asResponsible = await asUser(leaderA, async () => (await q(`select count(*)::int n from activities where id = $1`, [actB]))[0].n);
+  check('0368: the responsible person reads his activity even in another unit', asResponsible === 1, `${asResponsible} rows`);
+  await q(`update activities set responsible_user_id = null where id = $1`, [actB]);
+
+  // The administrator reads everything, unchanged.
+  const allActivities = (await q(`select count(*)::int n from activities`))[0].n;
+  const adminRows = await asUser(admin, async () => (await q(`select count(*)::int n from activities`))[0].n);
+  check('0368: the administrator still reads every activity', adminRows === allActivities, `${adminRows}/${allActivities}`);
+
+  // The policy and the function agree, role by role: whatever app.list_activities hands a person is exactly what the
+  // table itself hands him. That is the owner's rule — the narrowing follows the function's logic and invents no second
+  // one — and it is measured here rather than assumed, because the guardian role does hold activities.view in this
+  // catalogue and therefore reads the organisation, exactly as the list does.
+  for (const [label, who] of [['administrator', admin], ['unit leader A', leaderA], ['guardian', parent]]) {
+    const tableRows = await asUser(who, async () => (await q(`select id from activities where organization_id = $1`, [org])).map((r) => r.id).sort());
+    const listRows = (await asRpc(who, `select activity_id from public.list_activities($1)`, [org])).map((r) => r.activity_id).sort();
+    check(`0368: the table and the list agree for the ${label}`,
+      JSON.stringify(tableRows) === JSON.stringify(listRows),
+      `${JSON.stringify(tableRows)} vs ${JSON.stringify(listRows)}`);
+  }
+
+  // The one invoker reader of the table: its counts now follow what the person can read.
+  const totalDrafts = (await q(`select count(*)::int n from activities where organization_id = $1 and status = 'draft'`, [org]))[0].n;
+  const adminSummary0368 = (await asRpc(admin, `select public.dashboard_summary($1) s`, [org]))[0].s;
+  check('0368: the administrator\'s dashboard counts every draft', adminSummary0368.draftTotal === totalDrafts, `${adminSummary0368.draftTotal}/${totalDrafts}`);
+  const leaderSummary0368 = (await asRpc(leaderA, `select public.dashboard_summary($1) s`, [org]))[0].s;
+  check('0368: the leader\'s dashboard counts only the drafts he can read', leaderSummary0368.draftTotal === 0, String(leaderSummary0368.draftTotal));
+  const leaderUpcoming = (leaderSummary0368.upcoming ?? []).map((r) => r.activityId);
+  check('0368: the leader\'s dashboard leaves out another unit\'s activity',
+    !leaderUpcoming.includes(actB) && leaderUpcoming.includes(actOpen), JSON.stringify(leaderUpcoming));
+
+  // The helper answers false for a session with no subject instead of raising, which is what keeps a revoked session an
+  // empty answer rather than an error (the M23 contract verify-access.mjs proves).
+  await q(`select set_config('request.jwt.claims', '{}', false)`);
+  const anonymousHelper = await q(`select app.can_read_activity($1, null) as answer`, [uA]);
+  check('0368: the predicate answers false for a session with no subject', anonymousHelper[0]?.answer === false, String(anonymousHelper[0]?.answer));
+  await q(`select set_config('request.jwt.claims', $1, false)`, [JSON.stringify({ sub: admin, role: 'authenticated', aal: 'aal2' })]);
+} finally { await db.exec('rollback'); }
+
+// A signed-in person with no grant at all reads nothing, and the list refuses him. These two run outside the block
+// above, because a refused call aborts the transaction it runs in and the fixture block is a transaction.
+const noGrantRows = await asUser(leaderB, async () => (await q(`select count(*)::int n from activities`))[0].n);
+let noGrantList = 'answered';
+try { await asRpc(leaderB, `select activity_id from public.list_activities($1)`, [org]); } catch { noGrantList = 'refused'; }
+check('0368: a signed-in person with no grant reads no activity row, and the list refuses him',
+  noGrantRows === 0 && noGrantList === 'refused', `${noGrantRows} rows, list ${noGrantList}`);
+
+const memberActivityRows = await asUser(childUser, async () => (await q(`select count(*)::int n from activities`))[0].n);
+let memberActivityList = 'answered';
+try { await asRpc(childUser, `select activity_id from public.list_activities($1)`, [org]); } catch { memberActivityList = 'refused'; }
+check('0368: a member reads no activity row, and the list refuses him',
+  memberActivityRows === 0 && memberActivityList === 'refused', `${memberActivityRows} rows, list ${memberActivityList}`);
+
 // ---------------------------------------------------------------- activity writes (0022)
 const createPayload = JSON.stringify({
   title_ar: 'رحلة تجريبية',
