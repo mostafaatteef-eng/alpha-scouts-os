@@ -19,7 +19,7 @@ const makeSummary = (empty: boolean) => ({
   data: empty
     ? {
         analyticsAvailable: true,
-        memberTotal: 0, activeTotal: 0, stages: [], upcomingTotal: 0, upcoming: [], draftTotal: 0,
+        memberTotal: 0, activeTotal: 0, membersReadable: true, stages: [], upcomingTotal: 0, upcoming: [], draftTotal: 0,
         activityTotals: { registered: 0, registeredWithCapacity: 0, capacity: 0, capacityActivities: 0 },
         attendance: {
           periodWeeks: 12 as const, meetingsCount: 0, membersTracked: 0, eligibleCount: 0, attendedCount: 0,
@@ -30,7 +30,7 @@ const makeSummary = (empty: boolean) => ({
       }
     : {
         analyticsAvailable: true,
-        memberTotal: 92, activeTotal: 86, draftTotal: 2, upcomingTotal: 3,
+        memberTotal: 92, activeTotal: 86, membersReadable: true, draftTotal: 2, upcomingTotal: 3,
         stages: [
           { id: 's1', nameAr: 'الأشبال', nameEn: 'Cubs', count: 34 },
           { id: 's2', nameAr: 'الزهرات', nameEn: 'Flowers', count: 18 },

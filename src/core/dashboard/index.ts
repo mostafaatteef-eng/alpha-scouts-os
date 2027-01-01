@@ -53,6 +53,8 @@ const emptyTasks = { open: 0, overdue: 0, totalVisible: 0 };
 const summarySchema = z.object({
   memberTotal: count,
   activeTotal: count,
+  // Absent on an older server, and then the counts mean what they always meant.
+  membersReadable: z.boolean().optional(),
   stages: z.array(z.object({ id: z.string(), nameAr: z.string(), nameEn: z.string(), count })),
   upcomingTotal: count,
   upcoming: z.array(z.object({
@@ -66,6 +68,7 @@ const summarySchema = z.object({
   tasks: z.object({ open: count, overdue: count, totalVisible: count }).refine(row => row.overdue <= row.open && row.open <= row.totalVisible).optional(),
 }).transform(s => ({
   ...s,
+  membersReadable: s.membersReadable ?? true,
   analyticsAvailable: Boolean(s.activityTotals && s.attendance && s.tasks),
   activityTotals: s.activityTotals ?? emptyActivityTotals,
   attendance: s.attendance ?? emptyAttendance,

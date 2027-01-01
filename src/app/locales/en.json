@@ -963,6 +963,7 @@
       "noneScheduled": "No upcoming activities are scheduled",
       "activeMembers": "Active members",
       "registeredNote": "of {{total}} registered members",
+      "notReadable": "Not available to your permission",
       "attendance": "Attendance rate",
       "attendanceNote": "Across {{count}} eligible member-meeting records",
       "noAttendance": "No records in selected filters",

@@ -963,6 +963,7 @@
       "noneScheduled": "لا توجد أنشطة مجدولة قادمة",
       "activeMembers": "الأعضاء النشطون",
       "registeredNote": "من {{total}} عضو مسجل",
+      "notReadable": "مش متاح لصلاحيتك",
       "attendance": "معدل الحضور",
       "attendanceNote": "من {{count}} سجل عضو واجتماع",
       "noAttendance": "لا توجد سجلات ضمن الفلاتر",

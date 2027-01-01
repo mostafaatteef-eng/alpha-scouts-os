@@ -250,8 +250,13 @@ function Body({ data, arabic, locale }: { data: Data; arabic: boolean; locale: s
       {/* The leader dimension reads on its own (0335): a failed leadership read leaves these numbers as they are. */}
       <LeaderPulse />
       <section className="dsh-kpis" aria-label={t('dashboard.kpis')}>
-        <Kpi icon={<Users size={16} />} label={t('dashboard.kpi.activeMembers')} value={formatNumber(summary.activeTotal)}
-          note={t('dashboard.kpi.registeredNote', { total: formatNumber(summary.memberTotal) })} hero />
+        {/* A zero the account cannot see is not a zero: without members.view the counts come back empty because RLS
+            returned no rows, and printing «0 من 0» reads as "the organisation has nobody" (0350). */}
+        <Kpi icon={<Users size={16} />} label={t('dashboard.kpi.activeMembers')}
+          value={summary.membersReadable ? formatNumber(summary.activeTotal) : '—'}
+          note={summary.membersReadable
+            ? t('dashboard.kpi.registeredNote', { total: formatNumber(summary.memberTotal) })
+            : t('dashboard.kpi.notReadable')} hero />
         <Kpi icon={<Activity size={16} />} label={t('dashboard.kpi.attendance')} value={percent(attendanceRate, locale)}
           note={!summary.analyticsAvailable ? t('dashboard.analyticsPendingShort') : attendanceTotals.eligible > 0 ? t('dashboard.kpi.attendanceNote', { count: attendanceTotals.eligible }) : t('dashboard.insights.noAttendance')} />
         <Kpi icon={<Layers3 size={16} />} label={t('dashboard.kpi.units')} value={formatNumber(activeUnitCount)}
