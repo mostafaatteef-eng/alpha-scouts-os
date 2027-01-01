@@ -1069,11 +1069,28 @@ check('activity writes: the creator is recorded as responsible', createdRow[0]?.
 
 // The permission catalogue gives the leader role the activities module, so a leader recording an
 // activity is intended behaviour, not a leak. The refusal case is a member: no module, no write.
+// 0365: the catalogue still gives the leader the module, but the unit now has to be one he holds. The owner's rule of
+// 1 January is that a leader creates and edits a draft inside his own unit — so the leader's create names his unit, and
+// another unit and no unit at all are both refused.
+const leaderUnit = (await q(`select scope_id from user_roles where user_id = $1 and role_code = 'unit_leader' limit 1`, [leaderA]))[0]?.scope_id;
+const leaderOwnPayload = JSON.stringify({ ...JSON.parse(createPayload), unit_id: leaderUnit });
 let leaderCreate = null;
-try { leaderCreate = await asRpc(leaderA, `select * from public.create_activity($1, $2::jsonb)`, [org, createPayload]); }
+try { leaderCreate = await asRpc(leaderA, `select * from public.create_activity($1, $2::jsonb)`, [org, leaderOwnPayload]); }
 catch { leaderCreate = null; }
-check('activity writes: a leader may record an activity (the catalogue gives them the module)',
+check('activity writes: a leader may record an activity in his own unit',
   leaderCreate?.[0]?.status === 'draft', String(leaderCreate?.[0]?.status));
+
+const foreignUnit = (await q(`select id from units where id <> $1 order by name_ar limit 1`, [leaderUnit]))[0]?.id;
+let leaderForeign = 'succeeded';
+try {
+  await asRpc(leaderA, `select * from public.create_activity($1, $2::jsonb)`, [org, JSON.stringify({ ...JSON.parse(createPayload), unit_id: foreignUnit })]);
+} catch { leaderForeign = 'refused'; }
+check('0365: a leader is refused an activity in another unit', leaderForeign === 'refused', leaderForeign);
+
+let leaderNoUnit = 'succeeded';
+try { await asRpc(leaderA, `select * from public.create_activity($1, $2::jsonb)`, [org, createPayload]); }
+catch { leaderNoUnit = 'refused'; }
+check('0365: a leader is refused an activity that belongs to no unit', leaderNoUnit === 'refused', leaderNoUnit);
 
 let memberCreate = 'succeeded';
 try { await asRpc(childUser, `select * from public.create_activity($1, $2::jsonb)`, [org, createPayload]); }
