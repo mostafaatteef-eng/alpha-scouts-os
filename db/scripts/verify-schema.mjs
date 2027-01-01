@@ -8942,6 +8942,23 @@ check('0360: the weighting is stated in the payload', typeof compAfter?.weightin
     JSON.stringify(ownRow ?? null));
 }
 
+// ---------------------------------------------------------------- 0367: the message lands loudly
+{
+  await db.exec(`reset role`);
+  const before = (await q(`select count(*)::int n from notifications where kind = 'contact_request'`))[0].n;
+  await db.exec(`set role anon`);
+  const sent = (await q(`select * from public.submit_contact_request($1, $2::jsonb, null)`, [null, JSON.stringify({
+    name: 'زائر التنبيه', contact: 'zair@example.com', message: 'رسالة للتحقق من وصول التنبيه للإدارة بعد 0367',
+  })]))[0].status;
+  await db.exec(`reset role`);
+  check('0367: a stranger can still write', sent === 'recorded', String(sent));
+  const after = (await q(`select count(*)::int n from notifications where kind = 'contact_request'`))[0].n;
+  check('0367: and the administrators are told without anybody opening a screen', after > before, `${before} -> ${after}`);
+  const notice = (await q(`select payload from notifications where kind = 'contact_request' order by created_at desc limit 1`))[0];
+  check('0367: the notice carries a link to the screen that reads it',
+    notice?.payload?.link === '/admin/contact-requests', JSON.stringify(notice?.payload ?? null));
+}
+
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {
   console.log('\nFailures:');
