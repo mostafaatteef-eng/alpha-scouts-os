@@ -1084,8 +1084,9 @@ try {
 
   // The policy and the function agree, role by role: whatever app.list_activities hands a person is exactly what the
   // table itself hands him. That is the owner's rule — the narrowing follows the function's logic and invents no second
-  // one — and it is measured here rather than assumed, because the guardian role does hold activities.view in this
-  // catalogue and therefore reads the organisation, exactly as the list does.
+  // one. The guardian is in this list because the authorization fixtures above hand `parent` a live, organisation-wide
+  // delegation of `unit_leader` (the annual-leave case), which is a real grant and has to read like one; the `parent`
+  // role itself carries only documents.* in the catalogue and would read nothing here without that delegation.
   for (const [label, who] of [['administrator', admin], ['unit leader A', leaderA], ['guardian', parent]]) {
     const tableRows = await asUser(who, async () => (await q(`select id from activities where organization_id = $1`, [org])).map((r) => r.id).sort());
     const listRows = (await asRpc(who, `select activity_id from public.list_activities($1)`, [org])).map((r) => r.activity_id).sort();
