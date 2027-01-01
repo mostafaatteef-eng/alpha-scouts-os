@@ -6218,7 +6218,7 @@
       "invoice_few": "فاتورة {{member}} — متبقي {{amount}} — متأخرة {{count}} أيام",
       "invoice_many": "فاتورة {{member}} — متبقي {{amount}} — متأخرة {{count}} يومًا",
       "invoice_other": "فاتورة {{member}} — متبقي {{amount}} — متأخرة {{count}} يوم",
-      "admission": "{name} — {reference}"
+      "admission": "{{name}} — {{reference}}"
     },
     "states": {
       "loading": "بيحمّل…",

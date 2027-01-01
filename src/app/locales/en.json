@@ -6218,7 +6218,7 @@
       "invoice_few": "Invoice for {{member}} — {{amount}} left — {{count}} days late",
       "invoice_many": "Invoice for {{member}} — {{amount}} left — {{count}} days late",
       "invoice_other": "Invoice for {{member}} — {{amount}} left — {{count}} days late",
-      "admission": "{name} — {reference}"
+      "admission": "{{name}} — {{reference}}"
     },
     "states": {
       "loading": "Loading…",
