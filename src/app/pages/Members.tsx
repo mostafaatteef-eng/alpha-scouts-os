@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { SkeletonStack } from '../../ui/Skeleton';
 import { Link } from 'react-router-dom';
 import { TriangleAlert, UserPlus } from 'lucide-react';
 import { formatCode, formatNumber } from '../../core/format';
@@ -225,7 +226,9 @@ export function Members() {
       </div>
 
       {state.kind === 'loading' ? (
-        <p className="as-sm as-muted">{t('members.states.loading')}</p>
+        <div className="as-sm as-muted">
+          <SkeletonStack rows={6} label={t('members.states.loading')} />
+        </div>
       ) : state.page.rows.length === 0 ? (
         <EmptyState
           mark="roster"

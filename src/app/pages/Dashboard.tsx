@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { SkeletonStack } from '../../ui/Skeleton';
 import { LeaderPulse } from '../components/LeaderPulse';
 import {
   Activity, AlertTriangle, ArrowLeft, CalendarDays, CheckCircle2, ClipboardList,
@@ -120,7 +121,11 @@ export function Dashboard() {
         </div>
       </header>
 
-      {state.kind === 'loading' ? <div className="dsh-loading" aria-live="polite">{t('dashboard.states.loading')}</div> : null}
+      {state.kind === 'loading' ? (
+        <div className="dsh-loading" aria-live="polite">
+          <SkeletonStack rows={5} label={t('dashboard.states.loading')} />
+        </div>
+      ) : null}
       {state.kind === 'failed' ? (
         <div className="as-state">
           <div className="as-state__title">

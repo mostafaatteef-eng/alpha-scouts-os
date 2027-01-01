@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
+import { SkeletonStack } from '../../ui/Skeleton';
 import { Link } from 'react-router-dom';
 import { Award, Printer, ShieldOff } from 'lucide-react';
 import {
@@ -166,7 +167,11 @@ export function Certificates() {
       {problem && <p className="cr-problem" role="alert">{sentence(problem)}</p>}
       {notice && <p className="cr-notice" role="status">{notice}</p>}
 
-      {load.kind === 'loading' && <p className="cr-state" role="status">{t('certificates.states.loading')}</p>}
+      {load.kind === 'loading' && (
+        <div className="cr-state" role="status">
+          <SkeletonStack rows={5} label={t('certificates.states.loading')} />
+        </div>
+      )}
 
       {load.kind === 'failed' && (
         <div className="cr-state cr-state--card" role="alert">
