@@ -424,6 +424,7 @@ export const router = createHashRouter([
       { path: 'member/certificates/:certificateId', lazy: async () => ({ Component: (await import('./pages/MemberCertificatePrint')).MemberCertificatePrint }) },
       { path: 'parent', lazy: async () => ({ Component: (await import('./pages/ParentPortal')).ParentHome }) },
       { path: 'parent/attendance', lazy: async () => ({ Component: (await import('./pages/ParentAttendance')).ParentAttendance }) },
+      { path: 'parent/consents', lazy: async () => ({ Component: (await import('./pages/ParentConsents')).ParentConsents }) },
       { path: 'parent/fees', lazy: async () => ({ Component: (await import('./pages/ParentPortal')).ParentFees }) },
       { path: 'parent/messages', lazy: async () => ({ Component: (await import('./pages/ParentMessages')).ParentMessages }) },
       { path: 'parent/certificates', lazy: async () => ({ Component: (await import('./pages/ParentCertificates')).ParentCertificates }) },

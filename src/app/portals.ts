@@ -211,6 +211,9 @@ export const PORTALS: Record<PortalId, Portal> = {
     nav: [
       { key: 'dashboard', path: '/parent', labelKey: 'nav.myChildren', icon: LayoutDashboard, primary: 1, screen: true },
       { key: 'attendance', path: '/parent/attendance', labelKey: 'nav.childAttendance', icon: CalendarCheck, screen: true },
+      // What each child is registered on and the answer the guardian owes (0353). The camp screen could record the
+      // answer the guardian gave; until this entry there was nowhere for the guardian to give it himself.
+      { key: 'consents', path: '/parent/consents', labelKey: 'nav.consents', icon: ShieldCheck, screen: true },
       // The guardian's feed has a screen and a route; without an entry it was reachable only by typing the URL.
       { key: 'announcements', path: '/parent/announcements', labelKey: 'nav.announcements', icon: Megaphone, screen: true },
       { key: 'fees', path: '/parent/fees', labelKey: 'nav.fees', icon: Wallet, screen: true },

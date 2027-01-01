@@ -7180,5 +7180,36 @@
       "noSession": "Sign in first.",
       "notConfigured": "The setup is incomplete."
     }
+  },
+  "parentConsents": {
+    "title": "My children's approvals",
+    "hint": "Every camp a child of yours is registered on, and where your answer stands.",
+    "states": {
+      "loading": "Reading the approvals…",
+      "not_configured": "This screen is not available right now",
+      "no_session": "Sign in to continue",
+      "forbidden": "This screen is for a guardian",
+      "error": "Something went wrong while reading the approvals",
+      "retry": "Try again",
+      "explain": "If an answer does not save, try again in a moment."
+    },
+    "empty": {
+      "title": "No camps are waiting for an answer",
+      "body": "When a child of yours is registered on a camp that has not finished, it appears here and you answer it."
+    },
+    "answer": {
+      "pending": "Waiting for you",
+      "granted": "Agreed",
+      "refused": "Refused"
+    },
+    "recorded": {
+      "staff": "The administration recorded the answer",
+      "portal": "You answered here"
+    },
+    "actions": {
+      "grant": "Agree",
+      "refuse": "Refuse",
+      "saving": "Saving…"
+    }
   }
 }
