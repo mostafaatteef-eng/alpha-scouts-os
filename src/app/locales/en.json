@@ -73,7 +73,8 @@
     "contactRequests": "Contact messages",
     "meetings": "Meetings and patrols",
     "camps": "Camp files",
-    "tasks": "Tasks and approvals"
+    "tasks": "Tasks and approvals",
+    "myEvaluations": "Rate a meeting"
   },
   "page": {
     "title": "Dashboard",
@@ -6985,6 +6986,29 @@
       "forbidden": "You do not hold the permission to see this list.",
       "noSession": "Sign in first.",
       "notConfigured": "The setup is incomplete."
+    }
+  },
+  "evaluations": {
+    "title": "Rate a meeting",
+    "subtitle": "You were there, so the leader wants your answer. Two questions and a note you can leave empty.",
+    "empty": "Nothing is waiting for you.",
+    "emptyNote": "A meeting you attended shows up here for a few days after it, and leaves once you answer.",
+    "meetingOn": "Meeting",
+    "closesOn": "Answer before",
+    "satisfaction": "How satisfied were you?",
+    "gained": "How much did you gain?",
+    "scaleHint": "1 is the lowest, 5 the highest.",
+    "note": "A note (optional)",
+    "noteHint": "One thing that worked, or one thing that did not.",
+    "submit": "Send the answer",
+    "submitting": "Sending…",
+    "thanks": "Recorded. Thank you.",
+    "states": {
+      "loading": "Loading…",
+      "failed": "This could not be read.",
+      "error": "This could not be read.",
+      "no_session": "Sign in first.",
+      "not_configured": "This is not available right now."
     }
   }
 }

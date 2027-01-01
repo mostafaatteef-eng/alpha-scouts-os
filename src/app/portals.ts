@@ -1,9 +1,4 @@
-import {
-  ArrowDownToLine, Award, Medal, CalendarCheck, CalendarDays, ClipboardList, FilePlus2, Images, KeyRound, LayoutDashboard, Network, Settings,
-  BookOpen, FileBarChart, Route, Inbox, Tent, ClipboardCheck, Library, Layers, FolderLock,
-  BusFront, FileBadge, GitBranch, ListChecks, ShieldCheck, HandHeart, HeartPulse, Megaphone, MessageSquare, Package, Receipt,
-  SlidersHorizontal, TriangleAlert, Upload, User, UserCog, UserPlus, Users, Wallet, type LucideIcon,
-} from 'lucide-react';
+import { ArrowDownToLine, Award, Medal, CalendarCheck, CalendarDays, ClipboardList, FilePlus2, Images, KeyRound, LayoutDashboard, Network, Settings, BookOpen, FileBarChart, Route, Inbox, Tent, ClipboardCheck, Library, Layers, FolderLock, BusFront, FileBadge, GitBranch, ListChecks, ShieldCheck, HandHeart, HeartPulse, Megaphone, MessageSquare, Package, Receipt, SlidersHorizontal, TriangleAlert, Upload, User, UserCog, UserPlus, Users, Wallet, type LucideIcon, MessageSquareHeart } from 'lucide-react';
 
 import type { Capability } from '../core/capabilities';
 
@@ -197,6 +192,9 @@ export const PORTALS: Record<PortalId, Portal> = {
       // The certificate the journey ends with. It carries no capability key, like the rest of the member portal: the
       // screen is the scout's own, the server answers for the caller only, and an empty state is an honest answer.
       { key: 'my-certificates', path: '/member/certificates', labelKey: 'nav.myCertificates', icon: FileBadge, screen: true },
+      // What the scout thinks of a meeting he was at (0359). It stands beside the activities he attended, because
+      // that is the thing it is about, and it carries no capability key: the server answers for the caller only.
+      { key: 'my-evaluations', path: '/member/evaluations', labelKey: 'nav.myEvaluations', icon: MessageSquareHeart, screen: true },
       { key: 'profile', path: '/member/profile', labelKey: 'nav.profile', icon: User, screen: true },
     ],
   },

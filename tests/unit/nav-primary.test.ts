@@ -52,7 +52,9 @@ describe('the phone bar, per role', () => {
     const member = taps('member');
     expect(member.bar.length).toBe(BAR_LIMIT);
     // `my-certificates` joined on 2026-12-29: the certificate the scout's journey ends with had no way in at all.
-    expect(member.sheet).toEqual(['activities', 'announcements', 'my-certificates', 'profile']);
+    // `my-evaluations` joined on 2027-01-01 (0359): the scout rates a meeting he was at, and had no screen to do it on.
+    // The member portal now has eight destinations, so five sit behind «المزيد» instead of four.
+    expect(member.sheet).toEqual(['activities', 'announcements', 'my-certificates', 'my-evaluations', 'profile']);
   });
 
   it('no screen in any portal is more than two taps away', () => {

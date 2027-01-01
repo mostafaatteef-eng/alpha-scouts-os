@@ -413,6 +413,7 @@ export const router = createHashRouter([
       { path: 'member', lazy: async () => ({ Component: (await import('./pages/MemberHome')).MemberHome }) },
       { path: 'member/activities', lazy: async () => ({ Component: (await import('./pages/MemberActivities')).MemberActivities }) },
       { path: 'member/activities/:activityId', lazy: async () => ({ Component: (await import('./pages/MemberActivityDetail')).MemberActivityDetail }) },
+      { path: 'member/evaluations', lazy: async () => ({ Component: (await import('./pages/MyEvaluations')).MyEvaluations }) },
       { path: 'member/profile', lazy: async () => ({ Component: (await import('./pages/MemberProfile')).MemberProfile }) },
       { path: 'member/patrol', lazy: async () => ({ Component: (await import('./pages/PatrolRollCall')).PatrolRollCall }) },
       // The roll call a scout takes when he leads a patrol (0252). It sits in the member portal because that is where
