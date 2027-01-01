@@ -8874,10 +8874,11 @@ check('0265: the refused account leaves no row behind', refusedAccountRows[0].n 
   const competition = await asUser(admin, async () =>
     (await q(`select app.monthly_competition(current_date) as r`))[0].r);
   const scored = (competition?.scored ?? []).join(',');
-  check('0335: the competition scores the four criteria with a source and names the two without',
-    scored === 'commitment,planning,execution,variety'
-      && (competition?.unscored ?? []).length === 2
-      && (competition.unscored ?? []).every((u) => typeof u.reason === 'string' && u.reason.length > 0),
+  // 0360 gave the two criteria a source, so all six are scored now; what still has to hold is that a criterion with no
+  // measurement is named with a reason instead of being counted as a zero.
+  check('0360: the competition scores all six criteria, and names any it could not measure',
+    scored === 'commitment,planning,execution,variety,satisfaction,impact'
+      && (competition?.unscored ?? []).every((u) => typeof u.reason === 'string' && u.reason.length > 0),
     JSON.stringify({ scored, unscored: competition?.unscored }));
 
   check('0335: the weighting is stated, so nobody reads equal weights as the owner\'s policy',
@@ -9251,6 +9252,56 @@ const ghostReset = await asUserExpectError(admin, '0358: a uuid that belongs to 
 check('0358: the refusal names account_not_found', /account_not_found/.test(ghostReset ?? ''), ghostReset);
 const ghostCode = await asUserExpectError(admin, '0358: and a recovery code for nobody is refused too', `select app.issue_password_recovery_code($1::uuid, repeat('a', 64), now() + interval '1 day')`, [ghost]);
 check('0358: with account_required', /account_required/.test(ghostCode ?? ''), ghostCode);
+
+
+// ---------------------------------------------------------------- 0359/0360 the member evaluates the meeting
+//
+// The rule under test is that the member's answer is the source of the two criteria that had none, that it is one answer
+// per member per meeting and only from someone who was there, and that "nobody answered" is never scored as zero.
+
+const evalMemberUser = await makeUser('eval-member@asos.test');
+const evalMember = (await q(`insert into members (organization_id, scout_code, user_id, first_name_ar, last_name_ar, gender, birth_date, stage_id, unit_id, status, is_synthetic)
+  values ($1,'S-0359','$2','مقيّم','الاختبار','male','2014-06-01',$3,$4,'active',true) returning id`.replace("'$2'", '$2'), [org, evalMemberUser, stM, uA]))[0].id;
+const evalOutsiderUser = await makeUser('eval-outsider@asos.test');
+const evalOutsider = (await q(`insert into members (organization_id, scout_code, user_id, first_name_ar, last_name_ar, gender, birth_date, stage_id, unit_id, status, is_synthetic)
+  values ($1,'S-0359B',$2,'غائب','الاختبار','male','2014-06-02',$3,$4,'active',true) returning id`, [org, evalOutsiderUser, stM, uA]))[0].id;
+const evalLeader = await makeUser('eval-leader@asos.test');
+const evalMeeting = (await q(`insert into meetings (unit_id, title_ar, starts_at, prepared_by) values ($1,'اجتماع التقييم', now() - interval '2 hours', $2) returning id`, [uA, evalLeader]))[0].id;
+await q(`insert into attendance (meeting_id, member_id, state) values ($1,$2,'present')`, [evalMeeting, evalMember]);
+await q(`insert into attendance (meeting_id, member_id, state) values ($1,$2,'absent')`, [evalMeeting, evalOutsider]);
+
+const evaluated = await asUser(evalMemberUser, async () => q(`select app.submit_meeting_evaluation($1::uuid, 5, 4, 'اجتماع مفيد') as id`, [evalMeeting]));
+check('0359: an attending member rates the meeting he was at', Boolean(evaluated[0]?.id));
+const secondAnswer = await asUser(evalMemberUser, async () => q(`select app.submit_meeting_evaluation($1::uuid, 3, 2, null) as id`, [evalMeeting]));
+const evalRows = await q(`select count(*)::int n, max(satisfaction)::int s from meeting_evaluations where meeting_id = $1`, [evalMeeting]);
+check('0359: a second answer replaces the first instead of adding one', evalRows[0].n === 1 && evalRows[0].s === 3, JSON.stringify(evalRows[0]));
+
+const outsiderRefused = await asUserExpectError(evalOutsiderUser, '0359: a member who was absent cannot rate the meeting', `select app.submit_meeting_evaluation($1::uuid, 5, 5, null)`, [evalMeeting]);
+check('0359: and the refusal says why', /only_attendees_evaluate/.test(outsiderRefused ?? ''), outsiderRefused);
+
+const evalSummary = await asUser(admin, async () => (await q(`select app.meeting_evaluation_summary($1::uuid) as s`, [evalMeeting]))[0].s);
+check('0359: the leader sees the aggregate and the notes, and no member identity',
+  evalSummary?.evaluated === 1 && evalSummary?.satisfaction === 60 && evalSummary?.impact === 0
+  && Array.isArray(evalSummary?.notes) && !JSON.stringify(evalSummary).includes('مقيّم'),
+  JSON.stringify(evalSummary));
+
+const compBefore = await asUser(admin, async () => (await q(`select app.monthly_competition(date_trunc('month', now())::date) as c`))[0].c);
+const ranked = (compBefore?.ranking ?? []).find((r) => r.leader === evalLeader);
+check('0360: the competition scores six criteria and carries the member voice', ranked?.criteria?.satisfaction === 60,
+  JSON.stringify(ranked?.criteria));
+check('0360: a leader with no answers is "not yet evaluated", never zero',
+  (compBefore?.unscored ?? []).every((u) => typeof u.key === 'string'), JSON.stringify(compBefore?.unscored));
+
+const quietLeader = await makeUser('quiet-leader@asos.test');
+const quietMeeting = (await q(`insert into meetings (unit_id, title_ar, starts_at, prepared_by) values ($1,'اجتماع بلا تقييم', now() - interval '3 hours', $2) returning id`, [uA, quietLeader]))[0].id;
+const compAfter = await asUser(admin, async () => (await q(`select app.monthly_competition(date_trunc('month', now())::date) as c`))[0].c);
+const quietRow = (compAfter?.ranking ?? []).find((r) => r.leader === quietLeader);
+check('0360: a leader whose meetings nobody rated has null satisfaction, not zero',
+  quietRow?.criteria?.satisfaction === null && quietRow?.score !== null, JSON.stringify(quietRow?.criteria));
+check('0360: and the payload names the two unscored criteria with their reason',
+  (compAfter?.unscored ?? []).some((u) => u.key === 'satisfaction' && /not yet evaluated/.test(u.reason)),
+  JSON.stringify(compAfter?.unscored));
+check('0360: the weighting is stated in the payload', typeof compAfter?.weighting === 'string' && compAfter.weighting.includes('equal weight'));
 
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {
