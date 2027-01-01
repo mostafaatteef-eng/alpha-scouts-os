@@ -369,11 +369,13 @@ export class SupabaseCampsRepository implements CampsRepository {
       p_reason: reason ?? null,
     });
     if (error) {
-      if ((error.message ?? '').includes('does not allow')) {
-        return { ok: false, reason: 'error', messageKey: 'camps.move.notAllowed' };
-      }
+      // The self-approval refusal first: its sentence also contains "does not allow", so the order decides whether the
+      // reader is told the workflow forbids approving his own camp or told the step is not allowed from this state.
       if ((error.message ?? '').includes('does not allow approving your own work')) {
         return { ok: false, reason: 'error', messageKey: 'camps.move.selfApproval' };
+      }
+      if ((error.message ?? '').includes('does not allow')) {
+        return { ok: false, reason: 'error', messageKey: 'camps.move.notAllowed' };
       }
       return failure(this.reasonOf(error.code));
     }
