@@ -218,8 +218,7 @@ export const router = createHashRouter([
           // One queue for what is waiting on a decision (0351). The four modules keep their own queues; this is the
           // decider's door onto the same rows.
           { path: 'admin/tasks', lazy: async () => ({ Component: (await import('./pages/Tasks')).Tasks }) },
-          { path: 'admin/camps', lazy: async () => ({ Component: (await import('./pages/Camps')).Camps }) },
-          { path: 'admin/camps/:activityId', lazy: async () => ({ Component: (await import('./pages/CampDetail')).CampDetail }) },
+          { path: 'admin/activities/:activityId', lazy: async () => ({ Component: (await import('./pages/CampDetail')).CampDetail }) },
           { path: 'admin/activities/new', lazy: async () => ({ Component: (await import('./pages/ActivityForm')).ActivityForm }) },
           { path: 'admin/activities/:activityId/roster', lazy: async () => ({ Component: (await import('./pages/ActivityRoster')).ActivityRoster }) },
           { path: 'admin/activity-fields', lazy: async () => ({ Component: (await import('./pages/ActivityFields')).ActivityFields }) },
@@ -364,8 +363,7 @@ export const router = createHashRouter([
         element: <ActivitiesArea />,
         children: [
           { path: 'leader/activities', lazy: async () => ({ Component: (await import('./pages/Activities')).Activities }) },
-          { path: 'leader/camps', lazy: async () => ({ Component: (await import('./pages/Camps')).Camps }) },
-          { path: 'leader/camps/:activityId', lazy: async () => ({ Component: (await import('./pages/CampDetail')).CampDetail }) },
+          { path: 'leader/activities/:activityId', lazy: async () => ({ Component: (await import('./pages/CampDetail')).CampDetail }) },
           { path: 'leader/activities/new', lazy: async () => ({ Component: (await import('./pages/ActivityForm')).ActivityForm }) },
           { path: 'leader/activities/:activityId/roster', lazy: async () => ({ Component: (await import('./pages/ActivityRoster')).ActivityRoster }) },
           { path: 'leader/activity-fields', lazy: async () => ({ Component: (await import('./pages/ActivityFields')).ActivityFields }) },

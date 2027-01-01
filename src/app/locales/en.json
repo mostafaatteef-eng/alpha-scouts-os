@@ -72,7 +72,6 @@
     "auditLog": "Audit log",
     "contactRequests": "Contact messages",
     "meetings": "Meetings and patrols",
-    "camps": "Camp files",
     "tasks": "Tasks and approvals",
     "myEvaluations": "Rate a meeting"
   },
@@ -982,7 +981,8 @@
         "no_session": "Sign in first.",
         "not_configured": "This is not available right now.",
         "forbidden": "You do not hold the permission for this."
-      }
+      },
+      "openActivity": "The activity"
     },
     "kinds": {
       "label": "Type",

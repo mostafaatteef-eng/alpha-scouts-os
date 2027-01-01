@@ -228,7 +228,7 @@ export function CampDetail() {
       <div className="cp-page">
         <div className="cp-state cp-state--card">
           <p>{t(header.messageKey)}</p>
-          <Link className="as-btn" to={`${base}/camps`}>{t('camps.back')}</Link>
+          <Link className="as-btn" to={`${base}/activities`}>{t('camps.back')}</Link>
         </div>
       </div>
     );
@@ -240,7 +240,7 @@ export function CampDetail() {
   return (
     <div className="cp-page">
       <nav className="cp-crumbs">
-        <Link to={`${base}/camps`}>{t('camps.title')}</Link>
+        <Link to={`${base}/activities`}>{t('activities.title')}</Link>
       </nav>
 
       <header className="cp-head cp-head--camp">

@@ -91,6 +91,9 @@ export function ActivityRoster() {
         <Link className="mt-link" to={`${base}/activities`}>
           <ArrowRight size={15} aria-hidden="true" /> {t('activities.roster.back')}
         </Link>
+        <Link className="mt-link" to={`${base}/activities/${activityId}`}>
+          {t('activities.roster.openActivity')}
+        </Link>
       </div>
 
       {header.kind === 'loading' && <p className="rs-state">{t('activities.roster.states.loading')}</p>}
