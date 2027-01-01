@@ -983,6 +983,10 @@
         "not_configured": "This is not available right now.",
         "forbidden": "You do not hold the permission for this."
       }
+    },
+    "kinds": {
+      "label": "Type",
+      "all": "All types"
     }
   },
   "dashboard": {

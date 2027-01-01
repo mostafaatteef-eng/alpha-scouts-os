@@ -11,6 +11,11 @@ import {
   type ActivityRow,
   type ActivityStatus,
 } from '../../core/activities';
+import {
+  FALLBACK_ACTIVITY_TYPES,
+  getConfigRepository,
+  type ConfigItem,
+} from '../../core/config';
 import { ActivityTransitions } from './ActivityTransitions';
 import { useAreaBase } from '../portalBase';
 import './activities.css';
@@ -130,9 +135,24 @@ export function Activities() {
   const base = useAreaBase();
   const [state, setState] = useState<ViewState>({ kind: 'loading' });
   const [status, setStatus] = useState<ActivityStatus | null>(null);
+  // The kinds are configuration, not code (0044): the chips are the organisation's own list, and the fallback is
+  // what ships with the product when none is published. `camp` is one of them — a camp is an activity (owner's
+  // decision 2027-01-01), so it is filtered here rather than given a screen of its own.
+  const [kinds, setKinds] = useState<ConfigItem[]>(FALLBACK_ACTIVITY_TYPES);
+  const [kindFilter, setKindFilter] = useState<string | null>(null);
   const [view, setView] = useState<ViewMode>('list');
   const [monthOffset, setMonthOffset] = useState(0);
   const repo = getActivitiesRepository();
+
+  useEffect(() => {
+    let alive = true;
+    void getConfigRepository().activityTypes().then((read) => {
+      if (alive) setKinds(read.items);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const [reloadCount, setReloadCount] = useState(0);
   const reload = () => setReloadCount((count) => count + 1);
@@ -140,7 +160,7 @@ export function Activities() {
   useEffect(() => {
     let alive = true;
     setState({ kind: 'loading' });
-    void repo.list({ status }).then((result) => {
+    void repo.list({ status, kind: kindFilter }).then((result) => {
       if (!alive) return;
       setState(
         result.ok
@@ -151,7 +171,7 @@ export function Activities() {
     return () => {
       alive = false;
     };
-  }, [repo, status, reloadCount]);
+  }, [repo, status, kindFilter, reloadCount]);
 
   const arabic = i18n.language !== 'en';
   const rows = state.kind === 'ready' ? state.page.rows : [];
@@ -220,6 +240,28 @@ export function Activities() {
               </button>
             );
           })}
+        </div>
+
+        <div className="atv-chips" role="group" aria-label={t('activities.kinds.label')}>
+          <button
+            type="button"
+            className={`atv-chip${kindFilter === null ? ' is-active' : ''}`}
+            aria-pressed={kindFilter === null}
+            onClick={() => setKindFilter(null)}
+          >
+            {t('activities.kinds.all')}
+          </button>
+          {kinds.filter((item) => item.enabled !== false).map((item) => (
+            <button
+              key={item.code}
+              type="button"
+              className={`atv-chip${kindFilter === item.code ? ' is-active' : ''}`}
+              aria-pressed={kindFilter === item.code}
+              onClick={() => setKindFilter(item.code)}
+            >
+              {arabic ? item.labelAr : (item.labelEn || item.labelAr)}
+            </button>
+          ))}
         </div>
 
         <div className="atv-seg" role="group" aria-label={t('activities.views.label')}>
