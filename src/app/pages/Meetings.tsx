@@ -6,6 +6,7 @@ import { ArrowLeft, CalendarClock, Check, ClipboardList, MapPin, Repeat2, Users 
 import { getMeetingsRepository, type MeetingListItem, type MeetingUnit } from '../../core/meetings';
 import { formatDateTime, formatNumber } from '../../core/format';
 import { UnitPicker } from '../components/UnitPicker';
+import { SkeletonStack } from '../../ui/Skeleton';
 import { useAreaBase } from '../portalBase';
 import './meetings.css';
 
@@ -72,7 +73,7 @@ export function Meetings() {
     void readMeetings(unitId);
   }, [readMeetings, unitId]);
 
-  if (units.kind === 'loading') return <p className="mt-state">{t('meetings.states.loading')}</p>;
+  if (units.kind === 'loading') return <SkeletonStack rows={3} label={t('meetings.states.loading')} />;
   if (units.kind === 'failed') {
     return (
       <div className="mt-state mt-state--card">
@@ -112,7 +113,7 @@ export function Meetings() {
         </Link>
       </div>
 
-      {list.kind === 'loading' && <p className="mt-state">{t('meetings.states.loading')}</p>}
+      {list.kind === 'loading' && <SkeletonStack rows={5} label={t('meetings.states.loading')} />}
       {list.kind === 'failed' && <p className="mt-state mt-state--problem">{t(list.messageKey)}</p>}
 
       {list.kind === 'ready' && rows.length === 0 && (

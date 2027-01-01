@@ -11,6 +11,7 @@ import {
 import { REPORTS, type ReportColumn, type ReportDefinition } from '../../core/reports/definitions';
 import { exportXlsx, downloadBytes, formatValue, subtitleOf, translateOf, type FormatContext } from '../../core/reports/export';
 import { FiltersContext } from './ReportsArea';
+import { SkeletonStack } from '../../ui/Skeleton';
 import './reports.css';
 
 /**
@@ -134,7 +135,7 @@ function ReportScreen({ kind }: { kind: ReportKind }) {
   }
 
   if (!filters) {
-    return <div className="rp-page"><p className="rp-state" aria-live="polite">{t('reports.states.loading')}</p></div>;
+    return <div className="rp-page"><SkeletonStack rows={5} label={t('reports.states.loading')} /></div>;
   }
 
   const can = filters.can ?? NO_CAPABILITIES;
@@ -223,7 +224,7 @@ function ReportScreen({ kind }: { kind: ReportKind }) {
         <p className="rp-hint">{t(definition.periodNoteKey)}</p>
       </section>
 
-      {load.kind === 'loading' && <p className="rp-state" aria-live="polite">{t('reports.states.loading')}</p>}
+      {load.kind === 'loading' && <SkeletonStack rows={4} label={t('reports.states.loading')} />}
       {load.kind === 'failed' && (
         <div className="rp-card rp-state--card">
           <h2>{t(load.messageKey)}</h2>

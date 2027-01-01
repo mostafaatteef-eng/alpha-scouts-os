@@ -19,6 +19,7 @@ import { formatDate, formatNumber } from '../../core/format';
 import './badges.css';
 import { BadgeMark } from '../components/Marks';
 import { EmptyState } from '../components/EmptyState';
+import { SkeletonStack } from '../../ui/Skeleton';
 
 /**
  * The badge screen: the three acts the curriculum's badge system needs — منح، اعتماد، سحب — over the 233 badges.
@@ -265,7 +266,7 @@ export function Badges() {
         <div className="bd-grid">
           <section className="bd-card" aria-label={t('badges.roster.title')}>
             <h2 className="bd-card__title">{t('badges.roster.title')}</h2>
-            {roster.kind === 'loading' && <p className="bd-state">{t('badges.states.loading')}</p>}
+            {roster.kind === 'loading' && <SkeletonStack rows={5} label={t('badges.states.loading')} />}
             {roster.kind === 'failed' && (
               <div className="bd-state">
                 <p>{t(roster.messageKey)}</p>
@@ -390,7 +391,7 @@ export function Badges() {
         <section className="bd-card" aria-label={t('badges.queue.title')}>
           <h2 className="bd-card__title">{t('badges.queue.title')}</h2>
           <p className="bd-sub">{t('badges.queue.subtitle')}</p>
-          {queue.kind === 'loading' && <p className="bd-state">{t('badges.states.loading')}</p>}
+          {queue.kind === 'loading' && <SkeletonStack rows={4} label={t('badges.states.loading')} />}
           {queue.kind === 'failed' && <p className="bd-state">{t(queue.messageKey)}</p>}
           {queue.kind === 'ready' && queue.data.rows.length === 0 && <p className="bd-state">{t('badges.queue.empty')}</p>}
           {queue.kind === 'ready' && queue.data.rows.length > 0 && (
