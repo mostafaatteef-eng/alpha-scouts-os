@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { CalendarCheck, Check, ShieldCheck, X } from 'lucide-react';
 import { formatDate } from '../../core/format';
@@ -43,7 +44,12 @@ export function ParentConsents() {
       return;
     }
     setLoad({ kind: 'loading' });
-    const result = await repo.list();
+    // A read that throws or never answers leaves a spinner, which tells the reader their answers are still coming.
+    const result = await guard(
+      () => repo.list(),
+      () => setLoad({ kind: 'failed', messageKey: 'parentConsents.states.error', reason: 'error' }),
+    );
+    if (!result) return;
     if (!result.ok) {
       setLoad({ kind: 'failed', messageKey: result.messageKey, reason: result.reason });
       return;
@@ -60,8 +66,12 @@ export function ParentConsents() {
       const key = `${row.memberId}:${row.activityId}`;
       setSaving(key);
       setSaveError(null);
-      const result = await repo.answer(row.memberId, row.activityId, value);
+      const result = await guard(
+        () => repo.answer(row.memberId, row.activityId, value),
+        () => setSaveError('parentConsents.states.error'),
+      );
       setSaving(null);
+      if (!result) return;
       if (!result.ok) {
         setSaveError(result.messageKey);
         return;
