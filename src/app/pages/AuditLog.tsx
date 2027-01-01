@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { SkeletonStack } from '../../ui/Skeleton';
 import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
@@ -180,7 +181,7 @@ export function AuditLog() {
           <span className="al-count">{t('audit.table.count', { count: total })}</span>
         </div>
 
-        {rows.kind === 'loading' && <p className="al-state">{t('audit.states.loading')}</p>}
+        {rows.kind === 'loading' && <SkeletonStack rows={6} label={t('audit.states.loading')} />}
         {rows.kind === 'failed' && <p className="al-state">{t(rows.messageKey)}</p>}
         {rows.kind === 'ready' && shown.length === 0 && (
           <p className="al-state">{module === '' && from === '' && to === '' ? t('audit.empty') : t('audit.emptyFiltered')}</p>

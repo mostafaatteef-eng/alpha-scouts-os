@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { SkeletonStack } from '../../ui/Skeleton';
 import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { Award, Check, Footprints, Medal, TriangleAlert } from 'lucide-react';
@@ -208,7 +209,7 @@ export function Progression() {
       <div className="pg-grid">
         <section className="pg-card" aria-label={t('progression.roster.title')}>
           <h2 className="pg-card__title">{t('progression.roster.title')}</h2>
-          {roster.kind === 'loading' && <p className="pg-state">{t('progression.states.loading')}</p>}
+          {roster.kind === 'loading' && <SkeletonStack rows={5} label={t('progression.states.loading')} />}
           {roster.kind === 'failed' && <p className="pg-state">{t(roster.messageKey)}</p>}
           {roster.kind === 'ready' && rows.length === 0 && <p className="pg-state">{t('progression.roster.empty')}</p>}
           {rows.length > 0 && (

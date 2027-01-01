@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { SkeletonStack } from '../../ui/Skeleton';
 import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -247,7 +248,7 @@ export function MeetingRegister() {
     }
   };
 
-  if (load.kind === 'loading') return <p className="rg-state">{t('centre.states.loading')}</p>;
+  if (load.kind === 'loading') return <SkeletonStack rows={3} label={t('centre.states.loading')} />;
   if (load.kind === 'failed') {
     return (
       <div className="rg-state rg-state--card">
@@ -374,7 +375,7 @@ export function MeetingRegister() {
           <p className="rg-note rg-note--state">{t('centre.register.dirtyCount', { count: changed.length })}</p>
         )}
 
-        {register.kind === 'loading' && <p className="rg-empty">{t('centre.states.loading')}</p>}
+        {register.kind === 'loading' && <SkeletonStack rows={4} label={t('centre.states.loading')} />}
         {register.kind === 'failed' && <p className="rg-empty">{t(register.messageKey)}</p>}
         {register.kind === 'ready' && rows.length === 0 && <p className="rg-empty">{t('centre.register.emptyRegister')}</p>}
 

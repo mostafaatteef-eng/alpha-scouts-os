@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { SkeletonStack } from '../../ui/Skeleton';
 import { useTranslation } from 'react-i18next';
 import { KeyRound, Printer, RotateCcw } from 'lucide-react';
 import { formatCode, formatDate, formatNumber } from '../../core/format';
@@ -323,7 +324,7 @@ export function ActivationCodes() {
             {loading && (
               <tr>
                 <td colSpan={6} className="ac-table__empty">
-                  {t('activation.states.loading')}
+                  <SkeletonStack rows={3} label={t('activation.states.loading')} />
                 </td>
               </tr>
             )}

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { SkeletonStack } from '../../ui/Skeleton';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { ChevronDown, History, Inbox, TriangleAlert, Users } from 'lucide-react';
@@ -399,7 +400,7 @@ export function UnitDistribution() {
       {notice ? <p className="ud-notice" role="status">{notice}</p> : null}
       {problem ? <p className="ud-problem" role="alert">{problem}</p> : null}
 
-      {state.kind === 'loading' ? <p className="as-sm as-muted">{t('members.distribution.states.loading')}</p> : null}
+      {state.kind === 'loading' ? <SkeletonStack rows={4} label={t('members.distribution.states.loading')} /> : null}
 
       {state.kind === 'ready' && stages.length === 0 ? (
         <div className="as-state">
