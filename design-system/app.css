@@ -295,7 +295,9 @@ a { color: var(--as-primary); text-underline-offset: 3px; }
     align-items: center; gap: var(--as-1);
     position: sticky; inset-block-end: 0; z-index: 30;
     background: var(--as-surface); border-block-start: 1px solid var(--as-line);
-    padding: var(--as-2) var(--as-2);
+    /* The bar sits at the bottom of an iPhone screen, over the home indicator: the inset is added to its own
+       padding, or the last row of controls is under the system gesture area. */
+    padding: var(--as-2) var(--as-2) calc(var(--as-2) + var(--as-safe-bottom));
   }
   .as-mobilebar a {
     min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px;
