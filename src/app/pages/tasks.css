@@ -1,0 +1,36 @@
+/* One queue for what is waiting on a decision (0351). A row is one item, and its right-hand side is where it is
+   decided: the state its own module uses, when it arrived, and the way in. */
+.tk-page { display: grid; gap: var(--as-4); }
+.tk-eyebrow { font-size: var(--as-text-xs); letter-spacing: .08em; color: var(--as-ink-3); text-transform: uppercase; }
+.tk-title { font-size: var(--as-text-2xl); font-weight: 700; color: var(--as-ink); }
+.tk-hint { color: var(--as-ink-2); max-inline-size: 62ch; }
+.tk-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.tk-chip {
+  border: 1px solid var(--as-line); background: var(--as-surface); color: var(--as-ink-2);
+  border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 13px; cursor: pointer;
+}
+.tk-chip.is-on { background: var(--as-primary); border-color: var(--as-primary); color: var(--as-on-primary); }
+.tk-state { display: grid; gap: 8px; justify-items: start; color: var(--as-ink-2); }
+.tk-state--card { background: var(--as-surface); border: 1px solid var(--as-line); border-radius: var(--as-radius); padding: 18px; }
+.tk-state__note { color: var(--as-ink-3); font-size: 13px; }
+.tk-rows { display: grid; gap: 10px; list-style: none; margin: 0; padding: 0; }
+.tk-row {
+  display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center;
+  background: var(--as-surface); border: 1px solid var(--as-line); border-radius: var(--as-radius); padding: 14px 16px;
+}
+.tk-row__main { display: grid; gap: 4px; min-inline-size: 0; }
+.tk-row__title { font-weight: 600; color: var(--as-ink); }
+.tk-row__sub { color: var(--as-ink-2); font-size: 13px; }
+.tk-row__scope { color: var(--as-ink-3); font-size: 12px; }
+.tk-row__side { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.tk-row__state { font-size: 12px; color: var(--as-ink-2); background: var(--as-canvas-2); border: 1px solid var(--as-hairline); border-radius: 999px; padding: 2px 9px; }
+.tk-row__when { font-size: 12px; color: var(--as-ink-3); font-variant-numeric: tabular-nums; }
+.tk-kind { font-size: 11px; font-weight: 600; color: var(--as-ink-3); letter-spacing: .04em; }
+.tk-kind--admission { color: var(--as-primary); }
+.tk-kind--badge { color: var(--as-gold); }
+.tk-kind--certificate { color: var(--as-success-ink); }
+.tk-kind--activity { color: var(--as-warning-ink); }
+@media (max-width: 640px) {
+  .tk-row { align-items: flex-start; }
+  .tk-row__side { inline-size: 100%; justify-content: space-between; }
+}

@@ -69,6 +69,9 @@ export const PORTALS: Record<PortalId, Portal> = {
       { key: 'reports', path: '/admin/reports', labelKey: 'nav.reports', icon: FileBarChart, screen: true, group: 'nav.group.oversight' },
       // The log the owner opens when something changed and nobody knows who changed it (0270). Its area key is
       // `audit`, which only the administrator holds today, so a leader never sees a link that would refuse them.
+      // What is waiting on a decision, in one screen (0351). It stands on the administrative area: the four modules keep
+      // their own queues, and this is the door for the person who decides across them.
+      { key: 'tasks', path: '/admin/tasks', labelKey: 'nav.tasks', capability: 'organization', icon: ClipboardList, screen: true, group: 'nav.group.oversight' },
       { key: 'audit', path: '/admin/audit', labelKey: 'nav.auditLog', capability: 'audit', icon: ShieldCheck, screen: true, group: 'nav.group.oversight' },
       { key: 'organization', path: '/admin/organization', labelKey: 'nav.organization', capability: 'organization', icon: Network, screen: true, group: 'nav.group.people' },
       // M02 appointments: who holds which post, where and for how long. The screen, its tab under «الأعضاء» and its

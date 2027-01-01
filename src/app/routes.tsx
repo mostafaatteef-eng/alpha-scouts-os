@@ -215,6 +215,9 @@ export const router = createHashRouter([
         element: <ActivitiesArea />,
         children: [
           { path: 'admin/activities', lazy: async () => ({ Component: (await import('./pages/Activities')).Activities }) },
+          // One queue for what is waiting on a decision (0351). The four modules keep their own queues; this is the
+          // decider's door onto the same rows.
+          { path: 'admin/tasks', lazy: async () => ({ Component: (await import('./pages/Tasks')).Tasks }) },
           { path: 'admin/camps', lazy: async () => ({ Component: (await import('./pages/Camps')).Camps }) },
           { path: 'admin/camps/:activityId', lazy: async () => ({ Component: (await import('./pages/CampDetail')).CampDetail }) },
           { path: 'admin/activities/new', lazy: async () => ({ Component: (await import('./pages/ActivityForm')).ActivityForm }) },

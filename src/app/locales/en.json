@@ -73,7 +73,8 @@
     "auditLog": "Audit log",
     "contactRequests": "Contact messages",
     "meetings": "Meetings and patrols",
-    "camps": "Camp files"
+    "camps": "Camp files",
+    "tasks": "Tasks and approvals"
   },
   "page": {
     "title": "Dashboard",
@@ -7152,6 +7153,32 @@
       "open": "Members' evaluation",
       "notFoundBody": "The meeting this link points at does not exist — it may have been deleted, or the link is old.",
       "backToMeetings": "Back to meetings"
+    }
+  },
+  "tasks": {
+    "eyebrow": "Waiting on a decision",
+    "title": "Tasks and approvals",
+    "hint": "Everything waiting on your decision in one place: intake applications, badges, certificates, and activities waiting for approval. Each row carries its own module's state, and the button opens where the decision is made.",
+    "filterLabel": "Filter by kind",
+    "open": "Open",
+    "retry": "Try again",
+    "filters": {
+      "all": "All"
+    },
+    "kind": {
+      "admission": "Application",
+      "badge": "Badge",
+      "certificate": "Certificate",
+      "activity": "Activity"
+    },
+    "states": {
+      "loading": "Preparing the list",
+      "empty": "Nothing is waiting on your decision",
+      "emptyHint": "When an application, a badge, a certificate or an activity needs a decision, it appears here.",
+      "error": "The list could not be loaded.",
+      "forbidden": "You do not hold the permission to see this list.",
+      "noSession": "Sign in first.",
+      "notConfigured": "The setup is incomplete."
     }
   }
 }
