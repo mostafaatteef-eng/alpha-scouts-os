@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { SkeletonStack } from '../../ui/Skeleton';
 import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -156,7 +157,7 @@ export function Appointments() {
     load();
   };
 
-  if (state.kind === 'loading') return <p className="ap-state">{t('appointments.states.loading')}</p>;
+  if (state.kind === 'loading') return <SkeletonStack rows={6} label={t('appointments.states.loading')} />;
   if (state.kind === 'failed') {
     return (
       <div className="ap-state ap-state--card">

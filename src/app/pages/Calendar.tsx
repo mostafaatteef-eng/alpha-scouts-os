@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { SkeletonStack } from '../../ui/Skeleton';
 import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
@@ -308,7 +309,7 @@ export function Calendar() {
           <p className="cv-eyebrow">{t('calendar.eyebrow')}</p>
           <h1 className="cv-title">{t('calendar.title')}</h1>
         </header>
-        <p className="cv-state">{t('calendar.states.loading')}</p>
+        <SkeletonStack rows={3} label={t('calendar.states.loading')} />
       </div>
     );
   }
@@ -569,7 +570,7 @@ export function Calendar() {
       )}
 
       <section className="cv-card">
-        {entries.kind === 'loading' && <p className="cv-state">{t('calendar.states.loading')}</p>}
+        {entries.kind === 'loading' && <SkeletonStack rows={5} label={t('calendar.states.loading')} />}
         {entries.kind === 'failed' && <p className="cv-state">{t(entries.messageKey)}</p>}
 
         {entries.kind === 'ready' && view === 'month' && (

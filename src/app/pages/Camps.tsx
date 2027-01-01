@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { SkeletonStack } from '../../ui/Skeleton';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { CalendarDays, MapPin, Tent, Users } from 'lucide-react';
@@ -53,7 +54,7 @@ export function Camps() {
         <p className="cp-hint">{t('camps.hint')}</p>
       </header>
 
-      {load.kind === 'loading' && <p className="cp-state">{t('camps.states.loading')}</p>}
+      {load.kind === 'loading' && <SkeletonStack rows={5} label={t('camps.states.loading')} />}
 
       {load.kind === 'failed' && (
         <div className="cp-state cp-state--card">
