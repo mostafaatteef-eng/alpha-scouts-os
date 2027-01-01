@@ -6205,7 +6205,8 @@
       "badge_pending": "شارة في انتظار الاعتماد",
       "meeting_register_missing": "اجتماع انتهى بلا كشف",
       "invoice_overdue": "فاتورة متأخرة",
-      "unknown": "إشعار"
+      "unknown": "إشعار",
+      "admission_received": "طلب التحاق جديد"
     },
     "facts": {
       "badge": "{{member}} — {{badge}} — {{unit}}",
@@ -6216,7 +6217,8 @@
       "invoice_two": "فاتورة {{member}} — متبقي {{amount}} — متأخرة يومين",
       "invoice_few": "فاتورة {{member}} — متبقي {{amount}} — متأخرة {{count}} أيام",
       "invoice_many": "فاتورة {{member}} — متبقي {{amount}} — متأخرة {{count}} يومًا",
-      "invoice_other": "فاتورة {{member}} — متبقي {{amount}} — متأخرة {{count}} يوم"
+      "invoice_other": "فاتورة {{member}} — متبقي {{amount}} — متأخرة {{count}} يوم",
+      "admission": "{name} — {reference}"
     },
     "states": {
       "loading": "بيحمّل…",

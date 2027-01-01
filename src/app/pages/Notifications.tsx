@@ -193,6 +193,8 @@ function factsLine(row: NotificationRow, say: Translate): ReactNode {
           })}
         </>
       );
+    case 'admission_received':
+      return say('notifications.facts.admission', { name: f.applicant_name ?? '', reference: f.reference ?? '' });
     default:
       return '';
   }

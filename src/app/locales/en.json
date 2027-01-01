@@ -6205,7 +6205,8 @@
       "badge_pending": "Badge awaiting approval",
       "meeting_register_missing": "Meeting ended with no register",
       "invoice_overdue": "Invoice overdue",
-      "unknown": "Notification"
+      "unknown": "Notification",
+      "admission_received": "New application"
     },
     "facts": {
       "badge": "{{member}} — {{badge}} — {{unit}}",
@@ -6216,7 +6217,8 @@
       "invoice_two": "Invoice for {{member}} — {{amount}} left — {{count}} days late",
       "invoice_few": "Invoice for {{member}} — {{amount}} left — {{count}} days late",
       "invoice_many": "Invoice for {{member}} — {{amount}} left — {{count}} days late",
-      "invoice_other": "Invoice for {{member}} — {{amount}} left — {{count}} days late"
+      "invoice_other": "Invoice for {{member}} — {{amount}} left — {{count}} days late",
+      "admission": "{name} — {reference}"
     },
     "states": {
       "loading": "Loading…",

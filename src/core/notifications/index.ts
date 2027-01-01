@@ -14,9 +14,9 @@ import { currentSession } from '../supabase/session';
 import { getSupabaseClient } from '../supabase/client';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 
-export type NotificationKind = 'badge_pending' | 'meeting_register_missing' | 'invoice_overdue';
+export type NotificationKind = 'badge_pending' | 'meeting_register_missing' | 'invoice_overdue' | 'admission_received';
 
-export const NOTIFICATION_KINDS: NotificationKind[] = ['badge_pending', 'meeting_register_missing', 'invoice_overdue'];
+export const NOTIFICATION_KINDS: NotificationKind[] = ['badge_pending', 'meeting_register_missing', 'invoice_overdue', 'admission_received'];
 
 /** The facts a row carries. Every kind uses a subset; nothing here is a sentence. */
 export interface NotificationFacts {
@@ -36,6 +36,10 @@ export interface NotificationFacts {
   due_on?: string;
   balance_minor?: number;
   days_late?: number;
+  /** A role notice carries its facts here (0354, 0355): the row it is about, and the person it names. */
+  application_id?: string;
+  applicant_name?: string;
+  reference?: string;
 }
 
 export interface NotificationRow {
@@ -87,6 +91,9 @@ export function factsOf(payload: unknown): NotificationFacts {
     due_on: str(body.due_on),
     balance_minor: num(body.balance_minor),
     days_late: num(body.days_late),
+    application_id: str(body.application_id),
+    applicant_name: str(body.applicant_name),
+    reference: str(body.reference),
   };
 }
 
@@ -102,6 +109,9 @@ export function notificationRoute(kind: string): string | null {
     case 'badge_pending': return '/leader/badges';
     case 'meeting_register_missing': return '/leader/attendance';
     case 'invoice_overdue': return '/admin/finance/invoices';
+    // A role notice carries the screen it was sent from (0354): the link is the one the caller passed, and this case
+    // exists so the bell can point at the queue that holds the application.
+    case 'admission_received': return '/admin/admissions';
     default: return null;
   }
 }
