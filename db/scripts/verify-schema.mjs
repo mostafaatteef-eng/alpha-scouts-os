@@ -1637,6 +1637,24 @@ let leaderPeople = 'read';
 try { await asRpc(leaderA, `select * from public.list_people($1)`, [org]); } catch { leaderPeople = 'refused'; }
 check('appointments: listing the people of the organisation needs a permission', leaderPeople === 'refused', leaderPeople);
 
+// 0349: the unit leader the owner asked for (0305, «هل قائد الوحدة يعيّن مساعديه بنفسه؟» — «ايوة») reads the
+// appointments and the people of his own unit, and of nothing else. The organisation-wide reader is unchanged.
+const leaderUnitAppointments = await asRpc(leaderB,
+  `select scope_id::text as scope, count(*)::int as n from public.list_appointments($1, true) group by 1`, [org]);
+check('0349: a unit leader reads the appointments of his own unit, and only that unit',
+  leaderUnitAppointments.length === 1 && leaderUnitAppointments[0].scope === thirdUnit && leaderUnitAppointments[0].n >= 1,
+  JSON.stringify(leaderUnitAppointments));
+
+const leaderUnitPeople = await asRpc(leaderB, `select count(*)::int as n from public.list_people($1)`, [org]);
+const adminPeople = await asRpc(admin, `select count(*)::int as n from public.list_people($1)`, [org]);
+check('0349: a unit leader reads the people of his own unit, not the whole organisation',
+  leaderUnitPeople[0].n >= 1 && leaderUnitPeople[0].n < adminPeople[0].n,
+  JSON.stringify({ leader: leaderUnitPeople[0].n, admin: adminPeople[0].n }));
+
+let leaderNoAppointments = 'read';
+try { await asRpc(leaderA, `select * from public.list_appointments($1, true)`, [org]); } catch { leaderNoAppointments = 'refused'; }
+check('0349: a leader who appoints nowhere is still refused the appointments list', leaderNoAppointments === 'refused', leaderNoAppointments);
+
 const futureRow = await asRpc(admin,
   `select app.create_appointment($1, 'UL', 'unit', $2, app.cairo_today() + 30, null, 'لسه ما بدأش')`,
   [leaderA, thirdUnit]);
