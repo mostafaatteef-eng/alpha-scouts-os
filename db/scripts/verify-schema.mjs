@@ -8816,11 +8816,14 @@ check('0265: the refused account leaves no row behind', refusedAccountRows[0].n 
 // one challenge with two occurrences and two meetings, and a different sentence must stay a second challenge: the bank
 // groups text, and it says so rather than pretending to understand it.
 {
+  // The two meetings are dated from the start of the current month, not from `now() - N days`: on the first days of a
+  // month the latter lands in the month before, and both the bank's own period and 0335's monthly ranking read by month.
+  // The scenario is the same one — two meetings this month, each with the same reason written differently.
   const bankMeetingA = (await q(`insert into meetings (unit_id, title_ar, starts_at, ends_at, prepared_by)
-    values ($1, 'اجتماع بنك أ', now() - interval '5 days', now() - interval '5 days' + interval '60 minutes', $2)
+    values ($1, 'اجتماع بنك أ', date_trunc('month', current_date), date_trunc('month', current_date) + interval '60 minutes', $2)
     returning id`, [uA, leaderA]))[0].id;
   const bankMeetingB = (await q(`insert into meetings (unit_id, title_ar, starts_at, ends_at, prepared_by)
-    values ($1, 'اجتماع بنك ب', now() - interval '4 days', now() - interval '4 days' + interval '60 minutes', $2)
+    values ($1, 'اجتماع بنك ب', date_trunc('month', current_date) + interval '1 hour', date_trunc('month', current_date) + interval '2 hours', $2)
     returning id`, [uA, leaderA]))[0].id;
   const partA = (await q(`insert into meeting_agenda_items (meeting_id, position, duration_minutes, topic_ar)
     values ($1, 0, 20, 'جزء أ') returning id`, [bankMeetingA]))[0].id;
