@@ -122,14 +122,20 @@
      ellipsis, so the status stays inside the card rather than scrolling off its edge (measured at 390: the table was
      458px inside a 366px card and the status sat at x = -81). */
   .mb-table { table-layout: fixed; width: 100%; }
-  .mb-table thead th:nth-child(1) { width: 42%; }
-  .mb-table thead th:nth-child(2) { width: 32%; }
+  /* The name gets the room, the number and the status get what they need: measured at 390 with 42% on the name, the
+     column held 130px of text after its padding and the arch, and «محمد أحمد …» was all that fitted. */
+  .mb-table thead th:nth-child(1) { width: 56%; }
+  .mb-table thead th:nth-child(2) { width: 18%; }
   .mb-table thead th:nth-child(5) { width: 26%; }
   /* A fixed column only holds its content if the content can give way: the person line is a flex row that sizes to its
      text, so it takes the cell's width and the name clips with an ellipsis instead of spilling over the number. */
   .mb-table thead th, .mb-table tbody td { overflow: hidden; }
-  .mb-person { display: flex; min-width: 0; }
-  .mb-person__name { min-width: 0; max-width: none; }
+  .mb-table thead th, .mb-table tbody td { padding-inline: 8px; }
+  .mb-person { display: flex; min-width: 0; gap: 8px; }
+  /* A name that still does not fit wraps onto a second line instead of losing its last word: at 390 the name column
+     holds 147px, and «محمد أحمد عبد الرحمن السيد» needs 163. */
+  .mb-person__name { min-width: 0; max-width: none; white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.35; }
+  .mb-arch { width: 28px; height: 32px; }
   .mb-card { overflow-x: auto; }
 }
 
