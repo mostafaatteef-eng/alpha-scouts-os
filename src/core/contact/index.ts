@@ -16,7 +16,10 @@ import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 export interface ContactRequest {
   id: string;
   name: string;
-  contact: string;
+  /** The address the sender gave, when the form was given one (0374). */
+  contactEmail: string | null;
+  /** The number the sender gave, when the form was given one (0374). */
+  contactPhone: string | null;
   message: string;
   locale: string;
   createdAt: string;
@@ -27,7 +30,7 @@ export interface ContactBoard { open: number; requests: ContactRequest[] }
 
 export type ContactRead<T> = { ok: true; data: T } | { ok: false; reason: FailureKind; messageKey: string };
 
-export interface ContactDraft { name: string; contact: string; message: string; locale: 'ar' | 'en'; website?: string }
+export interface ContactDraft { name: string; email: string; phone: string; message: string; locale: 'ar' | 'en'; website?: string }
 
 export interface ContactRepository {
   readonly isConfigured: boolean;
@@ -51,7 +54,8 @@ export function toContactRequests(raw: unknown): ContactRequest[] {
     return {
       id: str(r.id),
       name: str(r.name),
-      contact: str(r.contact),
+      contactEmail: r.contactEmail ? str(r.contactEmail) : null,
+      contactPhone: r.contactPhone ? str(r.contactPhone) : null,
       message: str(r.message),
       locale: str(r.locale) || 'ar',
       createdAt: str(r.createdAt),
@@ -79,7 +83,8 @@ export class SupabaseContactRepository implements ContactRepository {
         p_organization: null,
         p_payload: {
           name: draft.name,
-          contact: draft.contact,
+          contact_email: draft.email.trim() === '' ? null : draft.email.trim(),
+          contact_phone: draft.phone.trim() === '' ? null : draft.phone.trim(),
           message: draft.message,
           locale: draft.locale,
           website: draft.website ?? '',

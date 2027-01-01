@@ -56,6 +56,7 @@ export const PREVIEWS: PreviewEntry[] = [
   entry('activity-cancel', 'إلغاء نشاط', 'ActivityCancelPreview', () => import('../pages/ActivityCancelPreview').then((m) => ({ default: m.ActivityCancelPreview }))),
   entry('activity-form', 'نموذج النشاط', 'ActivityFormPreview', () => import('../pages/ActivityFormPreview').then((m) => ({ default: m.ActivityFormPreview }))),
   entry('configuration', 'الإعداد', 'ConfigurationPreview', () => import('../pages/ConfigurationPreview').then((m) => ({ default: m.ConfigurationPreview }))),
+  entry('contact-requests', 'رسائل الموقع', 'ContactRequestsPreview', () => import('../pages/ContactRequestsPreview').then((m) => ({ default: m.ContactRequestsPreview }))),
   entry('activity-fields', 'حقول النشاط', 'ActivityFieldsPreview', () => import('../pages/ActivityFieldsPreview').then((m) => ({ default: m.ActivityFieldsPreview }))),
   entry('workflow', 'مسار النشاط', 'WorkflowPreview', () => import('../pages/WorkflowPreview').then((m) => ({ default: m.WorkflowPreview }))),
   entry('roles', 'الأدوار', 'RolesPreview', () => import('../pages/RolesPreview').then((m) => ({ default: m.RolesPreview }))),

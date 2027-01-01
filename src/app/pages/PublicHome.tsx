@@ -27,7 +27,7 @@ import './public-home.css';
  */
 export function PublicHome() {
   const contactRepo = getContactRepository();
-  const [contact, setContact] = useState({ name: '', contact: '', message: '', website: '' });
+  const [contact, setContact] = useState({ name: '', email: '', phone: '', message: '', website: '' });
   const [contactState, setContactState] = useState<'idle' | 'sending' | 'sent' | 'failed' | 'rate_limited'>('idle');
 
   /**
@@ -39,14 +39,15 @@ export function PublicHome() {
     setContactState('sending');
     const answer = await contactRepo.submit({
       name: contact.name.trim(),
-      contact: contact.contact.trim(),
+      email: contact.email.trim(),
+      phone: contact.phone.trim(),
       message: contact.message.trim(),
       locale: arabic ? 'ar' : 'en',
       website: contact.website,
     });
     if (!answer.ok) { setContactState('failed'); return; }
     if (answer.data === 'rate_limited') { setContactState('rate_limited'); return; }
-    setContact({ name: '', contact: '', message: '', website: '' });
+    setContact({ name: '', email: '', phone: '', message: '', website: '' });
     setContactState('sent');
   };
 
@@ -307,9 +308,16 @@ export function PublicHome() {
                 onChange={(e) => setContact({ ...contact, name: e.target.value })} />
             </label>
             <label>
-              <span>{t('public.contact.contact')}</span>
-              <input className="lp-contact__field" name="contact" required minLength={5} maxLength={120} value={contact.contact}
-                onChange={(e) => setContact({ ...contact, contact: e.target.value })} />
+              <span>{t('public.contact.email')}</span>
+              <input className="lp-contact__field" name="email" type="email" inputMode="email" autoComplete="email"
+                maxLength={120} value={contact.email}
+                onChange={(e) => setContact({ ...contact, email: e.target.value })} />
+            </label>
+            <label>
+              <span>{t('public.contact.phone')}</span>
+              <input className="lp-contact__field" name="phone" type="tel" inputMode="tel" autoComplete="tel"
+                maxLength={20} value={contact.phone}
+                onChange={(e) => setContact({ ...contact, phone: e.target.value })} />
             </label>
             <label className="lp-contact__wide">
               <span>{t('public.contact.message')}</span>

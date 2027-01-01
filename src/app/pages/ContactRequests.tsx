@@ -2,10 +2,40 @@ import { useCallback, useEffect, useState } from 'react';
 import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { Check, Inbox } from 'lucide-react';
+import { Check, Inbox, Mail, MessageCircle, Phone } from 'lucide-react';
 import { getContactRepository, type ContactBoard, type ContactRequest } from '../../core/contact';
 import { formatDateTime, formatNumber } from '../../core/format';
 import './contact-requests.css';
+
+/**
+ * How to answer a message.
+ *
+ * The product does not send on the reader's behalf: there is no mailbox behind this screen and no number to send from.
+ * What it does is open the reader's own mail app or WhatsApp with the reply started, which is the one thing a screen can
+ * honestly offer without pretending to be the sender. A contact that is an address gets an email, a contact that is a
+ * number gets WhatsApp and a call; anything else gets nothing, and the screen says so instead of offering a dead button.
+ */
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function replyTargets(row: { contactEmail: string | null; contactPhone: string | null }) {
+  const out: { kind: 'email'; href: string }[] | { kind: 'phone'; wa: string; tel: string }[] = [];
+  const email = (row.contactEmail ?? '').trim();
+  const phone = (row.contactPhone ?? '').trim();
+  if (EMAIL.test(email)) {
+    (out as { kind: 'email'; href: string }[]).push({
+      kind: 'email', href: `mailto:${email}?subject=${encodeURIComponent('رد على رسالتك — Alpha Scouts')}`,
+    });
+  }
+  const digits = phone.replace(/[^0-9]/g, '');
+  if (digits.length >= 8) {
+    // An Egyptian local number starts with 0; wa.me wants the country code and no leading zero.
+    const international = digits.startsWith('0') ? `20${digits.slice(1)}` : digits;
+    (out as { kind: 'phone'; wa: string; tel: string }[]).push({
+      kind: 'phone', wa: `https://wa.me/${international}`, tel: `tel:+${international}`,
+    });
+  }
+  return out;
+}
 
 /**
  * What strangers wrote, and the count of what is still unanswered.
@@ -96,11 +126,33 @@ export function ContactRequests() {
             <li key={row.id} className={row.handledAt ? 'cr-row cr-row--handled' : 'cr-row'}>
               <div className="cr-row__head">
                 <strong>{row.name}</strong>
-                <span className="cr-row__contact" dir="ltr">{row.contact}</span>
+                {row.contactEmail && <span className="cr-row__contact" dir="ltr">{row.contactEmail}</span>}
+                {row.contactPhone && <span className="cr-row__contact" dir="ltr">{row.contactPhone}</span>}
                 <time dateTime={row.createdAt}>{formatDateTime(row.createdAt, locale)}</time>
               </div>
               <p className="cr-row__body">{row.message}</p>
               <div className="cr-row__foot">
+                <div className="cr-row__reply">
+                  {replyTargets(row).map((target) =>
+                    target.kind === 'email' ? (
+                      <a key="email" className="as-btn as-btn--sm" href={target.href}>
+                        <Mail size={15} aria-hidden="true" />{t('contact.reply.email')}
+                      </a>
+                    ) : (
+                      <span key="phone" className="cr-row__reach">
+                        <a className="as-btn as-btn--sm" href={target.wa} target="_blank" rel="noreferrer">
+                          <MessageCircle size={15} aria-hidden="true" />{t('contact.reply.whatsapp')}
+                        </a>
+                        <a className="as-btn as-btn--sm" href={target.tel}>
+                          <Phone size={15} aria-hidden="true" />{t('contact.reply.call')}
+                        </a>
+                      </span>
+                    ),
+                  )}
+                  {replyTargets(row).length === 0 && (
+                    <span className="cr-row__noreply">{t('contact.reply.unknown')}</span>
+                  )}
+                </div>
                 {row.handledAt
                   ? <span className="cr-row__done">{t('contact.handled', { date: formatDateTime(row.handledAt, locale) })}</span>
                   : (

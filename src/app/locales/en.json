@@ -1502,7 +1502,15 @@
       "rateLimited": "We received several messages from this device today. Try tomorrow.",
       "tooShort": "Add a little more detail.",
       "failed": "The message did not go through. Try again.",
-      "optional": "optional"
+      "optional": "optional",
+      "email": "Email",
+      "phone": "Phone",
+      "reply": {
+        "email": "Reply by email",
+        "whatsapp": "Reply on WhatsApp",
+        "call": "Call",
+        "unknown": "No address or number to answer on"
+      }
     }
   },
   "media": {
@@ -6291,7 +6299,13 @@
     "open_two": "{{count}} messages waiting for a reply",
     "open_few": "{{count}} messages waiting for a reply",
     "open_many": "{{count}} messages waiting for a reply",
-    "open_other": "{{count}} messages waiting for a reply"
+    "open_other": "{{count}} messages waiting for a reply",
+    "reply": {
+      "email": "Reply by email",
+      "whatsapp": "Reply on WhatsApp",
+      "call": "Call",
+      "unknown": "No address or number to answer on"
+    }
   },
   "meetings": {
     "eyebrow": "Programme",
