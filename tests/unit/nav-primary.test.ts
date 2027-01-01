@@ -42,14 +42,13 @@ describe('the phone bar, per role', () => {
     const parent = taps('parent');
     // `certificates` and `messages` joined on 2026-12-30: a guardian could not see what their child was issued, and
     // had no way to read what the group wrote to the guardians. The parent portal now has seven destinations, so the
-    // four least-opened ones - the consents, the fees, the certificates and the messages - are one tap further in,
-    // behind «المزيد».
+    // three least-opened ones - the fees, the certificates and the messages - are one tap further in, behind
+    // «المزيد».
     // This is the count, stated, not a promise that nothing is hidden.
     expect(parent.bar).toEqual(['dashboard', 'attendance', 'announcements']);
-    // `consents` joined on 2027-01-01 (0353): the guardian answers a camp consent himself instead of the
-    // administration recording what he said. It is not one of the three a parent opens every day, so it sits in the
-    // sheet with the fees, the certificates and the messages.
-    expect(parent.sheet).toEqual(['consents', 'fees', 'certificates', 'messages']);
+    // `consents` left the parent portal on 2027-01-01: the owner removed the consent system whole, including the
+    // guardian's camp answer (0361), so there is no answer for a guardian to give and no entry for it.
+    expect(parent.sheet).toEqual(['fees', 'certificates', 'messages']);
     const member = taps('member');
     expect(member.bar.length).toBe(BAR_LIMIT);
     // `my-certificates` joined on 2026-12-29: the certificate the scout's journey ends with had no way in at all.

@@ -1,18 +1,15 @@
 /**
- * The camp screen's data: one camp, its four sections, and the one write it needs.
+ * The camp screen's data: one camp, its three sections, and the writes it needs.
  *
  * A camp is a row in `activities` with `kind = 'camp'`; the camps list is the activities read filtered to that kind, so
  * this layer does not repeat it. What lives here is what hangs off the camp:
  *
  *  * risks (`app.camp_risks`, 0289) — hazard, likelihood, severity, mitigation, owner, reviewed on;
  *  * budget (`app.camp_budget` + `app.camp_budget_totals`, 0290) — planned against actual, per line and in total;
- *  * the guardian's answer per participant (`app.camp_consents`, 0320) — and `recordConsent`, which records the answer
- *    the administration was given. The guardian portal has no consents screen, so every answer this screen shows was
- *    taken by a person: `recordedChannel` says whether it came from the portal or from staff, and the screen prints it
- *    rather than implying the guardian clicked something;
  *  * the evaluation (`app.camp_evaluation`, 0291) — one per camp, written after it.
  *
- * `consentStatus === 'none'` is not a refusal: nobody has answered yet. A refusal is its own value with its own date.
+ * The guardian-consent read and write (`camp_consents`, `camp_consent_record`, 0320/0353) came out on 2027-01-01 with
+ * the rest of the consent system, by the owner's decision. Nothing here reads a consent row any more.
  */
 import { getSupabaseClient } from '../supabase/client';
 import { currentSession } from '../supabase/session';
@@ -60,16 +57,6 @@ export interface CampBudgetTotals {
   linesWithoutActual: number;
 }
 
-export interface CampParticipant {
-  memberId: string;
-  scoutCode: string;
-  name: string;
-  registrationState: string;
-  consentStatus: 'granted' | 'refused' | 'none';
-  recordedChannel: 'guardian_portal' | 'staff' | null;
-  answeredAt: string | null;
-  recordedByName: string | null;
-}
 
 export interface CampEvaluation {
   summaryAr: string;
@@ -135,9 +122,7 @@ export interface CampsRepository {
   detail(activityId: string): Promise<CampsResult<CampHeader>>;
   risks(activityId: string): Promise<CampsResult<CampRisk[]>>;
   budget(activityId: string): Promise<CampsResult<{ lines: CampBudgetLine[]; totals: CampBudgetTotals }>>;
-  participants(activityId: string): Promise<CampsResult<CampParticipant[]>>;
   evaluation(activityId: string): Promise<CampsResult<CampEvaluation | null>>;
-  recordConsent(activityId: string, memberId: string, answer: 'granted' | 'refused'): Promise<CampsResult<'granted' | 'refused'>>;
   /** Whether this account may write the camp's registers at all — the same `activities.update` the saves check. */
   canWrite(): Promise<CampsResult<boolean>>;
   /** The moves the published workflow allows from where this camp stands, already filtered by permission. */
@@ -194,20 +179,6 @@ const toLine = (row: Raw): CampBudgetLine => ({
   note: orNull(row.note),
 });
 
-const toParticipant = (row: Raw): CampParticipant => {
-  const status = text(row.consent_status);
-  const channel = orNull(row.recorded_channel);
-  return {
-    memberId: text(row.member_id),
-    scoutCode: text(row.scout_code),
-    name: text(row.name_ar),
-    registrationState: text(row.registration_state),
-    consentStatus: status === 'granted' || status === 'refused' ? status : 'none',
-    recordedChannel: channel === 'guardian_portal' || channel === 'staff' ? channel : null,
-    answeredAt: orNull(row.answered_at),
-    recordedByName: orNull(row.recorded_by_name),
-  };
-};
 
 const toEvaluation = (row: Raw): CampEvaluation => ({
   summaryAr: text(row.summary_ar),
@@ -224,9 +195,7 @@ export class UnconfiguredCampsRepository implements CampsRepository {
   async detail() { return failure<CampHeader>('not_configured'); }
   async risks() { return failure<CampRisk[]>('not_configured'); }
   async budget() { return failure<{ lines: CampBudgetLine[]; totals: CampBudgetTotals }>('not_configured'); }
-  async participants() { return failure<CampParticipant[]>('not_configured'); }
   async evaluation() { return failure<CampEvaluation | null>('not_configured'); }
-  async recordConsent() { return failure<'granted' | 'refused'>('not_configured'); }
   async canWrite() { return failure<boolean>('not_configured'); }
   async workflow() { return failure<CampWorkflow>('not_configured'); }
   async transition() { return failure<string>('not_configured'); }
@@ -289,13 +258,6 @@ export class SupabaseCampsRepository implements CampsRepository {
     };
   }
 
-  async participants(activityId: string): Promise<CampsResult<CampParticipant[]>> {
-    const { db, signedIn } = await this.client();
-    if (!signedIn) return failure('no_session');
-    const { data, error } = await db.rpc('camp_consents', { p_activity: activityId });
-    if (error) return failure(this.reasonOf(error.code));
-    return { ok: true, data: ((data ?? []) as Raw[]).map(toParticipant) };
-  }
 
   async evaluation(activityId: string): Promise<CampsResult<CampEvaluation | null>> {
     const { db, signedIn } = await this.client();
@@ -306,24 +268,6 @@ export class SupabaseCampsRepository implements CampsRepository {
     return { ok: true, data: row ? toEvaluation(row) : null };
   }
 
-  async recordConsent(activityId: string, memberId: string, answer: 'granted' | 'refused'): Promise<CampsResult<'granted' | 'refused'>> {
-    const { db, signedIn } = await this.client();
-    if (!signedIn) return failure('no_session');
-    const { data, error } = await db.rpc('camp_consent_record', {
-      p_activity: activityId,
-      p_member: memberId,
-      p_answer: answer,
-    });
-    if (error) {
-      // The database refuses a grant for a member with no guardian on file, and says so. That refusal has its own
-      // sentence on the screen: «مشكلة في قراءة البيانات» would be a lie about a rule the reader can act on.
-      if ((error.message ?? '').includes('no guardian on file')) {
-        return { ok: false, reason: 'error', messageKey: 'camps.consent.noGuardian' };
-      }
-      return failure(this.reasonOf(error.code));
-    }
-    return { ok: true, data: data === 'refused' ? 'refused' : 'granted' };
-  }
 
   async canWrite(): Promise<CampsResult<boolean>> {
     const { db, signedIn } = await this.client();

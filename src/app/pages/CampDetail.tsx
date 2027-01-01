@@ -12,7 +12,6 @@ import {
   type CampEvaluationInput,
   type CampHeader,
   type CampMove,
-  type CampParticipant,
   type CampRisk,
   type CampRiskInput,
   type CampWorkflow,
@@ -22,14 +21,14 @@ import { useAreaBase } from '../portalBase';
 import './camps.css';
 
 /**
- * One camp, in the four sections the owner asked for: risks, budget, the guardian's answer per participant, and the
- * evaluation after it.
+ * One camp, in the three sections the owner asked for: risks, budget, and the evaluation after it.
  *
- * Three things this screen will not do:
+ * The guardian-consent section came out on 2027-01-01 with the rest of the consent system (owner's decision; 0361 and
+ * `docs/decisions/2027-01-01-consent-removed.md`). A camp now runs with no guardian answer recorded anywhere, and this
+ * screen does not pretend otherwise by showing an empty box that looks like an unanswered question.
  *
- *  * it never prints «الولي وافق» for an answer the administration took. The guardian portal has no consents screen, so
- *    every answer here was recorded by a person; the «طريقة التسجيل» column says «إداري» or «بوابة الولي» from the row
- *    itself (`recorded_channel`, 0319), and a row with no answer says «لسه» rather than «رافض».
+ * Two things this screen will not do:
+ *
  *  * it never shows an unknown as a zero: a budget line with no actual reads «مش معروف», and the totals say how many
  *    lines are still unknown instead of counting them as zero.
  *  * it never shows an evaluation before the camp has ended: the section says the evaluation is written after it, and
@@ -46,7 +45,6 @@ type Header =
   | { kind: 'failed'; messageKey: string }
   | { kind: 'ready'; data: CampHeader };
 
-const CONSENT_TONE: Record<string, string> = { granted: 'good', refused: 'bad', none: 'muted' };
 
 export function CampDetail() {
   const { activityId = '' } = useParams();
@@ -58,7 +56,6 @@ export function CampDetail() {
   const [header, setHeader] = useState<Header>({ kind: 'loading' });
   const [risks, setRisks] = useState<Section<CampRisk[]>>({ kind: 'loading' });
   const [budget, setBudget] = useState<Section<{ lines: CampBudgetLine[]; totals: CampBudgetTotals }>>({ kind: 'loading' });
-  const [participants, setParticipants] = useState<Section<CampParticipant[]>>({ kind: 'loading' });
   const [evaluation, setEvaluation] = useState<Section<CampEvaluation | null>>({ kind: 'loading' });
   const [saving, setSaving] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -71,14 +68,6 @@ export function CampDetail() {
   // that reads the camp (the assistant) is not shown controls the database would refuse.
   const [canWrite, setCanWrite] = useState(false);
 
-  const readParticipants = useCallback(async () => {
-    const result = await guard(
-      () => repo.participants(activityId),
-      () => setParticipants({ kind: 'failed', messageKey: 'camps.states.error' }),
-    );
-    if (!result) return;
-    setParticipants(result.ok ? { kind: 'ready', data: result.data } : { kind: 'failed', messageKey: result.messageKey });
-  }, [repo, activityId]);
 
   const read = useCallback(async () => {
     setHeader({ kind: 'loading' });
@@ -103,28 +92,13 @@ export function CampDetail() {
     // The moves this reader may make come from the published workflow (0052), not from a list kept in the screen.
     const flow = await guard(() => repo.workflow(activityId), () => setWorkflow({ kind: 'failed', messageKey: 'camps.states.error' }));
     if (flow) setWorkflow(flow.ok ? { kind: 'ready', data: flow.data } : { kind: 'failed', messageKey: flow.messageKey });
-  }, [repo, activityId, readParticipants]);
+  }, [repo, activityId]);
 
   useEffect(() => {
     void read();
   }, [read]);
 
-  // The participants are their own read, so a failing consent list does not blank the camp header.
-  useEffect(() => {
-    void readParticipants();
-  }, [readParticipants]);
 
-  const record = async (memberId: string, answer: 'granted' | 'refused') => {
-    setSaving(memberId);
-    setSaveError(null);
-    const result = await guard(
-      () => repo.recordConsent(activityId, memberId, answer),
-      () => setSaveError('camps.consent.error'),
-    );
-    if (result && !result.ok) setSaveError(result.messageKey);
-    if (result?.ok) await readParticipants();
-    setSaving(null);
-  };
 
   // Every write below goes through the product's own function: the screen composes a row and the database decides
   // whether this reader may write it, what it means, and who wrote it. Nothing here writes a status or a table.
@@ -515,68 +489,6 @@ export function CampDetail() {
             {t('camps.budget.form.add')}
           </button>
         </form>
-        )}
-      </section>
-
-      {/* ---------------------------------------------------------------- guardian consent */}
-      <section className="cp-section" aria-labelledby="camp-consents">
-        <h2 className="cp-section__title" id="camp-consents">
-          <ClipboardCheck size={16} aria-hidden="true" /> {t('camps.consent.title')}
-        </h2>
-        <p className="cp-section__note">{t('camps.consent.note')}</p>
-        {participants.kind === 'loading' && <p className="cp-state">{t('camps.states.loading')}</p>}
-        {participants.kind === 'failed' && <p className="cp-state">{t(participants.messageKey)}</p>}
-        {participants.kind === 'ready' && participants.data.length === 0 && (
-          <p className="cp-state__note">{t('camps.consent.empty')}</p>
-        )}
-        {participants.kind === 'ready' && participants.data.length > 0 && (
-          <ul className="cp-rows">
-            {participants.data.map((person) => (
-              <li key={person.memberId} className="cp-row cp-row--consent">
-                <div className="cp-row__head">
-                  <span className="cp-row__name">{person.name}</span>
-                  <span className="cp-code" dir="ltr">{person.scoutCode}</span>
-                  <span className={`cp-pill is-${CONSENT_TONE[person.consentStatus] ?? 'muted'}`}>
-                    {t(`camps.consent.state.${person.consentStatus}`)}
-                  </span>
-                </div>
-                <p className="cp-row__meta">
-                  <span>
-                    {t('camps.consent.channel')}:{' '}
-                    {person.recordedChannel === 'staff'
-                      ? t('camps.consent.channelStaff')
-                      : person.recordedChannel === 'guardian_portal'
-                        ? t('camps.consent.channelPortal')
-                        : t('camps.consent.channelNone')}
-                  </span>
-                  {person.answeredAt && (
-                    <span>
-                      {t('camps.consent.answered')}:{' '}
-                      <span dir="ltr">{formatDate(person.answeredAt, arabic ? 'ar' : 'en')}</span>
-                    </span>
-                  )}
-                </p>
-                <div className="cp-row__actions">
-                  <button
-                    type="button"
-                    className="as-btn as-btn--sm"
-                    disabled={saving === person.memberId}
-                    onClick={() => void record(person.memberId, 'granted')}
-                  >
-                    {t('camps.consent.recordGranted')}
-                  </button>
-                  <button
-                    type="button"
-                    className="as-btn as-btn--sm"
-                    disabled={saving === person.memberId}
-                    onClick={() => void record(person.memberId, 'refused')}
-                  >
-                    {t('camps.consent.recordRefused')}
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ul>
         )}
       </section>
 

@@ -9,7 +9,6 @@ import {
   type CampBudgetLine,
   type CampEvaluation,
   type CampHeader,
-  type CampParticipant,
   type CampRisk,
   type CampsRepository,
 } from '../../src/core/camps';
@@ -17,9 +16,8 @@ import {
 /**
  * The camp screen.
  *
- * What is checked is what the screen would otherwise get wrong quietly: an answer nobody recorded must read «لسه»
- * and not «رافض»; an answer recorded by the administration must say so beside it; a budget line with no actual is
- * unknown, not zero; and an evaluation is only shown as missing after the camp has ended.
+ * What is checked is what the screen would otherwise get wrong quietly: a budget line with no actual is unknown, not
+ * zero; and an evaluation is only shown as missing after the camp has ended.
  */
 
 const header = (overrides: Partial<CampHeader> = {}): CampHeader => ({
@@ -37,24 +35,12 @@ const header = (overrides: Partial<CampHeader> = {}): CampHeader => ({
   ...overrides,
 });
 
-const person = (overrides: Partial<CampParticipant> = {}): CampParticipant => ({
-  memberId: 'm-1',
-  scoutCode: 'AS-2026-0142',
-  name: 'أحمد علي',
-  registrationState: 'registered',
-  consentStatus: 'none',
-  recordedChannel: null,
-  answeredAt: null,
-  recordedByName: null,
-  ...overrides,
-});
 
 function fake(overrides: {
   header?: CampHeader;
   risks?: CampRisk[];
   lines?: CampBudgetLine[];
   totals?: { plannedEgp: number; actualEgp: number; remainingEgp: number; lines: number; linesWithoutActual: number };
-  participants?: CampParticipant[];
   evaluation?: CampEvaluation | null;
   canWrite?: boolean;
 } = {}) {
@@ -70,9 +56,7 @@ function fake(overrides: {
         totals: overrides.totals ?? { plannedEgp: 0, actualEgp: 0, remainingEgp: 0, lines: 0, linesWithoutActual: 0 },
       },
     })),
-    participants: vi.fn(async () => ({ ok: true as const, data: overrides.participants ?? [] })),
     evaluation: vi.fn(async () => ({ ok: true as const, data: overrides.evaluation ?? null })),
-    recordConsent: vi.fn(async () => ({ ok: true as const, data: 'granted' as const })),
     canWrite: vi.fn(async () => ({ ok: true as const, data: canWrite })),
     workflow: vi.fn(async () => ({
       ok: true as const,
@@ -113,22 +97,6 @@ describe('the camp screen', () => {
     expect(screen.getByText(`2 / ${formatNumber(24)}`)).toBeTruthy();
   });
 
-  it('reads an answer nobody recorded as not yet, never as a refusal', async () => {
-    fake({ participants: [person()] });
-    renderCamp();
-    await waitFor(() => expect(screen.getByText('أحمد علي')).toBeTruthy());
-    expect(screen.getByText('لسه')).toBeTruthy();
-    expect(screen.queryByText('رافض')).toBeNull();
-  });
-
-  it('names the administration as the source of an answer it recorded', async () => {
-    fake({
-      participants: [person({ consentStatus: 'refused', recordedChannel: 'staff', answeredAt: '2026-12-10T10:00:00Z', recordedByName: 'أ. كريم' })],
-    });
-    renderCamp();
-    await waitFor(() => expect(screen.getByText('رافض')).toBeTruthy());
-    expect(screen.getAllByText(/إداري/).length).toBeGreaterThan(0);
-  });
 
   it('shows an unknown actual as unknown and says how many lines are unknown', async () => {
     fake({

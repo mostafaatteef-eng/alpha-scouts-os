@@ -76,7 +76,7 @@ export const PORTALS: Record<PortalId, Portal> = {
       { key: 'organization', path: '/admin/organization', labelKey: 'nav.organization', capability: 'organization', icon: Network, screen: true, group: 'nav.group.people' },
       // M02 appointments: who holds which post, where and for how long. The screen, its tab under «الأعضاء» and its
       // links from every node of the chart all shipped; the menu entry did not, and a screen that shipped with no way
-      // in is a screen nobody has (the same defect the consents entry above carries a note about). `nav.appointments`
+      // in is a screen nobody has (the defect that once left the consent register with no entry). `nav.appointments`
       // was already in both locales, unused. It stands on `organization` because that is the area the chart it belongs
       // to stands on; what the person may do inside is `organization.assign`, which the screen reads itself.
       { key: 'appointments', path: '/admin/appointments', labelKey: 'nav.appointments', capability: 'organization', icon: UserCog, screen: true, group: 'nav.group.people' },
@@ -86,10 +86,6 @@ export const PORTALS: Record<PortalId, Portal> = {
       { key: 'admissions', path: '/admin/admissions', labelKey: 'nav.admissions', capability: 'applications', icon: UserPlus, screen: true, group: 'nav.group.people' },
       // M19 member files: the registry the papers belong to is the key; the module answers its own door (0282).
       { key: 'documents', path: '/admin/documents', labelKey: 'nav.documents', capability: 'members', icon: FolderLock, screen: true, group: 'nav.group.people' },
-      // The consent register: a screen that shipped with no way in is a screen nobody has. The parent portal's own
-      // «الموافقات» screen does not exist: there is no `/parent/consents` route and no consent page in the tree at all
-      // (measured 2026-12-29 — the line that used to sit here named a screen nobody had built, which is how the gap
-      // survived the route check). Building it is a decision the owner has not made yet.
       // One entry for people, replacing the register and the accounts entries (owner's decision 2026-12-28: merge
       // the screen, not the data). The two screens stay reachable from a row and from the links at the bottom.
       { key: 'people', path: '/admin/people', labelKey: 'nav.people', capability: 'members', icon: Users, primary: 2, screen: true, group: 'nav.group.people' },
@@ -213,9 +209,6 @@ export const PORTALS: Record<PortalId, Portal> = {
       { key: 'attendance', path: '/parent/attendance', labelKey: 'nav.childAttendance', icon: CalendarCheck, screen: true },
       // The guardian's feed has a screen and a route; without an entry it was reachable only by typing the URL.
       { key: 'announcements', path: '/parent/announcements', labelKey: 'nav.announcements', icon: Megaphone, screen: true },
-      // What each child is registered on and the answer the guardian owes (0353). The camp screen could record the
-      // answer the guardian gave; until this entry there was nowhere for the guardian to give it himself.
-      { key: 'consents', path: '/parent/consents', labelKey: 'nav.consents', icon: ShieldCheck, screen: true },
       { key: 'fees', path: '/parent/fees', labelKey: 'nav.fees', icon: Wallet, screen: true },
       // The certificates a child was issued. The guardian reads them through the link the registry recorded (0324),
       // and the paper is the same sheet the scout and the administrator print.
