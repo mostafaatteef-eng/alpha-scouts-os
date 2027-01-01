@@ -9221,6 +9221,37 @@ check('0265: the refused account leaves no row behind', refusedAccountRows[0].n 
   check('0348: another unit\'s patrol is refused by name', foreign === 'subunit_not_in_unit', String(foreign));
 }
 
+
+// ---------------------------------------------------------------- 0358 an account is a person, not only a staff row
+//
+// The live defect: «إعادة تعيين كلمة المرور» and «إصدار كود استعادة» were refused for every row on the accounts
+// screen, because both functions recognised an account only as a `staff_accounts` row. These checks prove the two
+// halves of the fix: a person with a login and no staff row is now resettable and can be issued a code, and a uuid
+// that belongs to nobody is still refused.
+
+const resetTarget = await makeUser('no-staff-row@asos.test');
+const resetPassword = 'a-long-password-0358';
+// Before 0358 this call raised `account_not_found`: the function recognised an account only as a `staff_accounts` row,
+// which is the shape of the live refusal on both buttons.
+const resetCall = await asUser(admin, async () => q(`select * from app.admin_reset_password($1::uuid, $2::text, true)`, [resetTarget, resetPassword]));
+check('0358: a person with no staff_accounts row can be given a new password',
+  resetCall.length === 1 && resetCall[0].user_id === resetTarget, JSON.stringify(resetCall));
+const resetLanded = await q(`select encrypted_password is not null as has_pw, raw_user_meta_data->>'must_change_password' as must from auth.users where id = $1`, [resetTarget]);
+check('0358: the password is written to the identity, and the change is demanded at next sign-in',
+  resetLanded[0]?.has_pw === true && resetLanded[0]?.must === 'true', JSON.stringify(resetLanded[0]));
+const resetAudited = await q(`select count(*)::int n from audit_log where action = 'account.password_reset' and entity_id = $1`, [resetTarget]);
+check('0358: and the reset is audited against the person', resetAudited[0].n === 1, String(resetAudited[0].n));
+
+const recoveryCall = await asUser(admin, async () => q(
+  `select app.issue_password_recovery_code($1::uuid, repeat('a', 64), now() + interval '1 day') as id`, [resetTarget]));
+check('0358: a recovery code can be issued for an account with no staff row', Boolean(recoveryCall[0]?.id), JSON.stringify(recoveryCall));
+
+const ghost = '00000000-0000-0000-0000-000000000000';
+const ghostReset = await asUserExpectError(admin, '0358: a uuid that belongs to nobody is still refused', `select * from app.admin_reset_password($1::uuid, $2::text, true)`, [ghost, resetPassword]);
+check('0358: the refusal names account_not_found', /account_not_found/.test(ghostReset ?? ''), ghostReset);
+const ghostCode = await asUserExpectError(admin, '0358: and a recovery code for nobody is refused too', `select app.issue_password_recovery_code($1::uuid, repeat('a', 64), now() + interval '1 day')`, [ghost]);
+check('0358: with account_required', /account_required/.test(ghostCode ?? ''), ghostCode);
+
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {
   console.log('\nFailures:');
