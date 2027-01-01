@@ -1,16 +1,13 @@
 -- 0350_the_dashboard_says_what_it_could_not_read.sql
--- ASOS-04-032, from Phase 04's second walk: a safety account signs in and the dashboard tells him «الأعضاء النشطون 0 من
--- 0» while the administrator's dashboard says 39. Both screens are honest about the number they computed; the zero is
--- the lie, because `public.dashboard_summary` (0100) is `security invoker` and reads `members` under RLS: an account
--- without `members.view` gets no rows and no error, so the count is 0 and the screen prints "0 of 0" as if the
--- organisation had no members. A zero that means "you cannot see" and a zero that means "there are none" are different
--- answers, and the screen must be able to tell them apart.
+-- ASOS-04-032, from Phase 04's second walk: a safety account signs in and the dashboard tells him «الأعضاء النشطون 0 من 0»
+-- while the administrator's dashboard says 39. The zero is the lie: `public.dashboard_summary` (0100) is `security
+-- invoker` and reads `members` under RLS, so an account without `members.view` gets no rows and no error — the count is 0
+-- and the screen prints it as if the organisation had nobody. A zero that means "you cannot see" and a zero that means
+-- "there are none" are different answers, and the screen must be able to tell them apart.
 --
--- So the read declares which of its numbers this account could actually see. The counts keep their meaning — they are
--- still what the caller may read — and the screen stops printing a false zero: it prints «—» with the reason.
---
--- The flag is computed inside the function, from the product's own permission function, and it is added rather than
--- replacing anything, so an older client keeps working: it ignores the key it does not know.
+-- So the read declares which of its numbers this account could actually see. Every count keeps its meaning; the screen
+-- stops printing a false zero and prints «—» with the reason. The key is added, not replaced, so an older client keeps
+-- working: it ignores a key it does not know. The body below is 0100's, re-issued rather than edited.
 
 begin;
 
@@ -85,28 +82,27 @@ as $$
            count(*) filter (where attendance_state = 'absent')::int as absent_count,
            count(*) filter (where attendance_state = 'excused')::int as excused_count,
            count(*) filter (where attendance_state is null)::int as unrecorded_count,
-           round(100.0 * count(*) filter (where attendance_state in ('present', 'late')) / nullif(count(*), 0))::int
-             as rate_percent
+           round(100.0 * count(*) filter (where attendance_state in ('present', 'late')) /
+             nullif(count(*), 0))::int as rate_percent
     from attendance_pairs
     group by week_start, stage_id, stage_name_ar, stage_name_en, unit_id, unit_name_ar, unit_name_en
   ),
   task_totals as (
-    select count(*)::int as total_count,
-           count(*) filter (where t.status = 'open')::int as open_count,
-           count(*) filter (where t.status = 'open' and t.due_on is not null and t.due_on < app.cairo_today())::int
-             as overdue_count
-    from tasks t
-    where t.organization_id = p_organization
+    select count(*) filter (where status not in ('done', 'cancelled'))::int as open_count,
+           count(*) filter (where status not in ('done', 'cancelled') and due_on < app.cairo_today())::int as overdue_count,
+           count(*)::int as total_count
+    from tasks
+    where organization_id = p_organization
   )
   select jsonb_build_object(
-    'memberTotal', (select coalesce(sum(total), 0)::int from member_groups),
-    'activeTotal', (select coalesce(sum(active), 0)::int from member_groups),
-    -- What this account could actually read. False means the counts above are not "none", they are "not visible".
+    'memberTotal', coalesce((select sum(total) from member_groups), 0),
+    'activeTotal', coalesce((select sum(active) from member_groups), 0),
+    -- What this account could actually read (0350). False means the counts above are not "none": they are not visible.
     'membersReadable', (app.is_admin() or app.has_permission('members.view', null)),
     'stages', coalesce((
       select jsonb_agg(jsonb_build_object('id', id, 'nameAr', name_ar, 'nameEn', name_en, 'count', active)
-        order by sort_order, name_ar)
-      from member_groups
+                       order by sort_order, id)
+      from member_groups where active > 0
     ), '[]'::jsonb),
     'upcomingTotal', (select count(*)::int from upcoming),
     'upcoming', coalesce((
@@ -158,10 +154,6 @@ comment on function public.dashboard_summary(uuid) is
   'The dashboard read model (0100). `membersReadable` says whether this account could read the member counts at all '
   '(0350): with it false the counts are 0 because RLS returned no rows, not because the organisation has none.';
 
-revoke all on function public.dashboard_summary(uuid) from public, anon, service_role;
-grant execute on function public.dashboard_summary(uuid) to authenticated;
-
--- The file asserts what it wrote: the flag is in the payload, and the counts are still the caller's own.
 do $$
 declare
   v_src text;
