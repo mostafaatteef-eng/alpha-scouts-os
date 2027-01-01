@@ -1105,6 +1105,28 @@ try {
   check('0368: the leader\'s dashboard leaves out another unit\'s activity',
     !leaderUpcoming.includes(actB) && leaderUpcoming.includes(actOpen), JSON.stringify(leaderUpcoming));
 
+  // 0369: a guardian reads his child's unit, and only announced activities there. This guardian is built here rather
+  // than reusing `parent`, because the authorization fixtures above give `parent` a live organisation-wide delegation
+  // of unit_leader — a real grant that would hide the scope this test is about.
+  const guardianUser = (await q(`insert into auth.users (email) values ('guardian.0369@asos.test') returning id`))[0].id;
+  await q(`insert into profiles (id, full_name_ar) values ($1,'ولي أمر ٠٣٦٩')`, [guardianUser]);
+  const g369 = (await q(`insert into guardians (user_id, full_name, phone) values ($1,'ولي أمر ٠٣٦٩','+201000000369') returning id`, [guardianUser]))[0].id;
+  await q(`insert into member_guardians (member_id, guardian_id, relation, is_primary) values ($1,$2,'uncle',false)`, [mA, g369]);
+  const actADraft = (await q(`insert into activities (organization_id, unit_id, kind, title_ar, starts_at, status)
+    values ($1,$2,'trip','مسودة وحدة أ', now() + interval '14 days', 'draft') returning id`, [org, uA]))[0].id;
+
+  const guardianReads = await asUser(guardianUser, async () => (await q(`select id from activities`)).map((r) => r.id));
+  check('0369: a guardian reads an announced activity of his child\'s unit', guardianReads.includes(actOpen), JSON.stringify(guardianReads));
+  check('0369: a guardian does not read another unit\'s activity', !guardianReads.includes(actB), JSON.stringify(guardianReads));
+  check('0369: a guardian does not read a draft of his child\'s unit', !guardianReads.includes(actADraft), JSON.stringify(guardianReads));
+  const guardianList = (await asRpc(guardianUser, `select activity_id from public.list_activities($1)`, [org])).map((r) => r.activity_id);
+  check('0369: the list hands the guardian his child\'s unit and nothing else',
+    guardianList.includes(actOpen) && !guardianList.includes(actB) && !guardianList.includes(actADraft), JSON.stringify(guardianList));
+  const leaderDraft = await asUser(leaderA, async () => (await q(`select count(*)::int n from activities where id = $1`, [actADraft]))[0].n);
+  check('0369: the unit leader still reads that draft', leaderDraft === 1, String(leaderDraft));
+  const adminAll369 = await asUser(admin, async () => (await q(`select count(*)::int n from activities`))[0].n);
+  check('0369: the administrator is unchanged by the guardian branch', adminAll369 === allActivities + 1, `${adminAll369} vs ${allActivities + 1}`);
+
   // The helper answers false for a session with no subject instead of raising, which is what keeps a revoked session an
   // empty answer rather than an error (the M23 contract verify-access.mjs proves).
   await q(`select set_config('request.jwt.claims', '{}', false)`);
