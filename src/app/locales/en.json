@@ -7207,9 +7207,11 @@
     "methods": {
       "label": "How to add",
       "single": "One person",
+      "direct": "Direct add",
       "import": "File import",
       "bulk": "Bulk entry"
-    }
+    },
+    "directNotice": "A direct add creates the member without an application. Applicants from outside still come through the «single» tab."
   },
   "planning": {
     "methods": {
