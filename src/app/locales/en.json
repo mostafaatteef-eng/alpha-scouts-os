@@ -450,7 +450,7 @@
       "fullNameHint": "Enter the full four-part Arabic name: first, father, grandfather and family name. Existing records will not be auto-filled.",
       "type": "Kind",
       "typeMember": "Member",
-      "typeMemberHint": "A scout in the unit: his details and his place in the structure.",
+      "typeMemberHint": "An admission: it is recorded in the queue, and the owner approves it before the member exists.",
       "typeLeader": "Leader",
       "typeLeaderHint": "A sign-in account and a post, created together.",
       "leader": "Leader details",
@@ -717,7 +717,7 @@
         "notEligible": "This member cannot have a login: the age has to be 10 or more.",
         "issueFailed": "The code could not be issued: {{reason}}"
       },
-      "directOrigin": "Added directly: no application sits behind this record.",
+      "directOrigin": "Added without an admission (direct entry or file import). The only route now is an admission the owner approves.",
       "posts": "Posts",
       "postsNoAccount": "No account, and a post is granted to an account.",
       "postsNone": "No current post.",
@@ -5691,7 +5691,11 @@
       "saving": "Saving…",
       "saveHint": "The stage and unit suggested here are not the decision; whoever approves the application may change them.",
       "structureFailed": "Could not read the stages and units just now. The request cannot be recorded without them — reload the page.",
-      "structureLoading": "Loading the stages and units…"
+      "structureLoading": "Loading the stages and units…",
+      "backToMembers": "Back to members",
+      "submittedTitle": "Application recorded",
+      "submittedBody": "Reference {{reference}}. The application is in the queue of whoever approves admissions, and they turn it into a member.",
+      "another": "Record another"
     },
     "detail": {
       "eyebrow": "Admission application",
@@ -7212,12 +7216,12 @@
   "memberAdd": {
     "methods": {
       "label": "How to add",
-      "single": "One person",
-      "direct": "Direct add",
+      "single": "Member — admission",
+      "direct": "Leader",
       "import": "File import",
       "bulk": "Bulk entry"
     },
-    "directNotice": "A direct add creates the member without an application. Applicants from outside still come through the «single» tab."
+    "directNotice": "A leader is created here in one step: a login and a post together. A member comes from an admission the owner approves."
   },
   "planning": {
     "methods": {

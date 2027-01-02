@@ -17,6 +17,7 @@ import { getHealthRepository } from '../../core/health';
 import { getAppointmentsRepository, type Position, type ScopeType } from '../../core/appointments';
 import { getLeadersRepository } from '../../core/appointments/leader';
 import { getOrgRepository } from '../../core/org';
+import { AdmissionForm } from './AdmissionForm';
 import { useAreaBase } from '../portalBase';
 import './member-form.css';
 import { guard } from '../guard';
@@ -45,10 +46,17 @@ export function MemberForm() {
   const [problem, setProblem] = useState<MemberProblem | null>(null);
   const [saved, setSaved] = useState<{ scoutCode: string; created: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
-  // Creating is two different acts in one screen: a scout enters the registry, a leader enters it with the post that
-  // gives him authority. The choice is only on the create screen — an existing person's kind is not something a form
-  // changes.
-  const [personType, setPersonType] = useState<'member' | 'leader'>('member');
+  // Creating is two different acts in one screen: a scout enters the registry through an application, a leader enters it
+  // with the post that gives him authority. The choice is only on the create screen — an existing person's kind is not
+  // something a form changes.
+  //
+  // A scout is no longer written by this form: `public.members_save` has refused creation since 0283
+  // (`member_creation_via_admission`), because a member row comes from an approved admission. So the «عضو» shape opens
+  // the admission form itself — one submit into the same queue the office approves from — instead of collecting fields
+  // that the server would refuse. In the administration portal the two shapes are two tabs of «إضافة», so the choice
+  // card is not drawn there.
+  const adminMount = base === '/admin';
+  const [personType, setPersonType] = useState<'member' | 'leader'>(memberId ? 'member' : adminMount ? 'leader' : 'member');
   const [leader, setLeader] = useState({
     fullName: '',
     phone: '',
@@ -75,7 +83,10 @@ export function MemberForm() {
       return;
     }
     setStructure(read.data.structure);
-    setAllowed(memberId ? read.data.can.update : read.data.can.create);
+    // An edit is gated by the registry's own update rule. Creation is not gated here any more: each shape asks its own
+    // door (the leaders routine for a leader, `record_admission` for a scout), and that door's refusal is the sentence
+    // the person reads — a second gate on this screen would only say «no» before the real reason was asked for.
+    setAllowed(memberId ? read.data.can.update : true);
     if (read.data.member) {
       setRecord(read.data.member);
       const { member_id: _id, scout_code: _code, ...rest } = read.data.member;
@@ -258,11 +269,11 @@ export function MemberForm() {
     <section className="mf-card" aria-label={t('members.form.type')}>
       <h2 className="mf-card__title">{t('members.form.type')}</h2>
       <div className="mf-type" role="radiogroup" aria-label={t('members.form.type')}>
-        <label className="mf-type__option">
+        {!adminMount && <label className="mf-type__option">
           <input className="mf-type__input" type="radio" name="person-type" value="member" checked={personType === 'member'} onChange={() => { setPersonType('member'); setLeaderProblem(null); setLeaderDone(null); }} />
           <span className="mf-type__name">{t('members.form.typeMember')}</span>
           <span className="mf-type__hint">{t('members.form.typeMemberHint')}</span>
-        </label>
+        </label>}
         <label className="mf-type__option">
           <input className="mf-type__input" type="radio" name="person-type" value="leader" checked={personType === 'leader'} onChange={() => { setPersonType('leader'); setProblem(null); setSaved(null); }} />
           <span className="mf-type__name">{t('members.form.typeLeader')}</span>
@@ -272,7 +283,16 @@ export function MemberForm() {
     </section>
   );
 
-  if (!memberId && personType === 'leader') {
+  if (!memberId && personType === 'member') {
+    return (
+      <div className="mf-page">
+        {typeCard}
+        <AdmissionForm confirm base={base} />
+      </div>
+    );
+  }
+
+  if (!memberId) {
     const outOfScope = leader.scopeType !== 'organization' && leader.scopeId !== '' && !canAssignAt({ type: leader.scopeType, id: leader.scopeId });
     return (
       <div className="mf-page">

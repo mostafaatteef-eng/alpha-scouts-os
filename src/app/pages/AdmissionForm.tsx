@@ -23,7 +23,7 @@ const EMPTY: AdmissionInput = {
   guardianEmail: '', notes: '',
 };
 
-export function AdmissionForm() {
+export function AdmissionForm({ confirm = false, base = '/admin' }: { confirm?: boolean; base?: string } = {}) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const repo = getAdmissionRepository();
@@ -32,6 +32,9 @@ export function AdmissionForm() {
   const [units, setUnits] = useState<Choice[]>([]);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
+  // A leader submits and stops there: the queue is the approver's screen, and sending him to an application's page
+  // would be sending him to a refusal. He gets the reference his office can quote, and nothing else.
+  const [submitted, setSubmitted] = useState<{ applicationId: string; reference: string } | null>(null);
   // The stage and unit lists come from the database. When that read fails the two dropdowns are simply empty, and an
   // empty dropdown that silently refuses the form is the kind of failure a person reads as "the product is broken".
   const [structure, setStructure] = useState<'loading' | 'ready' | 'failed'>('loading');
@@ -61,6 +64,7 @@ export function AdmissionForm() {
     const result = await repo.record(form);
     setBusy(false);
     if (!result.ok) { setNotice(t(result.messageKey)); return; }
+    if (confirm) { setSubmitted(result.data); return; }
     navigate(`/admin/admissions/${result.data.applicationId}`);
   };
 
@@ -72,13 +76,29 @@ export function AdmissionForm() {
           <h1 className="ad-title">{t('admission.form.title')}</h1>
           <p className="ad-sub">{t('admission.form.subtitle')}</p>
         </div>
-        <Link className="as-btn" to="/admin/admissions"><ArrowRight size={15} />{t('admission.form.back')}</Link>
+        <Link className="as-btn" to={confirm ? `${base}/members` : '/admin/admissions'}>
+          <ArrowRight size={15} />{t(confirm ? 'admission.form.backToMembers' : 'admission.form.back')}
+        </Link>
       </header>
 
-      {notice && <p className="ad-notice" role="status">{notice}</p>}
+      {submitted && (
+        <section className="ad-card" role="status">
+          <h2>{t('admission.form.submittedTitle')}</h2>
+          <p className="ad-hint">{t('admission.form.submittedBody', { reference: submitted.reference })}</p>
+          <div className="ad-actions">
+            <Link className="as-btn as-btn--primary" to={`${base}/members`}>{t('admission.form.backToMembers')}</Link>
+            <button type="button" className="as-btn" onClick={() => { setSubmitted(null); setForm(EMPTY); }}>
+              {t('admission.form.another')}
+            </button>
+          </div>
+        </section>
+      )}
+
+      {!submitted && notice && <p className="ad-notice" role="status">{notice}</p>}
       {structure === 'loading' && <p className="ad-notice" aria-live="polite">{t('admission.form.structureLoading')}</p>}
       {structure === 'failed' && <p className="ad-notice" role="alert">{t('admission.form.structureFailed')}</p>}
 
+      {!submitted && <>
       <section className="ad-card">
         <h2>{t('admission.form.applicant')}</h2>
         <div className="ad-grid">
@@ -132,6 +152,7 @@ export function AdmissionForm() {
         </button>
         <span className="ad-hint">{t('admission.form.saveHint')}</span>
       </div>
+      </>}
     </div>
   );
 }

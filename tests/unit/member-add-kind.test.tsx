@@ -1,5 +1,6 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import { vi } from 'vitest';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { initI18n } from '../../src/app/i18n';
@@ -8,6 +9,7 @@ import { setMemberRepository, type MemberRepository } from '../../src/core/membe
 import { setAppointmentsRepository, type AppointmentsRepository } from '../../src/core/appointments';
 import { setLeadersRepository, type LeaderCreation, type LeaderCreationInput, type LeadersRepository } from '../../src/core/appointments/leader';
 import { setOrgRepository, type OrgRepository } from '../../src/core/org';
+import { setAdmissionRepository, type AdmissionInput, type AdmissionRepository } from '../../src/core/admission';
 
 /**
  * One add screen, two kinds of person.
@@ -65,8 +67,22 @@ const orgRepository = (): OrgRepository =>
     }),
   }) as unknown as OrgRepository;
 
+const admissionRepository = (recorded: AdmissionInput[]): AdmissionRepository => ({
+  isConfigured: true,
+  capabilities: async () => ({ ok: true, data: { view: false, create: true, decide: false, archive: false } }),
+  structure: async () => ({ ok: true, data: { stages: [{ id: 'stage-ashbal', nameAr: 'الأشبال' }], units: [{ id: 'unit-a1', nameAr: 'فرقة الأشبال أ', stageId: 'stage-ashbal' }] } }),
+  queue: async () => ({ ok: true, data: [] }),
+  placement: async () => ({ ok: true, data: { stageId: null, unitId: null } }),
+  documents: async () => ({ ok: true, data: [] }),
+  addDocument: async () => ({ ok: false, reason: 'error', messageKey: 'admission.states.error' }),
+  record: async (input: AdmissionInput) => { recorded.push(input); return { ok: true, data: { applicationId: 'app-1', reference: 'AD-2027-0001' } }; },
+  decide: async () => ({ ok: false, reason: 'forbidden', messageKey: 'admission.states.forbidden' }),
+  withdraw: async () => ({ ok: false, reason: 'forbidden', messageKey: 'admission.states.forbidden' }),
+} as unknown as AdmissionRepository);
+
 afterEach(() => {
   setMemberRepository(null);
+  setAdmissionRepository(null);
   setAppointmentsRepository(null);
   setLeadersRepository(null);
   setOrgRepository(null);
@@ -82,16 +98,51 @@ const screenAt = () =>
   );
 
 describe('the add screen', () => {
-  it('offers the two kinds, and a scout keeps the member fields', async () => {
+  // The scout's shape is the admission form, not a member form: `public.members_save` refuses creation since 0283, so a
+  // scout who was typed into this screen would be refused at submit. He starts from the same form the office uses, and
+  // his application lands in the same queue.
+  it('offers the two kinds, and a scout opens the admission form', async () => {
     setMemberRepository(memberRepository());
     setAppointmentsRepository(appointmentsRepository());
     setOrgRepository(orgRepository());
+    setAdmissionRepository(admissionRepository([]));
     screenAt();
 
     expect(await screen.findByRole('radio', { name: /عضو/ })).toBeChecked();
     expect(screen.getByRole('radio', { name: /قائد/ })).not.toBeChecked();
-    // The member form's own fields are the ones on screen: the stage is where a scout sits in the structure.
-    expect(screen.getByText('المرحلة')).toBeInTheDocument();
+    expect(await screen.findByText('تقديم جديد')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /حفظ الطلب/ })).toBeInTheDocument();
+    // Not the registry's own create form: that path no longer exists.
+    expect(screen.queryByRole('button', { name: 'أضف العضو' })).toBeNull();
+  });
+
+  it('records the scout as an application, not as a member', async () => {
+    const recorded: AdmissionInput[] = [];
+    const save = vi.fn();
+    setMemberRepository({ ...memberRepository(), save });
+    setAppointmentsRepository(appointmentsRepository());
+    setOrgRepository(orgRepository());
+    setAdmissionRepository(admissionRepository(recorded));
+    screenAt();
+
+    await userEvent.type(await screen.findByLabelText('الاسم الأول'), 'يوسف');
+    await userEvent.type(screen.getByLabelText('اسم الأب'), 'سامي');
+    await userEvent.type(screen.getByLabelText('اسم العائلة'), 'حسن');
+    const birth = within(screen.getByRole('group', { name: /تاريخ الميلاد/ }));
+    await userEvent.type(birth.getByLabelText('اليوم'), '12');
+    await userEvent.type(birth.getByLabelText('الشهر'), '04');
+    await userEvent.type(birth.getByLabelText('السنة'), '2015');
+    await userEvent.type(screen.getByLabelText('اسم ولي الأمر'), 'سامي حسن');
+    await userEvent.type(screen.getByLabelText('صلة القرابة'), 'أب');
+    await userEvent.type(screen.getByLabelText('هاتف ولي الأمر'), '01099887766');
+    await userEvent.click(screen.getByRole('button', { name: /حفظ الطلب/ }));
+
+    await waitFor(() => expect(recorded).toHaveLength(1));
+    expect(recorded[0]).toMatchObject({ firstNameAr: 'يوسف', fatherNameAr: 'سامي', lastNameAr: 'حسن', guardianPhone: '01099887766' });
+    // The registry's write was never asked to create anybody.
+    expect(save).not.toHaveBeenCalled();
+    // The leader gets the reference his office can quote — not a link into the approver's queue.
+    expect(await screen.findByText(/AD-2027-0001/)).toBeInTheDocument();
   });
 
   it('reveals the post and its scope when the kind is a leader, in the same form', async () => {

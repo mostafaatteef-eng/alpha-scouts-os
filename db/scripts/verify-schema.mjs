@@ -8506,6 +8506,42 @@ check('0265: the refused account leaves no row behind', refusedAccountRows[0].n 
   check('0415: the administrator still edits a member of any unit', otherAsAdmin === null, String(otherAsAdmin));
 }
 
+// ---------------------------------------------------------------- 0416: a unit leader takes in applications
+// The owner's decision, 2 January 2027: the leader submits, the owner approves. These checks hold the two halves apart —
+// the submission is his, the decision is not, and the queue he submits into is not a screen he reads.
+{
+  const caps = await asUser(leaderA, async () => (await q(`select app.admission_capabilities() as c`))[0].c);
+  check('0416: a unit leader may record an application', caps?.create === true, JSON.stringify(caps));
+  check('0416: and may not decide one', caps?.decide === false, JSON.stringify(caps));
+
+  const payload = {
+    first_name_ar: 'متقدم', father_name_ar: 'من', grandfather_name_ar: 'قائد', last_name_ar: 'الفرقة',
+    gender: 'male', birth_date: '2015-06-01', guardian_name: 'ولي الأمر', guardian_relation: 'أب',
+    guardian_phone: '01099887766', requested_stage_id: stM, requested_unit_id: uA,
+  };
+  const recorded = await asUser(leaderA, async () => {
+    try { return (await q(`select a.application_id, a.reference from app.record_admission($1::jsonb, $2::uuid) a`, [JSON.stringify(payload), org]))[0]; }
+    catch (e) { return `${e.code ?? 'error'}: ${e.message}`; }
+  });
+  check('0416: the application a leader records is recorded', typeof recorded?.application_id === 'string', JSON.stringify(recorded));
+
+  const decided = await asUser(leaderA, async () => {
+    try {
+      await q(`select app.decide_admission($1::uuid, 'accepted'::app.admission_decision, $2::text, $3::uuid, $4::uuid)`,
+        [recorded?.application_id ?? '00000000-0000-4000-8000-000000000000', 'استوفى الأوراق', null, null]);
+      return null;
+    } catch (e) { return `${e.code ?? 'error'}: ${e.message}`; }
+  });
+  check('0416: and he still cannot approve it', String(decided).startsWith('42501'), String(decided));
+
+  const queueRead = await asUser(leaderA, async () => {
+    try { const rows = await q(`select * from app.admission_queue(null)`); return `rows:${rows.length}`; }
+    catch (e) { return `${e.code ?? 'error'}: ${e.message}`; }
+  });
+  check('0416: the queue stays the office\'s screen', !String(queueRead).startsWith('rows:'),
+    String(queueRead));
+}
+
 // ---------------------------------------------------------------- 0277 notifications and the audit read
 // Two surfaces the phase-02 audit scored as missing: a table with no producer and no reader, and a log with no way to
 // read it. These checks measure the behaviour, not the file: an award writes a row for the person who may approve it

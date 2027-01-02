@@ -5,11 +5,12 @@ import { initI18n } from '../../src/app/i18n';
 import { MemberAdd } from '../../src/app/pages/MemberAdd';
 
 /**
- * The administration portal's «إضافة» has four methods, and the fourth is the administrator's own door.
+ * The administration portal's «إضافة» has four methods, and only one of them writes a member row.
  *
- * The admissions counter stays for applicants from outside; a direct add is a person the office is entering now, a
- * scout or a leader with his post. The tab bar has to offer it and the address has to open it, because a tab that
- * changes the query string and nothing else is the defect this file exists to prevent.
+ * «عضو» is the admission form — a member comes from an approved admission, so the office records an application.
+ * «قائد» is the one direct creation left: an account and a post in one step. The tab bar has to offer both and the
+ * address has to open the one it names, because a tab that changes the query string and nothing else is the defect this
+ * file exists to prevent.
  */
 describe('the add methods in the administration portal', () => {
   beforeAll(async () => {
@@ -23,14 +24,17 @@ describe('the add methods in the administration portal', () => {
       </MemoryRouter>,
     );
 
-  it('offers the direct add beside the three existing methods', async () => {
+  it('offers the admission and the leader beside the import and the bulk entry', async () => {
     at('/admin/members/add');
-    expect(await screen.findByRole('link', { name: 'إضافة مباشرة' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'فردي' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'عضو — تقديم التحاق' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'قائد' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'استيراد ملف' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'إدخال جماعي' })).toBeInTheDocument();
   });
 
-  it('says out loud that a direct add has no application behind it', async () => {
+  it('says which of the two creates a person directly and which goes through an admission', async () => {
     at('/admin/members/add?method=direct');
-    expect(await screen.findByText(/من غير طلب التحاق/)).toBeInTheDocument();
+    expect(await screen.findByText(/حساب دخول ومنصب في خطوة واحدة/)).toBeInTheDocument();
+    expect(screen.getByText(/طلب التحاق بيعتمده المالك/)).toBeInTheDocument();
   });
 });
