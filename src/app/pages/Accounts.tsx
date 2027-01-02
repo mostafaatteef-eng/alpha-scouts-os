@@ -100,6 +100,16 @@ export function Accounts() {
   const { t } = useTranslation();
   const repo = useMemo(() => getAccountsRepository(), []);
   const [state, setState] = useState<State>({ kind: 'loading' });
+
+  /** The account's state as a chip: in its own column on a desk, under the name on a phone (the same chip). */
+  const stateChip = (value: StaffAccountRow['state']) =>
+    value === 'active' ? (
+      <span className="as-chip as-chip--active">{t('accounts.state.active')}</span>
+    ) : value === 'suspended' ? (
+      <span className="as-chip">{t('accounts.state.suspended')}</span>
+    ) : (
+      <span className="as-chip as-chip--pending">{t('accounts.state.pending')}</span>
+    );
   const [fullName, setFullName] = useState('');
   const [role, setRole] = useState<string>('leader');
   const [phone, setPhone] = useState('');
@@ -366,37 +376,38 @@ export function Accounts() {
           {state.kind === 'loading' ? <p className="as-sm">{t('accounts.states.loading')}</p> : null}
           {state.kind === 'failed' ? <p className="as-sm">{t(state.messageKey)}</p> : null}
           {state.kind === 'ready' && state.rows.length === 0 ? <p className="as-sm">{t('accounts.list.empty')}</p> : null}
+          {/* On a phone the table kept its six columns and pushed «الحالة» off the right edge, behind a sideways
+              scroll, on the one screen whose subject is the state. Below 640 the code, the role and the password
+              column stand down and the state moves under the name, so what is left is who, which state, and what you
+              can do about it. */}
           {state.kind === 'ready' && state.rows.length > 0 ? (
-            <table className="as-table">
+            <table className="as-table acc-table">
               <thead>
                 <tr>
                   <th>{t('accounts.list.name')}</th>
-                  <th>{t('accounts.list.code')}</th>
-                  <th>{t('accounts.list.role')}</th>
-                  <th>{t('accounts.list.state')}</th>
-                  <th>{t('accounts.list.change')}</th>
+                  <th data-col="optional">{t('accounts.list.code')}</th>
+                  <th data-col="optional">{t('accounts.list.role')}</th>
+                  <th data-col="optional">{t('accounts.list.state')}</th>
+                  <th data-col="optional">{t('accounts.list.change')}</th>
                   <th>{t('accounts.list.actions')}</th>
                 </tr>
               </thead>
               <tbody>
                 {state.rows.map((row) => (
                   <tr key={row.userId}>
-                    <td>{row.fullName}</td>
-                    <td dir="ltr">{row.loginCode ?? '—'}</td>
-                    <td>{row.role ? t(`accounts.roles.${row.role}`) : '—'}</td>
-                    <td>{row.mustChangePassword ? t('accounts.list.pending') : t('accounts.list.done')}</td>
+                    <td>
+                      <span className="acc-name">
+                        {row.fullName}
+                        <span className="acc-state">{stateChip(row.state)}</span>
+                      </span>
+                    </td>
+                    <td data-col="optional" dir="ltr">{row.loginCode ?? '—'}</td>
+                    <td data-col="optional">{row.role ? t(`accounts.roles.${row.role}`) : '—'}</td>
+                    <td data-col="optional">{row.mustChangePassword ? t('accounts.list.pending') : t('accounts.list.done')}</td>
                     {/* The account's state: every member has one from the day his record is made, and it stays pending
                         until he uses his code (0387). A pending row has no login yet, so the two buttons below are
                         offered only to an account that has an identity. */}
-                    <td>
-                      {row.state === 'active' ? (
-                        <span className="as-chip as-chip--active">{t('accounts.state.active')}</span>
-                      ) : row.state === 'suspended' ? (
-                        <span className="as-chip">{t('accounts.state.suspended')}</span>
-                      ) : (
-                        <span className="as-chip as-chip--pending">{t('accounts.state.pending')}</span>
-                      )}
-                    </td>
+                    <td data-col="optional">{stateChip(row.state)}</td>
                     <td>
                       <span className="as-row" style={{ gap: 8, flexWrap: 'wrap' }}>
                         <button

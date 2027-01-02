@@ -334,6 +334,19 @@ a { color: var(--as-primary); text-underline-offset: 3px; }
 .as-chip--static { cursor: default; }
 .as-chip--muted { border-style: dashed; color: var(--as-ink-3); background: transparent; }
 
+/* The accounts table on a phone. Measured at 390 before this: six columns, the table wider than the
+   screen, and «الحالة» — the one thing the screen is about — sitting off the right edge behind a
+   sideways scroll. Below 640 the code, the role and the password column stand down and the state
+   moves under the name, so the phone shows who, which state, and the two actions. The chip is the
+   same chip in both places: one component, one label, one tone. */
+.acc-table .acc-name { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.acc-table .acc-state { display: none; }
+@media (max-width: 640px) {
+  .acc-table th[data-col="optional"],
+  .acc-table td[data-col="optional"] { display: none; }
+  .acc-table .acc-state { display: inline-flex; }
+}
+
 /* Compact tables: on a phone, a column marked optional is dropped rather than pushed
    off-screen, so the essential columns (name, capacity, status) stay readable in RTL. */
 @media (max-width: 640px) {
