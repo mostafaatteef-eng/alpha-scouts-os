@@ -311,6 +311,18 @@ async function makeUser(email) {
 const admin = await makeUser('admin@asos.test');
 const leaderA = await makeUser('leader.a@asos.test');
 const leaderB = await makeUser('leader.b@asos.test');
+// A person who holds nothing at all: no post, no role, no override. The refusal checks used a section leader as their
+// "outsider", which stopped being true once a section grant covered the units beneath it (0400); a boundary is only
+// tested by an actor who is genuinely outside it.
+const noGrant = await makeUser('no.grant@asos.test');
+// A leader of a unit in a different section: the checks whose name says «a leader of another unit» need a leader who
+// really is outside this section, now that a section grant covers the units beneath it (0400).
+const farSection = (await q(`insert into organizational_sections (organization_id, code, name_ar, name_en)
+  values ($1,'oth','قطاع تاني','Other section') returning id`, [org]))[0].id;
+const farUnit = (await q(`insert into units (section_id, stage_id, code, name_ar, name_en)
+  values ($1,$2,'OTH','فرقة تانية','Other unit') returning id`, [farSection, stM]))[0].id;
+const otherLeader = await makeUser('leader.other@asos.test');
+await q(`insert into user_roles (user_id, role_code, scope_type, scope_id) values ($1,'unit_leader','unit',$2)`, [otherLeader, farUnit]);
 const finance = await makeUser('finance@asos.test');
 const parent = await makeUser('parent@asos.test');
 const childUser = await makeUser('child@asos.test');
@@ -2169,14 +2181,14 @@ const apptUnitOld = (await q(`insert into units (section_id, stage_id, code, nam
   values ($1, $2, 'REV-2', 'فرقة قديمة', 'Older unit') returning id`, [sameOrgSection, ownStage]))[0].id;
 const revokeAppt = (await asRpc(admin,
   `select app.create_appointment($1, 'UL', 'unit', $2, app.cairo_today(), null, 'للإلغاء')`,
-  [leaderB, revokeUnit]))[0].create_appointment;
+  [noGrant, revokeUnit]))[0].create_appointment;
 
-const holdsBefore = await asUser(leaderB, async () =>
+const holdsBefore = await asUser(noGrant, async () =>
   (await q(`select app.has_permission('members.view', $1) as ok`, [revokeUnit]))[0].ok);
 check('appointments: the appointment grants its permission while it is active', holdsBefore === true, String(holdsBefore));
 
 await asRpc(admin, `select app.end_appointment($1, 'انتهى التكليف')`, [revokeAppt]);
-const holdsAfter = await asUser(leaderB, async () =>
+const holdsAfter = await asUser(noGrant, async () =>
   (await q(`select app.has_permission('members.view', $1) as ok`, [revokeUnit]))[0].ok);
 check('appointments: ending revokes the permission immediately, on the same day', holdsAfter === false, String(holdsAfter));
 
@@ -3049,12 +3061,12 @@ check('attendance: a member from another unit is refused (22023)', foreignMember
 // The permission is asked on the unit, so somebody without it in that scope is refused.
 let outsider = 'accepted';
 try {
-  await asUser(leaderB, async () => {
+  await asUser(noGrant, async () => {
     await q(`select public.record_attendance($1::uuid, $2::jsonb)`,
       [pastMeeting, JSON.stringify([{ member_id: attMember, state: 'present' }])]);
   });
 } catch (e) { outsider = e.code; }
-check('attendance: somebody without attendance.update on this unit is refused (42501)', outsider === '42501', String(outsider));
+check('attendance: somebody who holds nothing is refused attendance.update on this unit (42501)', outsider === '42501', String(outsider));
 
 // 0064: a permission held for the whole organisation reaches every unit, and a section reaches its own.
 // The leader centre used to keep only `unit` scopes, so an organisation-wide holder — the owner among them — was told
@@ -3729,8 +3741,8 @@ check('service: a kind outside the closed set is refused with the value that was
 const svcNoKind = await svcRefusal(leaderA, svcBody({ service_kind: '' }));
 check('service: an entry with no kind is refused (kind_required)', svcNoKind?.message === 'kind_required', JSON.stringify(svcNoKind));
 
-const svcOutsider = await svcRefusal(leaderB, svcBody({ served_on: '2026-12-13' }));
-check('service: a leader of another unit cannot record hours for this member (42501)', svcOutsider?.code === '42501', JSON.stringify(svcOutsider));
+const svcOutsider = await svcRefusal(noGrant, svcBody({ served_on: '2026-12-13' }));
+check('service: somebody who holds nothing cannot record hours for this member (42501)', svcOutsider?.code === '42501', JSON.stringify(svcOutsider));
 
 const svcMissing = await svcRefusal(admin, svcBody(), '00000000-0000-4000-8000-000000000000');
 check('service: hours for a member that does not exist are refused (member_not_found)', svcMissing?.message === 'member_not_found', JSON.stringify(svcMissing));
@@ -3869,7 +3881,7 @@ check('service: an organization-wide total is refused to a unit leader (42501)',
 
 let svcOtherUnitRead = 'accepted';
 try {
-  await asUser(leaderB, async () => q(`select public.service_entries($1::uuid, null, null, null, 10)`, [svcUnit]));
+  await asUser(otherLeader, async () => q(`select public.service_entries($1::uuid, null, null, null, 10)`, [svcUnit]));
 } catch (e) { svcOtherUnitRead = e.code; }
 check('service: another unit\'s hours cannot be read (42501)', svcOtherUnitRead === '42501', String(svcOtherUnitRead));
 
@@ -5892,12 +5904,13 @@ check('offline: a register dated before its meeting started is refused (22023)',
 
 let offOutsider = 'accepted';
 try {
-  await asUser(leaderB, async () => {
+  // A section leader now holds the units under it (0400); the outsider here is the actor who holds nothing.
+  await asUser(noGrant, async () => {
     await q(`select public.record_attendance_batch($1::uuid, $2, $3::timestamptz, $4::jsonb)`,
       [offMeeting, 'batch-check-4', offCaptured, JSON.stringify([{ member_id: offMember, state: 'present' }])]);
   });
 } catch (e) { offOutsider = e.code; }
-check('offline: somebody without attendance.update on the unit is refused (42501)', offOutsider === '42501', String(offOutsider));
+check('offline: somebody who holds nothing is refused attendance.update on the unit (42501)', offOutsider === '42501', String(offOutsider));
 
 // ---------------------------------------------------------------- 0131: the parent's summary
 
@@ -7748,13 +7761,13 @@ const refusedOutsider = await asUser(leaderA, async () => {
 check('0251: a responsible scout from another unit is refused',
   refusedOutsider === 'preparation_responsible_unknown', String(refusedOutsider));
 
-const refusedOutsiderWrite = await asUser(leaderB, async () => {
+const refusedOutsiderWrite = await asUser(otherLeader, async () => {
   try { await q(`select app.meeting_preparation_save($1,$2::jsonb)`, [prepMeeting, JSON.stringify({ items: [] })]); return 'allowed'; }
   catch { return 'denied'; }
 });
 check('0251: a leader of another unit cannot write this sheet', refusedOutsiderWrite === 'denied', refusedOutsiderWrite);
 
-const refusedOpen = await asUser(leaderB, async () => {
+const refusedOpen = await asUser(otherLeader, async () => {
   try { await q(`select app.meeting_dossier($1)`, [prepMeeting]); return 'allowed'; }
   catch { return 'denied'; }
 });
@@ -8411,12 +8424,12 @@ check('0265: the refused account leaves no row behind', refusedAccountRows[0].n 
   check('0284: a second upload replaces the plan instead of appending to it',
     replacedPlan?.rows === 1 && planCount === 1, `${replacedPlan?.rows} saved, ${planCount} stored`);
 
-  const planDenied = await asUser(leaderB, async () => {
+  const planDenied = await asUser(otherLeader, async () => {
     try { await q(`select app.leader_plan_save($1,$2::jsonb)`, [uA, JSON.stringify({ rows: [] })]); return 'allowed'; }
     catch { return 'denied'; }
   });
   check('0284: a leader of another unit cannot write this plan', planDenied === 'denied', planDenied);
-  const planReadDenied = await asUser(leaderB, async () => {
+  const planReadDenied = await asUser(otherLeader, async () => {
     try { await q(`select * from app.unit_leader_plans($1)`, [uA]); return 'allowed'; }
     catch { return 'denied'; }
   });
@@ -8463,7 +8476,7 @@ check('0265: the refused account leaves no row behind', refusedAccountRows[0].n 
   const unitLeaderRows = await asUser(leaderA, async () => q(`select full_name_ar from app.unit_leaders($1)`, [uA]));
   check('0284: the leaders of a unit are named, from a post as well as a role',
     unitLeaderRows.some((r) => r.full_name_ar === 'أ. هالة'), JSON.stringify(unitLeaderRows.map((r) => r.full_name_ar)));
-  const leadersDenied = await asUser(leaderB, async () => {
+  const leadersDenied = await asUser(otherLeader, async () => {
     try { await q(`select * from app.unit_leaders($1)`, [uA]); return 'allowed'; }
     catch { return 'denied'; }
   });
@@ -9455,6 +9468,27 @@ check('0360: the weighting is stated in the payload', typeof compAfter?.weightin
   check('0396: a cancelled meeting carries the reason in its dossier',
     Boolean(after?.meeting?.cancelled_at) && after?.meeting?.cancel_reason === 'ظرف طارئ',
     JSON.stringify({ at: after?.meeting?.cancelled_at ?? null, why: after?.meeting?.cancel_reason ?? null }));
+}
+
+// ---------------------------------------------------------------- 0400: a section grant covers its units
+{
+  await db.exec(`reset role`);
+  const inside = await asUser(leaderB, async () =>
+    (await q(`select app.has_permission('attendance.update', $1::uuid) as ok`, [uA]))[0].ok);
+  const outside = await asUser(leaderB, async () =>
+    (await q(`select app.has_permission('attendance.update', $1::uuid) as ok`, [farUnit]))[0].ok);
+  check('0400: a section post answers a unit question about a unit in its section', inside === true, String(inside));
+  check('0400: and not about a unit outside it', outside === false, String(outside));
+
+  // The write path agrees with the read path: the same unit the section leader can list, he can record in.
+  const wrote = await asUser(leaderB, async () => {
+    try {
+      await q(`select public.record_attendance($1::uuid, $2::jsonb)`,
+        [pastMeeting, JSON.stringify([{ member_id: attMember, state: 'present' }])]);
+      return 'accepted';
+    } catch (e) { return e.code ?? 'error'; }
+  });
+  check('0400: and the write path answers the same way the read path does', wrote === 'accepted', String(wrote));
 }
 
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
