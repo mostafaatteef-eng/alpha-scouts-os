@@ -73,9 +73,9 @@ const fixture: AttendanceRepository = {
     return {
       ok: true as const,
       data: [
-        { meetingId: 'm-3', unitId: 'u-1', unitNameAr: 'وحدة الكشافة', titleAr: 'اجتماع الأسبوع الجاي', startsAt: iso(3), endsAt: null, place: 'مقر المجموعة', memberCount: MEMBERS.length, recordedCount: count('m-3'), canRecord: false, isRecorded: false },
-        { meetingId: 'm-2', unitId: 'u-1', unitNameAr: 'وحدة الكشافة', titleAr: 'اجتماع التحضير للمعسكر', startsAt: iso(-2), endsAt: null, place: 'مقر المجموعة', memberCount: MEMBERS.length, recordedCount: count('m-2'), canRecord: true, isRecorded: count('m-2') > 0 },
-        { meetingId: 'm-1', unitId: 'u-1', unitNameAr: 'وحدة الكشافة', titleAr: 'اجتماع افتتاح العام', startsAt: iso(-9), endsAt: null, place: 'قاعة النشاط', memberCount: MEMBERS.length, recordedCount: count('m-1'), canRecord: true, isRecorded: count('m-1') > 0 },
+        { meetingId: 'm-3', unitId: 'u-1', unitNameAr: 'وحدة الكشافة', titleAr: 'اجتماع الأسبوع الجاي', startsAt: iso(3), endsAt: null, place: 'مقر المجموعة', memberCount: MEMBERS.length, recordedCount: count('m-3'), canRecord: false, isRecorded: false, cancelledAt: null, cancelReason: null, subunitNameAr: null },
+        { meetingId: 'm-2', unitId: 'u-1', unitNameAr: 'وحدة الكشافة', titleAr: 'اجتماع التحضير للمعسكر', startsAt: iso(-2), endsAt: null, place: 'مقر المجموعة', memberCount: MEMBERS.length, recordedCount: count('m-2'), canRecord: true, isRecorded: count('m-2') > 0, cancelledAt: null, cancelReason: null, subunitNameAr: null },
+        { meetingId: 'm-1', unitId: 'u-1', unitNameAr: 'وحدة الكشافة', titleAr: 'اجتماع افتتاح العام', startsAt: iso(-9), endsAt: null, place: 'قاعة النشاط', memberCount: MEMBERS.length, recordedCount: count('m-1'), canRecord: true, isRecorded: count('m-1') > 0, cancelledAt: null, cancelReason: null, subunitNameAr: null },
       ],
     };
   },

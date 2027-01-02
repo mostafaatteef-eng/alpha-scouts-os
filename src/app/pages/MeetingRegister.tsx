@@ -326,10 +326,23 @@ export function MeetingRegister() {
         <h1 className="rg-title">{meeting.titleAr}</h1>
         <p className="rg-sub">
           <span>{meeting.unitNameAr}</span>
+          {/* Whose register this is: the patrol when the meeting is for one, the whole unit otherwise (0396). The counter
+              below used to call every register «الوحدة» while a patrol meeting listed the whole unit. */}
+          <span>{meeting.subunitNameAr
+            ? t('centre.register.audiencePatrol', { name: meeting.subunitNameAr })
+            : t('centre.register.audienceUnit')}</span>
           <span dir="ltr">{formatDateTime(meeting.startsAt, arabic ? 'ar' : 'en')}</span>
           {meeting.place ? <span>{meeting.place}</span> : null}
         </p>
       </header>
+
+      {/* A cancelled meeting keeps its register as a record: it is read, with the reason, and never written again. */}
+      {meeting.cancelledAt ? (
+        <p className="rg-problem rg-cancelled">
+          <span className="rg-cancelled__title">{t('centre.register.cancelled.title')}</span>
+          {meeting.cancelReason ? <span>{meeting.cancelReason}</span> : null}
+        </p>
+      ) : null}
 
       {problem && <p className="rg-problem">{problem}</p>}
       {outcome && (

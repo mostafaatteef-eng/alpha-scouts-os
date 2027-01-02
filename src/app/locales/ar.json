@@ -2279,6 +2279,11 @@
         "retry": "حاول التزامن دلوقتي",
         "syncing": "بيتزامن…",
         "confirmed": "تم التزامن."
+      },
+      "audienceUnit": "كل الوحدة",
+      "audiencePatrol": "طليعة {{name}}",
+      "cancelled": {
+        "title": "الاجتماع ده ملغي — الكشف بيتقرأ كسجل ومش بيتعدّل."
       }
     }
   },
@@ -6371,7 +6376,8 @@
       "minutes_two": "الوقت: دقيقتان",
       "minutes_few": "الوقت: {{count}} دقائق",
       "minutes_many": "الوقت: {{count}} دقيقة",
-      "minutes_other": "الوقت: {{count}} دقيقة"
+      "minutes_other": "الوقت: {{count}} دقيقة",
+      "cancelled": "ملغي"
     },
     "dossier": {
       "eyebrow": "الاجتماع",
@@ -6423,7 +6429,15 @@
       "duration_two": "المدة: دقيقتان",
       "duration_few": "المدة: {{count}} دقائق",
       "duration_many": "المدة: {{count}} دقيقة",
-      "duration_other": "المدة: {{count}} دقيقة"
+      "duration_other": "المدة: {{count}} دقيقة",
+      "editMeeting": "تعديل الاجتماع",
+      "cancelMeeting": "إلغاء الاجتماع",
+      "cancelHint": "الاجتماع الملغي بيفضل في القايمة وفي ملفه، وكشفه بيتقرأ ومش بيتعدّل. السبب بيظهر لكل من يفتح الكشف.",
+      "cancelReason": "سبب الإلغاء",
+      "cancelConfirm": "أكّد الإلغاء",
+      "save": "احفظ التعديل",
+      "saving": "بيحفظ…",
+      "writeFailed": "مقدرتش أحفظ. جرّب تاني — لو الاجتماع ملغي، الإلغاء مش بيتعدّل."
     },
     "prepare": {
       "eyebrow": "تحضير الاجتماع",
@@ -6521,7 +6535,13 @@
       },
       "open": "تقرير ما بعد الاجتماع"
     },
-    "challenges": "بنك التحديات المتكررة"
+    "challenges": "بنك التحديات المتكررة",
+    "form": {
+      "title": "عنوان الاجتماع",
+      "startsAt": "البداية",
+      "endsAt": "النهاية",
+      "place": "المكان"
+    }
   },
   "patrols": {
     "eyebrow": "الطلائع",

@@ -208,6 +208,8 @@ export function meetingsFixture(): MeetingsRepository {
         preparationNotes: sheet.notes === '' ? null : sheet.notes,
         preparedByName: seed.preparedByName,
         preparedAt: seed.preparedAt,
+        cancelledAt: null,
+        cancelReason: null,
       },
       agenda,
       agendaMinutes: minutesOf(sheet.items),
@@ -244,11 +246,17 @@ export function meetingsFixture(): MeetingsRepository {
         canPrepare: seed.canPrepare,
         canRecord: seed.canRecord,
         openNow: new Date(seed.startsAt).getTime() <= Date.now(),
+        // The fixture list is of meetings that were held; a cancelled one is drawn by the dossier harness.
+        cancelledAt: null,
+        cancelReason: null,
       };
     });
 
   return {
     isConfigured: true,
+    // The harness keeps the two writes local: a cancelled meeting is drawn by the same screen the app draws.
+    async updateMeeting() { return { ok: true as const, data: true as const }; },
+    async cancelMeeting() { return { ok: true as const, data: true as const }; },
     async units() {
       return { ok: true as const, data: UNITS };
     },

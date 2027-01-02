@@ -9394,6 +9394,21 @@ check('0360: the weighting is stated in the payload', typeof compAfter?.weightin
   await expectError('0395: a cancelled meeting is not edited', `select public.update_meeting($1, '{"title_ar":"x"}'::jsonb)`, [m1]);
 }
 
+
+// ---------------------------------------------------------------- 0396: the dossier carries the cancellation
+{
+  await db.exec(`reset role`);
+  const u = uA;
+  const mid = (await q(`insert into meetings (unit_id, title_ar, starts_at) values ($1,'دوسيه', now() - interval '3 days') returning id`, [u]))[0].id;
+  const before = (await q(`select public.meeting_dossier($1) as d`, [mid]))[0].d;
+  check('0396: an uncancelled meeting says so in its dossier', before?.meeting?.cancelled_at === null, JSON.stringify(before?.meeting?.cancelled_at ?? 'missing'));
+  await q(`select public.cancel_meeting($1, 'ظرف طارئ')`, [mid]);
+  const after = (await q(`select public.meeting_dossier($1) as d`, [mid]))[0].d;
+  check('0396: a cancelled meeting carries the reason in its dossier',
+    Boolean(after?.meeting?.cancelled_at) && after?.meeting?.cancel_reason === 'ظرف طارئ',
+    JSON.stringify({ at: after?.meeting?.cancelled_at ?? null, why: after?.meeting?.cancel_reason ?? null }));
+}
+
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {
   console.log('\nFailures:');

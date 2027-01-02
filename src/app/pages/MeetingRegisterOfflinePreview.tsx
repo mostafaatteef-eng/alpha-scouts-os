@@ -57,7 +57,7 @@ const fixture: AttendanceRepository = {
           memberCount: MEMBERS.length,
           recordedCount: 0,
           canRecord: true,
-          isRecorded: false,
+          isRecorded: false, cancelledAt: null, cancelReason: null, subunitNameAr: null,
         },
       ],
     };

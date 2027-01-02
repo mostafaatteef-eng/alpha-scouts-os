@@ -59,6 +59,9 @@ export interface MeetingListItem {
   canPrepare: boolean;
   canRecord: boolean;
   openNow: boolean;
+  /** Set when the meeting was cancelled; the list and the dossier mark it, the register is read-only (0396). */
+  cancelledAt: string | null;
+  cancelReason: string | null;
 }
 
 export interface AgendaPart {
@@ -90,6 +93,9 @@ export interface MeetingHeader {
   preparationNotes: string | null;
   preparedByName: string | null;
   preparedAt: string | null;
+  /** Set when the meeting was cancelled: the dossier says so and the two writes are closed (0396). */
+  cancelledAt: string | null;
+  cancelReason: string | null;
 }
 
 export interface MeetingAttendance {
@@ -195,6 +201,9 @@ export interface MeetingsRepository {
   savePreparation(meetingId: string, input: PreparationInput): Promise<PreparationSave>;
   readReport(meetingId: string): Promise<MeetingsResult<MeetingReportData>>;
   saveReport(meetingId: string, input: MeetingReportInput): Promise<MeetingReportSave>;
+  /** The two writes on a meeting (0396): an edit, and a cancellation with the reason the register will show. */
+  updateMeeting(meetingId: string, fields: { titleAr?: string; startsAt?: string; endsAt?: string | null; place?: string | null }): Promise<MeetingsResult<true>>;
+  cancelMeeting(meetingId: string, reason: string): Promise<MeetingsResult<true>>;
 }
 
 function failure<T>(reason: MeetingsFailure): MeetingsResult<T> {
@@ -258,6 +267,8 @@ export class UnconfiguredMeetingsRepository implements MeetingsRepository {
   async saveReport(): Promise<MeetingReportSave> {
     return { ok: false, reason: 'unknown', messageKey: 'meetings.states.notConfigured' };
   }
+  async updateMeeting(): Promise<MeetingsResult<true>> { return failure('not_configured'); }
+  async cancelMeeting(): Promise<MeetingsResult<true>> { return failure('not_configured'); }
 }
 
 export class SupabaseMeetingsRepository implements MeetingsRepository {
@@ -301,6 +312,35 @@ export class SupabaseMeetingsRepository implements MeetingsRepository {
     };
   }
 
+  /**
+   * The two writes on a meeting (0396): an edit and a cancellation. Both go through the database's own functions, which
+   * ask the same door as the meeting, refuse a cancelled meeting, and write the before and the after to the trail. The
+   * screen shows the database's refusal in the database's words.
+   */
+  async updateMeeting(meetingId: string, fields: { titleAr?: string; startsAt?: string; endsAt?: string | null; place?: string | null }): Promise<MeetingsResult<true>> {
+    const { db, signedIn } = await this.client();
+    if (!signedIn) return failure('no_session');
+    const { error } = await db.rpc('update_meeting', {
+      p_meeting: meetingId,
+      p_fields: {
+        ...(fields.titleAr === undefined ? {} : { title_ar: fields.titleAr }),
+        ...(fields.startsAt === undefined ? {} : { starts_at: fields.startsAt }),
+        ...(fields.endsAt === undefined ? {} : { ends_at: fields.endsAt }),
+        ...(fields.place === undefined ? {} : { place: fields.place }),
+      },
+    });
+    if (error) return failure(error.code === '42501' ? 'forbidden' : 'error');
+    return { ok: true, data: true };
+  }
+
+  async cancelMeeting(meetingId: string, reason: string): Promise<MeetingsResult<true>> {
+    const { db, signedIn } = await this.client();
+    if (!signedIn) return failure('no_session');
+    const { error } = await db.rpc('cancel_meeting', { p_meeting: meetingId, p_reason: reason });
+    if (error) return failure(error.code === '42501' ? 'forbidden' : 'error');
+    return { ok: true, data: true };
+  }
+
   async meetings(unitId: string): Promise<MeetingsResult<MeetingListItem[]>> {
     const { db, signedIn } = await this.client();
     if (!signedIn) return failure('no_session');
@@ -324,6 +364,9 @@ export class SupabaseMeetingsRepository implements MeetingsRepository {
         canPrepare: row.can_prepare === true,
         canRecord: row.can_record === true,
         openNow: row.open_now === true,
+        // A cancelled meeting is marked, not hidden (0396).
+        cancelledAt: nullable(row.cancelled_at),
+        cancelReason: nullable(row.cancel_reason),
       })),
     };
   }
@@ -353,6 +396,8 @@ export class SupabaseMeetingsRepository implements MeetingsRepository {
           preparationNotes: nullable(meeting.preparation_notes),
           preparedByName: nullable(meeting.prepared_by_name),
           preparedAt: nullable(meeting.prepared_at),
+          cancelledAt: nullable(meeting.cancelled_at),
+          cancelReason: nullable(meeting.cancel_reason),
         },
         agenda: ((body.agenda ?? []) as Record<string, unknown>[]).map((part) => ({
           id: nullable(part.id),

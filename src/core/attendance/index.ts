@@ -34,6 +34,11 @@ export interface MeetingRow {
   recordedCount: number;
   canRecord: boolean;
   isRecorded: boolean;
+  /** Set when the meeting was cancelled: the register is a record, and it says why (0396). */
+  cancelledAt: string | null;
+  cancelReason: string | null;
+  /** The patrol this meeting is for, or null for the whole unit. */
+  subunitNameAr: string | null;
 }
 
 export interface RegisterRow {
@@ -197,6 +202,9 @@ export class SupabaseAttendanceRepository implements AttendanceRepository {
         recordedCount: Number(row.recorded_count ?? 0),
         canRecord: row.can_record === true,
         isRecorded: row.is_recorded === true,
+        cancelledAt: (row.cancelled_at as string | null) ?? null,
+        cancelReason: (row.cancel_reason as string | null) ?? null,
+        subunitNameAr: (row.subunit_name_ar as string | null) ?? null,
       })),
     };
   }

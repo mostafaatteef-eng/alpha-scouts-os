@@ -31,6 +31,14 @@ export function MeetingDossier({ previewMeetingId }: { previewMeetingId?: string
   const meetingId = previewMeetingId ?? routeMeetingId ?? '';
   const repo = getMeetingsRepository();
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
+  // The two writes on a meeting (0396): the form and the cancellation. Both call the database's own functions, which
+  // ask the same door as the meeting and refuse a cancelled one; a refusal is shown in the database's words.
+  const [editing, setEditing] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [draft, setDraft] = useState({ titleAr: '', startsAt: '', endsAt: '', place: '' });
 
   const read = useCallback(async () => {
     if (!repo.isConfigured) {
@@ -45,6 +53,16 @@ export function MeetingDossier({ previewMeetingId }: { previewMeetingId?: string
     }
     setLoad({ kind: 'ready', data: result.data });
   }, [repo, meetingId]);
+
+  useEffect(() => {
+    if (load.kind !== 'ready') return;
+    setDraft({
+      titleAr: load.data.meeting.titleAr,
+      startsAt: load.data.meeting.startsAt.slice(0, 16),
+      endsAt: (load.data.meeting.endsAt ?? '').slice(0, 16),
+      place: load.data.meeting.place ?? '',
+    });
+  }, [load]);
 
   useEffect(() => {
     void read();
@@ -73,6 +91,38 @@ export function MeetingDossier({ previewMeetingId }: { previewMeetingId?: string
     : null;
   const difference = windowMinutes === null ? 0 : agendaMinutes - windowMinutes;
   const recordedShare = attendance.members === 0 ? 0 : Math.round((attendance.recorded / attendance.members) * 100);
+
+  const saveEdit = async () => {
+    setBusy(true);
+    setProblem(null);
+    const result = await repo.updateMeeting(meeting.id, {
+      titleAr: draft.titleAr,
+      startsAt: new Date(draft.startsAt).toISOString(),
+      endsAt: draft.endsAt ? new Date(draft.endsAt).toISOString() : null,
+      place: draft.place,
+    });
+    setBusy(false);
+    if (!result.ok) {
+      setProblem(t('meetings.dossier.writeFailed'));
+      return;
+    }
+    setEditing(false);
+    await read();
+  };
+
+  const cancelMeeting = async () => {
+    setBusy(true);
+    setProblem(null);
+    const result = await repo.cancelMeeting(meeting.id, reason);
+    setBusy(false);
+    if (!result.ok) {
+      setProblem(t('meetings.dossier.writeFailed'));
+      return;
+    }
+    setCancelling(false);
+    setReason('');
+    await read();
+  };
 
   return (
     <div className="mt-page">
@@ -111,7 +161,63 @@ export function MeetingDossier({ previewMeetingId }: { previewMeetingId?: string
           </Link>
         )}
         {load.data.canRecord && base !== '/leader' && <p className="mt-hint">{t('meetings.dossier.registerHint')}</p>}
+        {/* A meeting can be changed or called off (0396). A cancelled one keeps its record and loses both buttons. */}
+        {!meeting.cancelledAt ? (
+          <>
+            <button className="as-btn" type="button" onClick={() => { setCancelling(false); setEditing((open) => !open); }}>
+              {t('meetings.dossier.editMeeting')}
+            </button>
+            <button className="as-btn" type="button" onClick={() => { setEditing(false); setCancelling((open) => !open); }}>
+              {t('meetings.dossier.cancelMeeting')}
+            </button>
+          </>
+        ) : (
+          <span className="mt-cancelled">{t('meetings.list.cancelled')}{meeting.cancelReason ? ` — ${meeting.cancelReason}` : ''}</span>
+        )}
       </div>
+
+      {problem ? <p className="mt-state mt-state--problem">{problem}</p> : null}
+
+      {editing ? (
+        <section className="mt-card" aria-label={t('meetings.dossier.editMeeting')}>
+          <div className="mt-card__body as-stack">
+            <label className="as-sm">
+              <span>{t('meetings.form.title')}</span>
+              <input className="as-input" value={draft.titleAr} onChange={(event) => setDraft({ ...draft, titleAr: event.target.value })} />
+            </label>
+            <label className="as-sm">
+              <span>{t('meetings.form.startsAt')}</span>
+              <input className="as-input" type="datetime-local" dir="ltr" value={draft.startsAt} onChange={(event) => setDraft({ ...draft, startsAt: event.target.value })} />
+            </label>
+            <label className="as-sm">
+              <span>{t('meetings.form.endsAt')}</span>
+              <input className="as-input" type="datetime-local" dir="ltr" value={draft.endsAt} onChange={(event) => setDraft({ ...draft, endsAt: event.target.value })} />
+            </label>
+            <label className="as-sm">
+              <span>{t('meetings.form.place')}</span>
+              <input className="as-input" value={draft.place} onChange={(event) => setDraft({ ...draft, place: event.target.value })} />
+            </label>
+            <button className="as-btn as-btn--primary" type="button" disabled={busy} onClick={() => void saveEdit()}>
+              {busy ? t('meetings.dossier.saving') : t('meetings.dossier.save')}
+            </button>
+          </div>
+        </section>
+      ) : null}
+
+      {cancelling ? (
+        <section className="mt-card" aria-label={t('meetings.dossier.cancelMeeting')}>
+          <div className="mt-card__body as-stack">
+            <p className="as-sm">{t('meetings.dossier.cancelHint')}</p>
+            <label className="as-sm">
+              <span>{t('meetings.dossier.cancelReason')}</span>
+              <input className="as-input" value={reason} onChange={(event) => setReason(event.target.value)} />
+            </label>
+            <button className="as-btn" type="button" disabled={busy || reason.trim() === ''} onClick={() => void cancelMeeting()}>
+              {busy ? t('meetings.dossier.saving') : t('meetings.dossier.cancelConfirm')}
+            </button>
+          </div>
+        </section>
+      ) : null}
 
       <section className="mt-card" aria-label={t('meetings.dossier.agenda')}>
         <div className="mt-card__head">

@@ -135,7 +135,12 @@ export function Meetings() {
                 <span>{formatDateTime(row.startsAt, arabic ? 'ar' : 'en')}</span>
               </div>
               <div className="mt-row__body">
-                <span className="mt-row__title">{row.titleAr}</span>
+                <span className="mt-row__title">
+                  {row.titleAr}
+                  {/* A cancelled meeting is marked where it is listed, not hidden: it is still the record of an evening
+                      that was planned and called off (0396). */}
+                  {row.cancelledAt ? <span className="mt-cancelled">{t('meetings.list.cancelled')}</span> : null}
+                </span>
                 <span className="mt-row__meta">
                   <span className="mt-row__audience">
                     <Users size={12} aria-hidden="true" />

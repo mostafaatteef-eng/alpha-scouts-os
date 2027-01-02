@@ -2279,6 +2279,11 @@
         "retry": "Try syncing now",
         "syncing": "Syncing…",
         "confirmed": "Synced."
+      },
+      "audienceUnit": "The whole unit",
+      "audiencePatrol": "Patrol {{name}}",
+      "cancelled": {
+        "title": "This meeting was cancelled — the register is a record and is not edited."
       }
     }
   },
@@ -6371,7 +6376,8 @@
       "minutes_two": "Time: {{count}} min",
       "minutes_few": "Time: {{count}} min",
       "minutes_many": "Time: {{count}} min",
-      "minutes_other": "Time: {{count}} min"
+      "minutes_other": "Time: {{count}} min",
+      "cancelled": "Cancelled"
     },
     "dossier": {
       "eyebrow": "Meeting",
@@ -6423,7 +6429,15 @@
       "duration_two": "Length: {{count}} min",
       "duration_few": "Length: {{count}} min",
       "duration_many": "Length: {{count}} min",
-      "duration_other": "Length: {{count}} min"
+      "duration_other": "Length: {{count}} min",
+      "editMeeting": "Edit the meeting",
+      "cancelMeeting": "Cancel the meeting",
+      "cancelHint": "A cancelled meeting stays in the list and keeps its file; its register is read and not edited. The reason is shown to whoever opens the register.",
+      "cancelReason": "Reason",
+      "cancelConfirm": "Confirm the cancellation",
+      "save": "Save",
+      "saving": "Saving…",
+      "writeFailed": "That did not save. Try again — a cancelled meeting is not edited."
     },
     "prepare": {
       "eyebrow": "Preparing the meeting",
@@ -6521,7 +6535,13 @@
       },
       "open": "Post-meeting report"
     },
-    "challenges": "The repeated challenges bank"
+    "challenges": "The repeated challenges bank",
+    "form": {
+      "title": "Title",
+      "startsAt": "Starts",
+      "endsAt": "Ends",
+      "place": "Place"
+    }
   },
   "patrols": {
     "eyebrow": "Patrols",

@@ -159,3 +159,7 @@
 /* The rate chip is a fact about the member, not a state of the register: quieter than the correction chip, which
    is about the row in front of you. */
 .rg-chip--rate { color: var(--as-ink-2); background: var(--as-surface-2); }
+
+/* A cancelled meeting's register: the reason where the reader already looks, and nothing to press. */
+.rg-cancelled { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
+.rg-cancelled__title { font-weight: 700; }
