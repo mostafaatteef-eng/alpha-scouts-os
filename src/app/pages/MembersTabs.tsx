@@ -26,7 +26,9 @@ const tabsFor = (base: string): AreaTab[] => [
   // portal does not have, so the tab was drawn and the screen behind it was the not-found page. The route check missed
   // it because the address was assembled from a template rather than written out; these two addresses are written out
   // here so it can see them.
-  { key: 'add', to: base === '/admin' ? `${base}/members/add` : `${base}/members/new`, labelKey: 'members.tabs.add', capability: 'membersCreate' },
+  ...(base === '/admin'
+    ? [{ key: 'add', to: '/admin/members/add', labelKey: 'members.tabs.add', capability: 'membersCreate' } as AreaTab]
+    : [{ key: 'add', to: '/leader/members/new', labelKey: 'members.tabs.add', capability: 'membersCreate' } as AreaTab]),
   ...(base === '/admin'
     ? []
     : [{ key: 'appointments', to: `${base}/appointments`, labelKey: 'members.tabs.appointments', capability: 'appointments' } as AreaTab]),

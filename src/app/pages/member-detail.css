@@ -57,3 +57,8 @@
 
 /* How the person entered the register: a sentence on the record, not a badge, because it is a fact about paperwork. */
 .md-note { margin: 8px 0 0; font-size: 13px; color: var(--as-ink-2); }
+
+/* The posts a person holds: one row each, in the same quiet shape as the rest of the record. */
+.md-posts { list-style: none; margin: 6px 0 10px; padding: 0; display: grid; gap: 6px; }
+.md-posts li { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; font-size: 13px; color: var(--as-ink-2); }
+.md-posts li > span:first-child { color: var(--as-ink); font-weight: 600; }

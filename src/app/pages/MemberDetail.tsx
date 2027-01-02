@@ -19,8 +19,12 @@ import {
   type MemberDocumentKind,
   type MemberDocumentInput,
 } from '../../core/members/documents';
+import { getAppointmentsRepository, type Appointment, type Position } from '../../core/appointments';
+import { AppointmentForm, emptyDraft, type AppointmentDraft } from '../components/AppointmentForm';
+import { getOrgRepository } from '../../core/org';
 import { useAreaBase } from '../portalBase';
 import './member-detail.css';
+import './appointments.css';
 import { guard } from '../guard';
 
 type State =
@@ -45,6 +49,23 @@ export function MemberDetail({ previewMemberId }: { previewMemberId?: string } =
    * directly. «لا أعرف» is not «بدون طلب» — a read that failed says nothing, so a failure renders no line at all.
    */
   const [origin, setOrigin] = useState<'loading' | 'admission' | 'direct' | 'unknown'>('loading');
+  /**
+   * The posts this person holds, and the way to give him another.
+   *
+   * The same repository call the appointments screen makes, with the person already chosen: the row that lands is the
+   * same row, and the record shows it as soon as it exists. A member with no account cannot hold a post — a post is
+   * granted to a profile — so the card says that rather than offering a form that would be refused.
+   */
+  const [posts, setPosts] = useState<Position[]>([]);
+  const [sections, setSections] = useState<{ id: string; nameAr: string }[]>([]);
+  const [units, setUnits] = useState<{ id: string; nameAr: string }[]>([]);
+  const [held, setHeld] = useState<Appointment[] | null>(null);
+  const [canAssign, setCanAssign] = useState(false);
+  const [assignAt, setAssignAt] = useState<(scope: { type: string; id: string | null }) => boolean>(() => () => false);
+  const [posting, setPosting] = useState(false);
+  const [draft, setDraft] = useState<AppointmentDraft>(emptyDraft);
+  const [postBusy, setPostBusy] = useState(false);
+  const [postProblem, setPostProblem] = useState<string | null>(null);
   const [documents, setDocuments] = useState<MemberDocumentLink[]>([]);
   const [filesState, setFilesState] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [tab, setTab] = useState<'overview' | 'documents'>('overview');
@@ -173,6 +194,67 @@ export function MemberDetail({ previewMemberId }: { previewMemberId?: string } =
       alive = false;
     };
   }, [memberId]);
+
+  // The posts load once the account is known: a member without one has no profile to appoint.
+  const profileId = account?.userId ?? null;
+  const reloadPosts = useCallback(async (profile: string) => {
+    const repo = getAppointmentsRepository();
+    const result = await guard(() => repo.load(false), () => setHeld(null));
+    if (!result || !result.ok) {
+      setHeld(null);
+      return;
+    }
+    setPosts(result.positions);
+    setCanAssign(result.canAssign);
+    setAssignAt(() => (scope: { type: string; id: string | null }) => result.canAssignAt(scope));
+    setHeld(result.appointments.filter((row) => row.profileId === profile));
+  }, []);
+
+  useEffect(() => {
+    if (!profileId) {
+      setHeld(null);
+      return;
+    }
+    void reloadPosts(profileId);
+  }, [profileId, reloadPosts]);
+
+  useEffect(() => {
+    void getOrgRepository()
+      .chart()
+      .then((result) => {
+        if (!result.ok) return;
+        setSections(result.chart.sections.filter((s) => s.active).map((s) => ({ id: s.sectionId, nameAr: s.nameAr })));
+        setUnits(
+          result.chart.sections
+            .filter((s) => s.active)
+            .flatMap((s) => s.units.filter((u) => u.active).map((u) => ({ id: u.unitId, nameAr: u.nameAr }))),
+        );
+      })
+      .catch(() => undefined);
+  }, []);
+
+  async function appoint() {
+    if (!profileId) return;
+    setPostBusy(true);
+    setPostProblem(null);
+    const result = await getAppointmentsRepository().create({
+      profileId,
+      positionCode: draft.positionCode,
+      scopeType: draft.scopeType,
+      scopeId: draft.scopeType === 'organization' ? null : draft.scopeId,
+      startsOn: draft.startsOn,
+      endsOn: draft.endsOn || null,
+      reason: draft.reason,
+    });
+    setPostBusy(false);
+    if (!result.ok) {
+      setPostProblem(result.message ?? 'appointments.writes.error');
+      return;
+    }
+    setPosting(false);
+    setDraft(emptyDraft());
+    await reloadPosts(profileId);
+  }
 
   async function issueCode() {
     setIssueBusy(true);
@@ -404,6 +486,61 @@ export function MemberDetail({ previewMemberId }: { previewMemberId?: string } =
               <div><dt>{t('members.detail.stage')}</dt><dd>{state.stage}</dd></div>
               <div><dt>{t('members.detail.unit')}</dt><dd>{state.unit}</dd></div>
             </dl>
+
+            <header style={{ marginTop: 14 }}><ShieldAlert size={17}/><h3>{t('members.detail.posts')}</h3></header>
+            {!profileId ? (
+              <p className="md-empty">{t('members.detail.postsNoAccount')}</p>
+            ) : held === null ? (
+              <p className="md-empty">{t('appointments.states.loading')}</p>
+            ) : (
+              <>
+                {held.length === 0 ? (
+                  <p className="md-empty">{t('members.detail.postsNone')}</p>
+                ) : (
+                  <ul className="md-posts">
+                    {held.map((row) => (
+                      <li key={row.appointmentId}>
+                        <span>{row.positionTitleAr ?? row.positionCode}</span>
+                        <span>{row.scopeType === 'organization' ? t('appointments.scope.organization') : row.scopeNameAr ?? '—'}</span>
+                        <span dir="ltr">
+                          {formatDate(row.startsOn, arabic ? 'ar' : 'en')} —{' '}
+                          {row.endsOn ? formatDate(row.endsOn, arabic ? 'ar' : 'en') : t('appointments.openEnded')}
+                        </span>
+                        {row.isActive && <span className="md-tag">{t('appointments.active')}</span>}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {canAssign && !posting && (
+                  <button
+                    type="button"
+                    className="as-btn as-btn--primary"
+                    onClick={() => {
+                      setPosting(true);
+                      setPostProblem(null);
+                    }}
+                  >
+                    {t('members.detail.appoint')}
+                  </button>
+                )}
+                {posting && (
+                  <AppointmentForm
+                    person={{ profileId: profileId ?? '', nameAr: member.first_name_ar }}
+                    draft={draft}
+                    onChange={setDraft}
+                    positions={posts}
+                    sections={sections}
+                    units={units}
+                    canAssignAt={assignAt}
+                    busy={postBusy}
+                    problem={postProblem}
+                    onSubmit={() => void appoint()}
+                    onCancel={() => setPosting(false)}
+                    title={t('members.detail.appoint')}
+                  />
+                )}
+              </>
+            )}
             {/* Said on the record, in the same tone as the create screen: this person has no application behind him, so
                 the office does not go looking for one in the admissions queue. Only a successful read earns the
                 sentence — an unreadable answer is not evidence of anything. */}

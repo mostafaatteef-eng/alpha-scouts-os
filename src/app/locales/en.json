@@ -716,7 +716,11 @@
         "notEligible": "This member cannot have a login: the age has to be 10 or more.",
         "issueFailed": "The code could not be issued: {{reason}}"
       },
-      "directOrigin": "Added directly: no application sits behind this record."
+      "directOrigin": "Added directly: no application sits behind this record.",
+      "posts": "Posts",
+      "postsNoAccount": "No account, and a post is granted to an account.",
+      "postsNone": "No current post.",
+      "appoint": "Appoint"
     },
     "showTest": "Show test data",
     "accountFilterLabel": "Account filter",
