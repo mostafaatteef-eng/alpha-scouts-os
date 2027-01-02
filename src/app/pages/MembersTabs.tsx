@@ -20,7 +20,12 @@ const tabsFor = (base: string): AreaTab[] => [
     : [{ key: 'distribution', to: `${base}/members/distribution`, labelKey: 'members.tabs.distribution', capability: 'members' } as AreaTab]),
   // One tab, three methods: by hand, by file, or by pasted rows (2027-01-02). The three old addresses still open the
   // method each one named, and the tab stays lit on all of them.
-  { key: 'add', to: `${base}/members/add`, labelKey: 'members.tabs.add', capability: 'membersCreate' },
+  //
+  // The address is not the same in both portals: the administration portal has `/members/add` (the three methods), and
+  // the leader portal has `/members/new` (the form). Building the leader's address from the same template as the
+  // administrator's pointed the leader's tab at `/leader/members/add`, which no route answers — the tab was there and
+  // the screen behind it was not.
+  { key: 'add', to: base === '/admin' ? `${base}/members/add` : `${base}/members/new`, labelKey: 'members.tabs.add', capability: 'membersCreate' },
   ...(base === '/admin'
     ? []
     : [{ key: 'appointments', to: `${base}/appointments`, labelKey: 'members.tabs.appointments', capability: 'appointments' } as AreaTab]),
