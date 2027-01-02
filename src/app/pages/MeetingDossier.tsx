@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
+import { DateField } from '../components/DateField';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, ClipboardCheck, ClipboardList, Clock, MapPin, MessageSquareHeart, PencilLine, Users } from 'lucide-react';
 import { getMeetingsRepository, type MeetingDossierData } from '../../core/meetings';
@@ -185,14 +186,16 @@ export function MeetingDossier({ previewMeetingId }: { previewMeetingId?: string
               <span>{t('meetings.form.title')}</span>
               <input className="as-input" value={draft.titleAr} onChange={(event) => setDraft({ ...draft, titleAr: event.target.value })} />
             </label>
-            <label className="as-sm">
-              <span>{t('meetings.form.startsAt')}</span>
-              <input className="as-input" type="datetime-local" dir="ltr" value={draft.startsAt} onChange={(event) => setDraft({ ...draft, startsAt: event.target.value })} />
-            </label>
-            <label className="as-sm">
-              <span>{t('meetings.form.endsAt')}</span>
-              <input className="as-input" type="datetime-local" dir="ltr" value={draft.endsAt} onChange={(event) => setDraft({ ...draft, endsAt: event.target.value })} />
-            </label>
+            <DateField
+              label={t('meetings.form.startsAt')}
+              value={draft.startsAt}
+              onChange={(value) => setDraft({ ...draft, startsAt: value })}
+            />
+            <DateField
+              label={t('meetings.form.endsAt')}
+              value={draft.endsAt}
+              onChange={(value) => setDraft({ ...draft, endsAt: value })}
+            />
             <label className="as-sm">
               <span>{t('meetings.form.place')}</span>
               <input className="as-input" value={draft.place} onChange={(event) => setDraft({ ...draft, place: event.target.value })} />
