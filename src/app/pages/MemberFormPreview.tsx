@@ -1,5 +1,8 @@
 /** Development harness for the member form: fixed structure and one member, so both modes can be seen without a server. */
 import { setMemberRepository, type MemberRepository } from '../../core/members/form';
+import { setAppointmentsRepository, type AppointmentsRepository } from '../../core/appointments';
+import { setLeadersRepository, type LeadersRepository } from '../../core/appointments/leader';
+import { setOrgRepository, type OrgRepository } from '../../core/org';
 import { MemberForm } from './MemberForm';
 
 const fixture: MemberRepository = {
@@ -54,8 +57,64 @@ const fixture: MemberRepository = {
   },
 };
 
+// The leader half of the add screen reads the same post catalogue and the same chart the appointments screen does, so
+// the harness supplies both: without them the post list is honestly empty and the screen looks broken for a reason that
+// belongs to the harness, not to the screen.
+const posts: AppointmentsRepository = {
+  isConfigured: true,
+  async load() {
+    return {
+      ok: true as const,
+      appointments: [],
+      people: [],
+      positions: [
+        { code: 'UL', titleAr: 'قائد الفريق الكشفي', titleEn: 'Unit Leader', roleCode: 'unit_leader', level: 'unit' },
+        { code: 'DGSL', titleAr: 'نائب قائد المجموعة', titleEn: 'Deputy Group Leader', roleCode: 'dgsl', level: 'organization' },
+      ],
+      canAssign: true,
+      canAssignAt: () => true,
+    };
+  },
+  async create() {
+    return { ok: true as const };
+  },
+  async end() {
+    return { ok: true as const };
+  },
+};
+
+const leaders: LeadersRepository = {
+  isConfigured: true,
+  async create() {
+    return { ok: true as const, userId: 'member-1', loginCode: 'L-QF972M', password: 'Temporary-Pass-1', appointmentId: 'appointment-1' };
+  },
+};
+
+const chart: OrgRepository = {
+  isConfigured: true,
+  async chart() {
+    return {
+      ok: true as const,
+      chart: {
+        sections: [
+          {
+            sectionId: 'sec-north',
+            nameAr: 'شمال',
+            nameEn: 'North',
+            active: true,
+            units: [{ unitId: 'unit-a1', nameAr: 'فرقة الأشبال أ', nameEn: 'Ashbal A', active: true }],
+          },
+        ],
+      },
+    } as unknown as Awaited<ReturnType<OrgRepository['chart']>>;
+  },
+} as unknown as OrgRepository;
+
 export function MemberFormPreview() {
   setMemberRepository(fixture);
+  setAppointmentsRepository(posts);
+  setLeadersRepository(leaders);
+  setOrgRepository(chart);
   return (
     <div style={{ padding: 24, minHeight: '100vh' }}>
       <MemberForm />
