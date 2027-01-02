@@ -685,7 +685,7 @@
     "showTest": "إظهار بيانات الفحص",
     "accountFilterLabel": "فلتر الحساب",
     "account": {
-      "all": "الكل",
+      "all": "كل الحسابات",
       "with": "بحساب",
       "without": "من غير حساب"
     },

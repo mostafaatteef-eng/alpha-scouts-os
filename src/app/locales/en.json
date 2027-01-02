@@ -685,7 +685,7 @@
     "showTest": "Show test data",
     "accountFilterLabel": "Account filter",
     "account": {
-      "all": "All",
+      "all": "All accounts",
       "with": "With an account",
       "without": "Without an account"
     },

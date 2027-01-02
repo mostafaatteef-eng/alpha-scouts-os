@@ -156,11 +156,11 @@ export const router = createHashRouter([
         element: <MembersArea />,
         children: [
           { path: 'admin/members', lazy: async () => ({ Component: (await import('./pages/Members')).Members }) },
-          // «الأشخاص» is a tab of this area since 2027-01-02 (owner's decision). The path is unchanged, so every old
-          // link still lands here — and the tab bar now knows which of the two it is on.
           // «الأشخاص» is a filter of this registry since 2027-01-02, not a screen: the old address lands on the list
-          // with the filter already set, so a bookmark opens the people it named.
-          { path: 'admin/people', element: <Navigate to="/admin/members?account=with" replace /> },
+          // with the filter already set, so a bookmark opens the people it named. The filter is «الكل» — the old screen
+          // listed every person, with an account or without one, and an address that opens on an empty list because
+          // today nobody happens to hold a login would tell the office there are no members at all.
+          { path: 'admin/people', element: <Navigate to="/admin/members?account=all" replace /> },
           // «التوزيع» and «التعيينات» are one tab with two methods since 2027-01-02: both addresses open the tab on
           // their own half, and the bar above them moves between the two.
           { path: 'admin/members/distribution', lazy: async () => ({ Component: (await import('./pages/Planning')).Planning }) },
