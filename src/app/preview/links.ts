@@ -14,6 +14,7 @@ const PATH_TO_PREVIEW: Record<string, string> = {
   '/leader/attendance': 'register',
   '/leader/attendance?offline=1': 'register-offline',
   '/parent/attendance': 'parent-attendance',
+  '/parent/progress': 'parent-progress',
   '/leader/service': 'service',
   '/leader/awards': 'progression',
   '/leader/badges': 'badges',

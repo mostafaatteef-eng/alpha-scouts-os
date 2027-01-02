@@ -49,7 +49,10 @@ describe('the phone bar, per role', () => {
     expect(parent.bar).toEqual(['dashboard', 'attendance', 'announcements']);
     // `consents` left the parent portal on 2027-01-01: the owner removed the consent system whole, including the
     // guardian's camp answer (0361), so there is no answer for a guardian to give and no entry for it.
-    expect(parent.sheet).toEqual(['fees', 'certificates', 'messages']);
+    // `progress` joined on 2027-01-02: the owner asked the parent portal to show badges and evaluations beside
+    // attendance. The parent portal now has eight destinations; the bar keeps its three, and the new screen sits first
+    // in the sheet, directly behind them.
+    expect(parent.sheet).toEqual(['progress', 'fees', 'certificates', 'messages']);
     const member = taps('member');
     expect(member.bar.length).toBe(BAR_LIMIT);
     // `my-certificates` joined on 2026-12-29: the certificate the scout's journey ends with had no way in at all.

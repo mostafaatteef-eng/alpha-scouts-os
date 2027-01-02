@@ -2,14 +2,14 @@
 
 .cp-page { max-width: 980px; margin: 0 auto; padding: 20px 16px 40px; }
 .cp-head { margin-bottom: 16px; }
-.cp-eyebrow { margin: 0; font-size: 12px; color: var(--as-ink-soft, inherit); }
+.cp-eyebrow { margin: 0; font-size: 12px; color: var(--as-ink-2); }
 .cp-title { margin: 2px 0 6px; font-size: 24px; }
-.cp-hint { margin: 0; font-size: 13px; color: var(--as-ink-soft, inherit); display: flex; flex-wrap: wrap; gap: 10px 16px; }
+.cp-hint { margin: 0; font-size: 13px; color: var(--as-ink-2); display: flex; flex-wrap: wrap; gap: 10px 16px; }
 .cp-inline { display: inline-flex; align-items: center; gap: 5px; }
 .cp-crumbs { margin-bottom: 8px; font-size: 13px; }
 .cp-crumbs a { color: inherit; }
 
-.cp-state { font-size: 13px; color: var(--as-ink-soft, inherit); }
+.cp-state { font-size: 13px; color: var(--as-ink-2); }
 .cp-state--card {
   border: 1px solid var(--as-line-soft, currentColor);
   border-radius: 12px;
@@ -18,7 +18,7 @@
   gap: 8px;
   justify-items: start;
 }
-.cp-state__note { margin: 0; font-size: 13px; color: var(--as-ink-soft, inherit); }
+.cp-state__note { margin: 0; font-size: 13px; color: var(--as-ink-2); }
 .cp-state--warn { color: var(--as-bad, inherit); }
 
 .cp-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
@@ -31,38 +31,38 @@
 }
 .cp-item__link { display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; }
 .cp-item__title { font-weight: 700; font-size: 15px; }
-.cp-item__meta { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--as-ink-soft, inherit); }
+.cp-item__meta { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--as-ink-2); }
 .cp-item__fact { display: inline-flex; align-items: center; gap: 5px; }
 
-.cp-chip { font-size: 11px; font-weight: 600; padding: 1px 8px; border: 1px solid currentColor; border-radius: 999px; color: var(--as-ink-soft, inherit); }
+.cp-chip { font-size: 11px; font-weight: 600; padding: 1px 8px; border: 1px solid currentColor; border-radius: 999px; color: var(--as-ink-2); }
 .cp-chip--open, .cp-chip--approved { color: var(--as-good, inherit); }
 .cp-chip--cancelled { color: var(--as-bad, inherit); }
 
 .cp-section { margin-top: 22px; }
 .cp-section__title { display: flex; align-items: center; gap: 7px; font-size: 16px; margin: 0 0 8px; }
-.cp-section__note { margin: 0 0 10px; font-size: 12px; color: var(--as-ink-soft, inherit); }
+.cp-section__note { margin: 0 0 10px; font-size: 12px; color: var(--as-ink-2); }
 
 .cp-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .cp-row { border: 1px solid var(--as-line-soft, currentColor); border-radius: 10px; padding: 10px 12px; display: grid; gap: 6px; }
 .cp-row__head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .cp-row__name { font-weight: 600; font-size: 14px; }
 .cp-row__body { margin: 0; font-size: 13px; }
-.cp-row__meta { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--as-ink-soft, inherit); }
+.cp-row__meta { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--as-ink-2); }
 .cp-row__actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .cp-row--budget { grid-template-columns: 1fr auto auto auto; align-items: center; gap: 10px; }
 .cp-code { font-size: 11px; padding: 0 6px; border: 1px solid var(--as-line-soft, currentColor); border-radius: 6px; }
 .cp-score { font-weight: 700; font-size: 13px; }
-.cp-tag { font-size: 11px; color: var(--as-ink-soft, inherit); }
+.cp-tag { font-size: 11px; color: var(--as-ink-2); }
 .cp-amount { font-variant-numeric: tabular-nums; font-size: 13px; }
 .cp-amount--actual { font-weight: 600; }
 
 .cp-pill { font-size: 11px; padding: 1px 8px; border: 1px solid currentColor; border-radius: 999px; }
 .cp-pill.is-good { color: var(--as-good, inherit); }
 .cp-pill.is-bad { color: var(--as-bad, inherit); }
-.cp-pill.is-muted { color: var(--as-ink-soft, inherit); }
+.cp-pill.is-muted { color: var(--as-ink-2); }
 
 .cp-totals { display: flex; flex-wrap: wrap; gap: 18px; margin: 0 0 10px; }
-.cp-totals dt { font-size: 11px; color: var(--as-ink-soft, inherit); }
+.cp-totals dt { font-size: 11px; color: var(--as-ink-2); }
 .cp-totals dd { margin: 2px 0 0; font-size: 15px; font-weight: 700; }
 
 .cp-evaluation { border: 1px solid var(--as-line-soft, currentColor); border-radius: 10px; padding: 12px; display: grid; gap: 6px; }

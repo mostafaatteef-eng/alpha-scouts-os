@@ -76,6 +76,7 @@ export const PREVIEWS: PreviewEntry[] = [
   entry('patrol-roll-call-none', 'كشف الطليعة — مش قائد', 'PatrolRollCallNonePreview', () => import('../pages/PatrolRollCallNonePreview').then((m) => ({ default: m.PatrolRollCallNonePreview }))),
   entry('leader-plans', 'خطة القائد', 'LeaderPlansPreview', () => import('../pages/LeaderPlansPreview').then((m) => ({ default: m.LeaderPlansPreview }))),
   entry('parent-attendance', 'حضور الأبناء', 'ParentAttendancePreview', () => import('../pages/ParentAttendancePreview').then((m) => ({ default: m.ParentAttendancePreview }))),
+  entry('parent-progress', 'شارات وتقييمات الأبناء', 'ParentProgressPreview', () => import('../pages/ParentProgressPreview').then((m) => ({ default: m.ParentProgressPreview }))),
   entry('register-offline', 'كشف مستني يتزامن', 'MeetingRegisterOfflinePreview', () => import('../pages/MeetingRegisterOfflinePreview').then((m) => ({ default: m.MeetingRegisterOfflinePreview }))),
   entry('service', 'ساعات الخدمة', 'ServiceHoursPreview', () => import('../pages/ServiceHoursPreview').then((m) => ({ default: m.ServiceHoursPreview }))),
   entry('calendar', 'التقويم', 'CalendarPreview', () => import('../pages/CalendarPreview').then((m) => ({ default: m.CalendarPreview }))),

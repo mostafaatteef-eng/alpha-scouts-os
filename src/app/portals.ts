@@ -206,6 +206,10 @@ export const PORTALS: Record<PortalId, Portal> = {
       { key: 'attendance', path: '/parent/attendance', labelKey: 'nav.childAttendance', icon: CalendarCheck, screen: true },
       // The guardian's feed has a screen and a route; without an entry it was reachable only by typing the URL.
       { key: 'announcements', path: '/parent/announcements', labelKey: 'nav.announcements', icon: Megaphone, screen: true },
+      // What the child was awarded and how his leaders rated the meetings he attended (0404). It sits after the feed,
+      // not in the phone bar: the bar's three slots are the screens a guardian opens every day, and this one is read
+      // when there is something to read.
+      { key: 'progress', path: '/parent/progress', labelKey: 'nav.childProgress', icon: Award, screen: true },
       { key: 'fees', path: '/parent/fees', labelKey: 'nav.fees', icon: Wallet, screen: true },
       // The certificates a child was issued. The guardian reads them through the link the registry recorded (0324),
       // and the paper is the same sheet the scout and the administrator print.

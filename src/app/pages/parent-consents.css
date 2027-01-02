@@ -6,15 +6,15 @@
   margin: 0; display: flex; align-items: center; gap: 8px;
   font-size: clamp(20px, 4vw, 26px); line-height: 1.3;
 }
-.pc-hint { margin: 0; font-size: 13px; color: var(--as-ink-soft); }
+.pc-hint { margin: 0; font-size: 13px; color: var(--as-ink-2); }
 
-.pc-state { margin: 0; font-size: 13px; color: var(--as-ink-soft); }
+.pc-state { margin: 0; font-size: 13px; color: var(--as-ink-2); }
 .pc-state--card {
   display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
   padding: 16px; border: 1px solid var(--as-line); border-radius: 12px; background: var(--as-surface);
 }
 .pc-state--card h2 { margin: 0; font-size: 16px; }
-.pc-state__note { margin: 0; font-size: 13px; color: var(--as-ink-soft); }
+.pc-state__note { margin: 0; font-size: 13px; color: var(--as-ink-2); }
 
 .pc-error {
   margin: 0; padding: 10px 12px; border-radius: 10px; font-size: 13px;
@@ -39,13 +39,13 @@
 }
 .pc-tag--good { color: var(--as-success); border-color: currentColor; }
 .pc-tag--bad { color: var(--as-danger); border-color: currentColor; }
-.pc-tag--muted { color: var(--as-ink-soft); }
+.pc-tag--muted { color: var(--as-ink-2); }
 
 .pc-card__child { margin: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 14px; min-width: 0; }
 .pc-code { font-variant-numeric: tabular-nums; padding: 0 6px; border: 1px solid var(--as-line-soft); border-radius: 6px; font-size: 12px; }
 
-.pc-card__meta { margin: 0; display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; color: var(--as-ink-soft); }
-.pc-card__who { margin: 0; font-size: 12px; color: var(--as-ink-soft); }
+.pc-card__meta { margin: 0; display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; color: var(--as-ink-2); }
+.pc-card__who { margin: 0; font-size: 12px; color: var(--as-ink-2); }
 
 /* Two answers, side by side, and they wrap instead of overflowing when the label is long in one language. */
 .pc-card__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px; }

@@ -6055,6 +6055,81 @@ check('guardian summary: their own child opens with the meetings that have start
   ownChild?.member_id === mA && Array.isArray(ownChild?.meetings) && ownChild.meetings.length >= 1,
   JSON.stringify({ id: ownChild?.member_id, meetings: ownChild?.meetings?.length }));
 
+// ---- 0404: the guardian's read of badges and evaluations
+//
+// The same door as the attendance read, and the same refusal: the function behind it takes a member id, so the check
+// that matters is that a member id which is not the caller's child comes back 42501 from the database, not that the
+// screen declines to ask. The two "no data" states are asserted as themselves as well: a child with nothing awarded
+// answers an empty array and a real zero pending, and a note nobody wrote stays null rather than becoming an empty
+// string or a zero score.
+const prOrg = (await q(`select organization_id from members where id = $1`, [mA]))[0].organization_id;
+const prBadge = (await q(`insert into badges (organization_id, code, name_ar, name_en) values ($1,'PROG_AWARD','شارة اختبار الإنجاز','Progress award') returning id`, [prOrg]))[0].id;
+const prBadgePending = (await q(`insert into badges (organization_id, code, name_ar, name_en) values ($1,'PROG_WAIT','شارة قيد الاعتماد','Awaiting award') returning id`, [prOrg]))[0].id;
+const prBadgeRevoked = (await q(`insert into badges (organization_id, code, name_ar, name_en) values ($1,'PROG_GONE','شارة مسحوبة','Withdrawn award') returning id`, [prOrg]))[0].id;
+await q(`insert into member_badges (member_id, badge_id, status, evidence, awarded_at, approved_at) values ($1,$2,'approved','اجتاز الاختبار العملي', now(), now())`, [mA, prBadge]);
+await q(`insert into member_badges (member_id, badge_id, status) values ($1,$2,'pending')`, [mA, prBadgePending]);
+await q(`insert into member_badges (member_id, badge_id, status, awarded_at, approved_at, revoked_at, revoke_reason) values ($1,$2,'approved', now(), now(), now(), 'سُحبت بعد المراجعة')`, [mA, prBadgeRevoked]);
+
+const prMeeting = (await q(`select a.meeting_id from attendance a where a.member_id = $1 limit 1`, [mA]))[0].meeting_id;
+await q(`insert into meeting_evaluations (meeting_id, member_id, satisfaction, gained, note) values ($1,$2,4,5,null)`, [prMeeting, mA]);
+await q(`insert into meeting_evaluations (meeting_id, member_id, satisfaction, gained, note)
+  select m.id, $1, 3, 2, 'محتاج تدريب أكتر على الربطات' from meetings m
+   where m.unit_id = (select unit_id from members where id = $1) and m.id <> $2 limit 1`, [mA, prMeeting]);
+
+let prOther = 'accepted';
+try {
+  await asUser(parent, async () => { await q(`select public.guardian_child_progress($1::uuid)`, [mB]); });
+} catch (e) { prOther = e.code; }
+check('guardian progress: a child who is not theirs is refused (42501)', prOther === '42501', String(prOther));
+
+let prLeader = 'accepted';
+try {
+  await asUser(leaderA, async () => { await q(`select public.guardian_child_progress($1::uuid)`, [mA]); });
+} catch (e) { prLeader = e.code; }
+check('guardian progress: a leader who is not a guardian is refused (42501)', prLeader === '42501', String(prLeader));
+
+let prScout = 'accepted';
+try {
+  await asUser(childUser, async () => { await q(`select public.guardian_child_progress($1::uuid)`, [mA]); });
+} catch (e) { prScout = e.code; }
+check('guardian progress: a scout account is refused (42501)', prScout === '42501', String(prScout));
+
+const prBody = await asUser(parent, async () =>
+  (await q(`select public.guardian_child_progress($1::uuid) as body`, [mA])).at(0).body);
+const prBadges = prBody?.badges ?? [];
+const prAwarded = prBadges.find((b) => b.badge_id === prBadge);
+check('guardian progress: their own child opens, and an awarded badge is there with its evidence',
+  prBody?.member_id === mA && Boolean(prAwarded) && prAwarded.evidence === 'اجتاز الاختبار العملي' && prAwarded.name_ar === 'شارة اختبار الإنجاز',
+  JSON.stringify({ id: prBody?.member_id, awarded: prAwarded ?? null }));
+
+check('guardian progress: a revoked badge is not on the record',
+  !prBadges.some((b) => b.badge_id === prBadgeRevoked), JSON.stringify(prBadges.map((b) => b.code)));
+
+check('guardian progress: a badge still awaiting approval is not awarded, and the pending count says how many there are',
+  !prBadges.some((b) => b.badge_id === prBadgePending) && prBody?.badges_pending === 1,
+  JSON.stringify({ pending: prBody?.badges_pending, codes: prBadges.map((b) => b.code) }));
+
+const prEval = (prBody?.evaluations ?? []).find((e) => e.meeting_id === prMeeting);
+check('guardian progress: an evaluation the leader wrote comes through with its two scores',
+  prEval?.satisfaction === 4 && prEval?.gained === 5, JSON.stringify(prEval ?? null));
+check('guardian progress: a note nobody wrote stays null, never an empty string or a zero',
+  prEval !== undefined && prEval.note === null, JSON.stringify({ note: prEval?.note ?? null }));
+
+// A child with nothing awarded yet answers an empty list and a real count of zero. The difference between "none" and
+// "not known" is the whole reason the count is a number here and null everywhere a value could be missing.
+await q(`delete from member_badges where member_id = $1 and badge_id = any($2::uuid[])`, [mB, [prBadge, prBadgePending, prBadgeRevoked]]);
+const prQuiet = await asUser(quietParent, async () =>
+  (await q(`select public.guardian_child_progress($1::uuid) as body`, [mB])).at(0).body);
+check('guardian progress: a child with nothing awarded answers an empty list and a zero pending count',
+  Array.isArray(prQuiet?.badges) && prQuiet.badges.length === 0 && prQuiet?.badges_pending === 0 && Array.isArray(prQuiet?.evaluations),
+  JSON.stringify({ badges: prQuiet?.badges, pending: prQuiet?.badges_pending, evaluations: prQuiet?.evaluations?.length }));
+
+// The fixtures above are this block's own; they leave the database as they found it so the checks that follow (every
+// badge row has an event, the evaluation counts) see only their own data.
+await q(`delete from member_badges where badge_id = any($1::uuid[])`, [[prBadge, prBadgePending, prBadgeRevoked]]);
+await q(`delete from badges where id = any($1::uuid[])`, [[prBadge, prBadgePending, prBadgeRevoked]]);
+await q(`delete from meeting_evaluations where member_id = $1`, [mA]);
+
 // ---------------------------------------------------------------- M14 — finance and expenses
 //
 // Every check here moves data, so the block sits at the end of the file, after the checks that only read. The money is
