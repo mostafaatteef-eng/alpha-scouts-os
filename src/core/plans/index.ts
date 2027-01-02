@@ -287,6 +287,35 @@ export async function readPlanFile(file: File): Promise<PlanFileRead> {
   }
 }
 
+// ---------------------------------------------------------------- the template
+
+/**
+ * The six columns the reader reads, in the order it reads them.
+ *
+ * A template whose headers are the reader's own headers in the reader's own order is a template a leader can fill in
+ * and upload without the screen naming a single line back at him. The order is written here once, so the file and the
+ * reader cannot drift apart.
+ */
+export const PLAN_TEMPLATE_HEADERS = ['النوع', 'العنوان', 'التاريخ', 'ينتهي', 'المكان', 'ملاحظات'] as const;
+
+/** One filled line, so the shape of a kind and of a date is shown rather than described. */
+const PLAN_TEMPLATE_EXAMPLE = ['اجتماع', 'اجتماع شهري', '2026-12-17', '', 'مقر المجموعة', ''];
+
+const csvCell = (value: string): string => `"${value.replace(/"/g, '""')}"`;
+
+/**
+ * The template as a file: the headers, one filled line, CRLF endings and a byte-order mark.
+ *
+ * Excel on Windows reads a comma-separated Arabic file as mojibake unless the file starts with the mark, and it writes
+ * its own files with CRLF; both are here so that the file a leader downloads is the file Excel opens. Every cell is
+ * quoted, which is what keeps a title that carries a comma or a quote in one column.
+ */
+export function planTemplateCsv(): string {
+  const lines: readonly (readonly string[])[] = [PLAN_TEMPLATE_HEADERS, PLAN_TEMPLATE_EXAMPLE];
+  const body = lines.map((cells) => cells.map(csvCell).join(',')).join('\r\n');
+  return `\uFEFF${body}\r\n`;
+}
+
 // ---------------------------------------------------------------- the server half
 
 const str = (value: unknown): string => (value === null || value === undefined ? '' : String(value));

@@ -3,7 +3,8 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { initI18n } from '../../src/app/i18n';
-import { normalisePlanDate, setPlansRepository, toPlan } from '../../src/core/plans';
+import { normalisePlanDate, planTemplateCsv, setPlansRepository, toPlan } from '../../src/core/plans';
+import { parseCsv } from '../../src/core/import';
 import { plansFixture } from '../../src/app/preview/meetingsFixtures';
 import { LeaderPlans } from '../../src/app/pages/LeaderPlans';
 
@@ -119,5 +120,84 @@ describe('the plan screen', () => {
     const file = new File([csv], 'plan.csv', { type: 'text/csv' });
     fireEvent.change(container.querySelector('.pl-file__input') as HTMLInputElement, { target: { files: [file] } });
     expect(await screen.findByText('سطر 3: النوع مش مفهوم')).toBeInTheDocument();
+  });
+
+  it('hands the template out from the screen, and the bytes it hands out are a file the reader takes', async () => {
+    // The download is caught at the blob the page builds, so the assertion is on the file a leader receives rather than
+    // on the button having been pressed.
+    const handed: Blob[] = [];
+    const createObjectURL = URL.createObjectURL;
+    const revokeObjectURL = URL.revokeObjectURL;
+    URL.createObjectURL = ((blob: Blob) => {
+      handed.push(blob);
+      return 'blob:template';
+    }) as typeof URL.createObjectURL;
+    URL.revokeObjectURL = (() => undefined) as typeof URL.revokeObjectURL;
+    try {
+      screenAt();
+      await screen.findByText('معسكر الشتاء');
+      await userEvent.click(screen.getByRole('button', { name: 'حمّل النموذج' }));
+    } finally {
+      URL.createObjectURL = createObjectURL;
+      URL.revokeObjectURL = revokeObjectURL;
+    }
+
+    expect(handed).toHaveLength(1);
+    const read = toPlan(parseCsv(await handed[0].text()));
+    expect(read.ok).toBe(true);
+    if (!read.ok) return;
+    expect(read.plan.problems).toEqual([]);
+    expect(read.plan.rows).toHaveLength(1);
+  });
+});
+
+/**
+ * The template the screen hands out.
+ *
+ * A template that is merely well-formed is not the deliverable: the file has to come back through the reader the
+ * upload uses, example line and all, and it has to take the line a leader appends under it. Both are read here through
+ * `toPlan(parseCsv(...))`, the same pair the upload path runs.
+ */
+describe('the plan template', () => {
+  it('carries the reader\'s six columns in the reader\'s own order', () => {
+    const rows = parseCsv(planTemplateCsv());
+    expect(rows[0]).toEqual(['النوع', 'العنوان', 'التاريخ', 'ينتهي', 'المكان', 'ملاحظات']);
+    expect(rows).toHaveLength(2);
+  });
+
+  it('is a file Excel on Windows opens: a byte-order mark, CRLF, and every field quoted', () => {
+    const file = planTemplateCsv();
+    expect(file.startsWith('\uFEFF')).toBe(true);
+    expect(file).toContain('\r\n');
+    const lines = file.replace('\uFEFF', '').split('\r\n').filter((line) => line !== '');
+    expect(lines).toHaveLength(2);
+    for (const line of lines) {
+      const cells = line.split(',');
+      expect(cells).toHaveLength(6);
+      for (const cell of cells) expect(cell.startsWith('"') && cell.endsWith('"')).toBe(true);
+    }
+  });
+
+  it('comes back through the reader as one row, with nothing to report', () => {
+    const read = toPlan(parseCsv(planTemplateCsv()));
+    expect(read.ok).toBe(true);
+    if (!read.ok) return;
+    expect(read.plan.problems).toEqual([]);
+    expect(read.plan.blank).toBe(0);
+    expect(read.plan.rows).toEqual([
+      { kind: 'meeting', titleAr: 'اجتماع شهري', scheduledOn: '2026-12-17', endsOn: null, place: 'مقر المجموعة', notes: null },
+    ]);
+  });
+
+  it('takes a second row appended under the example', () => {
+    const appended = planTemplateCsv() + '"نشاط","زيارة دار المسنين","2026-12-24","","","بالتنسيق"\r\n';
+    const read = toPlan(parseCsv(appended));
+    expect(read.ok).toBe(true);
+    if (!read.ok) return;
+    expect(read.plan.problems).toEqual([]);
+    expect(read.plan.rows.map((row) => [row.kind, row.titleAr, row.scheduledOn, row.place])).toEqual([
+      ['meeting', 'اجتماع شهري', '2026-12-17', 'مقر المجموعة'],
+      ['activity', 'زيارة دار المسنين', '2026-12-24', null],
+    ]);
   });
 });

@@ -6732,6 +6732,8 @@
     "noFile": "No file chosen",
     "reading": "Reading the file…",
     "columnsHint": "xlsx or csv, with a header row: kind, title, date, ends, place, notes.",
+    "template": "Download the template",
+    "templateFile": "unit-plan-template.csv",
     "replaceNotice": "An upload replaces the saved plan of the unit",
     "linesTitle": "Lines that will not be uploaded",
     "lineProblem": "Line {{line}}: {{reason}}",

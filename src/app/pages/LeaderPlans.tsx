@@ -2,10 +2,11 @@ import { useCallback, useEffect, useState } from 'react';
 import { guard } from '../guard';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Check, FileSpreadsheet, Upload } from 'lucide-react';
+import { ArrowLeft, Check, Download, FileSpreadsheet, Upload } from 'lucide-react';
 import {
   PLAN_KINDS,
   getPlansRepository,
+  planTemplateCsv,
   readPlanFile,
   type ParsedPlan,
   type PlanKind,
@@ -118,6 +119,23 @@ export function LeaderPlans() {
     setParsed(result.plan);
   };
 
+  /**
+   * The template is built here rather than fetched: a leader who opened the screen has the file, whatever the connection
+   * is doing. Its columns are the reader's columns in the reader's order, so filling it in and uploading it back is one
+   * step, not a lesson.
+   */
+  const downloadTemplate = () => {
+    const file = new Blob([planTemplateCsv()], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(file);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = t('plans.templateFile');
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  };
+
   const save = async () => {
     if (!parsed || parsed.rows.length === 0 || busy) return;
     setBusy(true);
@@ -181,6 +199,9 @@ export function LeaderPlans() {
 
       <div className="pl-toolbar">
         <UnitPicker label={t('plans.unit')} units={units.units} value={unitId} onChange={setUnitId} />
+        <button type="button" className="as-btn" onClick={downloadTemplate}>
+          <Download size={14} aria-hidden="true" /> {t('plans.template')}
+        </button>
       </div>
 
       {problem && <p className="pl-problem">{problem}</p>}
