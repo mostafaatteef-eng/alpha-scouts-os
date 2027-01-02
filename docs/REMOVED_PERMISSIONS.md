@@ -128,3 +128,11 @@ These nine were checked one by one: none names an action the product has, so the
 | `organization.submit` | an organisation has no submit |
 
 Count: 9 removed.
+
+## Third removal — the archive with no action (migration `0374`, 2 January 2027)
+
+| Permission | Why it went |
+|---|---|
+| `applications.archive` | 0281 published it and granted the administrator four of the five; nothing archives an application — no function, no RPC, no button. The `archive` flag is gone from `app.admission_capabilities()` with it. |
+
+Count: 1 removed. The catalogue now holds 141 permissions, and admin and group_founder hold all 141.

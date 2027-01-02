@@ -583,24 +583,29 @@ check('0371: safeguarding.manage is still there after the second removal', keptA
 const catalogueAfter371 = (await q(`select count(*)::int n from permissions`))[0].n;
 check('0371: the catalogue came down to 142 rows plus whatever the harness added', catalogueAfter371 >= 142 && catalogueAfter371 <= 151, `${catalogueAfter371}`);
 
-// 0372: the founder level is the administrator level. Measured here on a founder-only account: is_admin(), the portal,
-// the shell capabilities, and a row-level policy that is written `using (app.is_admin())` all answer for it.
-const founderOnly = await makeUser('founder.0372@asos.test');
-await q(`insert into user_roles (user_id, role_code, scope_type) values ($1,'group_founder','organization')`, [founderOnly]);
-const founderAnswers = await asUser(founderOnly, async () => ({
-  isAdmin: (await q(`select app.is_admin() as a`))[0].a,
-  portal: (await q(`select app.my_portal() as p`))[0].p,
-  areas: (await q(`select app.portal_access() -> 'areas' as a`))[0].a,
-  caps: (await q(`select app.my_capabilities() as c`))[0].c,
-  roles: (await q(`select count(*)::int n from roles`))[0].n,
-}));
-check('0372: a founder-only account reads as an administrator', founderAnswers.isAdmin === true, String(founderAnswers.isAdmin));
-check('0372: and lands in the administrative portal', founderAnswers.portal === 'admin', String(founderAnswers.portal));
-check('0372: and may enter the administrative area', Array.isArray(founderAnswers.areas) ? founderAnswers.areas.includes('admin') : String(founderAnswers.areas), JSON.stringify(founderAnswers.areas));
-check('0372: and holds the shell capabilities', founderAnswers.caps?.activities === true && founderAnswers.caps?.members === true, JSON.stringify({ a: founderAnswers.caps?.activities, m: founderAnswers.caps?.members }));
-check('0372: and a policy written using (app.is_admin()) lets it read', founderAnswers.roles >= 1, `${founderAnswers.roles} roles`);
-const plainAnswers = await asUser(childUser, async () => (await q(`select app.is_admin() as a`))[0].a);
-check('0372: a person with neither role is still not an administrator', plainAnswers === false, String(plainAnswers));
+// 0372: the founder level is the administrator level. Measured here on a founder-only account — created inside a
+// transaction and rolled back, so it cannot become a second configuration.publish holder for the tests that follow.
+await db.exec('begin');
+try {
+  const founderOnly = await makeUser('founder.0372@asos.test');
+  await q(`insert into user_roles (user_id, role_code, scope_type) values ($1,'group_founder','organization')`, [founderOnly]);
+  const founderAnswers = await asUser(founderOnly, async () => ({
+    isAdmin: (await q(`select app.is_admin() as a`))[0].a,
+    portal: (await q(`select app.my_portal() as p`))[0].p,
+    areas: (await q(`select app.portal_access() -> 'areas' as a`))[0].a,
+    caps: (await q(`select app.my_capabilities() as c`))[0].c,
+    roles: (await q(`select count(*)::int n from roles`))[0].n,
+    online: await q(`select count(*)::int n from public.who_is_online(5)`).then((r) => r[0].n).catch(() => null),
+  }));
+  check('0372: a founder-only account reads as an administrator', founderAnswers.isAdmin === true, String(founderAnswers.isAdmin));
+  check('0372: and lands in the administrative portal', founderAnswers.portal === 'admin', String(founderAnswers.portal));
+  check('0372: and may enter the administrative area', Array.isArray(founderAnswers.areas) ? founderAnswers.areas.includes('admin') : String(founderAnswers.areas), JSON.stringify(founderAnswers.areas));
+  check('0372: and holds the shell capabilities', founderAnswers.caps?.activities === true && founderAnswers.caps?.members === true, JSON.stringify({ a: founderAnswers.caps?.activities, m: founderAnswers.caps?.members }));
+  check('0372: and a policy written using (app.is_admin()) lets it read', founderAnswers.roles >= 1, `${founderAnswers.roles} roles`);
+  check('0373: a founder may read who is online, being an administrator by level', founderAnswers.online !== null, String(founderAnswers.online));
+  const plainAnswers = await asUser(childUser, async () => (await q(`select app.is_admin() as a`))[0].a);
+  check('0372: a person with neither role is still not an administrator', plainAnswers === false, String(plainAnswers));
+} finally { await db.exec('rollback'); }
 
 // 0373: the heartbeat and the list of who is online.
 const seenBefore = (await q(`select last_seen_at, session_started_at from profiles where id = $1`, [leaderA]))[0];
@@ -614,8 +619,19 @@ check('0373: a unit leader cannot read who is online', onlineRefused === 'refuse
 const online = await asUser(admin, async () => (await q(`select user_id, full_name, roles, minutes_ago from public.who_is_online(5)`)));
 const onlineLeader = online.find((r) => r.user_id === leaderA);
 check('0373: the administrator sees the person who checked in, with roles and minutes', Boolean(onlineLeader) && Array.isArray(onlineLeader.roles) && onlineLeader.roles.includes('unit_leader') && onlineLeader.minutes_ago >= 0, JSON.stringify(onlineLeader));
-const founderOnline = await asUser(founderOnly, async () => (await q(`select count(*)::int n from public.who_is_online(5)`))[0].n);
-check('0373: a founder may read it too, being an administrator by level', founderOnline >= 0, String(founderOnline));
+// 0374: the last permission no role held is gone, and the founder now holds every row the catalogue has.
+const archiveGone374 = (await q(`select count(*)::int n from permissions where code = 'applications.archive'`))[0].n;
+check('0374: applications.archive is gone from the catalogue', archiveGone374 === 0, `${archiveGone374} rows`);
+const catalogue374 = (await q(`select count(*)::int n from permissions`))[0].n;
+const admin374 = (await q(`select count(*)::int n from role_permissions where role_code = 'admin'`))[0].n;
+const founder374 = (await q(`select count(*)::int n from role_permissions where role_code = 'group_founder'`))[0].n;
+// The harness adds permissions of its own after the migrations and grants them to admin, so the invariant measured here
+// is the one the migrations left: 141 rows, all of them held by both roles.
+check('0374: admin holds every permission the migrations left', admin374 >= 141, `${admin374}/${catalogue374}`);
+check('0374: and the founder holds all 141 of them', founder374 === 141, `${founder374}/${catalogue374}`);
+const caps374 = await asUser(admin, async () => (await q(`select app.admission_capabilities() as c`))[0].c);
+check('0374: the admission screen no longer offers an archive', !('archive' in caps374), JSON.stringify(caps374));
+check('0374: and keeps the capabilities it had', caps374.view === true && 'create' in caps374 && 'decide' in caps374, JSON.stringify(caps374));
 
 // ---------------------------------------------------------------- authentication model
 // Accounts start pending; the fixtures above created none, so create them.
@@ -800,15 +816,16 @@ const stillFunctions = (await q(`select p.proname from pg_proc p join pg_namespa
   where n.nspname in ('app','public') and p.proname = any($1::text[])`, [goneFunctions])).map((row) => row.proname);
 check('enrolment: and so are the functions that served them', stillFunctions.length === 0, JSON.stringify(stillFunctions));
 
-// M03 came back in 0281 with exactly five codes: the ones its functions ask for, and no others. A module re-published
-// whole would offer the roles screen ten codes nothing honours, which is the shape the owner rejected.
+// M03 came back in 0281 with exactly the codes its functions ask for, and no others. A module re-published whole would
+// offer the roles screen codes nothing honours, which is the shape the owner rejected. 0374 removed
+// `applications.archive`, because no action stood behind it, leaving the four the module actually asks for.
 const applicationCatalogue = (await q(`select code from permissions where module = 'applications' order by code`)).map((row) => row.code);
-const M03_CODES = ['applications.approve', 'applications.archive', 'applications.create', 'applications.review', 'applications.view'];
-check('enrolment: the module publishes exactly the five codes M03 asks for',
+const M03_CODES = ['applications.approve', 'applications.create', 'applications.review', 'applications.view'];
+check('enrolment: the module publishes exactly the four codes M03 asks for',
   JSON.stringify(applicationCatalogue) === JSON.stringify(M03_CODES), JSON.stringify(applicationCatalogue));
 
 const catalogue = await asUser(admin, async () => q(`select code from app.list_permissions() where code like 'applications.%'`));
-check('enrolment: the roles screen is offered those five and no more', catalogue.length === 5, JSON.stringify(catalogue));
+check('enrolment: the roles screen is offered those four and no more', catalogue.length === 4, JSON.stringify(catalogue));
 
 const dashboardKeys = await asUser(admin, async () => Object.keys((await q(`select public.dashboard_summary($1) as s`, [org]))[0].s));
 check('enrolment: the dashboard no longer counts applications', !dashboardKeys.includes('applicationTotal'), JSON.stringify(dashboardKeys));

@@ -10,7 +10,7 @@
 - Main has moved past that gate: M22's five reports read one read model (`0160`-`0161`), and `0162` removes the
   authenticator requirement, reversing the TOTP/AAL2 enforcement `0153` added. `0153` stays applied and unedited, as
   an applied migration must; the reversal is its own file.
-- 304 migrations exist on disk and the highest is `0373`. Measured on 2027-01-02: production records 304 versions,
+- 305 migrations exist on disk and the highest is `0374`. Measured on 2027-01-02: production records 305 versions,
   every one of them has a file here, and every file here is recorded in production — no version is cited as evidence
   without a file behind it, and none is carried here without being applied.
 - Hosted staging remains unverified until a separate Supabase project and its GitHub environment secrets are
@@ -63,8 +63,8 @@ and 97 checks against a tree holding 45 and 396).
 
 | Fact | Value | Where it comes from |
 |---|---|---|
-| Migrations | **304**, highest `0373` (measured 2027-01-02: production records 304 versions, every version has a file here and every file is recorded in production, so no version lacks a file and none is pending) | `ls supabase/migrations`, `node db/scripts/check-migrations-applied.mjs` |
-| Database checks | **2085 passed, 0 failed** (measured 2027-01-02 on this tree, with 0373 applied) | `node db/scripts/verify-schema.mjs` |
+| Migrations | **305**, highest `0374` (measured 2027-01-02: production records 305 versions, every version has a file here and every file is recorded in production, so no version lacks a file and none is pending) | `ls supabase/migrations`, `node db/scripts/check-migrations-applied.mjs` |
+| Database checks | **2093 passed, 0 failed** (measured 2027-01-02 on this tree, with 0374 applied) | `node db/scripts/verify-schema.mjs` |
 | Unit tests (Vitest) | **381 passed, 0 failed**, 50 files (last recorded run, `e0c53b8`; not re-measured on this tree) | `npx vitest run` |
 | Type check | **0 errors**, application and functions | `tsc -p tsconfig.json --noEmit`, `tsc -p tsconfig.functions.json` |
 | Production build | clean; bundle credential guard clean | `npm run verify` |
