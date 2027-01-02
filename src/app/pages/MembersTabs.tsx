@@ -12,6 +12,11 @@ import { areaBase } from '../portalBase';
  */
 const tabsFor = (base: string): AreaTab[] => [
   { key: 'list', to: `${base}/members`, labelKey: 'members.tabs.list', capability: null },
+  // «الأشخاص» is the register and the accounts in one row per person, and since 2027-01-02 it is a tab here rather
+  // than an entry of its own. It exists only in the administration portal: the leader portal has no such screen.
+  ...(base === '/admin'
+    ? [{ key: 'people', to: '/admin/people', labelKey: 'members.tabs.people', capability: 'members' } as AreaTab]
+    : []),
   { key: 'distribution', to: `${base}/members/distribution`, labelKey: 'members.tabs.distribution', capability: 'members' },
   { key: 'new', to: '/admin/admissions/new', labelKey: 'members.tabs.new', capability: 'membersCreate' },
   { key: 'import', to: `${base}/members/import`, labelKey: 'members.tabs.import', capability: 'membersCreate' },
@@ -21,25 +26,30 @@ const tabsFor = (base: string): AreaTab[] => [
   { key: 'guardians', to: `${base}/guardians`, labelKey: 'members.tabs.guardians', capability: 'guardians' },
 ];
 
-export function MembersTabs() {
-  const { pathname } = useLocation();
+export function MembersTabs({ at }: { at?: string } = {}) {
+  const { pathname: current } = useLocation();
+  // `at` exists for the development harness: it draws the bar at an address the harness cannot navigate to, so the
+  // screenshot lights the tab the real route would light. Every screen in the app renders it with no argument.
+  const here = at ?? current;
   // The same five screens inside the leader portal, at the leader portal's own addresses (0254).
-  const base = areaBase(pathname);
+  const base = areaBase(here);
 
   // The edit screen belongs to the registry tab: it is the same list, one row opened.
-  const active = pathname.startsWith(`${base}/members/distribution`)
+  const active = here.startsWith('/admin/people')
+    ? 'people'
+    : here.startsWith(`${base}/members/distribution`)
     ? 'distribution'
-    : pathname.startsWith(`${base}/members/new`)
+    : here.startsWith(`${base}/members/new`)
     ? 'new'
-    : pathname.startsWith(`${base}/members/bulk`)
+    : here.startsWith(`${base}/members/bulk`)
       ? 'bulk'
-      : pathname.startsWith(`${base}/members/import`)
+      : here.startsWith(`${base}/members/import`)
         ? 'import'
-      : pathname.startsWith(`${base}/appointments`)
+      : here.startsWith(`${base}/appointments`)
         ? 'appointments'
-        : pathname.startsWith(`${base}/activation`)
+        : here.startsWith(`${base}/activation`)
           ? 'activation'
-          : pathname.startsWith(`${base}/guardians`)
+          : here.startsWith(`${base}/guardians`)
             ? 'guardians'
             : 'list';
 

@@ -27,8 +27,9 @@ function taps(portalId: PortalId): { bar: string[]; sheet: string[]; oneTap: num
 describe('the phone bar, per role', () => {
   it('an administrator reaches the dashboard, the people list and the conversations in one tap', () => {
     const admin = taps('admin');
-    // `people` replaced `members` on 2026-12-28: the register and the accounts screen became one entry (0178).
-    expect(admin.bar).toEqual(['dashboard', 'people', 'messages']);
+    // `people` replaced `members` on 2026-12-28, then became a tab of the members area on 2027-01-02: the bar slot it
+    // held is the area's, and «الأشخاص» is one tap further in, beside «الأعضاء».
+    expect(admin.bar).toEqual(['dashboard', 'members', 'messages']);
     // the rest of the product is two taps, and the sheet is grouped, so it is scanned rather than searched
     expect(admin.twoTaps).toBeGreaterThan(0);
     expect(admin.oneTap).toBe(BAR_LIMIT);

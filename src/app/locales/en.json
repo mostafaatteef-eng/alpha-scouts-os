@@ -61,7 +61,6 @@
     "reports": "Reports",
     "admissions": "Admission",
     "documents": "Documents",
-    "people": "People",
     "promiseLaw": "Promise and law",
     "contentReview": "Content review",
     "myPromise": "My promise and law",
@@ -448,7 +447,8 @@
       "appointments": "Appointments",
       "activation": "Activation codes",
       "guardians": "Guardians",
-      "bulk": "Bulk entry"
+      "bulk": "Bulk entry",
+      "people": "People"
     },
     "distribution": {
       "eyebrow": "Registry",

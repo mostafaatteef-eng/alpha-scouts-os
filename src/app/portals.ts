@@ -75,15 +75,13 @@ export const PORTALS: Record<PortalId, Portal> = {
       // was already in both locales, unused. It stands on `organization` because that is the area the chart it belongs
       // to stands on; what the person may do inside is `organization.assign`, which the screen reads itself.
       { key: 'appointments', path: '/admin/appointments', labelKey: 'nav.appointments', capability: 'organization', icon: UserCog, screen: true, group: 'nav.group.people' },
-      { key: 'members', path: '/admin/members', labelKey: 'nav.members', capability: 'members', icon: Users, screen: true, group: 'nav.group.people' },
+            // «الأشخاص» is a tab of this area since 2027-01-02, so this entry carries the phone-bar slot it held.
+      { key: 'members', path: '/admin/members', labelKey: 'nav.members', capability: 'members', icon: Users, primary: 2, screen: true, group: 'nav.group.people' },
       // M03 intake: the office's queue. It stands on its own key (`applications`, 0281) because an account without
       // intake must not see an entry that refuses.
       { key: 'admissions', path: '/admin/admissions', labelKey: 'nav.admissions', capability: 'applications', icon: UserPlus, screen: true, group: 'nav.group.people' },
       // M19 member files: the registry the papers belong to is the key; the module answers its own door (0282).
       { key: 'documents', path: '/admin/documents', labelKey: 'nav.documents', capability: 'members', icon: FolderLock, screen: true, group: 'nav.group.people' },
-      // One entry for people, replacing the register and the accounts entries (owner's decision 2026-12-28: merge
-      // the screen, not the data). The two screens stay reachable from a row and from the links at the bottom.
-      { key: 'people', path: '/admin/people', labelKey: 'nav.people', capability: 'members', icon: Users, primary: 2, screen: true, group: 'nav.group.people' },
       // M17. The entry stands on an area the account already holds — the registry the record belongs to — because
       // this module adds no key of its own to the shell's answer (the owner's rule, 2026-12-27: one migration adds
       // every new key at the end). What the person may do inside is `app.health_capabilities` (0105), which the

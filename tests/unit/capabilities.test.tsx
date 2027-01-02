@@ -57,9 +57,10 @@ describe('what the interface offers', () => {
     render(<MemoryRouter initialEntries={['/admin/members']}><MembersTabs /></MemoryRouter>);
 
     const bar = await screen.findByRole('navigation', { name: 'أقسام الأعضاء' });
-    // The registry and the distribution screen are the two tabs an account with the members area always holds: reading
-    // the list and placing the people on it are the same area.
-    expect(within(bar).getAllByRole('link').map((link) => link.textContent)).toEqual(['الأعضاء', 'التوزيع']);
+    // The registry, the people behind it and the distribution screen are the three tabs an account with the members
+    // area always holds: reading the list, seeing who is behind it and placing them are the same area. «الأشخاص» joined
+    // as a tab on 2027-01-02 instead of standing as its own area.
+    expect(within(bar).getAllByRole('link').map((link) => link.textContent)).toEqual(['الأعضاء', 'الأشخاص', 'التوزيع']);
     expect(screen.queryByText('عضو جديد')).not.toBeInTheDocument();
     expect(screen.queryByText('أكواد التفعيل')).not.toBeInTheDocument();
   });
@@ -70,7 +71,7 @@ describe('what the interface offers', () => {
 
     const bar = await screen.findByRole('navigation', { name: 'أقسام الأعضاء' });
     expect(within(bar).getAllByRole('link').map((link) => link.textContent)).toEqual([
-      'الأعضاء', 'التوزيع', 'عضو جديد', 'استيراد', 'الإدخال الجماعي', 'التعيينات', 'أكواد التفعيل',
+      'الأعضاء', 'الأشخاص', 'التوزيع', 'عضو جديد', 'استيراد', 'الإدخال الجماعي', 'التعيينات', 'أكواد التفعيل',
     ]);
   });
 
@@ -99,9 +100,10 @@ describe('what the interface offers', () => {
     setCapabilityRepository(repository({ members: true }));
     renderShell('/admin/members');
 
-    // The people entry is there — the one that replaced «الأعضاء» on 2026-12-28, still gated by the `members`
-    // capability it always carried.
-    expect(await screen.findAllByRole('link', { name: /الأشخاص/ })).not.toHaveLength(0);
+    // The menu carries «الأعضاء» and nothing else for this area: «الأشخاص» is a tab inside it since 2027-01-02, not a
+    // second entry beside it. The tab itself is asserted in the members-bar test above.
+    expect(await screen.findAllByRole('link', { name: /الأعضاء/ })).not.toHaveLength(0);
+    expect(screen.queryByRole('link', { name: /^الأشخاص$/ })).not.toBeInTheDocument();
     // …and the store, the calendar of roles and the governance screens are absent from the menu entirely.
     for (const label of ['المخزون', 'الصلاحيات', 'الإعداد']) {
       expect(screen.queryByRole('link', { name: label })).not.toBeInTheDocument();

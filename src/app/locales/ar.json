@@ -61,7 +61,6 @@
     "reports": "التقارير",
     "admissions": "التقديم",
     "documents": "المستندات",
-    "people": "الأشخاص",
     "promiseLaw": "الوعد والقانون",
     "contentReview": "مراجعة المحتوى",
     "myPromise": "وعدي وقانوني",
@@ -448,7 +447,8 @@
       "appointments": "التعيينات",
       "activation": "أكواد التفعيل",
       "guardians": "أولياء الأمور",
-      "bulk": "الإدخال الجماعي"
+      "bulk": "الإدخال الجماعي",
+      "people": "الأشخاص"
     },
     "distribution": {
       "eyebrow": "السجل",

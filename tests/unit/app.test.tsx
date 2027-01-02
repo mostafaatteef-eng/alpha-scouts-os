@@ -56,11 +56,12 @@ describe('application shell and portal routes', () => {
   it('lists exactly the admin screens that exist, and nothing else', () => {
     renderAt('/admin', 'admin');
     const labels = screen.getAllByRole('link').map((link) => link.textContent?.trim());
-    // One entry per subject now: the register and the accounts screen are behind «الأشخاص» (2026-12-28), so their
-    // own labels are not menu links.
-    for (const built of ['الهيكل التنظيمي', 'الأشخاص', 'الأنشطة', 'المالية', 'الأدوار والصلاحيات']) {
+    // One entry per subject: the register, the accounts and the people screen are one area, and since 2027-01-02 the
+    // people screen is a tab inside it rather than a menu entry of its own.
+    for (const built of ['الهيكل التنظيمي', 'الأعضاء', 'الأنشطة', 'المالية', 'الأدوار والصلاحيات']) {
       expect(labels).toContain(built);
     }
+    expect(labels).not.toContain('الأشخاص');
     // A path with no screen behind it is not a link in the menu, and the permissions screen is no longer a menu entry
     // of its own: it is a tab of «الأدوار والصلاحيات» since 2026-12-28.
     for (const missing of ['الإعدادات', 'الصلاحيات']) {
@@ -97,7 +98,7 @@ describe('application shell and portal routes', () => {
     if (!bar) throw new Error('the phone bar is not on the page');
     await userEvent.click(within(bar).getByTestId('mobile-more'));
     const sheet = await screen.findByTestId('mobile-more-sheet');
-    for (const label of ['لوحة المتابعة', 'الهيكل التنظيمي', 'الأشخاص', 'الأنشطة']) {
+    for (const label of ['لوحة المتابعة', 'الهيكل التنظيمي', 'الأعضاء', 'الأنشطة']) {
       const inPhoneMenu = within(bar).queryAllByRole('link', { name: label }).length
         + within(sheet).queryAllByRole('link', { name: label }).length;
       expect(inPhoneMenu, label).toBeGreaterThanOrEqual(1);
@@ -193,6 +194,7 @@ describe('application shell and portal routes', () => {
     // "everything visible" in this test, so it is present here; `guardians.test.tsx` pins the absent case.
     expect(hrefs).toEqual([
       '/admin/members',
+      '/admin/people',
       '/admin/members/distribution',
       '/admin/admissions/new',
       '/admin/members/import',
