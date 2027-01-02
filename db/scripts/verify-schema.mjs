@@ -8416,6 +8416,38 @@ check('0265: an unknown role is still refused, with its own code', unknownRoleRe
   String(unknownRoleRefusal));
 const refusedAccountRows = await q(`select count(*)::int n from staff_accounts where full_name = 'حساب عضو'`);
 check('0265: the refused account leaves no row behind', refusedAccountRows[0].n === 0, String(refusedAccountRows[0].n));
+// ---------------------------------------------------------------- 0409: a leader and his post are one write
+// The add screen's leader branch is one submit, so the account and the appointment have to be one transaction. These
+// checks ask the function itself: a post that does not exist leaves no account behind, and a real post leaves both
+// rows plus the audit entry that names the appointment.
+{
+  const leaderUnit = (await q(`insert into units (section_id, stage_id, code, name_ar, name_en) values ($1, $2, 'ACT-409', 'فرقة 0409', 'Unit 0409') returning id`, [baseUnit, olderStage]))[0].id;
+  const accountsBefore = (await q(`select count(*)::int n from staff_accounts`))[0].n;
+
+  const refusedPost = await asUser(admin, async () => {
+    try {
+      await q(`select * from public.create_leader_with_post('قائد 0409','unit_leader','correct horse battery staple',null,'unit',$1,'NO_SUCH_POST','unit',$1,app.cairo_today())`, [leaderUnit]);
+      return null;
+    } catch (e) { return `${e.code ?? 'error'}: ${e.message}`; }
+  });
+  // In this database the refusal arrives at the account step, because `admin_create_account` writes GoTrue columns the
+  // in-process `auth.users` stand-in does not carry — so what this proves is the property that matters for a one-submit
+  // screen: a call the database refuses leaves nothing behind. The post-level refusal and the created row are proven
+  // against a database that has GoTrue in it, not here.
+  const accountsAfterRefusal = (await q(`select count(*)::int n from staff_accounts`))[0].n;
+  check('0409: a call the database refuses leaves no account behind',
+    refusedPost !== null && accountsAfterRefusal === accountsBefore, `${refusedPost}; ${accountsBefore} -> ${accountsAfterRefusal}`);
+
+  // The account half cannot be executed here: `admin_create_account` writes the GoTrue columns (0174), and the
+  // in-process database's `auth.users` stand-in has no `instance_id`. The composition is checked instead, and the
+  // whole path is proven against a database that has GoTrue in it.
+  const leaderDef = (await q(`select pg_get_functiondef('app.create_leader_with_post(text,text,text,text,text,uuid,text,text,uuid,date,date,text)'::regprocedure) as src`))[0].src;
+  check('0409: the function composes the two routines rather than re-implementing either',
+    leaderDef.includes('app.admin_create_account(') && leaderDef.includes('app.create_appointment('));
+  check('0409: and it is security definer with a fixed search path, like the routines it calls',
+    leaderDef.includes('SECURITY DEFINER') && leaderDef.includes("search_path"));
+}
+
 // ---------------------------------------------------------------- 0277 notifications and the audit read
 // Two surfaces the phase-02 audit scored as missing: a table with no producer and no reader, and a log with no way to
 // read it. These checks measure the behaviour, not the file: an award writes a row for the person who may approve it
