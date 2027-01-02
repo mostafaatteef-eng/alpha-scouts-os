@@ -219,6 +219,14 @@ describe('application shell and portal routes', () => {
     view.unmount();
   });
 
+  it('gives the accounts screen a menu entry, not only an address', () => {
+    // The screen worked and nobody could reach it: its only link lived in a block on the members registry that appears
+    // only when an account has no member record, and there are none (2027-01-02).
+    renderAt('/admin', 'admin');
+    const links = screen.getAllByRole('link', { name: /الحسابات/ });
+    expect(links.some((link) => link.getAttribute('href') === '/admin/accounts')).toBe(true);
+  });
+
   it('renders a not-found page for an unknown route', () => {
     renderAt('/does-not-exist', null);
     expect(screen.getByText('الصفحة غير موجودة')).toBeInTheDocument();

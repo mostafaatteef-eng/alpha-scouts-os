@@ -125,7 +125,10 @@ export const PORTALS: Record<PortalId, Portal> = {
       // The permissions screen keeps its own path, so every link that named it still lands on it.
       { key: 'roles', path: '/admin/roles', labelKey: 'nav.roles', capability: 'roles', icon: ShieldCheck, screen: true, group: 'nav.group.governance' },
       // Accounts an administrator creates (0171). Same area key as the permissions screen: whoever may decide what an
-      // account can do is whoever may create it.
+      // account can do is whoever may create it. The entry itself went missing while the comment stayed: the screen
+      // worked and nobody could reach it, and its only link was a block on the members registry that appears only when
+      // there is an account with no member record (2027-01-02).
+      { key: 'accounts', path: '/admin/accounts', labelKey: 'nav.accounts', capability: 'roles', icon: UserCog, screen: true, group: 'nav.group.governance' },
 
       // The money area: five screens behind one entry (0099 owns the `finance` key, M14 reads the same one).
       { key: 'settings', path: '/admin/settings', labelKey: 'nav.settings', icon: Settings, screen: false, group: 'nav.group.governance' },
