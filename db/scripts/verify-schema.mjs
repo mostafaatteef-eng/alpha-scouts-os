@@ -602,6 +602,21 @@ check('0372: and a policy written using (app.is_admin()) lets it read', founderA
 const plainAnswers = await asUser(childUser, async () => (await q(`select app.is_admin() as a`))[0].a);
 check('0372: a person with neither role is still not an administrator', plainAnswers === false, String(plainAnswers));
 
+// 0373: the heartbeat and the list of who is online.
+const seenBefore = (await q(`select last_seen_at, session_started_at from profiles where id = $1`, [leaderA]))[0];
+const seenAfter = await asUser(leaderA, async () => (await q(`select public.touch_last_seen() as t`))[0].t);
+check('0373: a heartbeat writes last_seen_at for the signed-in person', Boolean(seenAfter), String(seenAfter));
+const seenRow = (await q(`select last_seen_at, session_started_at from profiles where id = $1`, [leaderA]))[0];
+check('0373: and starts the session clock when there was none', seenRow.session_started_at !== null && seenBefore.session_started_at === null, String(seenRow.session_started_at));
+let onlineRefused = 'answered';
+try { await asUser(leaderA, async () => q(`select * from public.who_is_online(5)`)); } catch { onlineRefused = 'refused'; }
+check('0373: a unit leader cannot read who is online', onlineRefused === 'refused', onlineRefused);
+const online = await asUser(admin, async () => (await q(`select user_id, full_name, roles, minutes_ago from public.who_is_online(5)`)));
+const onlineLeader = online.find((r) => r.user_id === leaderA);
+check('0373: the administrator sees the person who checked in, with roles and minutes', Boolean(onlineLeader) && Array.isArray(onlineLeader.roles) && onlineLeader.roles.includes('unit_leader') && onlineLeader.minutes_ago >= 0, JSON.stringify(onlineLeader));
+const founderOnline = await asUser(founderOnly, async () => (await q(`select count(*)::int n from public.who_is_online(5)`))[0].n);
+check('0373: a founder may read it too, being an administrator by level', founderOnline >= 0, String(founderOnline));
+
 // ---------------------------------------------------------------- authentication model
 // Accounts start pending; the fixtures above created none, so create them.
 await q(`insert into accounts (user_id, status, activated_at) values
