@@ -319,3 +319,14 @@
 }
 .dsh-kpis .dsh-kpi__label svg { color: color-mix(in srgb, var(--as-on-primary) 78%, transparent); }
 .dsh-kpis .dsh-arch { background: var(--as-gold); color: var(--as-on-gold); }
+
+/* «مين فاتح السيستم»: a presence list, not a chart. The dot is the only decoration it needs. */
+.dsh-online__list li { display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 4px 12px; }
+.dsh-online__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--as-good-ink); }
+.dsh-online__roles { font-size: 12px; color: var(--as-ink-3); }
+.dsh-online__when { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--as-ink-3); font-variant-numeric: tabular-nums; }
+.dsh-online__empty { padding: 14px 16px; }
+@media (max-width: 640px) {
+  .dsh-online__list li { grid-template-columns: auto 1fr; }
+  .dsh-online__roles, .dsh-online__when { grid-column: 2; }
+}

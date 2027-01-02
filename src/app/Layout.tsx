@@ -12,6 +12,7 @@ import { NotificationBell } from './components/NotificationBell';
 import { ScreenBoundary } from './ScreenBoundary';
 import { applyDocumentLocale, type Locale } from './i18n';
 import { PORTALS, splitBar, type PortalId } from './portals';
+import { getPresenceRepository } from '../core/presence';
 import { useCapabilities } from './useCapabilities';
 import { useEnterOnce } from './useEnterOnce';
 import {
@@ -72,6 +73,36 @@ export function Layout() {
     window.addEventListener('resize', measure);
     return () => window.removeEventListener('resize', measure);
   }, [moreOpen]);
+  // The presence pulse: the shell says "this account is here" when the app loads and every two minutes after, and
+  // stops while the tab is hidden — a tab nobody is looking at is not somebody using the system. The call is silent by
+  // design: a pulse that failed is not something a reader acts on, so it never raises anything on screen.
+  useEffect(() => {
+    const presence = getPresenceRepository();
+    if (!presence.isConfigured) return;
+    let timer: number | null = null;
+    const beat = () => { void presence.touch(); };
+    const start = () => {
+      if (timer !== null) return;
+      beat();
+      timer = window.setInterval(beat, 120_000);
+    };
+    const stop = () => {
+      if (timer === null) return;
+      window.clearInterval(timer);
+      timer = null;
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') start();
+      else stop();
+    };
+    if (document.visibilityState === 'visible') start();
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      stop();
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, []);
+
   const [deviceIsDark, setDeviceIsDark] = useState(() => systemPrefersDark(window));
   const theme = resolveTheme(preference, deviceIsDark);
   const navigate = useNavigate();

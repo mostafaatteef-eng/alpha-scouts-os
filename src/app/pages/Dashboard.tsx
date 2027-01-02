@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { SkeletonStack } from '../../ui/Skeleton';
 import { LeaderPulse } from '../components/LeaderPulse';
+import { WhoIsOnline } from '../components/WhoIsOnline';
 import {
   Activity, AlertTriangle, ArrowLeft, CalendarDays, CheckCircle2, ClipboardList,
   Download, Filter, FileText, Layers3, Printer, RefreshCw, Users,
@@ -471,6 +472,8 @@ function Body({ data, arabic, locale }: { data: Data; arabic: boolean; locale: s
           <p className="dsh-chart-hint">{t('dashboard.tasks.note', { total: formatNumber(summary.tasks.totalVisible) })}</p>
         </section>
       </div>
+
+      <WhoIsOnline />
 
       <section className="dsh-card dsh-panel dsh-upcoming" aria-labelledby="dsh-next-title">
         <PanelHead id="dsh-next-title" title={t('dashboard.upcoming.title')}

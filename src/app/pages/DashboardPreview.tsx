@@ -5,6 +5,7 @@ import { setOrgRepository, type OrgRepository } from '../../core/org';
 import { setDashboardSummarySource } from '../../core/dashboard';
 import { setMembersRepository, type MembersRepository } from '../../core/members';
 import { setActivitiesRepository, type ActivitiesRepository } from '../../core/activities';
+import { setPresenceRepository, type PresenceRepository } from '../../core/presence';
 
 /**
  * Development harness for the dashboard.
@@ -124,6 +125,19 @@ const makeActivities = (empty: boolean): ActivitiesRepository => ({
 
 /** `#/dev/dashboard?empty=1` renders the same screen against empty fixtures. */
 const isEmpty = () => new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('empty') === '1';
+
+const presence: PresenceRepository = {
+  isConfigured: true,
+  async touch() { return true; },
+  async online() {
+    return { ok: true as const, data: [
+      { userId: 'u-1', fullName: 'مصطفى عاطف', roles: ['config_admin'], lastSeenAt: '2027-01-02T05:00:00Z', sessionStartedAt: '2027-01-02T04:20:00Z', minutesAgo: 1 },
+      { userId: 'u-2', fullName: 'كريم فتحي', roles: ['unit_leader'], lastSeenAt: '2027-01-02T04:58:00Z', sessionStartedAt: '2027-01-02T04:05:00Z', minutesAgo: 3 },
+      { userId: 'u-3', fullName: 'منى سيد', roles: ['admin'], lastSeenAt: '2027-01-02T04:56:00Z', sessionStartedAt: null, minutesAgo: 5 },
+    ] };
+  },
+};
+setPresenceRepository(presence);
 
 export function DashboardPreview() {
   const [ready, setReady] = useState(false);

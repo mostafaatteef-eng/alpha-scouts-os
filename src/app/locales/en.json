@@ -1190,7 +1190,25 @@
       "note": "Unrecorded registers remain visible in the denominator and are not silently reclassified as absences."
     },
     "analyticsPending": "Some analytics fields are unavailable, or this account's permissions do not allow reading them.",
-    "analyticsPendingShort": "Some analytics are unavailable to the current account."
+    "analyticsPendingShort": "Some analytics are unavailable to the current account.",
+    "online": {
+      "title": "Who has the system open",
+      "window": "Seen in the last five minutes",
+      "empty": "Nobody else is in the system right now.",
+      "emptyNote": "You are signed in; the rest of the office is quiet. This list updates itself every minute.",
+      "forbidden": "This account may not see who is online.",
+      "error": "This could not be read right now.",
+      "minutesAgo": "{{minutes}} min ago",
+      "since": "since {{time}}",
+      "noRole": "no role",
+      "roles": {
+        "admin": "Administrator",
+        "config_admin": "Founder",
+        "unit_leader": "Unit leader",
+        "member": "Scout",
+        "parent": "Guardian"
+      }
+    }
   },
   "activation": {
     "eyebrow": "Identity and access",
