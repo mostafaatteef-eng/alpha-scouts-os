@@ -123,6 +123,7 @@ const repository = (result: ChartResult): OrgRepository => ({
   stages: async () => ({ ok: true, stages: STAGES }),
   createSection: async () => ({ ok: true }),
   createUnit: async () => ({ ok: true }),
+  createPatrol: async () => ({ ok: true }),
   archiveUnit: async () => ({ ok: true }),
   restoreUnit: async () => ({ ok: true }),
   moveUnit: async () => ({ ok: true }),

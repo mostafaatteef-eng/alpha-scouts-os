@@ -144,6 +144,22 @@ export interface UnitInput {
   capacity: number;
 }
 
+/**
+ * A patrol created from a unit.
+ *
+ * The stage is not a field: a patrol takes the stage of the unit it sits in, which is the rule the leader appointment
+ * already enforces (`app.check_subunit_leader`). Naming the leader here is the second write, because the database
+ * refuses a leader and a patrol in one statement and reports each refusal separately.
+ */
+export interface PatrolInput {
+  unitId: string;
+  code: string;
+  nameAr: string;
+  nameEn: string;
+  capacity: number;
+  leaderMemberId: string | null;
+}
+
 export interface OrgRepository {
   readonly isConfigured: boolean;
   load(): Promise<OrgResult>;
@@ -158,6 +174,7 @@ export interface OrgRepository {
   stages(): Promise<StagesResult>;
   createSection(input: SectionInput): Promise<WriteResult>;
   createUnit(input: UnitInput): Promise<WriteResult>;
+  createPatrol(input: PatrolInput): Promise<WriteResult>;
   archiveUnit(unitId: string, reason: string): Promise<WriteResult>;
   restoreUnit(unitId: string): Promise<WriteResult>;
   moveUnit(unitId: string, sectionId: string, reason: string): Promise<WriteResult>;
@@ -182,6 +199,9 @@ export class UnconfiguredOrgRepository implements OrgRepository {
     return { ok: false, reason: 'not_configured', message: 'org.states.notConfigured' };
   }
   async createUnit(): Promise<WriteResult> {
+    return NOT_CONFIGURED_WRITE;
+  }
+  async createPatrol(): Promise<WriteResult> {
     return NOT_CONFIGURED_WRITE;
   }
   async archiveUnit(): Promise<WriteResult> {
@@ -440,6 +460,48 @@ export class SupabaseOrgRepository implements OrgRepository {
       p_name_en: input.nameEn,
       p_capacity: input.capacity,
     });
+  }
+
+  /**
+   * Creates a patrol inside a unit, then names its leader if one was chosen.
+   *
+   * Two calls, deliberately: the patrol is the row that must exist, the leader is a second decision the database
+   * judges on its own (the leader has to be an active scout of the unit's stage). A leader refusal therefore leaves a
+   * patrol with an empty seat rather than no patrol, and says so instead of reporting a failure that did not happen.
+   */
+  async createPatrol(input: PatrolInput): Promise<WriteResult> {
+    const db = getSupabaseClient(this.env);
+    const sessionData = await currentSession(db);
+    if (!sessionData.session) return { ok: false, reason: 'not_configured', message: 'org.states.noSession' };
+
+    const { data, error } = await db.rpc('create_subunit', {
+      p_unit: input.unitId,
+      p_code: input.code,
+      p_name_ar: input.nameAr,
+      p_name_en: input.nameEn,
+      p_capacity: input.capacity,
+    });
+    if (error) {
+      if (error.code === '42501') return { ok: false, reason: 'forbidden', message: 'org.writes.forbidden' };
+      if (error.code === '22023') return { ok: false, reason: 'error', message: 'org.writes.invalid' };
+      return { ok: false, reason: 'error', message: 'org.writes.error' };
+    }
+
+    const subunitId = typeof data === 'string' ? data : null;
+    if (subunitId && input.leaderMemberId) {
+      const { error: leaderError } = await db.rpc('patrol_set_leader', {
+        p_subunit: subunitId,
+        p_member: input.leaderMemberId,
+      });
+      if (leaderError) {
+        return {
+          ok: false,
+          reason: leaderError.code === '42501' ? 'forbidden' : 'error',
+          message: 'org.writes.patrolLeaderRefused',
+        };
+      }
+    }
+    return { ok: true };
   }
 
   archiveUnit(unitId: string, reason: string): Promise<WriteResult> {

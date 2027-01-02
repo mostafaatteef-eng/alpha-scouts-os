@@ -259,7 +259,8 @@
       "restore": "Restore",
       "appoint": "Appoint",
       "appointSection": "Appoint in this section",
-      "createSection": "New section"
+      "createSection": "New section",
+      "createPatrol": "New patrol"
     },
     "create": {
       "section": "Section",
@@ -271,7 +272,12 @@
       "save": "Save",
       "saving": "Saving…",
       "cancel": "Cancel",
-      "sectionHint": "A section is the level above a unit: boys, girls, or whatever division you use. The code is lower-case letters, digits and dashes, and it appears in reports."
+      "sectionHint": "A section is the level above a unit: boys, girls, or whatever division you use. The code is lower-case letters, digits and dashes, and it appears in reports.",
+      "patrolHint": "A patrol sits inside a unit: it takes the unit's stage, and its leader is chosen from that unit's own scouts. Leave the leader empty if it is not known yet.",
+      "patrolUnit": "Unit",
+      "patrolLeader": "Patrol leader (optional)",
+      "patrolNoLeader": "No leader yet",
+      "patrolStage": "Stage"
     },
     "dialog": {
       "archiveTitle": "Archive",
@@ -294,10 +300,14 @@
     "writes": {
       "forbidden": "You do not hold the permission for this action.",
       "error": "The action did not go through. Try again.",
-      "invalid": "That code is not accepted, or it is already used."
+      "invalid": "That code is not accepted, or it is already used.",
+      "patrolLeaderRefused": "The patrol was created, but no leader was named: the leader has to be an active scout of this unit and of its stage."
     },
     "notices": {
       "sectionCreated": "The section is created. You can add a unit under it now."
+    },
+    "messages": {
+      "patrolCreated": "The patrol was created."
     }
   },
   "members": {
@@ -4304,7 +4314,9 @@
     "title": "My children's badges and evaluations",
     "hint": "Badges the unit has awarded, and the leader's evaluation of each meeting. What was never written shows as \"unknown\", not zero.",
     "unknown": "Unknown",
-    "facts": { "badges": "badges" },
+    "facts": {
+      "badges": "badges"
+    },
     "badges": {
       "title": "Awarded badges",
       "pending": "Awaiting approval:",

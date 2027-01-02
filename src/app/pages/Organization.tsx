@@ -13,6 +13,7 @@ import {
   type OrgFailureReason,
   type StageOption,
 } from '../../core/org';
+import { getPatrolsRepository, type PatrolCandidate } from '../../core/patrols';
 import './organization.css';
 
 type State =
@@ -53,9 +54,12 @@ export function Organization() {
   const drag = useRef<{ x: number; y: number; px: number; py: number } | null>(null);
   const [showCreate, setShowCreate] = useState(false);
   const [showCreateSection, setShowCreateSection] = useState(false);
+  const [showCreatePatrol, setShowCreatePatrol] = useState(false);
   const [stages, setStages] = useState<StageOption[]>([]);
   const [sectionDraft, setSectionDraft] = useState({ code: '', nameAr: '', nameEn: '' });
   const [draft, setDraft] = useState({ sectionId: '', stageId: '', code: '', nameAr: '', nameEn: '', capacity: 40 });
+  const [patrolDraft, setPatrolDraft] = useState({ unitId: '', code: '', nameAr: '', nameEn: '', capacity: 8, leaderMemberId: '' });
+  const [patrolCandidates, setPatrolCandidates] = useState<PatrolCandidate[]>([]);
 
   const load = useCallback(() => {
     let alive = true;
@@ -89,6 +93,10 @@ export function Organization() {
 
   const sections = state.kind === 'ready' ? state.chart.sections : [];
   const activeSections = useMemo(() => sections.filter((s) => s.active), [sections]);
+  const activeUnits = useMemo(
+    () => sections.flatMap((s) => s.units.filter((u) => u.active)),
+    [sections],
+  );
   const archivedSections = useMemo(() => sections.filter((s) => !s.active), [sections]);
   const totals = useMemo(
     () => ({
@@ -98,6 +106,26 @@ export function Organization() {
     }),
     [sections],
   );
+
+  // The leader pool is the unit's own scouts of the unit's stage: the same question `patrol_set_leader` asks again
+  // when the form submits, so the list offers nobody the database would refuse.
+  useEffect(() => {
+    const unitId = patrolDraft.unitId;
+    if (!unitId) {
+      setPatrolCandidates([]);
+      return;
+    }
+    let alive = true;
+    void guard(
+      () => getPatrolsRepository().candidates(unitId),
+      () => { if (alive) setPatrolCandidates([]); },
+    ).then((result) => {
+      if (alive && result && result.ok) setPatrolCandidates(result.data);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [patrolDraft.unitId]);
 
   const name = (ar: string, en: string | null) => (arabic ? ar : (en ?? ar));
 
@@ -112,6 +140,7 @@ export function Organization() {
     setPending(null);
     setReason('');
     setShowCreate(false);
+    setShowCreatePatrol(false);
     load();
     return true;
   };
@@ -214,6 +243,10 @@ export function Organization() {
             <button type="button" className="as-btn as-btn--primary og-add" onClick={() => setShowCreate((v) => !v)}>
               <Plus size={16} aria-hidden="true" />
               {t('org.actions.createUnit')}
+            </button>
+            <button type="button" className="as-btn og-add" onClick={() => setShowCreatePatrol((v) => !v)}>
+              <Plus size={16} aria-hidden="true" />
+              {t('org.actions.createPatrol')}
             </button>
           </>
         )}
@@ -348,6 +381,111 @@ export function Organization() {
               {busy ? t('org.create.saving') : t('org.create.save')}
             </button>
           </div>
+        </form>
+      )}
+
+      {showCreatePatrol && capabilities.canCreate && (
+        <form
+          className="og-create"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void run(() =>
+              repo.createPatrol({
+                unitId: patrolDraft.unitId,
+                code: patrolDraft.code.trim(),
+                nameAr: patrolDraft.nameAr.trim(),
+                nameEn: patrolDraft.nameEn.trim(),
+                capacity: patrolDraft.capacity,
+                leaderMemberId: patrolDraft.leaderMemberId || null,
+              }),
+            ).then((ok) => {
+              if (ok) setPatrolDraft({ unitId: '', code: '', nameAr: '', nameEn: '', capacity: 8, leaderMemberId: '' });
+            });
+          }}
+        >
+          <h2 className="og-create__title">{t('org.actions.createPatrol')}</h2>
+          <div className="og-create__grid">
+            <label className="og-field">
+              <span>{t('org.create.patrolUnit')}</span>
+              <select
+                className="as-input"
+                value={patrolDraft.unitId}
+                onChange={(e) => setPatrolDraft({ ...patrolDraft, unitId: e.target.value, leaderMemberId: '' })}
+                required
+              >
+                <option value="">—</option>
+                {activeUnits.map((u) => (
+                  <option key={u.unitId} value={u.unitId}>
+                    {name(u.nameAr, u.nameEn)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="og-field">
+              <span>{t('org.create.code')}</span>
+              <input
+                className="as-input"
+                value={patrolDraft.code}
+                onChange={(e) => setPatrolDraft({ ...patrolDraft, code: e.target.value })}
+                required
+                dir="ltr"
+              />
+            </label>
+            <label className="og-field">
+              <span>{t('org.create.nameAr')}</span>
+              <input
+                className="as-input"
+                value={patrolDraft.nameAr}
+                onChange={(e) => setPatrolDraft({ ...patrolDraft, nameAr: e.target.value })}
+                required
+              />
+            </label>
+            <label className="og-field">
+              <span>{t('org.create.nameEn')}</span>
+              <input
+                className="as-input"
+                value={patrolDraft.nameEn}
+                onChange={(e) => setPatrolDraft({ ...patrolDraft, nameEn: e.target.value })}
+                dir="ltr"
+              />
+            </label>
+            <label className="og-field">
+              <span>{t('org.create.capacity')}</span>
+              <input
+                className="as-input"
+                type="number"
+                min={1}
+                max={100}
+                value={patrolDraft.capacity}
+                onChange={(e) => setPatrolDraft({ ...patrolDraft, capacity: Number(e.target.value) })}
+              />
+            </label>
+            <label className="og-field">
+              <span>{t('org.create.patrolLeader')}</span>
+              <select
+                className="as-input"
+                value={patrolDraft.leaderMemberId}
+                onChange={(e) => setPatrolDraft({ ...patrolDraft, leaderMemberId: e.target.value })}
+                disabled={!patrolDraft.unitId}
+              >
+                <option value="">{t('org.create.patrolNoLeader')}</option>
+                {patrolCandidates.map((c) => (
+                  <option key={c.memberId} value={c.memberId}>
+                    {c.nameAr} — {c.scoutCode}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <div className="og-create__buttons">
+            <button type="button" className="as-btn" onClick={() => setShowCreatePatrol(false)}>
+              {t('org.create.cancel')}
+            </button>
+            <button type="submit" className="as-btn as-btn--primary" disabled={busy}>
+              {busy ? t('org.create.saving') : t('org.create.save')}
+            </button>
+          </div>
+          <p className="og-hint">{t('org.create.patrolHint')}</p>
         </form>
       )}
 
