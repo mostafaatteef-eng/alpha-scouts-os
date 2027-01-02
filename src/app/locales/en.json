@@ -6336,7 +6336,8 @@
       "patrols": "Patrols",
       "plans": "Leader plan",
       "challenges": "The challenges bank",
-      "competition": "The monthly competition"
+      "competition": "The monthly competition",
+      "register": "Attendance register"
     },
     "states": {
       "loading": "Loading…",

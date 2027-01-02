@@ -6336,7 +6336,8 @@
       "patrols": "الطلائع",
       "plans": "خطة القائد",
       "challenges": "بنك التحديات",
-      "competition": "المنافسة الشهرية"
+      "competition": "المنافسة الشهرية",
+      "register": "كشف الحضور"
     },
     "states": {
       "loading": "جارٍ التحميل…",
