@@ -1871,14 +1871,62 @@ check('appointments: listing the people of the organisation needs a permission',
 
 // 0349: the unit leader the owner asked for (0305, «هل قائد الوحدة يعيّن مساعديه بنفسه؟» — «ايوة») reads the
 // appointments and the people of his own unit, and of nothing else. The organisation-wide reader is unchanged.
-// 0349's own door is walked at the gate, on the real screen with a real leader (the appointments list of
-// P4-LEADER-02 at #/leader/appointments), because the permission here comes from a live post and not from an
-// override: the harness writes an override and `has_permission` does not honour it, which is a question about the
-// override path and not about this read. Until that is answered, the harness keeps the half of the property it can
-// prove — a leader who appoints nowhere is refused — and the positive half is the gate's walk.
+// The negative half is below. The positive half is not written on a permission override — the harness writes one
+// and `has_permission` does not honour it, which is a question about the override path and not about this read — but
+// on a live post, the way a leader's door is actually opened (0305/0349).
 let leaderNoAppointments = 'read';
 try { await asRpc(leaderA, `select * from public.list_appointments($1, true)`, [org]); } catch { leaderNoAppointments = 'refused'; }
 check('0349: a leader who appoints nowhere is still refused the appointments list', leaderNoAppointments === 'refused', leaderNoAppointments);
+
+// 0397: an appointment belongs to the organisation the unit is in, not to the organisation its position definition
+// names. This fixture is exactly that disagreement — the unit is in `org`, the UL definition is in another
+// organisation — so the two assertions below only pass if the read asks where the post is. Before 0397 both readers
+// lost the row: the leader got zero rows and the administrator did not see it either.
+const ulDefinitionOrg = (await q(`select organization_id from position_definitions where code = 'UL'`))[0].organization_id;
+const thirdUnitOrg = (await q(`select s.organization_id from units u join organizational_sections s on s.id = u.section_id where u.id = $1`, [thirdUnit]))[0].organization_id;
+check('0397: the fixture puts a unit and its position definition in two different organisations',
+  ulDefinitionOrg !== thirdUnitOrg, JSON.stringify({ ulDefinitionOrg, thirdUnitOrg }));
+
+// A post has one holder at a time and cannot end before it starts: whatever an earlier check left in this unit is
+// removed (not yet begun) or ended yesterday (already begun), so the leader can hold the post from today.
+await q(`delete from leadership_positions where unit_id = $1 and starts_on > app.cairo_today() - 1`, [thirdUnit]);
+await q(`update leadership_positions set ends_on = app.cairo_today() - 1
+          where unit_id = $1 and starts_on <= app.cairo_today() - 1
+            and (ends_on is null or ends_on >= app.cairo_today())`, [thirdUnit]);
+// Someone else holds something in that unit, so "the people of his unit" has a person in it who is not the leader.
+await q(`insert into user_roles (user_id, role_code, scope_type, scope_id) values ($1, 'unit_leader', 'unit', $2)`, [leaderB, thirdUnit]);
+
+const post0349 = (await asRpc(admin,
+  `select app.create_appointment($1, 'UL', 'unit', $2, app.cairo_today(), null, 'فحص 0349: منصب قائم')`,
+  [leaderA, thirdUnit]))[0].create_appointment;
+
+const leaderAppointments0349 = await asRpc(leaderA, `select appointment_id, scope_id from public.list_appointments($1, true)`, [org]);
+check('0349: a unit leader reads the appointments of his own unit',
+  Array.isArray(leaderAppointments0349) && leaderAppointments0349.length > 0
+    && leaderAppointments0349.every((row) => row.scope_id === thirdUnit),
+  Array.isArray(leaderAppointments0349)
+    ? JSON.stringify({ rows: leaderAppointments0349.length, scopes: [...new Set(leaderAppointments0349.map((r) => r.scope_id))], unit: thirdUnit })
+    : String(leaderAppointments0349));
+
+const adminAppointments0397 = await asRpc(admin, `select appointment_id from public.list_appointments($1, true)`, [org]);
+check('0397: and the organisation-wide reader sees that same appointment',
+  Array.isArray(adminAppointments0397) && adminAppointments0397.some((row) => row.appointment_id === post0349),
+  JSON.stringify({ seen: Array.isArray(adminAppointments0397) ? adminAppointments0397.length : adminAppointments0397, post: post0349 }));
+
+const leaderPeople0349 = await asRpc(leaderA, `select profile_id from public.list_people($1)`, [org]);
+const unitHolders0349 = new Set((await q(`select distinct user_id from user_roles where scope_type = 'unit' and scope_id = $1`, [thirdUnit])).map((row) => row.user_id));
+const outsideHisUnit0349 = Array.isArray(leaderPeople0349)
+  ? leaderPeople0349.map((row) => row.profile_id).filter((id) => !unitHolders0349.has(id) && id !== leaderA)
+  : [];
+check("0349: and the people of his unit, not the organisation's",
+  Array.isArray(leaderPeople0349) && leaderPeople0349.length > 0 && outsideHisUnit0349.length === 0
+    && !leaderPeople0349.some((row) => row.profile_id === admin),
+  JSON.stringify({ rows: Array.isArray(leaderPeople0349) ? leaderPeople0349.length : leaderPeople0349,
+    outside: outsideHisUnit0349.length,
+    adminListed: Array.isArray(leaderPeople0349) && leaderPeople0349.some((row) => row.profile_id === admin) }));
+
+await q(`delete from leadership_positions where id = $1`, [post0349]);
+await q(`delete from user_roles where user_id = $1 and scope_type = 'unit' and scope_id = $2`, [leaderB, thirdUnit]);
 
 const futureRow = await asRpc(admin,
   `select app.create_appointment($1, 'UL', 'unit', $2, app.cairo_today() + 30, null, 'لسه ما بدأش')`,
