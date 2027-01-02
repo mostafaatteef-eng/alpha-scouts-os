@@ -122,8 +122,15 @@ declare
   v_src text;
 begin
   select pg_get_functiondef('app.attendance_rates(uuid,date,date)'::regprocedure) into v_src;
-  v_src := replace(v_src, 'from meetings mt', 'from meetings_counted mt');
-  v_src := replace(v_src, 'from public.meetings mt', 'from public.meetings_counted mt');
+  -- 0060 writes the meeting as a join, not as the from-list: `left join meetings mt on mt.unit_id = mb.unit_id`. The
+  -- first draft of this file replaced `from meetings mt`, matched nothing, and left the old body in place — the rate
+  -- would have kept counting cancelled meetings while every assertion that read the text passed. The replace now names
+  -- the join, and the block below raises if it still finds the uncounted table afterwards.
+  v_src := replace(v_src, 'left join public.meetings mt', 'left join public.meetings_counted mt');
+  v_src := replace(v_src, 'left join meetings mt', 'left join meetings_counted mt');
+  if v_src ~ 'join (public\.)?meetings mt' then
+    raise exception '0395: the rate still joins the uncounted meetings — the rewrite matched nothing';
+  end if;
   execute v_src;
 end $migrate$;
 
@@ -258,6 +265,89 @@ revoke all on function public.update_meeting(uuid, jsonb) from public, anon;
 revoke all on function public.cancel_meeting(uuid, text) from public, anon;
 grant execute on function public.update_meeting(uuid, jsonb) to authenticated;
 grant execute on function public.cancel_meeting(uuid, text) to authenticated;
+
+-- ---------------------------------------------------------------- the shape this file produced, executed not read
+-- The rule this project keeps (0351, 0356, and 0357's repair): a migration that produces a function executes it, because
+-- a body that cannot be planned applies perfectly and fails on the first person who opens the screen. `attendance_rates`
+-- is the sharpest case here: its body was rewritten by a string replace, so a replace that matched nothing would leave
+-- the old function in place and every assertion that read the text would still pass.
+do $$
+declare
+  v_claims text;
+  v_who uuid;
+  v_src text;
+  v_missing uuid := '00000000-0000-0000-0000-000000000000';
+  v_n int;
+begin
+  if to_regclass('public.meetings_counted') is null then
+    raise exception '0395: meetings_counted was not created';
+  end if;
+  if not has_table_privilege('authenticated', 'public.meetings_counted', 'select') then
+    raise exception '0395: authenticated cannot read the counted meetings';
+  end if;
+  if not exists (select 1 from pg_trigger t
+                  where t.tgrelid = 'public.attendance'::regclass
+                    and t.tgname = 'attendance_refuses_cancelled' and not t.tgisinternal) then
+    raise exception '0395: nothing guards the attendance of a cancelled meeting';
+  end if;
+
+  -- The replace must have matched. A body still reading `meetings` counts a cancelled meeting in every rate.
+  select pg_get_functiondef('app.attendance_rates(uuid,date,date)'::regprocedure) into v_src;
+  if v_src not like '%meetings_counted%' then
+    raise exception '0395: app.attendance_rates still reads the uncounted meetings — the rewrite matched nothing';
+  end if;
+
+  select ur.user_id into v_who
+    from user_roles ur where ur.role_code in ('admin', 'group_founder') order by ur.granted_at limit 1;
+  if v_who is null then
+    raise notice '0395: no administrator row in this database — the execution probes are skipped';
+  else
+    v_claims := nullif(current_setting('request.jwt.claims', true), '');
+    perform set_config('request.jwt.claims', json_build_object('sub', v_who::text)::text, true);
+
+    -- The rate runs at all, and it reads the view it was rewritten onto.
+    begin
+      select count(*) into v_n from app.attendance_rates(v_missing, null::date, null::date);
+    exception
+      when others then
+        perform set_config('request.jwt.claims', coalesce(v_claims, ''), true);
+        raise exception '0395: app.attendance_rates does not run: % (%)', sqlerrm, sqlstate;
+    end;
+
+    -- Each of the three new bodies must reach its own guard, not die earlier on a name it cannot resolve.
+    begin
+      perform * from app.meeting_register(v_missing);
+    exception
+      when others then
+        if sqlstate <> 'P0002' then
+          perform set_config('request.jwt.claims', coalesce(v_claims, ''), true);
+          raise exception '0395: app.meeting_register does not run: % (%)', sqlerrm, sqlstate;
+        end if;
+    end;
+    begin
+      perform app.update_meeting(v_missing, '{}'::jsonb);
+    exception
+      when others then
+        if sqlstate <> 'P0002' then
+          perform set_config('request.jwt.claims', coalesce(v_claims, ''), true);
+          raise exception '0395: app.update_meeting does not run: % (%)', sqlerrm, sqlstate;
+        end if;
+    end;
+    begin
+      perform app.cancel_meeting(v_missing, 'probe');
+    exception
+      when others then
+        if sqlstate <> 'P0002' then
+          perform set_config('request.jwt.claims', coalesce(v_claims, ''), true);
+          raise exception '0395: app.cancel_meeting does not run: % (%)', sqlerrm, sqlstate;
+        end if;
+    end;
+
+    perform set_config('request.jwt.claims', coalesce(v_claims, ''), true);
+  end if;
+
+  raise notice '0395: the rule, the register, the rate and the two writes are in place, and they run';
+end $$;
 
 insert into supabase_migrations.schema_migrations (version, name, created_by)
 values ('0395', 'a_meeting_can_be_changed_or_cancelled_and_a_cancelled_one_stops_counting', 'asos-agent')

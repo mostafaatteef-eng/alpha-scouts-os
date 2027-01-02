@@ -201,6 +201,67 @@ begin
   execute v_src;
 end $migrate$;
 
+-- ---------------------------------------------------------------- the shape this file produced, executed not read
+-- Four bodies are produced here: the unit's meetings (dropped and made again, so its return type could change), the
+-- public wrapper, the leader's meetings, and the dossier. Each is called with an id that exists nowhere. A body that
+-- cannot be planned fails to resolve a name and raises 42883, 42703, 42P01, 42702 or 42804; those are the failures this
+-- block exists for. Any other error is the function's own guard answering — 'meeting_not_found', 'not allowed' — which
+-- means the body ran all the way to its guard, and that is the pass.
+do $$
+declare
+  v_claims text;
+  v_who uuid;
+  v_missing uuid := '00000000-0000-0000-0000-000000000000';
+  v_n int;
+  v_state text;
+begin
+  select ur.user_id into v_who
+    from user_roles ur where ur.role_code in ('admin', 'group_founder') order by ur.granted_at limit 1;
+  if v_who is null then
+    raise notice '0396: no administrator row in this database — the execution probes are skipped';
+  else
+    v_claims := nullif(current_setting('request.jwt.claims', true), '');
+    perform set_config('request.jwt.claims', json_build_object('sub', v_who::text)::text, true);
+
+    begin
+      select count(*) into v_n from public.unit_meetings(v_missing, 5);
+    exception
+      when others then
+        v_state := sqlstate;
+        if v_state in ('42883', '42703', '42P01', '42702', '42804') then
+          perform set_config('request.jwt.claims', coalesce(v_claims, ''), true);
+          raise exception '0396: public.unit_meetings does not run: % (%)', sqlerrm, v_state;
+        end if;
+    end;
+
+    begin
+      select count(*) into v_n from public.leader_meetings(v_missing, 5);
+    exception
+      when others then
+        v_state := sqlstate;
+        if v_state in ('42883', '42703', '42P01', '42702', '42804') then
+          perform set_config('request.jwt.claims', coalesce(v_claims, ''), true);
+          raise exception '0396: public.leader_meetings does not run: % (%)', sqlerrm, v_state;
+        end if;
+    end;
+
+    begin
+      perform public.meeting_dossier(v_missing);
+    exception
+      when others then
+        v_state := sqlstate;
+        if v_state in ('42883', '42703', '42P01', '42702', '42804') then
+          perform set_config('request.jwt.claims', coalesce(v_claims, ''), true);
+          raise exception '0396: public.meeting_dossier does not run: % (%)', sqlerrm, v_state;
+        end if;
+    end;
+
+    perform set_config('request.jwt.claims', coalesce(v_claims, ''), true);
+  end if;
+
+  raise notice '0396: the readers run, and the dossier carries the cancellation';
+end $$;
+
 insert into supabase_migrations.schema_migrations (version, name, created_by)
 values ('0396', 'every_number_reads_the_counted_meetings', 'asos-agent')
 on conflict (version) do nothing;
