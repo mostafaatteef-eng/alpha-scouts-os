@@ -445,7 +445,8 @@
       "appointments": "Appointments",
       "activation": "Activation codes",
       "guardians": "Guardians",
-      "add": "Add members"
+      "add": "Add members",
+      "planning": "Distribution and posts"
     },
     "distribution": {
       "eyebrow": "Registry",
@@ -7076,6 +7077,13 @@
       "single": "One person",
       "import": "File import",
       "bulk": "Bulk entry"
+    }
+  },
+  "planning": {
+    "methods": {
+      "label": "Which half",
+      "distribution": "Distribution",
+      "appointments": "Posts"
     }
   }
 }

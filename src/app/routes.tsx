@@ -161,7 +161,9 @@ export const router = createHashRouter([
           // «الأشخاص» is a filter of this registry since 2027-01-02, not a screen: the old address lands on the list
           // with the filter already set, so a bookmark opens the people it named.
           { path: 'admin/people', element: <Navigate to="/admin/members?account=with" replace /> },
-          { path: 'admin/members/distribution', lazy: async () => ({ Component: (await import('./pages/UnitDistribution')).UnitDistribution }) },
+          // «التوزيع» and «التعيينات» are one tab with two methods since 2027-01-02: both addresses open the tab on
+          // their own half, and the bar above them moves between the two.
+          { path: 'admin/members/distribution', lazy: async () => ({ Component: (await import('./pages/Planning')).Planning }) },
           // «عضو جديد» + «استيراد» + «الإدخال الجماعي» are one tab with three methods since 2027-01-02: one screen,
           // three addresses. The old two keep landing on their own method (the third was never a path of its own).
           { path: 'admin/members/add', lazy: async () => ({ Component: (await import('./pages/MemberAdd')).MemberAdd }) },
@@ -201,7 +203,7 @@ export const router = createHashRouter([
       { path: 'admin/members/:memberId', lazy: async () => ({ Component: (await import('./pages/MemberDetail')).MemberDetail }) },
       { path: 'admin/members/:memberId/edit', lazy: async () => ({ Component: (await import('./pages/MemberForm')).MemberForm }) },
       { path: 'admin/activation', lazy: async () => ({ Component: (await import('./pages/ActivationCodes')).ActivationCodes }) },
-      { path: 'admin/appointments', lazy: async () => ({ Component: (await import('./pages/Appointments')).Appointments }) },
+      { path: 'admin/appointments', lazy: async () => ({ Component: (await import('./pages/Planning')).Planning }) },
       { path: 'admin/guardians', lazy: async () => ({ Component: (await import('./pages/Guardians')).Guardians }) },
       { path: 'admin/media', lazy: async () => ({ Component: (await import('./pages/Media')).Media }) },
       { path: 'admin/badges', lazy: async () => ({ Component: (await import('./pages/Badges')).Badges }) },

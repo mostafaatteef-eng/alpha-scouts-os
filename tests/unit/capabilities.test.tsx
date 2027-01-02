@@ -60,7 +60,7 @@ describe('what the interface offers', () => {
     // The registry and the distribution screen are the two tabs an account with the members area always holds:
     // reading the list and placing the people on it are the same area. «الأشخاص» is a filter of the registry since
     // 2027-01-02, not a tab beside it.
-    expect(within(bar).getAllByRole('link').map((link) => link.textContent)).toEqual(['الأعضاء', 'التوزيع']);
+    expect(within(bar).getAllByRole('link').map((link) => link.textContent)).toEqual(['الأعضاء', 'التوزيع والتعيينات']);
     expect(screen.queryByText('إضافة أعضاء')).not.toBeInTheDocument();
     expect(screen.queryByText('أكواد التفعيل')).not.toBeInTheDocument();
   });
@@ -71,7 +71,7 @@ describe('what the interface offers', () => {
 
     const bar = await screen.findByRole('navigation', { name: 'أقسام الأعضاء' });
     expect(within(bar).getAllByRole('link').map((link) => link.textContent)).toEqual([
-      'الأعضاء', 'التوزيع', 'إضافة أعضاء', 'التعيينات', 'أكواد التفعيل',
+      'الأعضاء', 'التوزيع والتعيينات', 'إضافة أعضاء', 'أكواد التفعيل',
     ]);
   });
 

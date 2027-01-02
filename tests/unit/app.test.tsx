@@ -202,11 +202,12 @@ describe('application shell and portal routes', () => {
     // "everything visible" in this test, so it is present here; `guardians.test.tsx` pins the absent case.
     // Nine tabs became seven on 2027-01-02: «عضو جديد» + «استيراد» + «الإدخال الجماعي» are one tab with three methods,
     // and `/admin/members/import` — the address this test opens — is the file method of it.
+    // «التوزيع» and «التعيينات» are one tab since 2027-01-02; it opens on the distribution, and the method bar above
+    // the two screens moves between them.
     expect(hrefs).toEqual([
       '/admin/members',
       '/admin/members/distribution',
       '/admin/members/add',
-      '/admin/appointments',
       '/admin/activation',
       '/admin/guardians',
     ]);

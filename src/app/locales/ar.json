@@ -445,7 +445,8 @@
       "appointments": "التعيينات",
       "activation": "أكواد التفعيل",
       "guardians": "أولياء الأمور",
-      "add": "إضافة أعضاء"
+      "add": "إضافة أعضاء",
+      "planning": "التوزيع والتعيينات"
     },
     "distribution": {
       "eyebrow": "السجل",
@@ -7076,6 +7077,13 @@
       "single": "فردي",
       "import": "استيراد ملف",
       "bulk": "إدخال جماعي"
+    }
+  },
+  "planning": {
+    "methods": {
+      "label": "طريقة العرض",
+      "distribution": "التوزيع",
+      "appointments": "التعيينات"
     }
   }
 }

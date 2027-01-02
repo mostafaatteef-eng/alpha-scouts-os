@@ -12,11 +12,18 @@ import { areaBase } from '../portalBase';
  */
 const tabsFor = (base: string): AreaTab[] => [
   { key: 'list', to: `${base}/members`, labelKey: 'members.tabs.list', capability: null },
-  { key: 'distribution', to: `${base}/members/distribution`, labelKey: 'members.tabs.distribution', capability: 'members' },
+  // The distribution and the posts answer one question about one roster, so they are one tab in the administration
+  // portal (2027-01-02). The leader portal keeps them apart: it draws the distribution, and the posts are the
+  // commissioner's screen, reached from the menu.
+  ...(base === '/admin'
+    ? [{ key: 'planning', to: '/admin/members/distribution', labelKey: 'members.tabs.planning', capability: 'members' } as AreaTab]
+    : [{ key: 'distribution', to: `${base}/members/distribution`, labelKey: 'members.tabs.distribution', capability: 'members' } as AreaTab]),
   // One tab, three methods: by hand, by file, or by pasted rows (2027-01-02). The three old addresses still open the
   // method each one named, and the tab stays lit on all of them.
   { key: 'add', to: `${base}/members/add`, labelKey: 'members.tabs.add', capability: 'membersCreate' },
-  { key: 'appointments', to: `${base}/appointments`, labelKey: 'members.tabs.appointments', capability: 'appointments' },
+  ...(base === '/admin'
+    ? []
+    : [{ key: 'appointments', to: `${base}/appointments`, labelKey: 'members.tabs.appointments', capability: 'appointments' } as AreaTab]),
   { key: 'activation', to: `${base}/activation`, labelKey: 'members.tabs.activation', capability: 'activation' },
   { key: 'guardians', to: `${base}/guardians`, labelKey: 'members.tabs.guardians', capability: 'guardians' },
 ];
@@ -41,8 +48,8 @@ export function MembersTabs({ at }: { at?: string } = {}) {
     ? 'add'
     : here.startsWith('/admin/people')
     ? 'list'
-    : here.startsWith(`${base}/members/distribution`)
-    ? 'distribution'
+    : here.startsWith(`${base}/members/distribution`) || here.startsWith('/admin/appointments')
+    ? (base === '/admin' ? 'planning' : 'distribution')
     : here.startsWith(`${base}/members/new`)
     ? 'new'
     : here.startsWith(`${base}/members/bulk`)
