@@ -9329,6 +9329,71 @@ check('0360: the weighting is stated in the payload', typeof compAfter?.weightin
   check('a service-only table refuses the signed-in reader', reachable.length === 0, reachable.join(', '));
 }
 
+
+// ---------------------------------------------------------------- 0395: a cancelled meeting stops counting
+{
+  await db.exec(`reset role`);
+  const unit = uA;
+  const mk = async (title, daysAgo, subunit = null) => (await q(
+    `insert into meetings (unit_id, title_ar, starts_at, subunit_id) values ($1,$2, now() - ($3 || ' days')::interval, $4) returning id`,
+    [unit, title, String(daysAgo), subunit]))[0].id;
+
+  const m1 = await mk('اجتماع ١', 30);
+  const m2 = await mk('اجتماع ٢', 20);
+  await q(`insert into attendance (meeting_id, member_id, state) values ($1,$2,'present')`, [m1, mA]);
+  await q(`insert into attendance (meeting_id, member_id, state) values ($1,$2,'absent')`, [m2, mA]);
+
+  const counted = (await q(`select count(*)::int n from public.meetings_counted where id in ($1,$2)`, [m1, m2]))[0].n;
+  check('0395: an uncancelled meeting is counted', counted === 2, String(counted));
+
+  const cancelled = (await q(`select public.cancel_meeting($1, 'الجو وحش') as r`, [m1]))[0].r;
+  check('0395: cancelling answers with the reason', cancelled?.reason === 'الجو وحش', JSON.stringify(cancelled ?? null));
+
+  const after = (await q(`select count(*)::int n from public.meetings_counted where id = $1`, [m1]))[0].n;
+  check('0395: a cancelled meeting stops counting', after === 0, String(after));
+  const still = (await q(`select count(*)::int n from meetings where id = $1 and cancelled_at is not null`, [m1]))[0].n;
+  check('0395: but the meeting is still there, marked, with its rows', still === 1, String(still));
+  const kept = (await q(`select count(*)::int n from attendance where meeting_id = $1`, [m1]))[0].n;
+  check('0395: its attendance rows are kept', kept === 1, String(kept));
+
+  await expectError('0395: a second cancellation is refused', `select public.cancel_meeting($1, 'تاني')`, [m1]);
+  await expectError('0395: a cancellation without a reason is refused', `select public.cancel_meeting($1, '  ')`, [m2]);
+  await expectError('0395: the register of a cancelled meeting takes no rows',
+    `insert into attendance (meeting_id, member_id, state) values ($1,$2,'present')`, [m1, mB]);
+
+  const audited = (await q(`select count(*)::int n from audit_events where resource_id = $1 and event_type = 'meeting.cancelled'`, [m1]))[0].n;
+  check('0395: the cancellation left an audit row', audited >= 1, String(audited));
+
+  // The rate the register shows is the rate the rest of the product shows: the same meetings, after the member joined.
+  await q(`update members set joined_on = (now() - interval '25 days')::date where id = $1`, [mA]);
+  const reg = await q(`select rate_percent, meetings_count from app.meeting_register($1) where member_id = $2`, [m2, mA]);
+  const rates = await q(`select rate_percent, meetings_count from app.attendance_rates($1, null, null) where member_id = $2`, [org, mA]);
+  check('0395: the register rate and the product rate are the same number',
+    reg[0]?.rate_percent === rates[0]?.rate_percent && reg[0]?.meetings_count === rates[0]?.meetings_count,
+    `register ${JSON.stringify(reg[0] ?? null)} vs rates ${JSON.stringify(rates[0] ?? null)}`);
+  const late = (await q(`select meetings_count from app.attendance_rates($1, null, null) where member_id = $2`, [org, mA]))[0]?.meetings_count;
+  await q(`update members set joined_on = null where id = $1`, [mA]);
+  const early = (await q(`select meetings_count from app.attendance_rates($1, null, null) where member_id = $2`, [org, mA]))[0]?.meetings_count;
+  check('0395: a member who joined later is counted for fewer meetings',
+    typeof late === 'number' && typeof early === 'number' && late < early, `${late} vs ${early}`);
+
+  // The audience: a patrol meeting lists the patrol, not the unit.
+  const patrol = (await q(`select id from subunits where unit_id = $1 limit 1`, [unit]))[0]?.id ?? null;
+  if (patrol) {
+    await q(`update members set subunit_id = $2 where id = $1`, [mA, patrol]);
+    const pm = (await q(`insert into meetings (unit_id, subunit_id, title_ar, starts_at) values ($1,$2,'طليعة', now() - interval '2 days') returning id`, [unit, patrol]))[0].id;
+    const audience = (await q(`select count(*)::int n from app.meeting_register($1)`, [pm]))[0].n;
+    check('0395: a patrol meeting lists the patrol, not the whole unit', audience === 1, String(audience));
+  }
+
+  // Editing writes the before and the after to the trail.
+  const edit = (await q(`select public.update_meeting($1, '{"title_ar":"اجتماع ٢ بعد التعديل","place":"قاعة"}'::jsonb) as r`, [m2]))[0].r;
+  check('0395: an edit answers with the new values', edit?.title_ar === 'اجتماع ٢ بعد التعديل', JSON.stringify(edit ?? null));
+  const trail = (await q(`select redacted_change_summary from audit_events where resource_id = $1 and event_type = 'meeting.updated' order by occurred_at desc limit 1`, [m2]))[0]?.redacted_change_summary;
+  check('0395: the edit trail carries before and after', Boolean(trail?.before && trail?.after), JSON.stringify(trail ?? null));
+  await expectError('0395: a cancelled meeting is not edited', `select public.update_meeting($1, '{"title_ar":"x"}'::jsonb)`, [m1]);
+}
+
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
 if (failures.length) {
   console.log('\nFailures:');
