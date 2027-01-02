@@ -199,7 +199,7 @@ export function Appointments() {
               <option value="">{t('appointments.allRoles')}</option>
               {roleCodes.map((r) => (
                 <option key={r} value={r}>
-                  {r}
+                  {roleName(r)}
                 </option>
               ))}
             </select>
