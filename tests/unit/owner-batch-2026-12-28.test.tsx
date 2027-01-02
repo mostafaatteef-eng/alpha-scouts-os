@@ -65,9 +65,13 @@ describe('2. the money area has subscriptions, not plans', () => {
 
 describe('3. roles and permissions are one menu entry', () => {
   it('drops the second entry and keeps both screens behind one', () => {
+    // The rule is that the roles screen has one entry, not that the capability owns one row: 0401 gave the
+    // accounts screen its own entry under the same capability, which is a different screen.
     const entries = PORTALS.admin.nav.filter((item) => item.capability === 'roles');
-    expect(entries.map((item) => item.key)).toEqual(['roles']);
-    expect(entries[0].path).toBe('/admin/roles');
+    const rolesEntries = entries.filter((item) => item.path === '/admin/roles');
+    expect(rolesEntries.map((item) => item.key)).toEqual(['roles']);
+    expect(rolesEntries[0].path).toBe('/admin/roles');
+    expect(entries.filter((item) => item.path === '/admin/accounts').map((item) => item.key)).toEqual(['accounts']);
     expect(ar.nav.roles).toBe('الأدوار والصلاحيات');
   });
 
