@@ -8448,6 +8448,29 @@ check('0265: the refused account leaves no row behind', refusedAccountRows[0].n 
     leaderDef.includes('SECURITY DEFINER') && leaderDef.includes("search_path"));
 }
 
+// ---------------------------------------------------------------- 0411: two acts that had no routine
+// A patrol could only be retired by writing `is_active` by hand, and an account only by an UPDATE. Both are routines
+// now, and both refuse what their siblings refuse: a missing reason, and a patrol nobody can find.
+{
+  const noReasonPatrol = await asUser(admin, async () => {
+    try { await q(`select public.archive_subunit(gen_random_uuid(), '   ')`); return null; }
+    catch (e) { return `${e.code ?? 'error'}: ${e.message}`; }
+  });
+  check('0411: archiving a patrol without a reason is refused', String(noReasonPatrol).startsWith('22023'), String(noReasonPatrol));
+
+  const unknownPatrol = await asUser(admin, async () => {
+    try { await q(`select public.archive_subunit(gen_random_uuid(), 'سبب')`); return null; }
+    catch (e) { return `${e.code ?? 'error'}: ${e.message}`; }
+  });
+  check('0411: an unknown patrol is refused', String(unknownPatrol).startsWith('22023'), String(unknownPatrol));
+
+  const noReasonAccount = await asUser(admin, async () => {
+    try { await q(`select public.suspend_account(gen_random_uuid(), '')`); return null; }
+    catch (e) { return `${e.code ?? 'error'}: ${e.message}`; }
+  });
+  check('0411: closing an account without a reason is refused', String(noReasonAccount).startsWith('22023'), String(noReasonAccount));
+}
+
 // ---------------------------------------------------------------- 0277 notifications and the audit read
 // Two surfaces the phase-02 audit scored as missing: a table with no producer and no reader, and a log with no way to
 // read it. These checks measure the behaviour, not the file: an award writes a row for the person who may approve it
