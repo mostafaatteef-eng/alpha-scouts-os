@@ -72,7 +72,7 @@ export function WhoIsOnline() {
               </span>
               <span className="dsh-online__when">
                 <Clock size={13} aria-hidden="true" />
-                {t('dashboard.online.minutesAgo', { minutes: formatNumber(person.minutesAgo) })}
+                {t('dashboard.online.minutesAgo', { count: person.minutesAgo })}
               </span>
               {person.sessionStartedAt && (
                 <span className="dsh-list__date">

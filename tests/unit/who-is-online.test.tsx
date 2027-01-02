@@ -36,7 +36,8 @@ describe('who is online', () => {
     render(<WhoIsOnline />);
     await waitFor(() => expect(screen.getByText('مصطفى عاطف')).toBeTruthy());
     expect(screen.getByText('مؤسس')).toBeTruthy();
-    expect(screen.getByText(/من 1 دقيقة/)).toBeTruthy();
+    // The Arabic plural rule picks the `_one` form for a single minute, and that form does not repeat the number.
+    expect(screen.getByText(/من دقيقة/)).toBeTruthy();
   });
 
   it('says the office is quiet rather than showing a zero', async () => {

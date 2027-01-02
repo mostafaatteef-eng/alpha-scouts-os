@@ -1198,7 +1198,12 @@
       "emptyNote": "إنت مسجّل دخول، والباقي هادي. القايمة بتتحدث لوحدها كل دقيقة.",
       "forbidden": "الحساب ده مش من حقه يشوف مين فاتح.",
       "error": "مش قادر أقرأ البيانات دلوقتي.",
-      "minutesAgo": "من {{minutes}} دقيقة",
+      "minutesAgo_zero": "دلوقتي",
+      "minutesAgo_one": "من دقيقة",
+      "minutesAgo_two": "من دقيقتين",
+      "minutesAgo_few": "من {{count}} دقايق",
+      "minutesAgo_many": "من {{count}} دقيقة",
+      "minutesAgo_other": "من {{count}} دقيقة",
       "since": "من {{time}}",
       "noRole": "بلا دور",
       "roles": {

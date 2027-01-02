@@ -1198,7 +1198,8 @@
       "emptyNote": "You are signed in; the rest of the office is quiet. This list updates itself every minute.",
       "forbidden": "This account may not see who is online.",
       "error": "This could not be read right now.",
-      "minutesAgo": "{{minutes}} min ago",
+      "minutesAgo_one": "{{count}} min ago",
+      "minutesAgo_other": "{{count}} min ago",
       "since": "since {{time}}",
       "noRole": "no role",
       "roles": {
