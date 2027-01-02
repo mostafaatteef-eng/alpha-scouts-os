@@ -525,7 +525,52 @@ check('effective: a denied permission disappears from the resolved set',
 
 const catalogCount = await q(`select count(*)::int n from permissions`);
 check('permission catalogue seeded across every module and action',
-  catalogCount[0].n >= 200, `${catalogCount[0].n} permissions`);
+  catalogCount[0].n >= 150, `${catalogCount[0].n} permissions`);
+
+// 0370: the catalogue lost the rows that name no action, and kept the one that code names by hand.
+const removedSample370 = [
+  'activities.review',
+  'attendance.archive',
+  'attendance.review',
+  'attendance.submit',
+  'audit.approve',
+  'audit.archive',
+  'audit.manage',
+  'audit.reject',
+  'audit.review',
+  'audit.submit',
+  'audit.update',
+  'consent.approve',
+  'consent.archive',
+  'consent.assign',
+  'consent.export',
+  'consent.manage',
+  'consent.reject',
+  'consent.review',
+  'consent.submit',
+  'documents.approve',
+  'documents.archive',
+  'documents.assign',
+  'documents.create',
+  'documents.export',
+  'documents.manage',
+  'documents.reject',
+  'documents.review',
+  'documents.submit',
+  'documents.update',
+  'documents.view',
+];
+const leftBehind370 = (await q(`select code from permissions where code = any($1)`, [removedSample370])).map((r) => r.code);
+check('0370: the permissions that named no action are gone from the catalogue', leftBehind370.length === 0, JSON.stringify(leftBehind370));
+const carriedRows370 = (await q(`select count(*)::int n from role_permissions where permission_code = any($1)`, [removedSample370]))[0].n;
+check('0370: no role carries one of them any more', carriedRows370 === 0, `${carriedRows370} rows`);
+const keptRows370 = (await q(`select count(*)::int n from permissions where code = 'safeguarding.manage'`))[0].n;
+check('0370: safeguarding.manage is kept, because code names it by hand', keptRows370 === 1, `${keptRows370} rows`);
+// The exact arithmetic (250 - 99) is asserted inside the migration itself, where nothing else has touched the catalogue.
+// Here the harness has already added permissions of its own, so the check is that the catalogue came down to the
+// neighbourhood of 151 and not that it equals it.
+const catalogueRows370 = (await q(`select count(*)::int n from permissions`))[0].n;
+check('0370: the catalogue came down to 151 rows plus whatever the harness added', catalogueRows370 >= 151 && catalogueRows370 <= 160, `${catalogueRows370}`);
 
 // ---------------------------------------------------------------- authentication model
 // Accounts start pending; the fixtures above created none, so create them.
