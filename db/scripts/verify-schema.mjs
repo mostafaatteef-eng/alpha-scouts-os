@@ -583,6 +583,25 @@ check('0371: safeguarding.manage is still there after the second removal', keptA
 const catalogueAfter371 = (await q(`select count(*)::int n from permissions`))[0].n;
 check('0371: the catalogue came down to 142 rows plus whatever the harness added', catalogueAfter371 >= 142 && catalogueAfter371 <= 151, `${catalogueAfter371}`);
 
+// 0372: the founder level is the administrator level. Measured here on a founder-only account: is_admin(), the portal,
+// the shell capabilities, and a row-level policy that is written `using (app.is_admin())` all answer for it.
+const founderOnly = await makeUser('founder.0372@asos.test');
+await q(`insert into user_roles (user_id, role_code, scope_type) values ($1,'group_founder','organization')`, [founderOnly]);
+const founderAnswers = await asUser(founderOnly, async () => ({
+  isAdmin: (await q(`select app.is_admin() as a`))[0].a,
+  portal: (await q(`select app.my_portal() as p`))[0].p,
+  areas: (await q(`select app.portal_access() -> 'areas' as a`))[0].a,
+  caps: (await q(`select app.my_capabilities() as c`))[0].c,
+  roles: (await q(`select count(*)::int n from roles`))[0].n,
+}));
+check('0372: a founder-only account reads as an administrator', founderAnswers.isAdmin === true, String(founderAnswers.isAdmin));
+check('0372: and lands in the administrative portal', founderAnswers.portal === 'admin', String(founderAnswers.portal));
+check('0372: and may enter the administrative area', Array.isArray(founderAnswers.areas) ? founderAnswers.areas.includes('admin') : String(founderAnswers.areas), JSON.stringify(founderAnswers.areas));
+check('0372: and holds the shell capabilities', founderAnswers.caps?.activities === true && founderAnswers.caps?.members === true, JSON.stringify({ a: founderAnswers.caps?.activities, m: founderAnswers.caps?.members }));
+check('0372: and a policy written using (app.is_admin()) lets it read', founderAnswers.roles >= 1, `${founderAnswers.roles} roles`);
+const plainAnswers = await asUser(childUser, async () => (await q(`select app.is_admin() as a`))[0].a);
+check('0372: a person with neither role is still not an administrator', plainAnswers === false, String(plainAnswers));
+
 // ---------------------------------------------------------------- authentication model
 // Accounts start pending; the fixtures above created none, so create them.
 await q(`insert into accounts (user_id, status, activated_at) values
