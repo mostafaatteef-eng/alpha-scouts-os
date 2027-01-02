@@ -8471,6 +8471,41 @@ check('0265: the refused account leaves no row behind', refusedAccountRows[0].n 
   check('0411: closing an account without a reason is refused', String(noReasonAccount).startsWith('22023'), String(noReasonAccount));
 }
 
+// ---------------------------------------------------------------- 0415: editing a member is scoped to his unit
+// The hole this closes was measured, not assumed: a unit leader could edit a member of another unit because the gate
+// asked for `members.update` anywhere in the organisation. These three checks are the rule as a leader and as an
+// administrator see it, and they run through `public.members_save` — the same call the screen makes.
+{
+  const ownBody = { first_name_ar: 'تعديل', father_name_ar: 'محمد', grandfather_name_ar: 'علي', last_name_ar: 'داخل الفرقة', gender: 'male', birth_date: '2015-06-01', stage_id: stM, unit_id: uA, status: 'active', joined_on: '2026-09-01' };
+  const otherBody = { ...ownBody, last_name_ar: 'خارج الفرقة', unit_id: uB };
+
+  const ownAsLeader = await asUser(leaderA, async () => {
+    try { await q(`select public.members_save($1::uuid, $2::jsonb, $3::uuid)`, [org, JSON.stringify(ownBody), mA]); return null; }
+    catch (e) { return `${e.code ?? 'error'}: ${e.message}`; }
+  });
+  check('0415: a unit leader edits a member of his own unit', ownAsLeader === null, String(ownAsLeader));
+
+  const otherAsLeader = await asUser(leaderA, async () => {
+    try { await q(`select public.members_save($1::uuid, $2::jsonb, $3::uuid)`, [org, JSON.stringify(ownBody), mB]); return null; }
+    catch (e) { return `${e.code ?? 'error'}: ${e.message}`; }
+  });
+  check('0415: and is refused on a member of another unit, with a reason a screen can print',
+    String(otherAsLeader).startsWith('42501'), String(otherAsLeader));
+
+  const moveAsLeader = await asUser(leaderA, async () => {
+    try { await q(`select public.members_save($1::uuid, $2::jsonb, $3::uuid)`, [org, JSON.stringify(otherBody), mA]); return null; }
+    catch (e) { return `${e.code ?? 'error'}: ${e.message}`; }
+  });
+  check('0415: and cannot move his own member into a unit he does not answer for',
+    String(moveAsLeader).startsWith('42501'), String(moveAsLeader));
+
+  const otherAsAdmin = await asUser(admin, async () => {
+    try { await q(`select public.members_save($1::uuid, $2::jsonb, $3::uuid)`, [org, JSON.stringify(ownBody), mB]); return null; }
+    catch (e) { return `${e.code ?? 'error'}: ${e.message}`; }
+  });
+  check('0415: the administrator still edits a member of any unit', otherAsAdmin === null, String(otherAsAdmin));
+}
+
 // ---------------------------------------------------------------- 0277 notifications and the audit read
 // Two surfaces the phase-02 audit scored as missing: a table with no producer and no reader, and a log with no way to
 // read it. These checks measure the behaviour, not the file: an award writes a row for the person who may approve it
