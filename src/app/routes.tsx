@@ -239,6 +239,10 @@ export const router = createHashRouter([
         element: <MeetingsArea />,
         children: [
           { path: 'admin/meetings', lazy: async () => ({ Component: (await import('./pages/Meetings')).Meetings }) },
+          // The register in the administrative shell (2027-01-02). The meetings screen has always offered «مركز القائد»
+          // at `${base}/attendance`, and in the administrative portal that address answered «الصفحة غير موجودة» — the
+          // screen existed at /leader/attendance only, so an administrator was sent out of their own shell.
+          { path: 'admin/attendance', lazy: async () => ({ Component: (await import('./pages/MeetingRegister')).MeetingRegister }) },
           // The repeated challenges the post-meeting reports recorded (0334): a tab of this area, because the reports are
           // written here and the bank is their output.
           { path: 'admin/meetings/challenges', lazy: async () => ({ Component: (await import('./pages/Challenges')).Challenges }) },
