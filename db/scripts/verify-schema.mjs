@@ -907,6 +907,32 @@ const adFull = await adRefusal(adTinySecond.application_id);
 check('admission: a full unit is refused with the code and the unit it names',
   adFull?.message === 'unit_full' && adFull.detail.includes('ADM-1'), JSON.stringify(adFull));
 
+// 0401: the table refuses a birth date at or before 1990-01-01 or not in the past with a check constraint, whose
+// name the screen could not turn into a sentence. The function asks the same rule first and answers with a problem
+// code, so the screen can say which field is wrong. The pair below is the whole property: the impossible date comes
+// back named and writes nothing, the plausible one is recorded.
+const adBirthRefusal = await (async () => {
+  try { await adRecord({ birth_date: '1990-01-01' }); return null; }
+  catch (e) { return { code: e.code, message: e.message, detail: e.detail }; }
+})();
+const adBeforeBad = (await q(`select count(*)::int n from admission_applications where birth_date <= date '1990-01-01'`))[0].n;
+check('0401: an impossible birth date comes back as a named problem, not as a constraint name',
+  adBirthRefusal?.code === '22023' && adBirthRefusal.message === 'birth_date_out_of_range' && adBeforeBad === 0,
+  JSON.stringify({ refusal: adBirthRefusal, rows: adBeforeBad }));
+
+const adFutureRefusal = await (async () => {
+  try { await adRecord({ birth_date: '2099-01-01' }); return null; }
+  catch (e) { return { code: e.code, message: e.message }; }
+})();
+check('0401: and a birth date in the future is refused the same way',
+  adFutureRefusal?.code === '22023' && adFutureRefusal.message === 'birth_date_out_of_range',
+  JSON.stringify(adFutureRefusal));
+
+const adGoodBirth = await adRecord({ first_name_ar: 'تاريخ سليم', birth_date: '2014-05-01' });
+check('0401: and a birth date inside the window is recorded',
+  /^APP-\d{4}-\d{4}$/.test(adGoodBirth.reference ?? ''),
+  JSON.stringify(adGoodBirth));
+
 // A refusal is not a decision: the application is still open, and no member was written for it.
 const adStillOpen = (await q(`select status::text as status from admission_applications where id=$1::uuid`, [adTinySecond.application_id]))[0].status;
 const adNoMember = (await q(`select count(*)::int n from members m where m.first_name_ar='تاني'`))[0].n;

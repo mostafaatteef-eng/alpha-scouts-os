@@ -5638,7 +5638,18 @@
       "unit_not_in_stage": "الوحدة دي مش من مرحلة المتقدم. اختار وحدة من نفس المرحلة.",
       "stage_required": "اختار المرحلة الأول.",
       "reason_required": "اكتب سبب القرار الأول.",
-      "duplicate_certificate": "البيانات دي مسجّلة قبل كده — راجع السجل بدل ما تسجّلها تاني."
+      "duplicate_certificate": "البيانات دي مسجّلة قبل كده — راجع السجل بدل ما تسجّلها تاني.",
+      "organization_required": "المؤسسة مش محددة. أعد تحميل الصفحة أو اختار المؤسسة.",
+      "first_name_required": "الاسم الأول مطلوب.",
+      "father_name_required": "اسم الأب مطلوب.",
+      "last_name_required": "اسم العائلة مطلوب.",
+      "guardian_name_required": "اسم ولي الأمر مطلوب.",
+      "guardian_phone_required": "هاتف ولي الأمر مطلوب.",
+      "guardian_relation_required": "صلة القرابة مطلوبة.",
+      "birth_date_required": "تاريخ الميلاد مطلوب.",
+      "gender_required": "النوع مطلوب.",
+      "birth_date_invalid": "تاريخ الميلاد مش تاريخ صحيح. اكتبه بالصيغة سنة-شهر-يوم.",
+      "birth_date_out_of_range": "تاريخ الميلاد مش في المدى المقبول: لازم يكون بعد 1990-01-01 وقبل النهاردة."
     }
   },
   "documents": {

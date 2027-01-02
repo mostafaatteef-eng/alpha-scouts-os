@@ -5638,7 +5638,18 @@
       "unit_not_in_stage": "That unit is not in the applicant's stage. Pick a unit from the same stage.",
       "stage_required": "Choose the stage first.",
       "reason_required": "Write the reason for the decision first.",
-      "duplicate_certificate": "This is already recorded — check the register instead of adding it again."
+      "duplicate_certificate": "This is already recorded — check the register instead of adding it again.",
+      "organization_required": "No organisation is set. Reload the page or choose the organisation.",
+      "first_name_required": "First name is required.",
+      "father_name_required": "Father's name is required.",
+      "last_name_required": "Family name is required.",
+      "guardian_name_required": "Guardian name is required.",
+      "guardian_phone_required": "Guardian phone is required.",
+      "guardian_relation_required": "Guardian relation is required.",
+      "birth_date_required": "Date of birth is required.",
+      "gender_required": "Gender is required.",
+      "birth_date_invalid": "Date of birth is not a real date. Write it as year-month-day.",
+      "birth_date_out_of_range": "Date of birth is outside the accepted range: after 1990-01-01 and before today."
     }
   },
   "documents": {
