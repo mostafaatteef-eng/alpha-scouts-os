@@ -110,3 +110,21 @@ The list is kept here so the record survives the rows.
 role) and by a check in `db/scripts/verify-schema.mjs`, so it stays until that reference is dealt with.
 
 Count: 99 removed.
+
+## Second removal — the actions that do not exist (migration `0371`, 2 January 2027)
+
+These nine were checked one by one: none names an action the product has, so there is nothing to enforce.
+
+| Permission | Why it went |
+|---|---|
+| `activities.reject` | `app.activity_status` has no `rejected` state |
+| `activities.submit` | `app.activity_status` has no `submitted` state |
+| `attendance.reject` | `app.attendance_state` has no `rejected` state |
+| `audit.assign` | the audit log is append-only through a trigger; nothing is assigned |
+| `guardians.archive` | `guardians` has no archive column and no archive function |
+| `meetings.assign` | a meeting has a unit, a window and a creator; no assignment |
+| `meetings.reject` | no rejection state or function for a meeting |
+| `members.submit` | the submit that exists belongs to `applications`, not to a member |
+| `organization.submit` | an organisation has no submit |
+
+Count: 9 removed.

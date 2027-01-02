@@ -525,7 +525,7 @@ check('effective: a denied permission disappears from the resolved set',
 
 const catalogCount = await q(`select count(*)::int n from permissions`);
 check('permission catalogue seeded across every module and action',
-  catalogCount[0].n >= 150, `${catalogCount[0].n} permissions`);
+  catalogCount[0].n >= 140, `${catalogCount[0].n} permissions`);
 
 // 0370: the catalogue lost the rows that name no action, and kept the one that code names by hand.
 const removedSample370 = [
@@ -570,7 +570,18 @@ check('0370: safeguarding.manage is kept, because code names it by hand', keptRo
 // Here the harness has already added permissions of its own, so the check is that the catalogue came down to the
 // neighbourhood of 151 and not that it equals it.
 const catalogueRows370 = (await q(`select count(*)::int n from permissions`))[0].n;
-check('0370: the catalogue came down to 151 rows plus whatever the harness added', catalogueRows370 >= 151 && catalogueRows370 <= 160, `${catalogueRows370}`);
+check('0370: the catalogue came down to the post-removal floor plus whatever the harness added', catalogueRows370 >= 142 && catalogueRows370 <= 151, `${catalogueRows370}`);
+
+// 0371: the nine permissions whose action does not exist are gone too, and the row 0370 kept is still there.
+const goneNine371 = ['activities.reject', 'activities.submit', 'attendance.reject', 'audit.assign', 'guardians.archive', 'meetings.assign', 'meetings.reject', 'members.submit', 'organization.submit'];
+const leftNine371 = (await q(`select code from permissions where code = any($1)`, [goneNine371])).map((r) => r.code);
+check('0371: the permissions whose action does not exist are gone', leftNine371.length === 0, JSON.stringify(leftNine371));
+const carriedNine371 = (await q(`select count(*)::int n from role_permissions where permission_code = any($1)`, [goneNine371]))[0].n;
+check('0371: no role carries one of the nine any more', carriedNine371 === 0, `${carriedNine371} rows`);
+const keptAfter371 = (await q(`select count(*)::int n from permissions where code = 'safeguarding.manage'`))[0].n;
+check('0371: safeguarding.manage is still there after the second removal', keptAfter371 === 1, `${keptAfter371} rows`);
+const catalogueAfter371 = (await q(`select count(*)::int n from permissions`))[0].n;
+check('0371: the catalogue came down to 142 rows plus whatever the harness added', catalogueAfter371 >= 142 && catalogueAfter371 <= 151, `${catalogueAfter371}`);
 
 // ---------------------------------------------------------------- authentication model
 // Accounts start pending; the fixtures above created none, so create them.
