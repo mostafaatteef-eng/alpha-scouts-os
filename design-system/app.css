@@ -491,6 +491,11 @@ a { color: var(--as-primary); text-underline-offset: 3px; }
   .as-table--cards td:first-child { border-block-end: 1px solid var(--as-line-soft); padding-block-end: var(--as-2); margin-block-end: var(--as-1); }
   .as-table--cards td:first-child::before { content: none; }
   .as-table--cards td[data-primary] { font-weight: 600; font-size: var(--as-text-body); }
+  /* The last row of a card is a way in, not a fact: the buttons take the whole width under the values and carry no
+     label of their own, because they already say what they do. */
+  .as-table--cards td[data-actions] { display: block; padding-block-start: var(--as-2); }
+  .as-table--cards td[data-actions]::before { content: none; }
+  .as-table--cards td[data-actions] .as-row { flex-wrap: wrap; }
   .as-tablewrap--cards { border: 0; background: none; overflow: visible; }
 }
 

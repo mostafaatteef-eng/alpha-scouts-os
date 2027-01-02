@@ -49,11 +49,12 @@ export function People() {
           {state.kind === 'loading' ? <p className="as-sm">{t('people.states.loading')}</p> : null}
           {state.kind === 'failed' ? <p className="as-sm">{t(state.messageKey)}</p> : null}
           {state.kind === 'ready' && state.rows.length === 0 ? <p className="as-sm">{t('people.empty')}</p> : null}
-          {/* The table is wider than a phone. Scrolled inside its own box rather than clipped: the action column is the
-              way into the record and the account, and a column nobody can reach is a screen that offers nothing. */}
+          {/* A phone does not scroll this table sideways: under 640 a row becomes a card, each value keeps its label,
+              and the two buttons sit under the values where a thumb reaches them. Sideways scrolling used to put the
+              way into the record and the account off the screen, and cut the identifier in half. */}
           {state.kind === 'ready' && state.rows.length > 0 ? (
-            <div style={{ overflowX: 'auto' }}>
-            <table className="as-table">
+            <div className="as-tablewrap as-tablewrap--cards">
+            <table className="as-table as-table--cards">
               <thead>
                 <tr>
                   <th>{t('people.cols.name')}</th>
@@ -65,16 +66,16 @@ export function People() {
               <tbody>
                 {state.rows.map((row) => (
                   <tr key={row.key}>
-                    <td>{row.fullName}</td>
-                    <td>
+                    <td data-primary>{row.fullName}</td>
+                    <td data-label={t('people.cols.has')}>
                       <span className={`as-chip as-chip--${kindOf(row)}`}>{t(`people.kind.${kindOf(row)}`)}</span>
                     </td>
-                    <td dir="ltr">
+                    <td data-label={t('people.cols.identifier')} dir="ltr">
                       {row.hasRecord && row.scoutCode ? row.scoutCode : null}
                       {row.hasRecord && row.hasAccount ? ' · ' : null}
                       {row.hasAccount && row.loginCode ? row.loginCode : null}
                     </td>
-                    <td>
+                    <td data-actions>
                       {/* Both of a person's sides sit in one cell, side by side: the record and the account are two
                           things a person can have, not two screens to choose between. The footer that sent the reader
                           to «سجل الأعضاء» and «الحسابات» is gone for the same reason — the owner's words: the accounts
