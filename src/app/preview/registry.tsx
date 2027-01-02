@@ -63,6 +63,7 @@ export const PREVIEWS: PreviewEntry[] = [
   entry('roles', 'الأدوار', 'RolesPreview', () => import('../pages/RolesPreview').then((m) => ({ default: m.RolesPreview }))),
   entry('permissions', 'الصلاحيات والجلسات', 'PermissionsPreview', () => import('../pages/PermissionsPreview').then((m) => ({ default: m.PermissionsPreview }))),
   entry('centre', 'مركز القائد', 'LeaderCentrePreview', () => import('../pages/LeaderCentrePreview').then((m) => ({ default: m.LeaderCentrePreview }))),
+  entry('member-add', 'إضافة أعضاء', 'MemberAddPreview', () => import('../pages/MemberAddPreview').then((m) => ({ default: m.MemberAddPreview }))),
   entry('import', 'استيراد أعضاء', 'MemberImportPreview', () => import('../pages/MemberImportPreview').then((m) => ({ default: m.MemberImportPreview }))),
   entry('register', 'كشف الحضور', 'MeetingRegisterPreview', () => import('../pages/MeetingRegisterPreview').then((m) => ({ default: m.MeetingRegisterPreview }))),
   entry('meetings', 'الاجتماعات', 'MeetingsPreview', () => import('../pages/MeetingsPreview').then((m) => ({ default: m.MeetingsPreview }))),

@@ -442,13 +442,11 @@
       "label": "Members sections",
       "list": "Members",
       "distribution": "Distribution",
-      "new": "New member",
-      "import": "Import",
       "appointments": "Appointments",
       "activation": "Activation codes",
       "guardians": "Guardians",
-      "bulk": "Bulk entry",
-      "people": "People"
+      "people": "People",
+      "add": "Add members"
     },
     "distribution": {
       "eyebrow": "Registry",
@@ -7089,6 +7087,14 @@
       "error": "This could not be read.",
       "no_session": "Sign in first.",
       "not_configured": "This is not available right now."
+    }
+  },
+  "memberAdd": {
+    "methods": {
+      "label": "How to add",
+      "single": "One person",
+      "import": "File import",
+      "bulk": "Bulk entry"
     }
   }
 }

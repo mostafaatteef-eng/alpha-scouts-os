@@ -18,9 +18,9 @@ const tabsFor = (base: string): AreaTab[] => [
     ? [{ key: 'people', to: '/admin/people', labelKey: 'members.tabs.people', capability: 'members' } as AreaTab]
     : []),
   { key: 'distribution', to: `${base}/members/distribution`, labelKey: 'members.tabs.distribution', capability: 'members' },
-  { key: 'new', to: '/admin/admissions/new', labelKey: 'members.tabs.new', capability: 'membersCreate' },
-  { key: 'import', to: `${base}/members/import`, labelKey: 'members.tabs.import', capability: 'membersCreate' },
-  { key: 'bulk', to: `${base}/members/bulk`, labelKey: 'members.tabs.bulk', capability: 'membersCreate' },
+  // One tab, three methods: by hand, by file, or by pasted rows (2027-01-02). The three old addresses still open the
+  // method each one named, and the tab stays lit on all of them.
+  { key: 'add', to: `${base}/members/add`, labelKey: 'members.tabs.add', capability: 'membersCreate' },
   { key: 'appointments', to: `${base}/appointments`, labelKey: 'members.tabs.appointments', capability: 'appointments' },
   { key: 'activation', to: `${base}/activation`, labelKey: 'members.tabs.activation', capability: 'activation' },
   { key: 'guardians', to: `${base}/guardians`, labelKey: 'members.tabs.guardians', capability: 'guardians' },
@@ -35,7 +35,16 @@ export function MembersTabs({ at }: { at?: string } = {}) {
   const base = areaBase(here);
 
   // The edit screen belongs to the registry tab: it is the same list, one row opened.
-  const active = here.startsWith('/admin/people')
+  const adding =
+    here.startsWith(`${base}/members/add`) ||
+    here.startsWith(`${base}/members/import`) ||
+    here.startsWith(`${base}/members/bulk`) ||
+    here.startsWith(`${base}/members/new`) ||
+    here.startsWith('/admin/admissions/new');
+
+  const active = adding
+    ? 'add'
+    : here.startsWith('/admin/people')
     ? 'people'
     : here.startsWith(`${base}/members/distribution`)
     ? 'distribution'

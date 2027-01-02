@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { NavLink } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useCapabilities } from '../useCapabilities';
 import type { Capability } from '../../core/capabilities';
 import './area-tabs.css';
@@ -33,15 +33,19 @@ export function AreaTabs({ labelKey, tabs, active }: { labelKey: string; tabs: A
       {tabs
         .filter((tab) => tab.capability === null || capabilities[tab.capability])
         .map((tab) => (
-          <NavLink
+          // A plain link, not `NavLink`: the bar is told which tab is open by the screen that draws it, and a tab can
+          // stand for more than one address (2027-01-02: «إضافة أعضاء» is one tab over three method paths, and
+          // `/admin/members/import` is one of them). `NavLink` decides "current" by matching its own `to`, which would
+          // drop the mark from the tab that really is open — the tab lit by `active` and the tab a screen reader is
+          // told about must be the same tab.
+          <Link
             key={tab.key}
             to={tab.to}
-            end={tab.key === tabs[0]?.key}
             className={`at-tab${active === tab.key ? ' is-on' : ''}`}
             aria-current={active === tab.key ? 'page' : undefined}
           >
             {t(tab.labelKey)}
-          </NavLink>
+          </Link>
         ))}
     </nav>
   );

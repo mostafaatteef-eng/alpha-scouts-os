@@ -156,7 +156,9 @@ describe('application shell and portal routes', () => {
     if (existsSync(memberHomePath)) {
       for (const m of readFileSync(memberHomePath, 'utf8').matchAll(/to="([^"$]+)"/g)) tabPaths.add(m[1]);
     }
-    const isDetail = (route: string) => route.includes(':') || /\/(new|edit|import|low|move|totals)$/.test(route);
+    // `/bulk` joins the aliases on 2027-01-02: it is the bulk method of the «إضافة أعضاء» tab, reachable from that
+    // tab exactly as `/import` is.
+    const isDetail = (route: string) => route.includes(':') || /\/(new|edit|import|bulk|low|move|totals)$/.test(route);
 
     const reachableComponents = new Set(
       [...navPaths, ...tabPaths]
@@ -192,19 +194,19 @@ describe('application shell and portal routes', () => {
     const hrefs = within(bar).getAllByRole('link').map((link) => link.getAttribute('href'));
     // The sixth tab (guardians, 0069) is absent for an account without the area — the capability seam answers
     // "everything visible" in this test, so it is present here; `guardians.test.tsx` pins the absent case.
+    // Nine tabs became seven on 2027-01-02: «عضو جديد» + «استيراد» + «الإدخال الجماعي» are one tab with three methods,
+    // and `/admin/members/import` — the address this test opens — is the file method of it.
     expect(hrefs).toEqual([
       '/admin/members',
       '/admin/people',
       '/admin/members/distribution',
-      '/admin/admissions/new',
-      '/admin/members/import',
-      '/admin/members/bulk',
+      '/admin/members/add',
       '/admin/appointments',
       '/admin/activation',
       '/admin/guardians',
     ]);
     // The tab for the screen that is open says so, and only that one.
-    expect(within(bar).getByRole('link', { name: 'استيراد' })).toHaveAttribute('aria-current', 'page');
+    expect(within(bar).getByRole('link', { name: 'إضافة أعضاء' })).toHaveAttribute('aria-current', 'page');
     expect(within(bar).getByRole('link', { name: 'الأعضاء' })).not.toHaveAttribute('aria-current');
     view.unmount();
   });

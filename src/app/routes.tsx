@@ -160,8 +160,11 @@ export const router = createHashRouter([
           // link still lands here — and the tab bar now knows which of the two it is on.
           { path: 'admin/people', lazy: async () => ({ Component: (await import('./pages/People')).People }) },
           { path: 'admin/members/distribution', lazy: async () => ({ Component: (await import('./pages/UnitDistribution')).UnitDistribution }) },
-          { path: 'admin/members/import', lazy: async () => ({ Component: (await import('./pages/MemberImport')).MemberImport }) },
-          { path: 'admin/members/bulk', lazy: async () => ({ Component: (await import('./pages/BulkEntry')).BulkEntry }) },
+          // «عضو جديد» + «استيراد» + «الإدخال الجماعي» are one tab with three methods since 2027-01-02: one screen,
+          // three addresses. The old two keep landing on their own method (the third was never a path of its own).
+          { path: 'admin/members/add', lazy: async () => ({ Component: (await import('./pages/MemberAdd')).MemberAdd }) },
+          { path: 'admin/members/import', lazy: async () => ({ Component: (await import('./pages/MemberAdd')).MemberAdd }) },
+          { path: 'admin/members/bulk', lazy: async () => ({ Component: (await import('./pages/MemberAdd')).MemberAdd }) },
                         ],
       },
       {

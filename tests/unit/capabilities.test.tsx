@@ -61,7 +61,7 @@ describe('what the interface offers', () => {
     // area always holds: reading the list, seeing who is behind it and placing them are the same area. «الأشخاص» joined
     // as a tab on 2027-01-02 instead of standing as its own area.
     expect(within(bar).getAllByRole('link').map((link) => link.textContent)).toEqual(['الأعضاء', 'الأشخاص', 'التوزيع']);
-    expect(screen.queryByText('عضو جديد')).not.toBeInTheDocument();
+    expect(screen.queryByText('إضافة أعضاء')).not.toBeInTheDocument();
     expect(screen.queryByText('أكواد التفعيل')).not.toBeInTheDocument();
   });
 
@@ -71,7 +71,7 @@ describe('what the interface offers', () => {
 
     const bar = await screen.findByRole('navigation', { name: 'أقسام الأعضاء' });
     expect(within(bar).getAllByRole('link').map((link) => link.textContent)).toEqual([
-      'الأعضاء', 'الأشخاص', 'التوزيع', 'عضو جديد', 'استيراد', 'الإدخال الجماعي', 'التعيينات', 'أكواد التفعيل',
+      'الأعضاء', 'الأشخاص', 'التوزيع', 'إضافة أعضاء', 'التعيينات', 'أكواد التفعيل',
     ]);
   });
 
