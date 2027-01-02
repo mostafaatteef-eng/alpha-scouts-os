@@ -151,3 +151,8 @@
   .ac-badge { white-space: normal; text-align: start; }
   .ac-mono { font-size: 13px; }
 }
+
+/* The age column: a fact beside the stage's floor, and never a reason a row is refused. */
+.ac-table__age { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ac-table__age .ac-unknown { font-size: 12px; color: var(--as-ink-soft); }
+.ac-guardian { display: block; font-size: 11px; color: var(--as-ink-soft); }

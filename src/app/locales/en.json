@@ -1257,7 +1257,7 @@
     "count": {
       "eligible": "eligible",
       "blocked": "{{n}} not eligible, each with its reason",
-      "guardianHeld": "{{n}} waiting for a guardian account",
+      "ageUnknown": "{{n}} with no date of birth on record",
       "hasAccount": "{{n}} already have an account"
     },
     "table": {
@@ -1265,6 +1265,10 @@
       "name": "Name",
       "code": "Membership no.",
       "unit": "Unit",
+      "age": "Age",
+      "ageUnknown": "Unknown",
+      "years": "{{n}} years",
+      "guardianLinked": "guardian linked",
       "state": "Code state",
       "liveCode": "Live code until {{date}}",
       "noCode": "No code",
@@ -1273,7 +1277,6 @@
     },
     "reasons": {
       "ok": "Eligible",
-      "too_young": "Under the account age limit; the guardian holds the account",
       "has_account": "Already has an active account",
       "status": "This status cannot be issued a code",
       "statusWith": "Status is {{status}}; no code is issued for it"

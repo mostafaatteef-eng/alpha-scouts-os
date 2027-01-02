@@ -13,7 +13,12 @@ import { getSupabaseClient } from '../supabase/client';
 import { currentSession } from '../supabase/session';
 import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 
-export type CandidateReason = 'ok' | 'too_young' | 'has_account' | 'status';
+/**
+ * What stops a code. Age is not one of them any more (0405): the owner's decision is that every member gets his own
+ * account, and the age a member is belongs on his row as a fact, not in a verdict. What remains are the two facts
+ * about the member himself that always did stop it: he already holds an account, or his status is never issued one.
+ */
+export type CandidateReason = 'ok' | 'has_account' | 'status';
 
 export interface ActivationCandidate {
   memberId: string;
@@ -30,6 +35,13 @@ export interface ActivationCandidate {
   eligible: boolean;
   reason: CandidateReason;
   liveCodeExpiresAt: string | null;
+  /** The member's own date of birth, and his age in whole years. `null` means the age is unknown, never a guess. */
+  birthDate: string | null;
+  ageYears: number | null;
+  /** The floor of the stage he sits in: reported beside his age so the two are never confused again. */
+  stageMinAge: number | null;
+  /** Whether a guardian is recorded for him. A separate fact from whether he may hold an account. */
+  guardianLinked: boolean;
 }
 
 export interface CandidatePage {
@@ -142,6 +154,10 @@ interface CandidateRow {
   eligible: boolean;
   reason: CandidateReason;
   live_code_expires_at: string | null;
+  birth_date: string | null;
+  age_years: number | null;
+  stage_min_age: number | null;
+  guardian_linked: boolean;
   total_count: number;
 }
 
@@ -188,6 +204,10 @@ export class SupabaseActivationRepository implements ActivationRepository {
       eligible: r.eligible,
       reason: r.reason,
       liveCodeExpiresAt: r.live_code_expires_at,
+      birthDate: r.birth_date,
+      ageYears: r.age_years === null || r.age_years === undefined ? null : Number(r.age_years),
+      stageMinAge: r.stage_min_age === null || r.stage_min_age === undefined ? null : Number(r.stage_min_age),
+      guardianLinked: r.guardian_linked === true,
     }));
     return { ok: true, page: { rows, total: rows[0] ? Number((data as CandidateRow[])[0].total_count) : 0 } };
   }

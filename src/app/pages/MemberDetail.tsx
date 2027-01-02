@@ -168,8 +168,9 @@ export function MemberDetail({ previewMemberId }: { previewMemberId?: string } =
     const result = await getActivationRepository().issue([memberId], 7);
     setIssueBusy(false);
     if (!result.ok) {
-      // The age rule is the database's (`account_allowed_for_member`, ten years): a raw error would tell the reader
-      // nothing, so the refusal is said in words.
+      // The refusal is the database's: the member already holds an account, or his status is never issued a code. Age
+      // no longer refuses anything (0405) — every member gets his own account — so a raw error would tell the reader
+      // nothing and the refusal is said in words.
       setIssueProblem(
         result.reason === 'not_eligible'
           ? t('members.detail.account.notEligible')

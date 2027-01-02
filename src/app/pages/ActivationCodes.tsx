@@ -106,12 +106,14 @@ export function ActivationCodes() {
 
   const eligible = rows.filter((r) => r.eligible);
   const blocked = rows.filter((r) => !r.eligible);
-  // The reasons are counted apart, not added up. A guardian-held row and a row whose scout already
-  // holds his own account are both "not eligible", and reporting them as one number is how 26 waiting
-  // for a parent and 3 already signed up became a single figure nobody could act on.
-  const guardianHeld = blocked.filter((r) => r.reason === 'too_young').length;
+  // The reasons are counted apart, not added up. A row whose scout already holds his own account and a row whose
+  // status never gets a code are both "not eligible", and reporting them as one number is how 26 waiting for a parent
+  // and 3 already signed up became a single figure nobody could act on.
   const hasAccount = blocked.filter((r) => r.reason === 'has_account').length;
-  const statusBlocked = blocked.length - guardianHeld - hasAccount;
+  const statusBlocked = blocked.length - hasAccount;
+  // Age is a fact now, not a refusal (0405). What is worth counting is the row whose age the register cannot say:
+  // an unknown age is a gap in the record, and the operator can only fix it if he is told about it.
+  const ageUnknown = rows.filter((r) => r.ageYears === null).length;
   const chosen = eligible.filter((r) => selected.has(r.memberId));
 
   const toggle = (id: string) => {
@@ -289,8 +291,8 @@ export function ActivationCodes() {
       <div className="ac-count">
         <b>{formatNumber(eligible.length)}</b>
         <span>{t('activation.count.eligible')}</span>
-        {guardianHeld > 0 && (
-          <span className="ac-count__note">{t('activation.count.guardianHeld', { n: guardianHeld })}</span>
+        {ageUnknown > 0 && (
+          <span className="ac-count__note">{t('activation.count.ageUnknown', { n: ageUnknown })}</span>
         )}
         {hasAccount > 0 && (
           <span className="ac-count__note">{t('activation.count.hasAccount', { n: hasAccount })}</span>
@@ -316,6 +318,7 @@ export function ActivationCodes() {
               <th>{t('activation.table.name')}</th>
               <th>{t('activation.table.code')}</th>
               <th>{t('activation.table.unit')}</th>
+              <th>{t('activation.table.age')}</th>
               <th>{t('activation.table.state')}</th>
               <th />
             </tr>
@@ -323,14 +326,14 @@ export function ActivationCodes() {
           <tbody>
             {loading && (
               <tr>
-                <td colSpan={6} className="ac-table__empty">
+                <td colSpan={7} className="ac-table__empty">
                   <SkeletonStack rows={3} label={t('activation.states.loading')} />
                 </td>
               </tr>
             )}
             {!loading && rows.length === 0 && (
               <tr>
-                <td colSpan={6} className="ac-table__empty">
+                <td colSpan={7} className="ac-table__empty">
                   {t('activation.states.empty')}
                 </td>
               </tr>
@@ -353,6 +356,14 @@ export function ActivationCodes() {
                     <bdi className="ac-mono">{formatCode(r.scoutCode)}</bdi>
                   </td>
                   <td>{arabic ? r.unitNameAr : r.unitNameEn}</td>
+                  <td className="ac-table__age">
+                    {r.ageYears === null ? (
+                      <span className="ac-unknown">{t('activation.table.ageUnknown')}</span>
+                    ) : (
+                      <span dir="ltr">{t('activation.table.years', { n: formatNumber(r.ageYears) })}</span>
+                    )}
+                    {r.guardianLinked && <span className="ac-guardian">{t('activation.table.guardianLinked')}</span>}
+                  </td>
                   <td>
                     {r.eligible ? (
                       r.liveCodeExpiresAt ? (

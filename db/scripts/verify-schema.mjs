@@ -1594,8 +1594,9 @@ const youngStage = (await q(`select s.id from scout_stages s join organizations 
                              where o.code = 'alpha-scouts' and s.code = 'baraem'`))[0].id;
 const olderStage = (await q(`select s.id from scout_stages s join organizations o on o.id = s.organization_id
                              where o.code = 'alpha-scouts' and s.code = 'kashafa'`))[0].id;
-check('activation: a stage below ten cannot hold an account', (await q(`select app.account_allowed_for_stage($1) as ok`, [youngStage]))[0].ok === false);
-check('activation: a stage at eleven can', (await q(`select app.account_allowed_for_stage($1) as ok`, [olderStage]))[0].ok === true);
+// The stage's own age floor is still a fact the programme keeps — 0405 changed what it decides, not what it says.
+check('activation: a stage\'s own age floor is still readable as a fact (seven)', (await q(`select app.account_allowed_for_stage($1) as ok`, [youngStage]))[0].ok === false);
+check('activation: and a stage at eleven reads as eleven', (await q(`select app.account_allowed_for_stage($1) as ok`, [olderStage]))[0].ok === true);
 
 const baseUnit = (await q(`select section_id from units limit 1`))[0].section_id;
 const youngUnit = (await q(`insert into units (section_id, stage_id, code, name_ar, name_en) values ($1, $2, 'ACT-Y', 'فرقة صغيرة', 'Young unit') returning id`, [baseUnit, youngStage]))[0].id;
@@ -1607,10 +1608,57 @@ const olderMember = (await q(`insert into members (organization_id, scout_code, 
                                values ($1, 'ACT-0002', 'كبير', 'اختبار', 'male', '2013-01-01', $2, $3, 'active') returning id`,
                              [org, olderStage, olderUnit]))[0].id;
 
-let youngIssue = 'issued';
-try { await asRpc(admin, `select * from public.issue_activation_code($1, repeat('a', 64))`, [youngMember]); }
-catch { youngIssue = 'refused'; }
-check('activation: issuing a code for a member below ten is refused', youngIssue === 'refused', youngIssue);
+// The case the owner decided on (0405): a member in a stage whose floor is seven, born in 2019, gets his own
+// account. Before this migration he was refused for the floor of the stage he sits in, not for his own age.
+// A stage whose floor is exactly seven, and a unit of its own, so the case is the owner's case and not a lookalike.
+const floor7Stage = (await q(`insert into scout_stages (organization_id, gender, code, name_ar, name_en, min_age, max_age, sort_order)
+  values ($1, 'male', 'act-floor7', 'مرحلة سبع', 'Floor seven', 7, 11, 91) returning id`, [org]))[0].id;
+const floor7Unit = (await q(`insert into units (section_id, stage_id, code, name_ar, name_en) values ($1, $2, 'ACT-S7', 'فرقة سبع', 'Seven unit') returning id`,
+  [baseUnit, floor7Stage]))[0].id;
+const sevenMember = (await q(`insert into members (organization_id, scout_code, first_name_ar, last_name_ar, gender, birth_date, stage_id, unit_id, status)
+                               values ($1, 'ACT-0003', 'سبع', 'اختبار', 'male', '2019-05-01', $2, $3, 'active') returning id`,
+                             [org, floor7Stage, floor7Unit]))[0].id;
+let sevenIssue = 'issued';
+try { await asRpc(admin, `select * from public.issue_activation_code($1, repeat('a', 64))`, [sevenMember]); }
+catch { sevenIssue = 'refused'; }
+check('activation: a member in a stage whose floor is seven now gets a code', sevenIssue === 'issued', sevenIssue);
+
+const sevenRow = (await q(`select age_years, stage_min_age, birth_date, eligible, reason
+                             from public.activation_candidates($1) where member_id = $2`, [org, sevenMember]))[0];
+check('activation: his row reports his own age, read from his date of birth, with the stage floor beside it',
+  sevenRow?.age_years === (await q(`select extract(year from age(current_date, date '2019-05-01'))::int as n`))[0].n
+  && sevenRow?.birth_date !== null && sevenRow?.stage_min_age === 7,
+  JSON.stringify(sevenRow));
+
+// The defect 0405 fixes, stated as the difference it is: the member's own age and the floor of his stage are two
+// different numbers, and the row reports the first while showing the second beside it.
+const youngRow = (await q(`select age_years, stage_min_age from public.activation_candidates($1) where member_id = $2`, [org, youngMember]))[0];
+check('activation: the age on the row is the member\'s, not the floor of the stage he sits in',
+  youngRow?.age_years === (await q(`select extract(year from age(current_date, date '2021-01-01'))::int as n`))[0].n
+  && youngRow.age_years !== youngRow.stage_min_age,
+  JSON.stringify(youngRow));
+
+check('activation: nothing with no account and an issuable status is refused any more',
+  (await q(`select count(*)::int as n from public.activation_candidates($1)
+             where eligible = false and reason = 'status'
+               and member_id in (select id from members where user_id is null and status in ('applicant','active'))`, [org]))[0].n === 0,
+  'no member is held back by his stage');
+
+// A birth date the register cannot give would be reported as unknown rather than guessed from the stage. The schema
+// does not allow one (0004: `birth_date date not null`), and that is asserted here so the honest answer is on record:
+// the unknown case exists in the read, and cannot be reached from a member row today.
+check('activation: a member\'s birth date is required by the schema, so his age is always readable from his own row',
+  (await q(`select is_nullable from information_schema.columns
+             where table_schema = 'public' and table_name = 'members' and column_name = 'birth_date'`))[0].is_nullable === 'NO');
+
+// The guardian link is a separate fact and is reported as one.
+const linkGuardian = (await q(`insert into guardians (user_id, full_name, phone) values (null, 'ولي أمر تجريبي', '+201000000123') returning id`))[0].id;
+await q(`insert into member_guardians (member_id, guardian_id, relation, is_primary) values ($1,$2,'father',true)`, [sevenMember, linkGuardian]);
+const linked = (await q(`select member_id, guardian_linked from public.activation_candidates($1) where member_id = any($2::uuid[])`, [org, [sevenMember, youngMember]]));
+check('activation: a recorded guardian shows on the member\'s row, and the lack of one shows too',
+  linked.find((r) => r.member_id === sevenMember)?.guardian_linked === true
+  && linked.find((r) => r.member_id === youngMember)?.guardian_linked === false,
+  JSON.stringify(linked));
 
 const issued = await asRpc(admin, `select * from public.issue_activation_code($1, repeat('b', 64))`, [olderMember]);
 check('activation: a code is issued for a member of an eligible stage', issued.length === 1 && issued[0].expires_at !== null, JSON.stringify(issued[0]));

@@ -77,21 +77,30 @@ const candidate = (
   eligible: true,
   reason: 'ok',
   liveCodeExpiresAt: null,
+  birthDate: '2013-03-14',
+  ageYears: 13,
+  stageMinAge: 11,
+  guardianLinked: false,
   ...extra,
 });
 
 const ROWS: ActivationCandidate[] = [
   candidate(1, 'أحمد سيد إبراهيم', 'فرقة الفجر'),
-  candidate(2, 'يوسف طارق عبد الله', 'فرقة الفجر', { liveCodeExpiresAt: '2027-01-02T20:00:00Z' }),
+  candidate(2, 'يوسف طارق عبد الله', 'فرقة الفجر', { liveCodeExpiresAt: '2027-01-02T20:00:00Z', guardianLinked: true }),
   candidate(3, 'مريم خالد حسن', 'فرقة السلام', { unitId: 'u4' }),
   candidate(4, 'عمر مصطفى فؤاد', 'فرقة الجوالة', { unitId: 'u5', stageId: 'jawala' }),
-  candidate(5, 'سلمى عادل محمود', 'فرقة الفجر'),
+  // The age is unknown: the row says so instead of guessing from the stage, and the row is still eligible.
+  candidate(5, 'سلمى عادل محمود', 'فرقة الفجر', { birthDate: null, ageYears: null }),
+  // The case that used to be refused: seven years old, in a stage whose floor is seven. He gets a code now, and his
+  // own age is what the row reports.
   candidate(6, 'كريم حسام الدين', 'فرقة البراعم', {
-    eligible: false,
-    reason: 'too_young',
     status: 'applicant',
     unitId: 'u6',
     stageId: 'baraem',
+    birthDate: '2019-05-01',
+    ageYears: 7,
+    stageMinAge: 7,
+    guardianLinked: true,
   }),
   candidate(7, 'نور الدين سامي', 'فرقة النيل', { eligible: false, reason: 'has_account', unitId: 'u3' }),
   candidate(8, 'حسام الدين فتحي', 'فرقة النيل', { eligible: false, reason: 'status', status: 'suspended', unitId: 'u3' }),
