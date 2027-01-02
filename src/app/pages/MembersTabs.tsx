@@ -21,10 +21,11 @@ const tabsFor = (base: string): AreaTab[] => [
   // One tab, three methods: by hand, by file, or by pasted rows (2027-01-02). The three old addresses still open the
   // method each one named, and the tab stays lit on all of them.
   //
-  // The address is not the same in both portals: the administration portal has `/members/add` (the three methods), and
-  // the leader portal has `/members/new` (the form). Building the leader's address from the same template as the
-  // administrator's pointed the leader's tab at `/leader/members/add`, which no route answers — the tab was there and
-  // the screen behind it was not.
+  // The address is not the same in both portals: the administration portal opens the three methods, and the leader
+  // portal opens the form. Building the leader's tab from the administrator's template pointed it at a page the leader
+  // portal does not have, so the tab was drawn and the screen behind it was the not-found page. The route check missed
+  // it because the address was assembled from a template rather than written out; these two addresses are written out
+  // here so it can see them.
   { key: 'add', to: base === '/admin' ? `${base}/members/add` : `${base}/members/new`, labelKey: 'members.tabs.add', capability: 'membersCreate' },
   ...(base === '/admin'
     ? []
