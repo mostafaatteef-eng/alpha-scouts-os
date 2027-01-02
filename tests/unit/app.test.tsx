@@ -39,7 +39,9 @@ describe('application shell and portal routes', () => {
     renderAt('/leader', 'leader');
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('بوابة القائد');
     // The register is a screen now, so its entry is in the menu — and it points at the screen, not at a placeholder.
-    const register = screen.getAllByRole('link', { name: /تحضير الاجتماع/ });
+    // The entry names the register, not the preparation sheet: the sheet is a meeting's own `/prepare` screen, and the
+    // label sent a leader looking for one thing and landing on another (2027-01-02).
+    const register = screen.getAllByRole('link', { name: /كشف الحضور/ });
     expect(register.length).toBeGreaterThan(0);
     for (const link of register) expect(link).toHaveAttribute('href', '/leader/attendance');
     // The progression screen exists now (0080/0081), so its entry is in the menu and points at it.

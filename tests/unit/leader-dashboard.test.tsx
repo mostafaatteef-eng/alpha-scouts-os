@@ -96,11 +96,13 @@ describe('the leader dashboard', () => {
     expect(screen.queryByText('0٪')).not.toBeInTheDocument();
   });
 
-  it('offers «تحضير الاجتماع» for the next meeting', async () => {
+  it('offers the register for the next meeting, and says so', async () => {
     setLeaderDashboardRepository({ isConfigured: true, load: async () => ({ ok: true as const, data: [unit()] }) });
     renderDash();
-    expect(await screen.findByText('تحضير الاجتماع')).toBeInTheDocument();
-    expect(screen.getByText('تحضير الاجتماع').closest('a')).toHaveAttribute('href', '/leader/attendance');
+    // The button opens the register, so it says «افتح كشف الحضور»: «تحضير الاجتماع» is the preparation sheet, which is a
+    // different screen (2027-01-02).
+    expect(await screen.findByText('افتح كشف الحضور')).toBeInTheDocument();
+    expect(screen.getByText('افتح كشف الحضور').closest('a')).toHaveAttribute('href', '/leader/attendance');
   });
 
   it('tells an account with no unit who to ask', async () => {
