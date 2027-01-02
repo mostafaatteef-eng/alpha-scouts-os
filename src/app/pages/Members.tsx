@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SkeletonStack } from '../../ui/Skeleton';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { TriangleAlert, UserPlus } from 'lucide-react';
 import { formatCode, formatNumber } from '../../core/format';
 import {
@@ -11,6 +11,7 @@ import {
   type MembersPage,
 } from '../../core/members';
 import { getDistributionRepository } from '../../core/members/distribution';
+import { getPeopleRepository, type PersonRow } from '../../core/people';
 import { EmptyState } from '../components/EmptyState';
 import { useAreaBase } from '../portalBase';
 import './members.css';
@@ -28,6 +29,13 @@ interface UnitChoice {
   nameEn: string;
   stageNameAr: string;
 }
+
+/**
+ * Whether a person has a login, asked of the one read that knows: `people_directory` (0178). It is a filter of the
+ * registry, not a second screen — the owner's decision of 2027-01-02, when «الأشخاص» stopped being a tab of its own.
+ */
+type AccountFilter = 'all' | 'with' | 'without';
+const ACCOUNT_FILTERS: AccountFilter[] = ['all', 'with', 'without'];
 
 const FILTERS: { key: string; status: MemberStatus | null }[] = [
   { key: 'all', status: null },
@@ -55,6 +63,14 @@ export function Members() {
   /** Off by default: the rows the tests made are not on a school's roster (0314). */
   const [showTest, setShowTest] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [params] = useSearchParams();
+  // An old link to `/admin/people` lands on this screen with the filter already set, so the row someone was looking
+  // for is still in front of them.
+  const [account, setAccount] = useState<AccountFilter>(() => {
+    const asked = params.get('account');
+    return asked === 'with' || asked === 'without' ? asked : 'all';
+  });
+  const [people, setPeople] = useState<{ kind: 'loading' | 'ready' | 'failed'; rows: PersonRow[] }>({ kind: 'loading', rows: [] });
   const pageSize = 50;
   const repo = getMembersRepository();
   // The registry is mounted in the leader portal too (0254): a row opens the member's file at the address of the portal
@@ -85,21 +101,60 @@ export function Members() {
     };
   }, []);
 
+  // Who has a login. One read for the screen: the rows it returns are also the people who have an account and no
+  // member record, which the registry cannot show and which would otherwise vanish with the tab that used to list them.
+  useEffect(() => {
+    let alive = true;
+    void getPeopleRepository().list().then((result) => {
+      if (!alive) return;
+      setPeople(result.ok ? { kind: 'ready', rows: result.rows } : { kind: 'failed', rows: [] });
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const withAccount = useMemo(
+    () => new Set(people.rows.filter((person) => person.memberId && person.hasAccount).map((person) => person.memberId as string)),
+    [people],
+  );
+  const accountOnly = useMemo(
+    () => people.rows.filter((person) => person.hasAccount && !person.hasRecord),
+    [people],
+  );
+
   useEffect(() => {
     let alive = true;
     setState({ kind: 'loading' });
-    void repo.search({ search: applied, status, unitId: unitId || null, limit: pageSize, offset, includeSynthetic: showTest }).then((result) => {
+    // The account filter is not a question the registry can answer: `search_members` knows the member row, and whether
+    // that person has a login lives in the accounts. So a filtered view reads one wide page of the registry and narrows
+    // it here, and the count under the list is the count of the rows that matched — not of the page.
+    const filtered = account !== 'all';
+    if (filtered && people.kind !== 'ready') return;
+    void repo.search({
+      search: applied, status, unitId: unitId || null,
+      limit: filtered ? 200 : pageSize, offset: filtered ? 0 : offset, includeSynthetic: showTest,
+    }).then((result) => {
       if (!alive) return;
-      if (result.ok && offset > 0 && offset >= result.page.total) {
-        setOffset(Math.max(0, Math.floor((result.page.total - 1) / pageSize) * pageSize));
+      if (!result.ok) {
+        setState({ kind: 'failed', reason: result.reason });
         return;
       }
-      setState(result.ok ? { kind: 'ready', page: result.page } : { kind: 'failed', reason: result.reason });
+      if (!filtered) {
+        if (offset > 0 && offset >= result.page.total) {
+          setOffset(Math.max(0, Math.floor((result.page.total - 1) / pageSize) * pageSize));
+          return;
+        }
+        setState({ kind: 'ready', page: result.page });
+        return;
+      }
+      const rows = result.page.rows.filter((row) => withAccount.has(row.memberId) === (account === 'with'));
+      setState({ kind: 'ready', page: { rows: rows.slice(offset, offset + pageSize), total: rows.length } });
     }).catch(() => { if (alive) setState({ kind: 'failed', reason: 'error' }); });
     return () => {
       alive = false;
     };
-  }, [repo, applied, status, unitId, offset, attempt, showTest]);
+  }, [repo, applied, status, unitId, offset, attempt, showTest, account, people, withAccount]);
 
   const arabic = i18n.language !== 'en';
   const name = (ar: string, en: string | null) => (arabic ? ar : (en ?? ar));
@@ -188,6 +243,21 @@ export function Members() {
               onClick={() => { setOffset(0); setStatus(filter.status); }}
             >
               {t(`members.filters.${filter.key}`)}
+            </button>
+          ))}
+        </div>
+
+        {/* Who has a login. The same list, narrowed — not a second screen (2027-01-02). */}
+        <div className="mb-chips" role="group" aria-label={t('members.accountFilterLabel')}>
+          {ACCOUNT_FILTERS.map((value) => (
+            <button
+              key={value}
+              type="button"
+              className={`mb-chip${account === value ? ' is-active' : ''}`}
+              aria-pressed={account === value}
+              onClick={() => { setOffset(0); setAccount(value); }}
+            >
+              {t(`members.account.${value}`)}
             </button>
           ))}
         </div>
@@ -308,6 +378,33 @@ export function Members() {
           </div> : null}
         </>
       )}
+
+      {/* The rows the registry cannot hold: an account with no member record. They used to be the «الأشخاص» tab, and
+          they are the reason that tab could not simply be dropped — a person with a login and no file is exactly the
+          case the office has to see, so they stand under the list, counted, with the way to the accounts. */}
+      {people.kind === 'ready' && accountOnly.length > 0 ? (
+        <section className="as-card mb-accountonly">
+          <div className="as-card__body as-stack">
+            <div>
+              <h2 className="as-h3">{t('members.accountOnly.title')}</h2>
+              <p className="as-sm as-muted">{t('members.accountOnly.hint')}</p>
+            </div>
+            <p className="mb-count" data-testid="account-only-count">
+              <b>{formatNumber(accountOnly.length)}</b>
+              <span>{t('members.accountOnly.countLabel')}</span>
+            </p>
+            <ul className="mb-accountonly__list">
+              {accountOnly.map((person) => (
+                <li key={person.key}>
+                  <span className="mb-accountonly__name">{person.fullName}</span>
+                  <bdi dir="ltr" className="mb-code">{person.loginCode ?? ''}</bdi>
+                  <Link className="as-btn as-btn--sm" to="/admin/accounts">{t('members.accountOnly.open')}</Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      ) : null}
     </>
   );
 }

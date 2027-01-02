@@ -445,7 +445,6 @@
       "appointments": "Appointments",
       "activation": "Activation codes",
       "guardians": "Guardians",
-      "people": "People",
       "add": "Add members"
     },
     "distribution": {
@@ -682,7 +681,19 @@
         "issueFailed": "The code could not be issued: {{reason}}"
       }
     },
-    "showTest": "Show test data"
+    "showTest": "Show test data",
+    "accountFilterLabel": "Account filter",
+    "account": {
+      "all": "All",
+      "with": "With an account",
+      "without": "Without an account"
+    },
+    "accountOnly": {
+      "title": "Accounts with no member record",
+      "hint": "These people can sign in but have no member file. The file comes from an application; the account comes from an activation code.",
+      "countLabel": "accounts with no member record",
+      "open": "Open accounts"
+    }
   },
   "gate": {
     "checking": "Checking the session…",
@@ -5680,36 +5691,6 @@
       "no_session": "Your session has ended. Sign in again.",
       "forbidden": "You may not read member documents.",
       "error": "The documents could not be loaded. Try again."
-    }
-  },
-  "people": {
-    "title": "People",
-    "intro": "Everyone in one place: who has a member record, who has a login account, and who has both. The record and the account are different things, and this screen says which one each person has.",
-    "empty": "Nobody is registered yet.",
-    "cols": {
-      "name": "Name",
-      "has": "Has",
-      "identifier": "Identifier",
-      "action": "Action"
-    },
-    "kind": {
-      "record": "Record",
-      "account": "Account",
-      "both": "Both"
-    },
-    "actions": {
-      "openRecord": "Open the record",
-      "openAccounts": "Open the accounts"
-    },
-    "links": {
-      "register": "Member register",
-      "accounts": "Accounts"
-    },
-    "states": {
-      "loading": "Loading…",
-      "error": "We could not read the list.",
-      "notConfigured": "Nothing to show yet",
-      "noSession": "Sign in first."
     }
   },
   "bulk": {

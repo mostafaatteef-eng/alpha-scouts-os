@@ -44,7 +44,6 @@ export const PREVIEWS: PreviewEntry[] = [
   entry('message-thread', 'محادثة', 'MessageThreadPreview', () => import('../pages/MessageThreadPreview').then((m) => ({ default: m.MessageThreadPreview }))),
   entry('dashboard', 'لوحة المتابعة', 'DashboardPreview', () => import('../pages/DashboardPreview').then((m) => ({ default: m.DashboardPreview }))),
   entry('reports', 'التقارير', 'ReportsPreview', () => import('../pages/ReportsPreview').then((m) => ({ default: m.ReportsPreview }))),
-  entry('people', 'الأشخاص داخل الأعضاء', 'PeoplePreview', () => import('../pages/PeoplePreview').then((m) => ({ default: m.PeoplePreview }))),
   entry('members', 'سجل الأعضاء', 'MembersPreview', () => import('../pages/MembersPreview').then((m) => ({ default: m.MembersPreview }))),
   entry('distribution', 'توزيع الأعضاء', 'UnitDistributionPreview', () => import('../pages/UnitDistributionPreview').then((m) => ({ default: m.UnitDistributionPreview }))),
   entry('organization', 'الهيكل التنظيمي', 'OrganizationPreview', () => import('../pages/OrganizationPreview').then((m) => ({ default: m.OrganizationPreview }))),

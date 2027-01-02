@@ -12,11 +12,6 @@ import { areaBase } from '../portalBase';
  */
 const tabsFor = (base: string): AreaTab[] => [
   { key: 'list', to: `${base}/members`, labelKey: 'members.tabs.list', capability: null },
-  // «الأشخاص» is the register and the accounts in one row per person, and since 2027-01-02 it is a tab here rather
-  // than an entry of its own. It exists only in the administration portal: the leader portal has no such screen.
-  ...(base === '/admin'
-    ? [{ key: 'people', to: '/admin/people', labelKey: 'members.tabs.people', capability: 'members' } as AreaTab]
-    : []),
   { key: 'distribution', to: `${base}/members/distribution`, labelKey: 'members.tabs.distribution', capability: 'members' },
   // One tab, three methods: by hand, by file, or by pasted rows (2027-01-02). The three old addresses still open the
   // method each one named, and the tab stays lit on all of them.
@@ -45,7 +40,7 @@ export function MembersTabs({ at }: { at?: string } = {}) {
   const active = adding
     ? 'add'
     : here.startsWith('/admin/people')
-    ? 'people'
+    ? 'list'
     : here.startsWith(`${base}/members/distribution`)
     ? 'distribution'
     : here.startsWith(`${base}/members/new`)

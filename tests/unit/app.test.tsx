@@ -145,9 +145,15 @@ describe('application shell and portal routes', () => {
     // The people list replaced two menu entries on 2026-12-28, so its own links are the way in those screens have now:
     // its rows open a record and its footer opens the accounts screen. A route it links to is reachable, exactly as a
     // tab of an area is.
+    // «الأشخاص» became a filter of the registry on 2027-01-02, and its way into the accounts screen went with it: the
+    // registry now draws the accounts with no member record, and that list's link is what reaches `/admin/accounts`.
     const peoplePath = path.join(srcDir, 'pages', 'People.tsx');
     if (existsSync(peoplePath)) {
       for (const m of readFileSync(peoplePath, 'utf8').matchAll(/to="([^"$]+)"/g)) tabPaths.add(m[1]);
+    }
+    const registryPath = path.join(srcDir, 'pages', 'Members.tsx');
+    if (existsSync(registryPath)) {
+      for (const m of readFileSync(registryPath, 'utf8').matchAll(/to="([^"$]+)"/g)) tabPaths.add(m[1]);
     }
     // The roll call has no menu entry and no tab on purpose: its way in is a card on the member home, drawn only for a
     // scout who leads a patrol (0252). A card that opens a screen is a way in, so the home is read the same way the
@@ -198,7 +204,6 @@ describe('application shell and portal routes', () => {
     // and `/admin/members/import` — the address this test opens — is the file method of it.
     expect(hrefs).toEqual([
       '/admin/members',
-      '/admin/people',
       '/admin/members/distribution',
       '/admin/members/add',
       '/admin/appointments',

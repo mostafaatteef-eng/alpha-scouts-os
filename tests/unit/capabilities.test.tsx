@@ -57,10 +57,10 @@ describe('what the interface offers', () => {
     render(<MemoryRouter initialEntries={['/admin/members']}><MembersTabs /></MemoryRouter>);
 
     const bar = await screen.findByRole('navigation', { name: 'أقسام الأعضاء' });
-    // The registry, the people behind it and the distribution screen are the three tabs an account with the members
-    // area always holds: reading the list, seeing who is behind it and placing them are the same area. «الأشخاص» joined
-    // as a tab on 2027-01-02 instead of standing as its own area.
-    expect(within(bar).getAllByRole('link').map((link) => link.textContent)).toEqual(['الأعضاء', 'الأشخاص', 'التوزيع']);
+    // The registry and the distribution screen are the two tabs an account with the members area always holds:
+    // reading the list and placing the people on it are the same area. «الأشخاص» is a filter of the registry since
+    // 2027-01-02, not a tab beside it.
+    expect(within(bar).getAllByRole('link').map((link) => link.textContent)).toEqual(['الأعضاء', 'التوزيع']);
     expect(screen.queryByText('إضافة أعضاء')).not.toBeInTheDocument();
     expect(screen.queryByText('أكواد التفعيل')).not.toBeInTheDocument();
   });
@@ -71,7 +71,7 @@ describe('what the interface offers', () => {
 
     const bar = await screen.findByRole('navigation', { name: 'أقسام الأعضاء' });
     expect(within(bar).getAllByRole('link').map((link) => link.textContent)).toEqual([
-      'الأعضاء', 'الأشخاص', 'التوزيع', 'إضافة أعضاء', 'التعيينات', 'أكواد التفعيل',
+      'الأعضاء', 'التوزيع', 'إضافة أعضاء', 'التعيينات', 'أكواد التفعيل',
     ]);
   });
 
