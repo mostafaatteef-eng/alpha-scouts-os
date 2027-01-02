@@ -63,6 +63,8 @@
   }
   .al-cell { display: block; }
   .al-cell::before { content: none; }
-  .al-entity { display: inline; margin-inline-start: 6px; }
+  /* The table name is a Latin identifier, so it sits on its own line under the Arabic area label
+     instead of running into it. Inline, the two scripts read as one word: «الصلاحيات والحساباتstaff_accounts». */
+  .al-entity { display: block; margin-block-start: 2px; margin-inline-start: 0; }
   .al-title { font-size: 30px; line-height: 38px; }
 }

@@ -211,7 +211,7 @@ export function AuditLog() {
                 </span>
                 <span className="al-cell" role="cell" data-label={t('audit.area')}>
                   {moduleLabel(row.module)}
-                  <span className="al-entity">{row.entityType}</span>
+                  <span className="al-entity" dir="ltr">{row.entityType}</span>
                 </span>
                 <span className="al-cell al-cell--fields" role="cell" data-label={t('audit.table.fields')}>
                   {row.fields.length === 0 ? <span className="al-muted">{t('audit.noFields')}</span> : fieldsLabel(row, say)}
