@@ -470,7 +470,8 @@
       "leaderDoneHint": "Hand the code and the password to the leader. They are shown once.",
       "leaderCode": "Login code",
       "leaderPassword": "Temporary password",
-      "leaderPasswordHint": "The password is temporary; the product asks for a new one at first sign-in."
+      "leaderPasswordHint": "The password is temporary; the product asks for a new one at first sign-in.",
+      "moveHint": "Changing the stage or the unit is written to the trail with both the old and the new value, and badges already earned stay as they are."
     },
     "newMember": "New member",
     "tabs": {

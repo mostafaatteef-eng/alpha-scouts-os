@@ -549,6 +549,9 @@ export function MemberForm() {
           </div>
         </div>
         {units.length === 0 && <p className="mf-hint">{t('members.form.noUnits')}</p>}
+        {/* Moving a scout is a decision about his record, so the screen says what happens when it is made: both sides
+            are written to the trail (0414), and earned badges stay where they were earned. */}
+        {memberId && <p className="mf-hint">{t('members.form.moveHint')}</p>}
       </section>
 
       <section className="mf-card" aria-label={t('members.form.guardian')}>
