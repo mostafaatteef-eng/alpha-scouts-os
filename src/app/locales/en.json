@@ -1984,6 +1984,17 @@
       "label": "Roles and permissions sections",
       "roles": "Roles",
       "permissions": "Permissions"
+    },
+    "labels": {
+      "unit_leader": "Unit leader",
+      "group_founder": "Group founder",
+      "sector_leader": "Sector leader",
+      "stage_leader": "Stage leader",
+      "finance": "Finance officer",
+      "admin": "System administrator",
+      "parent": "Guardian",
+      "viewer": "Viewer",
+      "trainer": "Trainer"
     }
   },
   "fields": {

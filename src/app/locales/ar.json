@@ -1984,6 +1984,17 @@
       "label": "أقسام الأدوار والصلاحيات",
       "roles": "الأدوار",
       "permissions": "الصلاحيات"
+    },
+    "labels": {
+      "unit_leader": "قائد وحدة",
+      "group_founder": "مؤسس المجموعة",
+      "sector_leader": "قائد قطاع",
+      "stage_leader": "قائد مرحلة",
+      "finance": "مسؤول مالي",
+      "admin": "مسؤول النظام",
+      "parent": "ولي أمر",
+      "viewer": "مشاهد",
+      "trainer": "مدرّب"
     }
   },
   "fields": {

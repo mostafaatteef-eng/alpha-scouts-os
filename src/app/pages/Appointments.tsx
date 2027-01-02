@@ -56,6 +56,10 @@ function appointmentState(a: Appointment): AppointmentState {
 
 export function Appointments() {
   const { t, i18n } = useTranslation();
+  // A role code is a database enum and must never reach the screen raw: an Arabic table printing
+  // `unit_leader` reads as a bug. Known roles get their glossary name from the locale files, and an
+  // unknown code still loses its underscores, so no raw enum can leak through this column.
+  const roleName = (code: string) => t(`roles.labels.${code}`, { defaultValue: code.replace(/_/g, ' ') });
   const arabic = i18n.language !== 'en';
   const repo = getAppointmentsRepository();
   const [params] = useSearchParams();
@@ -255,7 +259,7 @@ export function Appointments() {
                 <option value="">—</option>
                 {positions.map((p) => (
                   <option key={p.code} value={p.code}>
-                    {name(p.titleAr, p.titleEn)} — {p.roleCode}
+                    {name(p.titleAr, p.titleEn)} — {roleName(p.roleCode)}
                   </option>
                 ))}
               </select>
@@ -375,7 +379,7 @@ export function Appointments() {
                   <td className="ap-table__name">{name(a.personNameAr, a.personNameEn)}</td>
                   <td>
                     {name(a.positionTitleAr, a.positionTitleEn) || a.positionCode}
-                    {a.roleCode && <span className="ap-chip">{a.roleCode}</span>}
+                    {a.roleCode && <span className="ap-chip">{roleName(a.roleCode)}</span>}
                   </td>
                   <td>{a.scopeType === 'organization' ? t('appointments.scope.organization') : name(a.scopeNameAr, a.scopeNameEn)}</td>
                   <td className="ap-table__dates">
