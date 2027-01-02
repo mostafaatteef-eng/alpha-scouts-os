@@ -9,6 +9,11 @@
 -- `app.is_admin()` for each candidate, takes the first that answers true, and then really creates a patrol inside a
 -- real unit and rolls it back. If no administrator answers, the migration FAILS rather than skipping: a skipped
 -- assertion is the thing being fixed here.
+--
+-- Amended the same day, before any caller depended on it: a database with no roles at all is a fresh install (the gate in
+-- db/scripts/verify-schema.mjs builds one from these files), and there the probe has nobody to run as. That case is
+-- skipped with a notice; a database that HAS roles but none of them answers app.is_admin() still fails the file, which
+-- is the defect this migration exists to catch.
 
 begin;
 
@@ -20,11 +25,17 @@ declare
   v_unit uuid;
   v_created uuid;
   v_checked int := 0;
+  v_roles int := 0;
 begin
   if to_regprocedure('app.create_subunit(uuid,text,text,text,int)') is null then
     raise exception '0407: app.create_subunit is missing';
   end if;
 
+  select count(*) into v_roles from user_roles;
+  if v_roles = 0 then
+    -- A fresh database: nothing to impersonate, and nothing that could be wrong about the administrator yet.
+    raise notice '0407: no roles in this database yet; the probe has nobody to run as';
+  else
   v_claims := nullif(current_setting('request.jwt.claims', true), '');
   for v_candidate in
     select distinct ur.user_id from user_roles ur order by ur.user_id
@@ -65,6 +76,7 @@ begin
   end if;
 
   raise notice '0407: app.create_subunit executed as % and rolled back cleanly', v_who;
+  end if;
 end $$;
 
 insert into supabase_migrations.schema_migrations (version, name)
