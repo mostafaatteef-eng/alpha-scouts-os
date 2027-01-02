@@ -14,6 +14,9 @@ import {
 import { formatDate, formatNumber } from '../../core/format';
 import { DateField } from '../components/DateField';
 import { getHealthRepository } from '../../core/health';
+import { getAppointmentsRepository, type Position, type ScopeType } from '../../core/appointments';
+import { getLeadersRepository } from '../../core/appointments/leader';
+import { getOrgRepository } from '../../core/org';
 import { useAreaBase } from '../portalBase';
 import './member-form.css';
 import { guard } from '../guard';
@@ -42,6 +45,25 @@ export function MemberForm() {
   const [problem, setProblem] = useState<MemberProblem | null>(null);
   const [saved, setSaved] = useState<{ scoutCode: string; created: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
+  // Creating is two different acts in one screen: a scout enters the registry, a leader enters it with the post that
+  // gives him authority. The choice is only on the create screen — an existing person's kind is not something a form
+  // changes.
+  const [personType, setPersonType] = useState<'member' | 'leader'>('member');
+  const [leader, setLeader] = useState({
+    fullName: '',
+    phone: '',
+    positionCode: '',
+    scopeType: 'unit' as ScopeType,
+    scopeId: '',
+    startsOn: new Date().toISOString().slice(0, 10),
+    endsOn: '',
+    reason: '',
+  });
+  const [posts, setPosts] = useState<Position[]>([]);
+  const [canAssignAt, setCanAssignAt] = useState<(scope: { type: string; id: string | null }) => boolean>(() => () => false);
+  const [nodes, setNodes] = useState<{ sections: { id: string; nameAr: string }[]; units: { id: string; nameAr: string; sectionId: string }[] }>({ sections: [], units: [] });
+  const [leaderProblem, setLeaderProblem] = useState<string | null>(null);
+  const [leaderDone, setLeaderDone] = useState<{ loginCode: string; password: string } | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -92,6 +114,36 @@ export function MemberForm() {
     };
   }, [memberId]);
 
+  // The post catalogue and the nodes it can sit on come from the same two reads the appointments screen makes, so the
+  // two screens cannot offer different posts or different scopes.
+  useEffect(() => {
+    if (memberId || personType !== 'leader') return;
+    let alive = true;
+    void getAppointmentsRepository()
+      .load(false)
+      .then((result) => {
+        if (!alive || !result.ok) return;
+        setPosts(result.positions);
+        setCanAssignAt(() => (scope: { type: string; id: string | null }) => result.canAssignAt(scope));
+      })
+      .catch(() => undefined);
+    void getOrgRepository()
+      .chart()
+      .then((result) => {
+        if (!alive || !result.ok) return;
+        setNodes({
+          sections: result.chart.sections.filter((s) => s.active).map((s) => ({ id: s.sectionId, nameAr: s.nameAr })),
+          units: result.chart.sections
+            .filter((s) => s.active)
+            .flatMap((s) => s.units.filter((u) => u.active).map((u) => ({ id: u.unitId, nameAr: u.nameAr, sectionId: s.sectionId }))),
+        });
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [memberId, personType]);
+
   const set = <K extends keyof MemberFormValues>(key: K, value: MemberFormValues[K]) => {
     setValues((current) => ({ ...current, [key]: value }));
     setProblem(null);
@@ -132,6 +184,34 @@ export function MemberForm() {
     }
   };
 
+  const submitLeader = async () => {
+    const post = posts.find((p) => p.code === leader.positionCode);
+    if (!post || leader.fullName.trim() === '') {
+      setLeaderProblem(t('members.form.leaderIncomplete'));
+      return;
+    }
+    setBusy(true);
+    setLeaderProblem(null);
+    const result = await getLeadersRepository().create({
+      fullName: leader.fullName.trim(),
+      phone: leader.phone.trim() === '' ? null : leader.phone.trim(),
+      role: post.roleCode,
+      positionCode: post.code,
+      scopeType: leader.scopeType,
+      scopeId: leader.scopeType === 'organization' ? null : leader.scopeId,
+      startsOn: leader.startsOn,
+      endsOn: leader.endsOn || null,
+      reason: leader.reason,
+    });
+    setBusy(false);
+    if (!result.ok) {
+      // The database's own sentence names what to change; a translation of it would be a guess.
+      setLeaderProblem(result.message.startsWith('leaders.') ? t(result.message) : result.message);
+      return;
+    }
+    setLeaderDone({ loginCode: result.loginCode, password: result.password });
+  };
+
   const field = (key: keyof MemberFormValues) => (
     <p className={`mf-problem${problemFor(key) ? ' is-on' : ''}`} role={problemFor(key) ? 'alert' : undefined}>
       {problemFor(key) ?? '\u00a0'}
@@ -166,6 +246,145 @@ export function MemberForm() {
 
   const general = problem && !PROBLEM_FIELD[problem.code] ? problemSentence(problem) : null;
 
+  /**
+   * The kind of person being added.
+   *
+   * A scout and a leader are not two screens: they are one act — a person enters the organisation — with two shapes.
+   * A scout fills the member fields. A leader fills his name and phone and picks the post that gives him authority, and
+   * one submit writes the account and the post together (0409), because an account with no post can sign in and do
+   * nothing, and a post with no account is a name on a chart.
+   */
+  const typeCard = (
+    <section className="mf-card" aria-label={t('members.form.type')}>
+      <h2 className="mf-card__title">{t('members.form.type')}</h2>
+      <div className="mf-type" role="radiogroup" aria-label={t('members.form.type')}>
+        <label className="mf-type__option">
+          <input className="mf-type__input" type="radio" name="person-type" value="member" checked={personType === 'member'} onChange={() => { setPersonType('member'); setLeaderProblem(null); setLeaderDone(null); }} />
+          <span className="mf-type__name">{t('members.form.typeMember')}</span>
+          <span className="mf-type__hint">{t('members.form.typeMemberHint')}</span>
+        </label>
+        <label className="mf-type__option">
+          <input className="mf-type__input" type="radio" name="person-type" value="leader" checked={personType === 'leader'} onChange={() => { setPersonType('leader'); setProblem(null); setSaved(null); }} />
+          <span className="mf-type__name">{t('members.form.typeLeader')}</span>
+          <span className="mf-type__hint">{t('members.form.typeLeaderHint')}</span>
+        </label>
+      </div>
+    </section>
+  );
+
+  if (!memberId && personType === 'leader') {
+    const outOfScope = leader.scopeType !== 'organization' && leader.scopeId !== '' && !canAssignAt({ type: leader.scopeType, id: leader.scopeId });
+    return (
+      <div className="mf-page">
+        <header className="mf-head">
+          <p className="mf-eyebrow">{t('nav.members')}</p>
+          <h1 className="mf-title">
+            <UserPlus size={22} aria-hidden="true" /> {t('members.form.newTitle')}
+          </h1>
+          <p className="mf-sub">{t('members.form.typeLeaderHint')}</p>
+        </header>
+
+        {typeCard}
+
+        {leaderDone ? (
+          <section className="mf-card" aria-label={t('members.form.leaderDone')}>
+            <h2 className="mf-card__title">
+              <Check size={16} aria-hidden="true" /> {t('members.form.leaderDone')}
+            </h2>
+            <p className="mf-hint">{t('members.form.leaderDoneHint')}</p>
+            <p className="mf-stamp">
+              {t('members.form.leaderCode')}: <bdi dir="ltr">{leaderDone.loginCode}</bdi>
+            </p>
+            <p className="mf-stamp">
+              {t('members.form.leaderPassword')}: <bdi dir="ltr">{leaderDone.password}</bdi>
+            </p>
+            <p className="mf-hint">{t('members.form.leaderPasswordHint')}</p>
+            <div className="mf-actions">
+              <Link className="as-btn" to={`${base}/members`}>
+                {t('members.form.cancel')}
+              </Link>
+            </div>
+          </section>
+        ) : (
+          <section className="mf-card" aria-label={t('members.form.leader')}>
+            <h2 className="mf-card__title">{t('members.form.leader')}</h2>
+            <div className="mf-grid">
+              <label className="mf-field mf-field--required">
+                <span>{t('members.form.leaderName')}</span>
+                <input className="mf-field__input" required aria-required="true" value={leader.fullName} onChange={(e) => { setLeader({ ...leader, fullName: e.target.value }); setLeaderProblem(null); }} autoComplete="off" />
+              </label>
+              <label className="mf-field">
+                <span>{t('members.form.leaderPhone')}</span>
+                <input className="mf-field__input" dir="ltr" inputMode="tel" value={leader.phone} onChange={(e) => setLeader({ ...leader, phone: e.target.value })} autoComplete="off" />
+              </label>
+              <label className="mf-field mf-field--required">
+                <span>{t('members.form.leaderPost')}</span>
+                <select className="mf-field__input" required aria-required="true" value={leader.positionCode} onChange={(e) => { setLeader({ ...leader, positionCode: e.target.value }); setLeaderProblem(null); }}>
+                  <option value="">{t('members.form.choose')}</option>
+                  {posts.map((post) => (
+                    <option key={post.code} value={post.code}>
+                      {post.titleAr ?? post.code}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="mf-field mf-field--required">
+                <span>{t('members.form.leaderScope')}</span>
+                <select className="mf-field__input" value={leader.scopeType} onChange={(e) => setLeader({ ...leader, scopeType: e.target.value as ScopeType, scopeId: '' })}>
+                  <option value="organization">{t('appointments.scope.organization')}</option>
+                  <option value="section">{t('appointments.scope.section')}</option>
+                  <option value="unit">{t('appointments.scope.unit')}</option>
+                </select>
+              </label>
+              {leader.scopeType !== 'organization' && (
+                <label className="mf-field mf-field--required">
+                  <span>{leader.scopeType === 'section' ? t('appointments.form.section') : t('appointments.form.unit')}</span>
+                  <select className="mf-field__input" required aria-required="true" value={leader.scopeId} onChange={(e) => { setLeader({ ...leader, scopeId: e.target.value }); setLeaderProblem(null); }}>
+                    <option value="">{t('members.form.choose')}</option>
+                    {(leader.scopeType === 'section' ? nodes.sections : nodes.units).map((node) => (
+                      <option key={node.id} value={node.id}>
+                        {node.nameAr}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              <div className="mf-field">
+                <DateField mode="date" required label={t('members.form.leaderStarts')} value={leader.startsOn} onChange={(next) => setLeader({ ...leader, startsOn: next })} />
+              </div>
+              <div className="mf-field">
+                <DateField mode="date" label={t('members.form.leaderEnds')} value={leader.endsOn} onChange={(next) => setLeader({ ...leader, endsOn: next })} />
+              </div>
+              <label className="mf-field mf-field--wide">
+                <span>{t('members.form.leaderReason')}</span>
+                <input className="mf-field__input" value={leader.reason} onChange={(e) => setLeader({ ...leader, reason: e.target.value })} autoComplete="off" />
+              </label>
+            </div>
+            {posts.length === 0 && <p className="mf-hint">{t('members.form.leaderNoPosts')}</p>}
+            {outOfScope && (
+              <p className="mf-warn" role="alert">
+                <AlertTriangle size={16} aria-hidden="true" /> {t('members.form.leaderOutOfScope')}
+              </p>
+            )}
+            {leaderProblem && (
+              <p className="mf-warn" role="alert">
+                <AlertTriangle size={16} aria-hidden="true" /> {leaderProblem}
+              </p>
+            )}
+            <div className="mf-actions">
+              <button type="button" className="as-btn as-btn--primary" onClick={() => void submitLeader()} disabled={busy || outOfScope}>
+                {busy ? t('members.form.leaderSaving') : t('members.form.leaderSave')}
+              </button>
+              <Link className="as-btn" to={`${base}/members`}>
+                {t('members.form.cancel')}
+              </Link>
+            </div>
+          </section>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="mf-page">
       <header className="mf-head">
@@ -179,6 +398,8 @@ export function MemberForm() {
             : t('members.form.newSub')}
         </p>
       </header>
+
+      {!memberId && typeCard}
 
       {memberId && healthView ? (
         <p>

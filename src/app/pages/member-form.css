@@ -48,3 +48,12 @@
 /* No resize grip: it is a browser affordance drawn in the corner of the box, and in a right-to-left layout it lands
    where a control is expected. The box is three lines, which is what the notes need. */
 .mf-field__input--area { resize: none; }
+
+/* The kind of person being added: two options side by side, each with the sentence that says what it creates. */
+.mf-type { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+.mf-type__option { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; align-items: center; gap: 2px 8px; padding: 10px 12px; border: 1px solid var(--as-hairline); border-radius: 10px; background: var(--as-surface); cursor: pointer; }
+.mf-type__option:has(.mf-type__input:checked) { border-color: var(--as-brand); box-shadow: inset 0 0 0 1px var(--as-brand); }
+.mf-type__input { grid-row: 1 / span 2; margin: 0; accent-color: var(--as-brand); }
+.mf-type__name { font-size: 14px; font-weight: 600; color: var(--as-ink); }
+.mf-type__hint { font-size: 12px; color: var(--as-ink-2); }
+.mf-type__option:focus-within { outline: 2px solid var(--as-brand); outline-offset: 2px; }

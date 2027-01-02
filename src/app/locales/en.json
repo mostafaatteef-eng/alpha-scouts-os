@@ -447,7 +447,30 @@
       "grandfatherNameAr": "Grandfather's name",
       "fatherNameEn": "Father's name (English)",
       "grandfatherNameEn": "Grandfather's name (English)",
-      "fullNameHint": "Enter the full four-part Arabic name: first, father, grandfather and family name. Existing records will not be auto-filled."
+      "fullNameHint": "Enter the full four-part Arabic name: first, father, grandfather and family name. Existing records will not be auto-filled.",
+      "type": "Kind",
+      "typeMember": "Member",
+      "typeMemberHint": "A scout in the unit: his details and his place in the structure.",
+      "typeLeader": "Leader",
+      "typeLeaderHint": "A sign-in account and a post, created together.",
+      "leader": "Leader details",
+      "leaderName": "Full name",
+      "leaderPhone": "Phone",
+      "leaderPost": "Post",
+      "leaderScope": "Post scope",
+      "leaderStarts": "Starts on",
+      "leaderEnds": "Ends on",
+      "leaderReason": "Reason for the appointment",
+      "leaderNoPosts": "No posts are available to appoint.",
+      "leaderOutOfScope": "You may not appoint in this scope.",
+      "leaderIncomplete": "Enter the name and choose the post.",
+      "leaderSave": "Create the account and the post",
+      "leaderSaving": "Creating…",
+      "leaderDone": "The account and the post are created",
+      "leaderDoneHint": "Hand the code and the password to the leader. They are shown once.",
+      "leaderCode": "Login code",
+      "leaderPassword": "Temporary password",
+      "leaderPasswordHint": "The password is temporary; the product asks for a new one at first sign-in."
     },
     "newMember": "New member",
     "tabs": {
@@ -7193,6 +7216,16 @@
       "label": "Which half",
       "distribution": "Distribution",
       "appointments": "Posts"
+    }
+  },
+  "leaders": {
+    "states": {
+      "notConfigured": "Nothing to show yet",
+      "noSession": "The session ended. Sign in again."
+    },
+    "writes": {
+      "forbidden": "You may not create an account or appoint.",
+      "error": "The account and the post could not be created."
     }
   }
 }
