@@ -64,7 +64,8 @@ await db.exec(`
 
 // ---------------------------------------------------------------- migrations
 await db.exec(await readFile(path.join(supportDir, '00-auth-shim.sql'), 'utf8'));
-const files = (await readdir(migrationsDir)).filter((f) => f.endsWith('.sql')).sort();
+// `TEMPLATE_*` is a skeleton for a human to copy, not a migration: it is never applied, so it is never discovered.
+const files = (await readdir(migrationsDir)).filter((f) => f.endsWith('.sql') && !f.startsWith('TEMPLATE')).sort();
 check('migrations discovered', files.length >= 10, `${files.length} files`);
 
 // Every migration from RECORDS_ITSELF_FROM onwards must write its own version into supabase_migrations. Two migrations
@@ -223,7 +224,7 @@ check('RLS enabled on every public table', noRlsUnexpected.length === 0, noRlsUn
       and pg_get_constraintdef(c.oid) like '%security_classification%'`);
   const allowed = new Set([...String(constraint[0]?.def ?? '').matchAll(/'([a-z_]+)'/g)].map((m) => m[1]));
   const dir = new URL('../../supabase/migrations/', import.meta.url);
-  const files = (await readdir(dir)).filter((f) => f.endsWith('.sql')).sort();
+  const files = (await readdir(dir)).filter((f) => f.endsWith('.sql') && !f.startsWith('TEMPLATE')).sort();
   const offenders = [];
   for (const f of files) {
     const sql = await readFile(new URL(f, dir), 'utf8');
@@ -9212,6 +9213,120 @@ check('0360: the weighting is stated in the payload', typeof compAfter?.weightin
 
   const overview = (await q(`select count(*)::int n from public.accounts_overview where source = 'member'`))[0].n;
   check('0387: the accounts view lists the member accounts', overview >= 3, String(overview));
+}
+
+
+// ---------------------------------------------------------------- a table with RLS is a table somebody can read
+// 0387 created `member_accounts`, turned row level security on and wrote a select policy — and granted nothing. 0023
+// revokes the default privileges, so the policy was the permission model and there was no door: `people_directory`, a
+// `security invoker` function, answered the owner's own signed-in session with `permission denied for table
+// member_accounts`, and the registry drew 38 people as «بلا حساب». 0388 and 0389 were the repair.
+//
+// The privilege is read the way the reader needs it, not from `relacl`: an ACL that names the wrong role reads as
+// granted, and a table can be readable through a column grant the ACL summary does not show. And because a privilege
+// can be present in the catalogue and still not survive the reader's own path (row level security, a view, a role that
+// cannot reach the schema), every table outside the allow-list is also read as `authenticated`, for real.
+{
+  // Tables the signed-in reader is deliberately not given. Each one says why, and the list is checked in both
+  // directions: a name here that is actually readable is as much a failure as a readable table missing its grant.
+  // Every name here was measured, not assumed: `grep -ro "\.from('<table>')" src/` returns nothing for each of them,
+  // so the client never selects from the table itself — it reads them through the server's functions and views, which
+  // run as their definer. A grant to `authenticated` would widen what the browser can reach, which is the opposite of
+  // what these tables are for. `certificates` looks like an exception and is not: the four `.from('certificates')`
+  // calls in the client are `db.storage.from('certificates')`, the storage bucket, not the table.
+  const SERVICE_ONLY = new Map([
+    ['member_health', 'medical data: read only through the health functions, for the roles they name'],
+    ['health_incidents', 'medical data: same rule as member_health'],
+    ['login_attempts', 'the sign-in limiter writes it; nothing reads it as the caller'],
+    ['access_scopes', 'authorization internals, read through app.* helpers'],
+    ['departments', 'organisation structure, read through the org functions'],
+    ['retention_policies', 'retention rules, applied by the server'],
+    ['raci_versions', 'RACI internals, read through the RACI functions'],
+    ['raci_tasks', 'RACI internals, read through the RACI functions'],
+    ['raci_assignments', 'RACI internals, read through the RACI functions'],
+    ['raci_scope_rules', 'RACI internals, read through the RACI functions'],
+    ['member_imports', 'an import run is read back through the import function'],
+    ['member_import_rows', 'the rows of an import run, read through the same function'],
+    ['programme_tracks', 'programme configuration, read through the programme functions'],
+    ['programme_badge_rules', 'programme configuration, read through the programme functions'],
+    ['member_journey_steps', 'the ladder, read through the journey functions'],
+    ['member_journey_step_requests', 'requests on the ladder, written and read by the server'],
+    ['member_rank_history', 'history rows, read through the member functions'],
+    ['member_stage_history', 'history rows, read through the member functions'],
+    ['member_badge_events', 'badge ledger events, read through the badge functions'],
+    ['member_field_changes', 'field history, read through the audit functions'],
+    ['member_field_policy', 'which fields are locked, read by the server when it writes a member'],
+    ['invoice_sequences', 'a number sequence: the server takes from it, nobody reads it'],
+    ['receipt_sequences', 'a number sequence: the server takes from it, nobody reads it'],
+    ['certificate_templates', 'templates, read through the certificate functions'],
+    ['certificate_template_fields', 'template fields, read through the certificate functions'],
+    ['certificate_serials', 'serials, taken by the server when a certificate is issued'],
+    ['certificate_batches', 'batches, read through the certificate functions'],
+    ['certificates', 'issued certificates, read through the certificate functions'],
+    ['certificate_requests', 'requests, read through the certificate functions'],
+    ['attendance_batches', 'the register is written in batches by the server'],
+    ['contact_requests', 'messages from the public site, read on the admin screen through its function'],
+    ['contact_attempts', 'the contact form limiter writes it'],
+    ['guardian_activation_codes', 'codes, hashed and read only by the activation functions'],
+    ['meeting_evaluations', 'ratings, read through the meeting functions'],
+    ['consent_texts_archive_20261228', 'an archive kept for the record, not read by any screen'],
+    ['consent_settings_archive_20261228', 'an archive kept for the record, not read by any screen'],
+  ]);
+
+  const tables = await q(`
+    select c.relname as name,
+           c.relrowsecurity as rls,
+           has_table_privilege('authenticated', c.oid, 'select') as readable,
+           (select count(*)::int from pg_policy p where p.polrelid = c.oid) as policies
+      from pg_class c join pg_namespace n on n.oid = c.relnamespace
+     where n.nspname = 'public' and c.relkind = 'r'`);
+
+  const missingGrant = tables.filter((t) => t.rls && !t.readable && !SERVICE_ONLY.has(t.name)).map((t) => t.name);
+  check('every table with row level security grants its read to authenticated', missingGrant.length === 0,
+    missingGrant.length ? `no grant: ${missingGrant.join(', ')}` : `${tables.filter((t) => t.rls).length} tables with RLS`);
+
+  const staleAllow = [...SERVICE_ONLY.keys()].filter((name) => {
+    const row = tables.find((t) => t.name === name);
+    return !row || row.readable;
+  });
+  check('the service-only allow-list names tables that are actually unreadable', staleAllow.length === 0,
+    staleAllow.join(', '));
+
+  const policyLess = tables.filter((t) => t.rls && t.policies === 0 && !SERVICE_ONLY.has(t.name)).map((t) => t.name);
+  check('no table with row level security is left without a policy', policyLess.length === 0, policyLess.join(', '));
+
+  // The read itself, as the reader. A grant in the catalogue is not a grant that survives the caller's path.
+  const unreadable = [];
+  for (const t of tables.filter((row) => row.rls && !SERVICE_ONLY.has(row.name))) {
+    try {
+      await db.exec('set role authenticated');
+      await q(`select 1 from public."${t.name}" limit 1`);
+    } catch (error) {
+      const message = String(error?.message ?? error);
+      if (/42501|permission denied/i.test(message)) unreadable.push(`${t.name}: ${message.slice(0, 80)}`);
+    } finally {
+      await db.exec('reset role');
+    }
+  }
+  check('every table the signed-in reader is granted can actually be read as authenticated', unreadable.length === 0,
+    unreadable.join(' | '));
+
+  // The negative control: an allow-listed table must refuse the reader, or the allow-list is hiding a table that is
+  // open to everybody.
+  const reachable = [];
+  for (const name of SERVICE_ONLY.keys()) {
+    if (!tables.some((t) => t.name === name)) continue;
+    try {
+      await db.exec('set role authenticated');
+      await q(`select 1 from public."${name}" limit 1`);
+      reachable.push(name);
+    } catch {
+      // 42501 is the answer this list is for.
+    } finally {
+      await db.exec('reset role');
+    }
+  }
+  check('a service-only table refuses the signed-in reader', reachable.length === 0, reachable.join(', '));
 }
 
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);

@@ -55,14 +55,15 @@ let onDisk;
 let comparing;
 if (withLocal) {
   comparing = 'this working tree';
-  onDisk = readdirSync(dir).filter((f) => f.endsWith('.sql')).map(versionOf).sort();
+  onDisk = readdirSync(dir).filter((f) => f.endsWith('.sql') && !f.startsWith('TEMPLATE')).map(versionOf).sort();
 } else {
   comparing = 'origin/main';
   try {
     const out = execFileSync('git', ['-C', root, 'ls-tree', '--name-only', 'origin/main', 'supabase/migrations/'], {
       encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
     });
-    onDisk = out.split(/\r?\n/).map((l) => l.trim()).filter((l) => l.endsWith('.sql')).map(versionOf).sort();
+    // `TEMPLATE_*` is a skeleton for a human to copy, never applied, so it is not a version on disk.
+    onDisk = out.split(/\r?\n/).map((l) => l.trim()).filter((l) => l.endsWith('.sql') && !path.basename(l).startsWith('TEMPLATE')).map(versionOf).sort();
   } catch (error) {
     console.error('cannot list the migrations on origin/main:', String(error.stderr ?? error).slice(0, 300));
     console.error('      Fetch the branch (git fetch origin) or pass --with-local to compare the working tree instead.');

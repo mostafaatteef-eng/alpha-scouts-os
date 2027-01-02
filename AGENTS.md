@@ -210,6 +210,12 @@ The application contains no model calls, no generated text, no recommendations, 
   meant, a refusal built in SQL and again in the screen. The database stores facts and codes; the interface writes
   words. Where a value is shown in two places, both read the one source.
 - Every migration is additive-first; destructive changes require a backup and an explicit note in `CHANGELOG.md`.
+- **A migration that creates a table grants on it in the same file.** 0023 revokes the default privileges, so a table
+  created without an explicit grant is a table nobody can read, whatever its policies say: 0387 wrote the table, the
+  policy and the RLS and no grant, and `people_directory` answered the owner's own session with 42501 while the
+  registry drew 38 people as «بلا حساب» (repaired by 0388 for `authenticated` and 0389 for `service_role`). The
+  skeleton is `supabase/migrations/TEMPLATE_a_new_table.sql`; the enforcement is the section of `verify-schema` that
+  reads each RLS table as `authenticated` and fails on 42501, so CI goes red on the commit that introduced it.
 - Nothing is pushed to a remote until the owner authorizes the repository and the access route (`BLOCKERS.md` B-01).
 - No dependency is added without a reason recorded in `DECISIONS.md` when it is not obvious.
 - **A push requires `npm run verify:full`, not `npm run verify`.** `verify` runs the type check, the unit and
