@@ -33,3 +33,50 @@ it('and keeps the generic sentence only for what is genuinely unknown',async()=>
 it('no two of the five share a sentence',async()=>{
 const sentences=['معرّف العضو في الرابط غير صالح. تحقّق من الرابط أو افتح العضو من قائمة الأعضاء.','العضو غير موجود، أو خارج نطاق صلاحيتك.','تعذّر الاتصال. تحقّق من الإنترنت ثم أعد المحاولة.','لا تملك صلاحية لهذا الإجراء.','حدث خطأ غير معروف. أعد المحاولة، وإذا تكرّر فأبلغ المسؤول.'];
 expect(new Set(sentences).size).toBe(5)})});
+
+/**
+ * How the person entered the register.
+ *
+ * A member added directly has no application behind him. The record says so, because otherwise the office goes looking
+ * for a decision in the admissions queue that was never made. The sentence is earned by a successful read: when the
+ * origin cannot be read, the record says nothing rather than claiming there is no application.
+ */
+describe('the record says how the person entered', () => {
+  beforeAll(async () => {
+    await initI18n('ar');
+  });
+
+  const withOrigin = (kind: 'admission' | 'direct' | null) =>
+    setMemberRepository({
+      isConfigured: true,
+      async read() {
+        return { ok: true as const, data: { member, structure: { stages: [{ id: 'stage-1', code: 'ashbal', name_ar: 'الأشبال', gender: 'male' }], units: [{ id: 'unit-1', code: 'A1', name_ar: 'فرقة الأشبال أ', stage_id: 'stage-1', section_name_ar: 'بنين', capacity: 24, active_members: 12 }] }, can: { create: false, update: true } } };
+      },
+      async save() {
+        return { ok: false as const, problem: { code: 'forbidden', params: {} } };
+      },
+      async origin() {
+        return kind ? { ok: true as const, kind } : { ok: false as const };
+      },
+    } as MemberRepository);
+
+  it('says a directly added member has no application behind him', async () => {
+    withOrigin('direct');
+    renderPage();
+    expect(await screen.findByText(/اتضاف من غير طلب التحاق/)).toBeInTheDocument();
+  });
+
+  it('says nothing when an application produced the member', async () => {
+    withOrigin('admission');
+    renderPage();
+    await screen.findByRole('heading', { name: 'أحمد محمد علي حسن' });
+    expect(screen.queryByText(/اتضاف من غير طلب التحاق/)).not.toBeInTheDocument();
+  });
+
+  it('says nothing when the origin cannot be read — an unreadable answer is not a claim', async () => {
+    withOrigin(null);
+    renderPage();
+    await screen.findByRole('heading', { name: 'أحمد محمد علي حسن' });
+    expect(screen.queryByText(/اتضاف من غير طلب التحاق/)).not.toBeInTheDocument();
+  });
+});

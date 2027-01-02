@@ -40,6 +40,11 @@ export function MemberDetail({ previewMemberId }: { previewMemberId?: string } =
   const memberId = route.memberId ?? previewMemberId ?? '';
   const arabic = i18n.language !== 'en';
   const [state, setState] = useState<State>({ kind: 'loading' });
+  /**
+   * How this person entered the register. Derived, never stored (0413): an application produced him, or he was added
+   * directly. «لا أعرف» is not «بدون طلب» — a read that failed says nothing, so a failure renders no line at all.
+   */
+  const [origin, setOrigin] = useState<'loading' | 'admission' | 'direct' | 'unknown'>('loading');
   const [documents, setDocuments] = useState<MemberDocumentLink[]>([]);
   const [filesState, setFilesState] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [tab, setTab] = useState<'overview' | 'documents'>('overview');
@@ -104,6 +109,14 @@ export function MemberDetail({ previewMemberId }: { previewMemberId?: string } =
       unit: unit?.name_ar ?? '—',
       canUpdate: result.data.can.update,
     });
+
+    const ask = getMemberRepository().origin;
+    if (!ask) {
+      setOrigin('unknown');
+      return;
+    }
+    const read = await ask.call(getMemberRepository(), memberId);
+    setOrigin(read.ok ? read.kind : 'unknown');
   }, [memberId]);
 
   const loadDocuments = useCallback(async () => {
@@ -391,6 +404,10 @@ export function MemberDetail({ previewMemberId }: { previewMemberId?: string } =
               <div><dt>{t('members.detail.stage')}</dt><dd>{state.stage}</dd></div>
               <div><dt>{t('members.detail.unit')}</dt><dd>{state.unit}</dd></div>
             </dl>
+            {/* Said on the record, in the same tone as the create screen: this person has no application behind him, so
+                the office does not go looking for one in the admissions queue. Only a successful read earns the
+                sentence — an unreadable answer is not evidence of anything. */}
+            {origin === 'direct' && <p className="md-note">{t('members.detail.directOrigin')}</p>}
           </section>
         </div>
       ) : (

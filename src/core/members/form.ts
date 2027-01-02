@@ -77,8 +77,19 @@ export type MemberRead<T> =
   | { ok: true; data: T }
   | { ok: false; reason: FailureKind; messageKey: string };
 
+/** How a member entered the register: through an application, or added directly. */
+export type MemberOrigin = { ok: true; kind: 'admission' | 'direct' } | { ok: false };
+
 export interface MemberRepository {
   readonly isConfigured: boolean;
+  /**
+   * Did an application produce this member?
+   *
+   * Derived from the decisions table by the database (0413), never stored: a flag would drift away from the decisions
+   * the first time one was added or removed. Optional on the interface so a screen that does not ask is not forced to
+   * answer, and so an unreadable answer stays "unknown" rather than becoming "no application".
+   */
+  origin?(memberId: string): Promise<MemberOrigin>;
   read(memberId: string | null): Promise<
     MemberRead<{ member: MemberRecord | null; structure: MemberStructure; can: { create: boolean; update: boolean } }>
   >;
@@ -146,6 +157,9 @@ const failure = (reason: FailureKind): MemberRead<never> => ({
 
 export class UnconfiguredMemberRepository implements MemberRepository {
   readonly isConfigured = false;
+  async origin(): Promise<MemberOrigin> {
+    return { ok: false };
+  }
   async read(_memberId: string | null) {
     return failure('not_configured');
   }
@@ -252,6 +266,14 @@ export class SupabaseMemberRepository implements MemberRepository {
         },
       },
     };
+  }
+
+  async origin(memberId: string): Promise<MemberOrigin> {
+    const { db, signedIn } = await this.client();
+    if (!signedIn) return { ok: false };
+    const { data, error } = await db.rpc('member_origin', { p_member: memberId });
+    if (error) return { ok: false };
+    return data === 'admission' || data === 'direct' ? { ok: true, kind: data } : { ok: false };
   }
 
   async save(values: MemberFormValues, memberId: string | null) {

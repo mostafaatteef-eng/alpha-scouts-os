@@ -715,7 +715,8 @@
         "expiresOn": "Valid until {{date}}",
         "notEligible": "This member cannot have a login: the age has to be 10 or more.",
         "issueFailed": "The code could not be issued: {{reason}}"
-      }
+      },
+      "directOrigin": "Added directly: no application sits behind this record."
     },
     "showTest": "Show test data",
     "accountFilterLabel": "Account filter",

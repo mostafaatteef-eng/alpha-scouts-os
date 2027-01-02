@@ -54,3 +54,6 @@
 .md-state--card{display:grid;justify-items:start;gap:12px;padding:24px;border:1px solid var(--as-hairline);border-radius:12px;background:var(--as-surface)}
 @media(max-width:720px){.md-identity{align-items:flex-start;flex-wrap:wrap}.md-identity__meta{margin-inline-start:auto}.md-grid{grid-template-columns:1fr}.md-card--wide{grid-column:auto}.md-fields--three{grid-template-columns:1fr 1fr}.md-doc{flex-wrap:wrap}.md-doc__main{flex-basis:calc(100% - 60px)}.md-review{margin-inline-start:50px}}
 @media(max-width:460px){.md-identity{padding:14px;gap:11px}.md-avatar{width:48px;height:55px}.md-identity__main h2{font-size:17px}.md-fields,.md-fields--three{grid-template-columns:1fr 1fr;gap:12px}.md-upload{grid-template-columns:1fr}.md-upload__file,.md-upload__limit{grid-column:auto}.md-open{margin-inline-start:auto}}
+
+/* How the person entered the register: a sentence on the record, not a badge, because it is a fact about paperwork. */
+.md-note { margin: 8px 0 0; font-size: 13px; color: var(--as-ink-2); }
