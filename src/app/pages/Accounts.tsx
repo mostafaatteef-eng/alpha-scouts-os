@@ -373,6 +373,7 @@ export function Accounts() {
                   <th>{t('accounts.list.name')}</th>
                   <th>{t('accounts.list.code')}</th>
                   <th>{t('accounts.list.role')}</th>
+                  <th>{t('accounts.list.state')}</th>
                   <th>{t('accounts.list.change')}</th>
                   <th>{t('accounts.list.actions')}</th>
                 </tr>
@@ -384,12 +385,24 @@ export function Accounts() {
                     <td dir="ltr">{row.loginCode ?? '—'}</td>
                     <td>{row.role ? t(`accounts.roles.${row.role}`) : '—'}</td>
                     <td>{row.mustChangePassword ? t('accounts.list.pending') : t('accounts.list.done')}</td>
+                    {/* The account's state: every member has one from the day his record is made, and it stays pending
+                        until he uses his code (0387). A pending row has no login yet, so the two buttons below are
+                        offered only to an account that has an identity. */}
+                    <td>
+                      {row.state === 'active' ? (
+                        <span className="as-chip as-chip--active">{t('accounts.state.active')}</span>
+                      ) : row.state === 'suspended' ? (
+                        <span className="as-chip">{t('accounts.state.suspended')}</span>
+                      ) : (
+                        <span className="as-chip as-chip--pending">{t('accounts.state.pending')}</span>
+                      )}
+                    </td>
                     <td>
                       <span className="as-row" style={{ gap: 8, flexWrap: 'wrap' }}>
                         <button
                           type="button"
                           className="as-btn as-btn--sm"
-                          disabled={resetBusy === row.userId}
+                          disabled={resetBusy === row.userId || row.state !== 'active'}
                           onClick={() => void resetPassword(row)}
                         >
                           {resetBusy === row.userId ? t('accounts.reset.working') : t('accounts.reset.action')}
@@ -397,7 +410,7 @@ export function Accounts() {
                         <button
                           type="button"
                           className="as-btn as-btn--sm"
-                          disabled={recoveryBusy === row.userId}
+                          disabled={recoveryBusy === row.userId || row.state !== 'active'}
                           onClick={() => void issueRecovery(row)}
                         >
                           {recoveryBusy === row.userId ? t('accounts.reset.issuing') : t('accounts.reset.issue')}

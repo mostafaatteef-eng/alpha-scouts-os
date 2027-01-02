@@ -101,11 +101,11 @@ const UNITS: DistributionRepository = {
  * person who can sign in and has no member record — the row the old «الأشخاص» tab existed for.
  */
 const PEOPLE: PersonRow[] = [
-  { key: 'm1', memberId: 'm1', userId: 'u1', fullName: 'أحمد سيد إبراهيم', scoutCode: 'AS-1001', loginCode: 'L-4KQ8ZM', roleCode: 'member', hasRecord: true, hasAccount: true },
-  { key: 'm2', memberId: 'm2', userId: 'u2', fullName: 'أ. منى سعيد', scoutCode: 'AS-1002', loginCode: 'L-RHZ96R', roleCode: 'unit_leader', hasRecord: true, hasAccount: true },
-  { key: 'm3', memberId: 'm3', userId: null, fullName: 'يوسف طارق عبد الله', scoutCode: 'AS-1003', loginCode: null, roleCode: null, hasRecord: true, hasAccount: false },
-  { key: 'm4', memberId: 'm4', userId: null, fullName: 'مريم خالد حسن', scoutCode: 'AS-1004', loginCode: null, roleCode: null, hasRecord: true, hasAccount: false },
-  { key: 'u5', memberId: null, userId: 'u5', fullName: 'أ. هدى مصطفى', scoutCode: null, loginCode: 'L-PW38KD', roleCode: 'group_leader', hasRecord: false, hasAccount: true },
+  { key: 'm1', memberId: 'm1', userId: 'u1', fullName: 'أحمد سيد إبراهيم', scoutCode: 'AS-1001', loginCode: 'L-4KQ8ZM', roleCode: 'member', hasRecord: true, hasAccount: true, accountState: 'active' },
+  { key: 'm2', memberId: 'm2', userId: 'u2', fullName: 'أ. منى سعيد', scoutCode: 'AS-1002', loginCode: 'L-RHZ96R', roleCode: 'unit_leader', hasRecord: true, hasAccount: true, accountState: 'active' },
+  { key: 'm3', memberId: 'm3', userId: null, fullName: 'يوسف طارق عبد الله', scoutCode: 'AS-1003', loginCode: null, roleCode: null, hasRecord: true, hasAccount: true, accountState: 'pending' },
+  { key: 'm4', memberId: 'm4', userId: null, fullName: 'مريم خالد حسن', scoutCode: 'AS-1004', loginCode: null, roleCode: null, hasRecord: true, hasAccount: true, accountState: 'pending' },
+  { key: 'u5', memberId: null, userId: 'u5', fullName: 'أ. هدى مصطفى', scoutCode: null, loginCode: 'L-PW38KD', roleCode: 'group_leader', hasRecord: false, hasAccount: true, accountState: 'active' },
 ];
 
 const PEOPLE_REPO: PeopleRepository = {

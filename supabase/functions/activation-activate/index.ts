@@ -263,6 +263,14 @@ Deno.serve(async (req: Request) => {
     .eq('id', member.id);
   if (linkError) return json({ ok: false, error: 'invalid' }, 400);
 
+  // The account row the member has had since the day his record was made (0387) stops being pending here: the identity
+  // exists now, and the moment it exists is the moment it is active.
+  const { error: memberAccountError } = await admin
+    .from('member_accounts')
+    .update({ user_id: created.user.id, state: 'active', activated_at: now })
+    .eq('member_id', member.id);
+  if (memberAccountError) return json({ ok: false, error: 'invalid' }, 400);
+
   // The account's role, at the scope the member actually belongs to. A scout is not an administrator with fewer
   // buttons: without this row the account has no role at all, and the portal it belongs in would be decided by a
   // guess rather than by data. The unit scope is the narrow one, so the same row is what `app.can_access_unit`

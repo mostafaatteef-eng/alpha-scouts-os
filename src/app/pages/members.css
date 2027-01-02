@@ -116,6 +116,7 @@
 }
 
 @media (max-width: 640px) {
+  .mb-table thead th:nth-child(6), .mb-table tbody td:nth-child(6) { display: none; }
   /* Then the unit, so the status column is never pushed off the edge of the card. */
   .mb-table thead th:nth-child(4), .mb-table tbody td:nth-child(4) { display: none; }
   /* The three columns left share the card instead of sizing themselves: a name that is too long gives way with an
@@ -169,3 +170,13 @@
   padding: 8px 10px; border: 1px solid var(--as-hairline); border-radius: 10px; background: var(--as-surface-2);
 }
 .mb-accountonly__name { font-weight: 600; }
+
+/* The account's state, beside the member's own status: «بانتظار التفعيل» until the code is used, «نشط» after. */
+.mb-account { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.mb-account--active { color: var(--as-success-ink); }
+.mb-account--pending { color: var(--as-warning-ink); }
+
+/* The account state has its own column on a wide screen; on a phone it rides under the name instead (0387). These two
+   rules sit last in the file so they win over `.mb-account`'s own display, which is what a phone toggles. */
+.mb-account--inline { display: none; }
+@media (max-width: 640px) { .mb-account--inline { display: inline-flex; } }

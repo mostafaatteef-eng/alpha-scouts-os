@@ -34,8 +34,8 @@ interface UnitChoice {
  * Whether a person has a login, asked of the one read that knows: `people_directory` (0178). It is a filter of the
  * registry, not a second screen — the owner's decision of 2027-01-02, when «الأشخاص» stopped being a tab of its own.
  */
-type AccountFilter = 'all' | 'with' | 'without';
-const ACCOUNT_FILTERS: AccountFilter[] = ['all', 'with', 'without'];
+type AccountFilter = 'all' | 'with' | 'without' | 'pending';
+const ACCOUNT_FILTERS: AccountFilter[] = ['all', 'with', 'without', 'pending'];
 
 const FILTERS: { key: string; status: MemberStatus | null }[] = [
   { key: 'all', status: null },
@@ -68,7 +68,7 @@ export function Members() {
   // for is still in front of them.
   const [account, setAccount] = useState<AccountFilter>(() => {
     const asked = params.get('account');
-    return asked === 'with' || asked === 'without' ? asked : 'all';
+    return asked === 'with' || asked === 'without' || asked === 'pending' ? asked : 'all';
   });
   const [people, setPeople] = useState<{ kind: 'loading' | 'ready' | 'failed'; rows: PersonRow[] }>({ kind: 'loading', rows: [] });
   const pageSize = 50;
@@ -118,6 +118,14 @@ export function Members() {
     () => new Set(people.rows.filter((person) => person.memberId && person.hasAccount).map((person) => person.memberId as string)),
     [people],
   );
+  const pending = useMemo(
+    () => new Set(people.rows.filter((person) => person.memberId && person.accountState === 'pending').map((person) => person.memberId as string)),
+    [people],
+  );
+  const stateOf = useMemo(
+    () => new Map(people.rows.filter((person) => person.memberId).map((person) => [person.memberId as string, person.accountState])),
+    [people],
+  );
   const accountOnly = useMemo(
     () => people.rows.filter((person) => person.hasAccount && !person.hasRecord),
     [people],
@@ -148,13 +156,14 @@ export function Members() {
         setState({ kind: 'ready', page: result.page });
         return;
       }
-      const rows = result.page.rows.filter((row) => withAccount.has(row.memberId) === (account === 'with'));
+      const rows = result.page.rows.filter((row) =>
+        account === 'pending' ? pending.has(row.memberId) : withAccount.has(row.memberId) === (account === 'with'));
       setState({ kind: 'ready', page: { rows: rows.slice(offset, offset + pageSize), total: rows.length } });
     }).catch(() => { if (alive) setState({ kind: 'failed', reason: 'error' }); });
     return () => {
       alive = false;
     };
-  }, [repo, applied, status, unitId, offset, attempt, showTest, account, people, withAccount]);
+  }, [repo, applied, status, unitId, offset, attempt, showTest, account, people, withAccount, pending]);
 
   const arabic = i18n.language !== 'en';
   const name = (ar: string, en: string | null) => (arabic ? ar : (en ?? ar));
@@ -335,6 +344,7 @@ export function Members() {
                   </th>
                   <th scope="col">{t('members.table.unit')}</th>
                   <th scope="col">{t('members.table.status')}</th>
+                  <th scope="col">{t('members.table.account')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -349,6 +359,15 @@ export function Members() {
                         {member.synthetic ? (
                           <span className="as-badge as-badge--warning">{t('members.synthetic')}</span>
                         ) : null}
+                        {/* On a phone the account column has no room of its own, so the state rides under the name: the
+                            same fact, in the place the eye already is. */}
+                        <span className={`mb-account mb-account--inline${stateOf.get(member.memberId) === 'active' ? ' mb-account--active' : stateOf.get(member.memberId) === 'pending' ? ' mb-account--pending' : ' as-muted'}`}>
+                          {stateOf.get(member.memberId) === 'active'
+                            ? t('members.accountState.active')
+                            : stateOf.get(member.memberId) === 'pending'
+                              ? t('members.accountState.pending')
+                              : t('members.accountState.none')}
+                        </span>
                       </span>
                     </td>
                     <td>
@@ -365,6 +384,17 @@ export function Members() {
                         <MemberStatusMark state={member.status} />
                         {t(`members.status.${member.status}`)}
                       </span>
+                    </td>
+                    <td>
+                      {/* The account the member has had since his record was made (0387): pending until he activates it
+                          with a code, active after. A row with no account row at all is a data gap and says so. */}
+                      {stateOf.get(member.memberId) === 'active' ? (
+                        <span className="mb-account mb-account--active">{t('members.accountState.active')}</span>
+                      ) : stateOf.get(member.memberId) === 'pending' ? (
+                        <span className="mb-account mb-account--pending">{t('members.accountState.pending')}</span>
+                      ) : (
+                        <span className="mb-account as-muted">{t('members.accountState.none')}</span>
+                      )}
                     </td>
                   </tr>
                 ))}

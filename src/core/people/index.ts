@@ -22,7 +22,10 @@ export interface PersonRow {
   loginCode: string | null;
   roleCode: string | null;
   hasRecord: boolean;
+  /** True for a pending account too: the account exists from the day the record is made (0387). */
   hasAccount: boolean;
+  /** `pending` / `active`, or null for a person with no account at all. */
+  accountState: string | null;
 }
 
 export type PeopleResult =
@@ -64,6 +67,7 @@ export class SupabasePeopleRepository implements PeopleRepository {
         roleCode: (r.role_code as string | null) ?? null,
         hasRecord: r.has_record === true,
         hasAccount: r.has_account === true,
+        accountState: (r.account_state as string | null) ?? null,
       };
     });
     return { ok: true, rows };

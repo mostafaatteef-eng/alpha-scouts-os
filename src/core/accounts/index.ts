@@ -12,6 +12,10 @@ import { isAuthConfigured, readAuthEnv, type AuthEnv } from '../auth/env';
 
 export interface StaffAccountRow {
   userId: string;
+  /** The member behind the account, when the account is a member's. Null for a staff account (0387). */
+  memberId: string | null;
+  /** `pending` until the person activates with a code; `active` after; `suspended` for a staff account that was closed. */
+  state: 'pending' | 'active' | 'suspended';
   fullName: string;
   phone: string | null;
   loginCode: string | null;
@@ -89,9 +93,11 @@ export class SupabaseAccountsRepository implements AccountsRepository {
     const db = getSupabaseClient(this.env);
     const session = await currentSession(db);
     if (!session.session) return { ok: false, reason: 'no_session', messageKey: 'accounts.states.noSession' };
+    // One source for the screen: the staff accounts and the member accounts in one list (0387). Reading the two tables
+    // here with two rules is what made a member's account invisible to this screen.
     const { data, error } = await db
-      .from('staff_accounts')
-      .select('user_id, full_name, phone, login_code, must_change_password, disabled_at, created_at')
+      .from('accounts_overview')
+      .select('user_id, member_id, full_name, phone, login_code, state, created_at, activated_at, source')
       .order('created_at', { ascending: false });
     if (error) return { ok: false, reason: 'error', messageKey: 'accounts.states.error' };
     const rows = (data ?? []) as Record<string, unknown>[];
@@ -101,13 +107,16 @@ export class SupabaseAccountsRepository implements AccountsRepository {
     return {
       ok: true,
       value: rows.map((row) => ({
-        userId: String(row.user_id),
-        fullName: String(row.full_name),
+        // A pending account has no identity yet, so its row is keyed by the member it belongs to.
+        userId: String(row.user_id ?? row.member_id ?? ''),
+        memberId: (row.member_id as string | null) ?? null,
+        state: (row.state as 'pending' | 'active' | 'suspended') ?? 'pending',
+        fullName: String(row.full_name ?? ''),
         phone: (row.phone as string | null) ?? null,
         loginCode: (row.login_code as string | null) ?? null,
         role: roleOf.get(String(row.user_id)) ?? null,
-        mustChangePassword: row.must_change_password === true,
-        disabledAt: (row.disabled_at as string | null) ?? null,
+        mustChangePassword: false,
+        disabledAt: row.state === 'suspended' ? String(row.created_at) : null,
         createdAt: String(row.created_at),
       })),
     };

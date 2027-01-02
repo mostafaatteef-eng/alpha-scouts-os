@@ -319,7 +319,8 @@
       "code": "Membership no.",
       "stage": "Stage",
       "unit": "Unit",
-      "status": "Status"
+      "status": "Status",
+      "account": "Account"
     },
     "filters": {
       "all": "All",
@@ -687,13 +688,19 @@
     "account": {
       "all": "All accounts",
       "with": "With an account",
-      "without": "Without an account"
+      "without": "Without an account",
+      "pending": "Awaiting activation"
     },
     "accountOnly": {
       "title": "Accounts with no member record",
       "hint": "These people can sign in but have no member file. The file comes from an application; the account comes from an activation code.",
       "countLabel": "accounts with no member record",
       "open": "Open accounts"
+    },
+    "accountState": {
+      "active": "Active",
+      "pending": "Awaiting activation",
+      "none": "No account"
     }
   },
   "gate": {
@@ -1804,7 +1811,8 @@
       "pending": "Still temporary",
       "done": "Changed",
       "actions": "Action",
-      "empty": "No accounts yet."
+      "empty": "No accounts yet.",
+      "state": "State"
     },
     "reset": {
       "action": "Reset the password",
@@ -1851,6 +1859,11 @@
         "role_required": "The line has no role.",
         "role_unknown": "The role «{{role}}» is not one this screen creates."
       }
+    },
+    "state": {
+      "active": "Active",
+      "pending": "Awaiting activation",
+      "suspended": "Suspended"
     }
   },
   "roles": {

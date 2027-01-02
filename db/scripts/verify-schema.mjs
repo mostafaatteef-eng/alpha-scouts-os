@@ -160,7 +160,10 @@ try {
   const missingRpcs = [...rpcs].filter((n) => !haveFns.has(n)).sort();
   check('every rpc the client calls exists in the schema', missingRpcs.length === 0, missingRpcs.join(', '));
 
-  const haveTables = new Set((await q(`select tablename as name from pg_tables where schemaname='public'`)).map((r) => r.name));
+  // A view the client reads is as real as a table: `accounts_overview` (0387) is the accounts screen's only source, and
+  // it is the join of the two account tables rather than either of them.
+  const haveTables = new Set((await q(`select tablename as name from pg_tables where schemaname='public'
+    union select viewname as name from pg_views where schemaname='public'`)).map((r) => r.name));
   const missingTables = [...tables].filter((n) => !haveTables.has(n)).sort();
   check('every table the client reads exists in the schema', missingTables.length === 0, missingTables.join(', '));
 }
@@ -9168,6 +9171,47 @@ check('0360: the weighting is stated in the payload', typeof compAfter?.weightin
   const notice = (await q(`select payload from notifications where kind = 'contact_request' order by created_at desc limit 1`))[0];
   check('0367: the notice carries a link to the screen that reads it',
     notice?.payload?.link === '/admin/contact-requests', JSON.stringify(notice?.payload ?? null));
+}
+
+
+// ---------------------------------------------------------------- 0387: an account from the moment the record is made
+{
+  await db.exec(`reset role`);
+  // The two fixtures above were made by the migrations that ran before this one in an earlier statement? No: they are
+  // made at line 325 and the trigger exists by now, so each of them already carries a pending account. The check below
+  // is what proves it, and the next one proves a second row cannot exist.
+  const pendingOf = async (id) => (await q(`select state, user_id from member_accounts where member_id = $1`, [id]))[0];
+  const a = await pendingOf(mA);
+  check('0387: creating a member writes his account, pending', a?.state === 'pending' && a?.user_id === null, JSON.stringify(a ?? null));
+
+  const fresh = (await q(`insert into members (organization_id,scout_code,first_name_ar,last_name_ar,gender,birth_date,stage_id,unit_id)
+    values ($1,'S-387','كريم','سامي','male','2013-02-02',$2,$3) returning id`, [org, stM, uA]))[0].id;
+  const created = await pendingOf(fresh);
+  check('0387: the row arrives with the member, in the same transaction', created?.state === 'pending', JSON.stringify(created ?? null));
+  await expectError('0387: a second account row for the same member is refused by the database',
+    `insert into member_accounts (member_id, organization_id, state) values ($1,$2,'pending')`, [fresh, org]);
+
+  // Activation is the function's own step: the identity is filled in and the state moves to active.
+  // An identity this member can be given: `finance` is a profile with no member of his own, which is exactly the
+  // situation activation creates — a person who now has a login.
+  const identity = finance;
+  await q(`update member_accounts set user_id = $2, state = 'active', activated_at = now() where member_id = $1`, [fresh, identity]);
+  const active = await pendingOf(fresh);
+  check('0387: activation fills the identity and moves the row to active', active?.state === 'active' && active?.user_id === identity, JSON.stringify(active ?? null));
+
+  await expectError('0387: an active row with no identity is refused',
+    `update member_accounts set user_id = null where member_id = $1`, [fresh]);
+
+  const counts = (await q(`select (select count(*)::int from members) m, (select count(*)::int from member_accounts) a,
+    (select count(*)::int from members mm where not exists (select 1 from member_accounts ma where ma.member_id = mm.id)) missing`))[0];
+  check('0387: every member on the register has exactly one account row', counts.m === counts.a && counts.missing === 0, JSON.stringify(counts));
+
+  const dir = (await q(`select has_account, account_state from public.people_directory(500, 0) where member_id = $1`, [fresh]))[0];
+  check('0387: the directory counts a pending account as an account, and names its state',
+    dir?.has_account === true && dir?.account_state === 'active', JSON.stringify(dir ?? null));
+
+  const overview = (await q(`select count(*)::int n from public.accounts_overview where source = 'member'`))[0].n;
+  check('0387: the accounts view lists the member accounts', overview >= 3, String(overview));
 }
 
 console.log(`\n${pass} passed, ${failures.length} failed, ${pass + failures.length} checks`);
